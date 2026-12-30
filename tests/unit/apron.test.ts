@@ -1,4 +1,4 @@
-import { AnimationMixer, Raycaster, SkinnedMesh, Vector3 } from 'three';
+import { AnimationMixer, BufferGeometry, Mesh, Raycaster, SkinnedMesh, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { loadModel } from './glb';
 
@@ -60,20 +60,43 @@ describe('il grembiule di Nives', () => {
     mixer.clipAction(walk).play();
     const ray = new Raycaster();
     const forward = new Vector3(0, 0, -1);
+    const [left, bottom, right, top] = [-0.1, hem + 0.04, 0.1, hem + 0.34];
     let covered = 0;
     let through = 0;
     for (let frame = 0; frame < 12; frame++) {
       mixer.setTime((walk.duration * frame) / 12);
       scene.updateMatrixWorld(true);
-      for (const mesh of meshes) mesh.computeBoundingSphere();
+      // La posa si calcola una volta sola, e restano i soli triangoli davanti alla zona guardata.
+      const posed = body.map(({ mesh, boxes, of }) => {
+        const points = Array.from({ length: mesh.geometry.getAttribute('position').count }, (_, i) =>
+          mesh.getVertexPosition(i, new Vector3()).applyMatrix4(mesh.matrixWorld),
+        );
+        const index = mesh.geometry.getIndex()!;
+        const kept: Vector3[] = [];
+        const ids: number[] = [];
+        for (let i = 0; i < index.count; i += 3) {
+          const [a, b, c] = [0, 1, 2].map((k) => points[index.getX(i + k)]!) as [Vector3, Vector3, Vector3];
+          if (Math.max(a.x, b.x, c.x) < left || Math.min(a.x, b.x, c.x) > right) continue;
+          if (Math.max(a.y, b.y, c.y) < bottom || Math.min(a.y, b.y, c.y) > top) continue;
+          kept.push(a, b, c);
+          ids.push(of(index.getX(i)));
+        }
+        const front = new Mesh(new BufferGeometry().setFromPoints(kept), mesh.material);
+        return { front, ids, boxes, source: mesh };
+      });
       for (let x = -0.09; x <= 0.091; x += 0.03) {
         for (let y = hem + 0.05; y <= hem + 0.33; y += 0.035) {
           ray.set(new Vector3(x, y, 2), forward);
-          const hits = ray.intersectObjects(meshes, false).map((hit) => {
-            const part = body.find(({ mesh }) => mesh === hit.object)!;
-            const id = part.of(hit.face!.a);
-            return { mesh: part.mesh, id, low: part.boxes.get(id)!.low.y };
-          });
+          const hits = ray
+            .intersectObjects(
+              posed.map(({ front }) => front),
+              false,
+            )
+            .map((hit) => {
+              const part = posed.find(({ front }) => front === hit.object)!;
+              const id = part.ids[hit.faceIndex!]!;
+              return { mesh: part.source, id, low: part.boxes.get(id)!.low.y };
+            });
           if (!hits.some((hit) => hit.mesh === skirt.mesh && hit.id === skirt.id)) continue;
           covered++;
           // Davanti al grembiule non deve esserci un pezzo che scende fino alle caviglie (i calzoni).
