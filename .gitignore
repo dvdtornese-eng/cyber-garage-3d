@@ -7,3 +7,4 @@ playwright-report/
 .claude/settings.local.json
 .claude/worktrees/
 dist-portable/
+__pycache__/

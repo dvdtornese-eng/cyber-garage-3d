@@ -5,7 +5,7 @@ Gioco 3D educativo per computer: campus esplorabile, oggetti da smontare, attivi
 ## Prima di iniziare
 
 1. Leggi `docs/architettura.md` e i soli contratti che ti servono in `src/contracts/`.
-2. Usa le skill in `.claude/skills/` adatte al compito.
+2. Usa le skill in `.claude/skills/` adatte al compito. Quelle in inglese sono di terzi (`TERZE-PARTI.md`): se non concordano, vincono questo file e le skill in italiano.
 3. Lavora in un tuo clone o worktree, su un ramo, nelle sole cartelle assegnate.
 
 ## Regole di prodotto
@@ -18,7 +18,8 @@ Gioco 3D educativo per computer: campus esplorabile, oggetti da smontare, attivi
 - Il nome del gioco sta solo in `app.name` (`src/content/texts/it/app.ts`) e nel titolo di `index.html`.
 - Ogni passo guidato: «Provo da solo», «Mostrami come si fa», «Completalo per me». Nessuna penalità, errori spiegati con gentilezza.
 - Tutto si usa anche da tastiera; movimento ridotto e contrasto rispettati.
-- Stile low-poly curato e leggero, fluido su computer modesti.
+- Realismo stilizzato, leggero e fluido su computer modesti. Il livello da raggiungere è in `.claude/skills/direzione-artistica/`: niente
+  manichini, giocattoli, forme geometriche colorate o low-poly generico. Nulla di visibile è finito senza il controllo qualità.
 
 ## Regole di codice
 

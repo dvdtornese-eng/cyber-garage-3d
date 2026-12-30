@@ -11,8 +11,8 @@ Cerca se esiste già: ciclo, caricamento, rilascio e qualità stanno in `src/app
 
 ## Scena
 
-- Geometrie semplici si fanno in codice, con `mergeGeometries` e materiali condivisi. Copie uguali: `InstancedMesh`.
-- Stile: volumi puliti, bordi leggermente smussati, colori caldi, accenti ciano e ambra. Pochi materiali, `flatShading` solo dove aiuta.
+- In codice solo muri, pavimenti e forme davvero semplici, con `mergeGeometries` e materiali condivisi. Gli oggetti che si guardano da vicino sono modelli. Copie uguali: `InstancedMesh`.
+- Stile, palette e livello da raggiungere: `direzione-artistica`. Come ottenerli e quanto costano: `resa-tecnica`.
 - Una luce principale con ombra, una emisferica. Con troppa luce i metalli diventano bianchi.
 - `castShadow` solo sugli oggetti grandi vicini al giocatore. Trasparenze poche e piccole.
 - Tetti per fotogramma, area intera con personaggi: 200 chiamate e 300.000 triangoli in qualità media.
