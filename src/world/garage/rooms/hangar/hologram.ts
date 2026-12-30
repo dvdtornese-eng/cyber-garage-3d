@@ -77,7 +77,7 @@ export function createHologram(halo: Texture) {
   const height = cone.getAttribute('position');
   const fade: number[] = [];
   for (let i = 0; i < height.count; i++) {
-    const strength = 0.2 * (1 - height.getY(i) / 0.52);
+    const strength = 0.09 * (1 - height.getY(i) / 0.52);
     fade.push(cyan.r * strength, cyan.g * strength, cyan.b * strength);
   }
   cone.setAttribute('color', new Float32BufferAttribute(fade, 3));
