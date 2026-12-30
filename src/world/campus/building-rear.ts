@@ -8,6 +8,7 @@ import {
   CylinderGeometry,
   Mesh,
   PlaneGeometry,
+  TorusGeometry,
   type BufferGeometry,
   type Material,
 } from 'three';
@@ -205,15 +206,15 @@ function circuit(kit: Kit, face: Wall, u: number): void {
 function cooler(kit: Kit, face: Wall, u: number, y: number): void {
   const { metal } = kit.batches;
   face.box(metal, 1.1, 0.75, 0.28, '#8d96a1', u, y, 0.22);
-  face.put(
-    metal,
-    new CylinderGeometry(0.29, 0.29, 0.03, 14).rotateX(Math.PI / 2),
-    '#232830',
-    u - 0.18,
-    y,
-    0.37,
-  );
-  for (const dy of [-0.18, 0, 0.18]) face.box(metal, 0.62, 0.02, 0.02, ALU, u - 0.18, y + dy, 0.39);
+  const fan = u - 0.18;
+  face.put(metal, new CylinderGeometry(0.29, 0.29, 0.02, 24).rotateX(Math.PI / 2), '#3d4550', fan, y, 0.365);
+  for (let i = 0; i < 5; i++) {
+    const blade = new BoxGeometry(0.2, 0.1, 0.008).rotateX(0.4).translate(0.14, 0.02, 0);
+    face.put(metal, blade.rotateZ((i * Math.PI * 2) / 5), '#8b949f', fan, y, 0.383);
+  }
+  face.put(metal, new CylinderGeometry(0.065, 0.065, 0.04, 12).rotateX(Math.PI / 2), ALU, fan, y, 0.39);
+  for (const radius of [0.17, 0.3])
+    face.put(metal, new TorusGeometry(radius, 0.012, 4, 24), ALU, fan, y, 0.4);
   for (const dy of [-0.2, -0.08, 0.04, 0.16])
     face.box(metal, 0.28, 0.035, 0.02, '#4a525c', u + 0.33, y + dy, 0.37);
   for (const side of [-1, 1]) face.box(metal, 0.06, 0.06, 0.34, NAVY, u + side * 0.42, y - 0.42, 0.17);
