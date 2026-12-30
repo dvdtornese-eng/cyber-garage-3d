@@ -56,4 +56,16 @@ describe('triangoli da disegnare dall’alto', () => {
     expect(shares.far[1]).toBeLessThan(far[1] / 2);
     expect(mesh.geometry.index!.array.slice(0, before.length)).toEqual(before);
   });
+
+  it('tornando nel Garage il modello resta com’è: niente si riordina o si aggiunge di nuovo', () => {
+    const mesh = new Mesh(new SphereGeometry(0.2, 40, 40));
+    const first = lowFirst(mesh, 2);
+    first.refine();
+    const { count } = mesh.geometry.index!;
+    const { far } = first.shares;
+    const again = lowFirst(new Mesh(mesh.geometry), 2);
+    again.refine();
+    expect(mesh.geometry.index!.count).toBe(count);
+    expect(again.shares.far).toEqual(far);
+  });
 });
