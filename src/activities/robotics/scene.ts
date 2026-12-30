@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { contactShadow, createKit, softDisc, type Detail, type Kit } from '../../explorer/kit';
+import { createWall, weather } from '../workshop';
 import { BASE, FORE, POSES, STAND, UPPER, WALL, tip, type Hit, type Pose } from '../../simulation/robot-arm';
 
 /** Un'unità della simulazione in unità della scena. */
@@ -115,7 +116,9 @@ function segment(detail: Detail, length: number, wide: number, narrow: number, p
     );
     kit.box([0.16, 0.3, 0.2], DARK, [2.95, -wide + 0.08, 0], 'matte');
   }
-  return kit.build('segmento');
+  const built = kit.build('segmento');
+  weather(built);
+  return built;
 }
 
 interface Arm {
@@ -264,7 +267,9 @@ function fixtures(detail: Detail): THREE.Group {
     kit.box([0.4, 0.012, 0.09], YELLOW, [x, 0.008, 1.5], 'matte', 0);
     kit.box([0.4, 0.012, 0.09], YELLOW, [x, 0.008, -1.5], 'matte', 0);
   }
-  return kit.build('banco-braccio');
+  const built = kit.build('banco-braccio');
+  weather(built);
+  return built;
 }
 
 function screwdriver(detail: Detail): THREE.Group {
@@ -382,7 +387,21 @@ export function createArmScene(detail: Detail): ArmScene {
   mark.position.set(2.2 * SCALE, 0.02, 0.85 * SCALE);
   mark.visible = false;
 
-  group.add(fixtures(detail), arm.group, tool, piece, under, mark, ...shadows, target, ghost.group, flash);
+  const wall = createWall(detail);
+  wall.position.set(2.9 * SCALE, -0.15, -2.9);
+  group.add(
+    wall,
+    fixtures(detail),
+    arm.group,
+    tool,
+    piece,
+    under,
+    mark,
+    ...shadows,
+    target,
+    ghost.group,
+    flash,
+  );
   // Il mouse tocca solo il cacciavite.
   group.traverse((node) => (node.raycast = () => {}));
   tool.traverse((node) => {
