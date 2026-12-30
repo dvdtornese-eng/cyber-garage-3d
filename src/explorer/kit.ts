@@ -20,6 +20,8 @@ export type Vec = readonly [number, number, number];
 
 export interface Kit {
   readonly detail: Detail;
+  /** Posizione e rotazione date a tutto ciò che si aggiunge dopo; `null` torna alle misure del disegno. */
+  place(matrix: THREE.Matrix4 | null): void;
   /** Aggiunge una geometria già pronta; la geometria diventa del kit. */
   add(geometry: THREE.BufferGeometry, color: number, at?: Vec, finish?: Finish): void;
   /** Parallelepipedo con gli spigoli smussati; `radius` 0 li lascia vivi. */
@@ -62,11 +64,14 @@ export function createKit(scale = 1, detail: Detail = 'high'): Kit {
   let fineGrain: THREE.DataTexture | null = null;
   let lines: THREE.DataTexture | null = null;
 
+  let placed: THREE.Matrix4 | null = null;
+
   const add: Kit['add'] = (geometry, color, at = [0, 0, 0], finish = 'matte') => {
     const flat = geometry.index ? geometry.toNonIndexed() : geometry;
     if (flat !== geometry) geometry.dispose();
     flat.clearGroups();
     flat.translate(at[0], at[1], at[2]);
+    if (placed) flat.applyMatrix4(placed);
     boxUV(flat, 1.1);
     flat.scale(scale, scale, scale);
     const { r, g, b } = new THREE.Color(color);
@@ -94,7 +99,8 @@ export function createKit(scale = 1, detail: Detail = 'high'): Kit {
       roughness: surface.roughness,
       metalness: surface.metalness,
     };
-    if (!high) return new THREE.MeshStandardMaterial(options);
+    // In qualità bassa mancano i riflessi: un metallo pieno verrebbe nero.
+    if (!high) return new THREE.MeshStandardMaterial({ ...options, metalness: surface.metalness * 0.35 });
     const map = finish === 'brushed' ? (lines ??= brushed()) : (fineGrain ??= grain());
     Object.assign(options, { roughnessMap: map, bumpMap: map, bumpScale: surface.relief * scale * 40 });
     if (finish !== 'gloss') return new THREE.MeshStandardMaterial(options);
@@ -106,6 +112,9 @@ export function createKit(scale = 1, detail: Detail = 'high'): Kit {
   const kit: Kit = {
     detail,
     add,
+    place(matrix) {
+      placed = matrix;
+    },
     box(size, color, at, finish, radius) {
       const [w, h, d] = size;
       const smallest = Math.min(w, h, d);

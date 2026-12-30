@@ -20,7 +20,7 @@ import {
   TIN,
 } from './workshop';
 
-const MASK = 0x0b4a60;
+const MASK = 0x1f5238;
 const FR4 = 0x98985a;
 const LAYER = 0x57502c;
 

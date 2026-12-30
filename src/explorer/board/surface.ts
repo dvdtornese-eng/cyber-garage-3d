@@ -58,10 +58,10 @@ interface Ink {
 }
 
 const INK = {
-  pour: { color: '#0b4a60', height: 112, rough: 0.34, metal: 0.18 },
-  bare: { color: '#073445', height: 84, rough: 0.3, metal: 0 },
-  trace: { color: '#146a84', height: 148, rough: 0.28, metal: 0.25 },
-  ring: { color: '#1b7089', height: 160, rough: 0.3, metal: 0.25 },
+  pour: { color: '#1f5238', height: 112, rough: 0.34, metal: 0.18 },
+  bare: { color: '#153a27', height: 84, rough: 0.3, metal: 0 },
+  trace: { color: '#2f7449', height: 148, rough: 0.28, metal: 0.25 },
+  ring: { color: '#3a8256', height: 160, rough: 0.3, metal: 0.25 },
   drill: { color: '#02090d', height: 30, rough: 0.8, metal: 0 },
   opening: { color: '#8d8a55', height: 92, rough: 0.6, metal: 0 },
   tin: { color: '#c6cbd0', height: 176, rough: 0.34, metal: 1 },

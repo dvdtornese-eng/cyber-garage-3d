@@ -69,8 +69,8 @@ function processor(shop: Shop): THREE.Group {
   kit.add(slab(corner, 0.004), GOLD, [-0.68, 0.213, 0.68], 'metal');
   labelAt(shop, 'SCHEDA X\nSX-100  A2\n2451  IT', 'rgba(52,56,64,0.92)', [0, 0.2735, 0], 0.86, 0.62);
   const lid = assemble(shop, 'coperchio');
-  // In su e un poco indietro, così il silicio resta in vista.
-  lid.userData.explode = [0, 1 * S, -0.55 * S];
+  // Dritto in su, abbastanza da lasciare il silicio in vista.
+  lid.userData.explode = [0, 1.5 * S, 0];
   part.add(lid);
   return part;
 }

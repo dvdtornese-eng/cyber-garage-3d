@@ -162,15 +162,15 @@ export type PartId =
 /** Le parti con un nome: dove stanno montate e di quanto si spostano nella vista esplosa. */
 export const PARTS: Record<PartId, { at: Point; explode: readonly [number, number, number] }> = {
   base: { at: [0, 0], explode: [0, 0, 0] },
-  processor: { at: [0, 0], explode: [0, 2.1, 0] },
-  memory: { at: [1.9, -0.15], explode: [0.9, 1.4, 0] },
-  pins: { at: [0.1, 2.45], explode: [0, 1, 0.9] },
-  power: { at: [-2.2, -2.3], explode: [-0.8, 1.3, -0.8] },
-  regulator: { at: [-1.45, -1.45], explode: [-0.3, 2.5, -0.5] },
-  'data-port': { at: [-3.05, 0.5], explode: [-1.2, 1.5, 0.2] },
-  clock: { at: [0.45, -1.75], explode: [0.1, 2.9, -1] },
-  'status-light': { at: [2.75, -2.3], explode: [0.8, 2.1, -0.6] },
-  button: { at: [2.6, 1.4], explode: [0.9, 1.5, 0.6] },
+  processor: { at: [0, 0], explode: [0, 2.4, 0] },
+  memory: { at: [1.9, -0.15], explode: [0, 2.4, 0] },
+  pins: { at: [0.1, 2.45], explode: [0, 1.6, 0] },
+  power: { at: [-2.2, -2.3], explode: [0, 2.4, 0] },
+  regulator: { at: [-1.45, -1.45], explode: [0, 2.4, 0] },
+  'data-port': { at: [-3.05, 0.5], explode: [0, 2.4, 0] },
+  clock: { at: [0.45, -1.75], explode: [0, 2.4, 0] },
+  'status-light': { at: [2.75, -2.3], explode: [0, 2.4, 0] },
+  button: { at: [2.6, 1.4], explode: [0, 2.4, 0] },
 };
 
 export interface Component {

@@ -14,7 +14,7 @@ export const CELL = 1.35;
 const WOOD = 0xc4915c;
 const FLOOR = 0.08;
 const LINER = { idle: 0x2b2823, chosen: 0x6ea814 } as const;
-const CARD = { width: 1.19, depth: 0.43 } as const;
+const CARD = { width: 1.24, depth: 0.46 } as const;
 
 export interface TrayEntry {
   tool: Tool;
@@ -65,14 +65,14 @@ function cards(entries: readonly TrayEntry[], z: number): THREE.Mesh<THREE.Buffe
   const map = printTexture(CARD.width * entries.length, CARD.depth, 320, ({ paint, scale }) => {
     const [w, h] = [CARD.width * scale, CARD.depth * scale];
     entries.forEach((entry, i) => {
-      paint.fillStyle = '#f6f1e2';
+      paint.fillStyle = '#e9e1cc';
       paint.fillRect(i * w, 0, w, h);
       paint.strokeStyle = '#9a8f78';
       paint.lineWidth = scale * 0.014;
       paint.strokeRect(i * w + scale * 0.025, scale * 0.025, w - scale * 0.05, h - scale * 0.05);
-      paint.fillStyle = '#152238';
-      paint.font = `bold ${scale * 0.22}px system-ui, sans-serif`;
-      paint.fillText(entry.label, (i + 0.5) * w, h / 2 + scale * 0.008, w * 0.9);
+      paint.fillStyle = '#14100a';
+      paint.font = `800 ${scale * 0.26}px system-ui, sans-serif`;
+      paint.fillText(entry.label, (i + 0.5) * w, h / 2 + scale * 0.008, w * 0.92);
     });
   });
   const tilt = Math.atan2(0.145, 0.48);
@@ -88,13 +88,8 @@ function cards(entries: readonly TrayEntry[], z: number): THREE.Mesh<THREE.Buffe
   geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(count * 3).fill(1), 3));
   const mesh = new THREE.Mesh(
     geometry,
-    // Poco riflettente, per restare leggibile.
-    new THREE.MeshStandardMaterial({
-      color: map ? 0xffffff : 0xf6f1e2,
-      map,
-      vertexColors: true,
-      roughness: 0.9,
-    }),
+    // Senza luci addosso: il cartellino non supera mai il bianco, quindi non fa alone e si legge.
+    new THREE.MeshBasicMaterial({ color: map ? 0xffffff : 0xe9e1cc, map, vertexColors: true }),
   );
   mesh.receiveShadow = true;
   mesh.raycast = () => {};
