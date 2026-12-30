@@ -1,0 +1,434 @@
+// Il pannello comune a ogni attività guidata: moduli, compito, tre modalità, suggerimenti.
+// Ciò che cambia da un'attività all'altra arriva da `GuideParts`.
+
+import './panel.css';
+import type { ActivityStep, GameContext, Id, Json, SimAction, SoundCue, TextKey } from '../../contracts';
+import { beatMs, demoView } from './demo';
+import { button, group, make } from './dom';
+import {
+  currentPosition,
+  moduleEntry,
+  openModule,
+  perform,
+  solve,
+  startSession,
+  type Outcome,
+} from './session';
+
+export interface GuideView {
+  state: Json;
+  /** Ciò che la dimostrazione sta indicando. */
+  highlights: string[];
+  moduleId: Id | undefined;
+  step: ActivityStep | null;
+  demo: boolean;
+}
+
+export interface GuideParts {
+  /** Prefisso dei testi delle spie: `<prefisso>.lamp.<modulo>`. */
+  prefix: string;
+  safetyShortKey?: TextKey;
+  /** Che cosa indicare mentre la dimostrazione compie un'azione. */
+  targets?(action: SimAction): string[];
+  /** Dati vivi sotto il compito, sul display. */
+  readout?(state: Json, moduleIndex: number): HTMLElement | null;
+  /** I comandi di «Provo da solo» per il passo aperto (null: attività finita). */
+  selfControls(step: ActivityStep | null): HTMLElement | null;
+  /** Dopo un'azione del giocatore: cosa dire, se è andata storta, che suono fare. */
+  react(action: SimAction, outcome: Outcome, step: ActivityStep | null): Reaction;
+  /** Suono quando lo stato cambia, con un'azione o con un aiuto. */
+  cue?(before: Json, after: Json, completed: boolean): SoundCue | undefined;
+  onStep?(step: ActivityStep | null): void;
+  /** Dopo ogni disegno del pannello: qui si aggiorna la scena. */
+  onView(view: GuideView): void;
+}
+
+export interface Reaction {
+  feedback: string[];
+  failed: boolean;
+  cue: SoundCue;
+}
+
+export interface GuideOptions {
+  game: GameContext;
+  activityId: Id;
+}
+
+export type Guide = ReturnType<typeof createGuide>;
+
+const SLOW = 1.8;
+
+export function createGuide(host: HTMLElement, { game, activityId }: GuideOptions, parts: GuideParts) {
+  const activity = game.content.activities.get(activityId)!;
+  const simulation = game.content.simulations.get(activity.simulationId)!;
+  const t = (key: TextKey) => game.text(key);
+
+  let session = startSession(activity, simulation, game.save.state.activities[activityId]);
+  let demo: { beat: number; paused: boolean; slow: boolean } | null = null;
+  let feedback: string[] = [];
+  let cheer = false;
+  let advised = '';
+  const opened = new Set<string>();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const root = make('div', game.reducedMotion ? 'cg-activity cg-still' : 'cg-activity');
+  // Targhetta dello strumento: il modulo in corso e a che punto si è.
+  const plate = make('div', 'cg-activity-plate');
+  const controls = make('div', 'cg-activity-controls');
+  // Sempre lo stesso nodo, così i lettori di schermo annunciano ciò che cambia.
+  const status = make('div', 'cg-activity-status');
+  status.setAttribute('role', 'status');
+  root.append(plate, controls, status);
+  // L'avviso sta in cima: per intero finché non si è fatto il primo passo, poi su una riga che si riapre.
+  const safety = activity.safetyKeys ? make('div', 'cg-activity-safety') : null;
+  let safetyShort: boolean | null = null;
+  function renderSafety(): void {
+    const short = Object.keys(session.progress.completionMode).length > 0;
+    if (!safety || short === safetyShort) return;
+    safetyShort = short;
+    const sign = make('span', 'cg-ico');
+    sign.dataset.icon = 'warning';
+    const notes = activity.safetyKeys!.map((key) => make('p', 'cg-activity-note', t(key)));
+    safety.replaceChildren(
+      sign,
+      short && parts.safetyShortKey ? more('real', t(parts.safetyShortKey), ...notes) : group('', ...notes),
+    );
+  }
+  if (safety) root.insertBefore(safety, controls);
+  host.append(root);
+
+  const step = () => currentPosition(activity, session)?.step ?? null;
+  const sound = (cue: SoundCue) => game.events.emit('sound', { cue });
+  const followStep = () => parts.onStep?.(step());
+
+  function save(): void {
+    game.save.update((draft) => {
+      draft.activities[activityId] = structuredClone(session.progress);
+    });
+  }
+
+  /** Applica il risultato di un gesto o di un aiuto: salvataggio, eventi, suoni. */
+  function commit(outcome: Outcome, cue?: SoundCue): void {
+    cheer = false;
+    const before = session.state;
+    session = outcome.session;
+    const { completed } = outcome;
+    if (completed) {
+      const moduleId = completed.module.id;
+      const stepId = completed.step.id;
+      const mode = session.progress.completionMode[`${moduleId}/${stepId}`]!;
+      save();
+      followStep();
+      game.events.emit('step:completed', { activityId, moduleId, stepId, mode });
+      if (outcome.moduleCompleted) game.events.emit('module:completed', { activityId, moduleId });
+      if (outcome.activityCompleted) game.events.emit('activity:completed', { activityId });
+      feedback = [...feedback, t(completed.step.successKey)];
+      cheer = true;
+    }
+    const own = parts.cue?.(before, session.state, completed !== undefined);
+    if (own) sound(own);
+    else if (completed) sound('success');
+    else if (cue) sound(cue);
+  }
+
+  /** Un gesto del giocatore. */
+  function act(action: SimAction): void {
+    if (demo) return;
+    const current = step();
+    const outcome = perform(activity, simulation, session, action);
+    const reaction = parts.react(action, outcome, current);
+    feedback = reaction.feedback;
+    commit(outcome, reaction.cue);
+    render();
+  }
+
+  /** Un consiglio senza azioni: per esempio un comando che in questo passo non serve. */
+  function say(key: TextKey): void {
+    feedback = [t(key)];
+    cheer = false;
+    render();
+  }
+
+  function schedule(): void {
+    clearTimeout(timer);
+    const beats = step()?.demo;
+    if (!demo || demo.paused || !beats || demo.beat >= beats.length - 1) return;
+    timer = setTimeout(
+      () => {
+        demo!.beat++;
+        render();
+        schedule();
+      },
+      beatMs(beats[demo.beat]!) * (demo.slow ? SLOW : 1),
+    );
+  }
+
+  function startDemo(): void {
+    demo = { beat: 0, paused: false, slow: demo?.slow ?? false };
+    feedback = [];
+    cheer = false;
+    render();
+    schedule();
+  }
+
+  function stopDemo(): void {
+    clearTimeout(timer);
+    demo = null;
+  }
+
+  function helpWith(mode: 'demo' | 'assisted'): void {
+    const current = step();
+    if (!current) return;
+    stopDemo();
+    feedback =
+      mode === 'assisted' ? current.demo.flatMap((b) => (b.kind === 'say' ? [t(b.textKey)] : [])) : [];
+    commit(solve(activity, simulation, session, current.id, mode), 'part-place');
+    render();
+  }
+
+  const key = button;
+
+  function toggle(label: string, id: string, pressed: boolean, onClick: () => void): HTMLButtonElement {
+    const node = key(label, id, onClick);
+    node.setAttribute('aria-pressed', String(pressed));
+    return node;
+  }
+
+  /** Un comando secondario: solo l'icona, il nome resta per chi non vede e al passaggio del mouse. */
+  function tool(icon: string, label: string, id: string, onClick: () => void): HTMLButtonElement {
+    const node = key('', id, onClick, 'cg-btn cg-tool');
+    node.dataset.icon = icon;
+    node.title = label;
+    node.setAttribute('aria-label', label);
+    return node;
+  }
+
+  /** Ciò che si apre a richiesta resta com'era anche dopo un nuovo disegno. */
+  function more(id: string, summary: string, ...children: Node[]): HTMLDetailsElement {
+    const node = make('details', 'cg-more');
+    node.open = opened.has(id);
+    const head = make('summary', '', summary);
+    head.dataset.key = id;
+    node.append(head, ...children);
+    node.addEventListener('toggle', () => (node.open ? opened.add(id) : opened.delete(id)));
+    return node;
+  }
+
+  function mascot(who: 'byte' | 'pixel'): HTMLElement {
+    const node = make('span', 'cg-mascot');
+    node.dataset.who = who;
+    node.setAttribute('role', 'img');
+    node.setAttribute('aria-label', t(`activity.${who}`));
+    return node;
+  }
+
+  function modules(): HTMLElement {
+    const list = make('ol', 'cg-activity-modules');
+    list.setAttribute('aria-label', t('activity.modules'));
+    activity.modules.forEach((module) => {
+      const done = session.progress.completedModules.includes(module.id);
+      const node = key(
+        '',
+        `module-${module.id}`,
+        () => {
+          stopDemo();
+          feedback = [];
+          session = openModule(activity, simulation, session, module.id);
+          save();
+          followStep();
+          render();
+        },
+        'cg-activity-module',
+      );
+      node.append(make('span', 'cg-activity-lamp'), make('span', '', t(`${parts.prefix}.lamp.${module.id}`)));
+      node.title = t(module.titleKey);
+      node.setAttribute('aria-label', t(module.titleKey));
+      node.disabled = !moduleEntry(activity, session.progress, module.id);
+      if (session.progress.current?.moduleId === module.id) node.setAttribute('aria-current', 'step');
+      const item = make('li', done ? 'cg-done' : '');
+      item.append(node);
+      list.append(item);
+    });
+    return list;
+  }
+
+  /** Il compito, sul display. */
+  function task(live: Node | null): HTMLElement {
+    const position = currentPosition(activity, session);
+    const words = make('div', 'cg-activity-words cg-display');
+    if (position) {
+      const n = position.module.steps.indexOf(position.step) + 1;
+      words.append(
+        make(
+          'p',
+          'cg-activity-count',
+          game.text('activity.step', { n, total: position.module.steps.length }),
+        ),
+      );
+    }
+    words.append(make('p', 'cg-activity-task', t(position ? position.step.instructionKey : 'activity.done')));
+    if (live) words.append(live);
+    return group('cg-activity-card', words);
+  }
+
+  function modeCard(mode: 'self' | 'demo' | 'assisted', icon: string, onClick?: () => void): HTMLElement {
+    const title = t(`activity.mode.${mode}`);
+    const symbol = make('span', 'cg-ico');
+    symbol.dataset.icon = icon;
+    const hint = make('small', '', t(`activity.mode.${mode}.hint`));
+    hint.id = `cg-mode-${mode}`;
+    const content = [symbol, make('span', '', title), hint];
+    // «Provo da solo» è il modo in cui si è già: si vede scelto, non si preme.
+    if (!onClick) {
+      const card = group('cg-card cg-lit', ...content);
+      card.setAttribute('aria-current', 'true');
+      return card;
+    }
+    const card = key('', `mode-${mode}`, onClick, 'cg-btn cg-light cg-card');
+    card.setAttribute('aria-label', title);
+    card.setAttribute('aria-describedby', hint.id);
+    card.append(...content);
+    return card;
+  }
+
+  function demoControls(textKey: TextKey | null): HTMLElement {
+    const current = step()!;
+    const atEnd = demo!.beat >= current.demo.length - 1;
+    const main = atEnd
+      ? key(t('activity.understood'), 'demo-main', () => helpWith('demo'), 'cg-btn cg-btn-primary')
+      : key(
+          t(demo!.paused ? 'activity.resume' : 'activity.pause'),
+          'demo-main',
+          () => {
+            demo!.paused = !demo!.paused;
+            render();
+            schedule();
+          },
+          'cg-btn cg-btn-primary',
+        );
+    return group(
+      'cg-activity-demo',
+      make('p', 'cg-activity-explain', textKey ? t(textKey) : ''),
+      group(
+        'cg-activity-row',
+        main,
+        tool('repeat', t('activity.repeat'), 'demo-repeat', startDemo),
+        toggleTool('slow', t('activity.slow'), 'demo-slow', demo!.slow, () => {
+          demo!.slow = !demo!.slow;
+          render();
+          schedule();
+        }),
+        tool('close', t('common.close'), 'demo-close', () => {
+          stopDemo();
+          render();
+        }),
+      ),
+    );
+  }
+
+  function toggleTool(icon: string, label: string, id: string, pressed: boolean, onClick: () => void) {
+    const node = tool(icon, label, id, onClick);
+    node.setAttribute('aria-pressed', String(pressed));
+    return node;
+  }
+
+  /** Il suggerimento in vista è uno; il resto si apre. Quando il passo riesce, festeggia PIXEL. */
+  function advice(): Node[] {
+    if (feedback.length === 0) {
+      advised = '';
+      return [];
+    }
+    const main = cheer ? feedback.at(-1)! : feedback[0]!;
+    const rest = cheer ? feedback.slice(0, -1) : feedback.slice(1);
+    const words = make('div', main === advised ? 'cg-activity-words' : 'cg-activity-words cg-new');
+    advised = main;
+    const who = cheer ? 'pixel' : 'byte';
+    const line = make('p', '', main);
+    line.prepend(make('strong', '', `${t(`activity.${who}`)} `));
+    if (cheer) {
+      words.classList.add('cg-win');
+      const tick = make('span', 'cg-ico');
+      tick.dataset.icon = 'check';
+      line.prepend(tick);
+    }
+    words.append(line);
+    if (rest.length > 0)
+      words.append(more('advice', t('activity.more'), ...rest.map((text) => make('p', '', text))));
+    return [mascot(cheer ? 'pixel' : 'byte'), words];
+  }
+
+  function render(): void {
+    const focused = root.contains(document.activeElement)
+      ? (document.activeElement as HTMLElement).dataset.key
+      : undefined;
+    const current = step();
+    const view =
+      demo && current
+        ? demoView(simulation, session.progress.checkpoint, current.demo, demo.beat, parts.targets)
+        : null;
+
+    renderSafety();
+    const moduleIndex = activity.modules.findIndex((m) => m.id === session.progress.current?.moduleId);
+    const shown = view?.state ?? session.state;
+    plate.replaceChildren(
+      make('h3', '', t(activity.modules[moduleIndex]?.titleKey ?? activity.titleKey)),
+      make('span', '', moduleIndex < 0 ? '' : `${moduleIndex + 1} / ${activity.modules.length}`),
+    );
+    const live = parts.readout?.(shown, moduleIndex) ?? null;
+    const content: (HTMLElement | null)[] = [modules(), task(live)];
+    if (!current) content.push(parts.selfControls(null));
+    else if (view) content.push(demoControls(view.textKey));
+    else {
+      content.push(
+        group(
+          'cg-activity-modes',
+          modeCard('self', 'hand'),
+          modeCard('demo', 'eye', startDemo),
+          modeCard('assisted', 'spark', () => helpWith('assisted')),
+        ),
+        parts.selfControls(current),
+      );
+    }
+    controls.replaceChildren(...content.filter((node) => node !== null));
+    status.replaceChildren(...advice());
+
+    // Il fuoco resta dov'era; se quel comando non c'è più, va al primo del passo.
+    if (focused !== undefined) {
+      const same = root.querySelector<HTMLElement>(`[data-key="${focused}"]:not(:disabled)`);
+      (
+        same ?? controls.querySelector<HTMLElement>('button:not(:disabled):not([data-key^="module-"])')
+      )?.focus();
+    }
+
+    parts.onView({
+      state: shown,
+      highlights: view?.highlights ?? [],
+      moduleId: session.progress.current?.moduleId,
+      step: current,
+      demo: view !== null,
+    });
+  }
+
+  return {
+    get state(): Json {
+      return session.state;
+    },
+    step,
+    busy: () => demo !== null,
+    act,
+    say,
+    render,
+    more,
+    toggle,
+    /** Da chiamare quando i comandi dell'attività sono pronti. */
+    start(): void {
+      followStep();
+      save();
+      render();
+    },
+    dispose(): void {
+      stopDemo();
+      root.remove();
+    },
+  };
+}

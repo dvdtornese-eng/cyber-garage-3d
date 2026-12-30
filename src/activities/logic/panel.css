@@ -39,7 +39,8 @@
 /* Avanzamento: tre spie incassate, verdi se fatte, arancione quella in corso. */
 .cg-activity-modules {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
   margin: 0;
   padding: 0;
   list-style: none;

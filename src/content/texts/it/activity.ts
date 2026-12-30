@@ -1,0 +1,21 @@
+// Le parole comuni a tutte le attività guidate.
+export default {
+  'activity.modules': 'Moduli',
+  'activity.not-yet': 'Questo viene dopo: ora guarda il compito qui sopra.',
+  'activity.step': 'Passo {n} di {total}',
+  'activity.byte': 'BYTE',
+  'activity.pixel': 'PIXEL',
+  'activity.more': 'Di più',
+  'activity.mode.self.hint': 'Tocchi tu',
+  'activity.mode.demo.hint': 'Guardi, poi fai',
+  'activity.mode.assisted.hint': 'Lo fa BYTE',
+  'activity.done': 'Attività completata. Puoi rifare ogni passo quando vuoi.',
+  'activity.pause': 'Pausa',
+  'activity.resume': 'Riprendi',
+  'activity.slow': 'Più lento',
+  'activity.repeat': 'Ripeti',
+  'activity.understood': 'Ho capito',
+  'activity.mode.self': 'Provo da solo',
+  'activity.mode.demo': 'Mostrami come si fa',
+  'activity.mode.assisted': 'Completalo per me',
+};
