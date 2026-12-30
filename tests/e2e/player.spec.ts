@@ -139,6 +139,16 @@ test('W sposta giocatore e camera; il menu aperto ferma tutto', async ({ page })
   await page.waitForTimeout(400);
   await page.keyboard.up('KeyW');
   expect(await player(page)).toEqual(still);
+
+  // Anche con la mappa grande aperta si resta fermi.
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.keyboard.press('KeyM');
+  await expect(page.locator('.cg-bigmap')).toBeVisible();
+  await page.keyboard.down('KeyW');
+  await page.waitForTimeout(400);
+  await page.keyboard.up('KeyW');
+  expect(await player(page)).toEqual(still);
 });
 
 test('dalla piazza si entra nel garage con E, i muri tengono e la posizione resta', async ({ page }) => {
