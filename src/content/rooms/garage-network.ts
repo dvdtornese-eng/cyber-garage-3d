@@ -65,5 +65,5 @@ export default {
       actions: [{ labelKey: 'net.open', kind: 'activity', activityId: 'network-safety' }],
     },
   ],
-  npcIds: [],
+  npcIds: ['miro-rete'],
 } satisfies RoomDefinition;

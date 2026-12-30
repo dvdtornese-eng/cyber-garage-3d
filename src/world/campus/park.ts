@@ -284,8 +284,9 @@ export function buildPark(world: Group, glow: Batch): void {
     [-23.3, -10.2],
   ]);
   stones(kit, [
-    [-21.6, 27.8],
-    [-24.6, 27.2],
+    // Parte dal cordolo del vialetto.
+    [-23.4, 27.44],
+    [-24.7, 27.18],
   ]);
   // Dal garage al prato di dietro, da una parte e dall'altra.
   stones(kit, [
@@ -314,6 +315,8 @@ export function buildPark(world: Group, glow: Batch): void {
       vertexColors: true,
       transparent: true,
       blending: AdditiveBlending,
+      // La nebbia si sommerebbe anche dove la mappa è nera: riquadri chiari.
+      fog: false,
       depthWrite: false,
     }),
   );

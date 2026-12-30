@@ -219,7 +219,14 @@ function spill(world: Group, pools: readonly Pool[]): void {
   world.add(
     new Mesh(
       merge([front, ...walls]),
-      new MeshBasicMaterial({ map, transparent: true, blending: AdditiveBlending, depthWrite: false }),
+      new MeshBasicMaterial({
+        map,
+        transparent: true,
+        blending: AdditiveBlending,
+        // La nebbia si sommerebbe anche dove la mappa è nera: riquadri chiari.
+        fog: false,
+        depthWrite: false,
+      }),
     ),
   );
 }
@@ -276,6 +283,8 @@ function sign(world: Group, title: string, reflective: MeshStandardMaterial[]): 
       map: halo,
       transparent: true,
       blending: AdditiveBlending,
+      // La nebbia si sommerebbe anche dove la mappa è nera: riquadri chiari.
+      fog: false,
       depthWrite: false,
       opacity: 0.85,
     }),
@@ -320,6 +329,8 @@ function circuitScreen(world: Group, metal: Batch): (time: number) => void {
       map,
       transparent: true,
       blending: AdditiveBlending,
+      // La nebbia si sommerebbe anche dove la mappa è nera: riquadri chiari.
+      fog: false,
       depthWrite: false,
       side: DoubleSide,
     }),

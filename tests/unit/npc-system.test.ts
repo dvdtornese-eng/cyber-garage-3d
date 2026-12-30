@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CHARACTER_ANIMATIONS,
   newSave,
+  roomAt,
   type GameContext,
   type GameEvents,
   type ModelScope,
@@ -95,6 +96,50 @@ describe('il sistema dei personaggi', () => {
     await low.enter();
     expect(low.scene.children.map((c) => c.name).sort()).toEqual(['npc-nives', 'npc-pixel']);
     expect(low.at('tullio')).toBeNull();
+  });
+
+  it('tra le stanze entrano tutti e il tetto vale per chi si disegna, il più vicino', async () => {
+    const t = fakeGame(2);
+    await t.enterGarage();
+    const garage = content.areas.get('garage')!;
+    expect(t.scene.children).toHaveLength(garage.npcIds.length);
+    const [x, , z] = t.at('miro-rete')!;
+    t.game.player = [x, 0, z];
+    t.run(0.1);
+    const drawn = t.scene.children.filter((c) => c.visible).map((c) => c.name);
+    expect(drawn).toHaveLength(2);
+    expect(drawn).toContain('npc-miro-rete');
+  });
+
+  it('chi ha il posto dietro una porta chiusa sta fuori, e ci entra quando si apre', async () => {
+    const t = fakeGame();
+    await t.enterGarage();
+    const garage = content.areas.get('garage')!;
+    const roomOf = (id: string) => {
+      const [x, , z] = t.at(id)!;
+      return roomAt(garage.rooms, x, z)?.id;
+    };
+    expect(roomOf('rocco')).toBe('hangar');
+    expect(roomOf('miro-rete')).toBe('hangar');
+    for (const id of ['led-circuit', 'robot-arm'])
+      t.save.activities[id] = {
+        activityVersion: 1,
+        simulationVersion: 1,
+        completed: true,
+        completedModules: [],
+        completionMode: {},
+        current: null,
+        checkpoint: null,
+      };
+    t.game.events.emit('activity:completed', { activityId: 'robot-arm' });
+    const seen = new Set<string | undefined>();
+    for (let i = 0; i < 60; i++) {
+      t.run(2);
+      seen.add(roomOf('rocco'));
+      seen.add(roomOf('miro-rete'));
+    }
+    expect(seen).toContain('robotics');
+    expect(seen).toContain('network');
   });
 
   it('fa camminare, saluta una volta sola chi arriva e libera tutto all’uscita', async () => {

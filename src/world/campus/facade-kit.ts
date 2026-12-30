@@ -46,35 +46,44 @@ export function facadeMaterials(upstairs: Texture) {
       roughness: 0.04,
       transparent: true,
       blending: AdditiveBlending,
+      // La nebbia si sommerebbe anche dove la mappa è nera: riquadri chiari.
+      fog: false,
       depthWrite: false,
     }),
   };
 }
 
-/** Una persona in controluce: testa, spalle, braccia e gambe. */
+/** Una persona in controluce: braccia staccate dal busto, gambe aperte, un braccio che regge qualcosa. */
 function person(ctx: CanvasRenderingContext2D, x: number, side: number): void {
-  ctx.beginPath();
-  ctx.ellipse(x, 202, 14, 17, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(x - 9, 218);
-  ctx.quadraticCurveTo(x - 31, 222, x - 30, 244);
-  ctx.lineTo(x - 17, 306);
-  ctx.lineTo(x + 17, 306);
-  ctx.lineTo(x + 30, 244);
-  ctx.quadraticCurveTo(x + 31, 222, x + 9, 218);
-  ctx.fill();
-  ctx.lineWidth = 10;
-  ctx.lineCap = 'round';
   ctx.strokeStyle = ctx.fillStyle;
+  ctx.lineCap = ctx.lineJoin = 'round';
+  const limb = (width: number, ...points: [number, number][]) => {
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    points.forEach(([dx, y], i) => (i ? ctx.lineTo(x + dx, y) : ctx.moveTo(x + dx, y)));
+    ctx.stroke();
+  };
   ctx.beginPath();
-  ctx.moveTo(x - 27, 236);
-  ctx.lineTo(x - 33, 296);
-  ctx.moveTo(x + 27, 236);
-  ctx.lineTo(x + side * 14 + 30, 272);
-  ctx.stroke();
-  ctx.fillRect(x - 17, 302, 14, 82);
-  ctx.fillRect(x + 3, 302, 14, 82);
+  ctx.ellipse(x + side * 2, 197, 12, 15, side * 0.12, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(x - 5, 208, 10, 12);
+  ctx.beginPath();
+  ctx.moveTo(x - 8, 216);
+  ctx.quadraticCurveTo(x - 24, 219, x - 22, 232);
+  ctx.lineTo(x - 13, 270);
+  ctx.lineTo(x - 16, 302);
+  ctx.lineTo(x + 16, 302);
+  ctx.lineTo(x + 13, 270);
+  ctx.lineTo(x + 22, 232);
+  ctx.quadraticCurveTo(x + 24, 219, x + 8, 216);
+  ctx.fill();
+  limb(9, [-side * 22, 228], [-side * 31, 262], [-side * 27, 298]);
+  limb(9, [side * 22, 228], [side * 31, 258], [side * 48, 246]);
+  ctx.fillRect(x + side * 48 - 9, 232, 18, 13);
+  limb(12, [-8, 300], [-12, 340], [-15, 380]);
+  limb(12, [8, 300], [13, 340], [12, 380]);
+  limb(7, [-15, 382], [-24, 383]);
+  limb(7, [12, 382], [21, 383]);
 }
 
 /** Lo sfondo di una stanza, dipinto: pareti calde, banchi, scaffali, schermi e lampade. */
@@ -125,8 +134,26 @@ export function roomTexture(seed: number, hall = false): Texture {
     for (let x = 40; x < 1024; x += 190) ctx.fillRect(x, 300, 12, 84);
     for (let i = 0; i < (hall ? 2 : 3); i++) person(ctx, 130 + i * 320 + rand() * 90, rand() > 0.5 ? 1 : -1);
     if (hall) {
-      ctx.fillStyle = '#2b2119';
-      for (let step = 0; step < 9; step++) ctx.fillRect(700 + step * 30, 372 - step * 26, 34, 26 + step * 26);
+      // Scala a giorno: fianco, gradini di legno e corrimano.
+      const rail = (x0: number, y0: number, x1: number, y1: number, width: number, color: string) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+      };
+      rail(712, 390, 982, 156, 16, '#4a3727');
+      for (let step = 0; step < 9; step++) {
+        const x = 700 + step * 30;
+        const y = 372 - step * 26;
+        ctx.fillStyle = '#d2a774';
+        ctx.fillRect(x, y, 40, 8);
+        ctx.fillStyle = '#5a412c';
+        ctx.fillRect(x, y + 8, 40, 5);
+        if (step % 2 === 0) rail(x + 20, y, x + 20, y - 66, 4, '#3a2c20');
+      }
+      rail(706, 312, 988, 68, 6, '#2b2119');
       ctx.fillStyle = ORANGE;
       ctx.fillRect(330, 316, 300, 8);
     }
