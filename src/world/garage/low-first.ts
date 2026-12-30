@@ -1,4 +1,4 @@
-import { DoubleSide, Vector3, type Material, type Mesh } from 'three';
+import { DoubleSide, Vector3, type BufferGeometry, type Material, type Mesh } from 'three';
 import { appendIndices, coarse, longest, placed, type Range } from '../../rendering/coarse';
 import type { View } from './kit';
 
@@ -29,12 +29,17 @@ const ALL: Range = [0, Infinity];
 /** Con tutto il Garage in vista un pixel copre circa tanto, in metri. */
 const CELL = 0.06;
 
+/** I modelli restano in memoria fra una visita e l'altra: ogni geometria si riordina e si sfoltisce una volta sola. */
+const known = new WeakMap<BufferGeometry, LowFirst>();
+
 /**
  * Riordina i triangoli in modo che ogni vista ne disegni un tratto solo. In fila: nascosti dall'alto (tutti sopra `height`,
  * che lì è tagliato, o girati verso il pavimento), visibili, dettagli, puntini, puntini nascosti dall'alto.
  */
 export function lowFirst(mesh: Mesh, height: number): LowFirst {
   const { geometry } = mesh;
+  const done = known.get(geometry);
+  if (done) return done;
   const { index } = geometry;
   if (!index)
     return { shares: { inside: ALL, across: ALL, distant: ALL, near: ALL, far: ALL }, refine: () => {} };
@@ -77,14 +82,18 @@ export function lowFirst(mesh: Mesh, height: number): LowFirst {
     near: [visible, hidden - visible],
     far: seen,
   };
-  return {
+  let refined = false;
+  const result: LowFirst = {
     shares,
     refine() {
-      if (seen[1])
+      if (seen[1] && !refined)
         shares.far = appendIndices(
           geometry,
           coarse(geometry, index.array.slice(visible, details), CELL, points),
         );
+      refined = true;
     },
   };
+  known.set(geometry, result);
+  return result;
 }
