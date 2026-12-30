@@ -93,7 +93,7 @@ export default [
     id: 'lina',
     nameKey: 'npc.lina.name',
     roleKey: 'npc.lina.role',
-    modelId: 'avatar-female',
+    modelId: 'npc-lina',
     colors: { skin: '#c98f6b', hair: '#3a2418', shirt: '#d9772f', trousers: '#3b4356', shoes: '#e8ecf2' },
     start: TABLE_SEAT,
     routine: [

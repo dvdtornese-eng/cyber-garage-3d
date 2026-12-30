@@ -1690,7 +1690,7 @@ def capelli_corti(F, nome="hair-short", seme=1, radi=False):
                    solchi=0.0012)
         radici = ch.radici(quante(62), filtro=lambda u: not (u[2] > 0.55 and u[1] < 0.6))
         # poche ciocche leggere in cima
-        radici += [np.array((x, y, math.sqrt(max(0, 1 - x * x - y * y)))) for x in (-0.3, 0.0, 0.3) for y in (0.05, 0.4)]
+        pass  # cima liscia: poche ciocche isolate sembravano coriandoli
     else:
         # attaccatura naturale: un poco rientrata alle tempie e mai tirata col righello
         def linea(u):
@@ -1915,6 +1915,7 @@ def capelli_raccolti(F, nome="hair-bun", seme=5):
 def baffi(F, seme=7):
     """Baffi a ciocche sotto il naso."""
     ch = Chioma(F, seme)
+    carte = F.c.pop("carte", None)  # i baffi restano a ciocche piene
     z = F.z["bocca"]
     for s in (1, -1):
         for i in range(9):
@@ -1930,6 +1931,8 @@ def baffi(F, seme=7):
                 norm.append(np.array(n))
             if len(punti) > 2:
                 ch.ciocca(punti, norm, 0.0095, 0.0055, ch.rng.uniform(0.88, 1.0), profilo=(0.8, 1.0, 0.8, 0.45, 0.06))
+    if carte:
+        F.c["carte"] = carte
     m, _ = unite(ch.parti)
     F.metti("mustache", m, "hair", "fisso")
 
@@ -2312,13 +2315,6 @@ def berretto(F):
     cima = m.v[np.argmax(m.v[:, 2] - 2 * np.hypot(m.v[:, 0], m.v[:, 1] - F.CT[1]) ** 2)]
     cima = np.array((0, F.CT[1], cima[2]))
     F.metti("cap", ellissoide(cima, (0.014, 0.014, 0.008), 8, 6).osso("head"), "berretto", "varie")
-    F.metti("propeller", tubo_lungo([cima, cima + (0, 0, 0.040)], 0.0045, lati=6).osso("head"), "propeller_hub", "varie")
-    F.metti("propeller", ellissoide(cima + (0, 0, 0.042), (0.011, 0.011, 0.010), 8, 6).osso("head"), "propeller_hub", "varie")
-    for s in (1, -1):
-        R = np.array(Matrix.Rotation(s * 0.45, 3, "X"))
-        pala = ellissoide((0, 0, 0), (0.040, 0.014, 0.0028), 10, 6)
-        pala.v = pala.v @ R.T + cima + (s * 0.046, 0, 0.040)
-        F.metti("propeller", pala.osso("head"), "propeller", "varie")
 
 
 # ---------------------------------------------------------------- chi veste cosa
@@ -2360,10 +2356,10 @@ def vesti(F):
         # grembiule: gonna, pettorina, tasca e lacci
         osso = lambda v: pesi_gonna(F, v, F.corpo.pesi_in(v), 0.7)
         vita = z["pancia"] + 0.035
-        larghezza = 0.175
+        larghezza = 0.162
         gonna = toppa_su(F, sotto, [(-larghezza - 0.012, z["ginocchio"] + 0.085), (larghezza + 0.012, z["ginocchio"] + 0.085),
                                     (larghezza * 0.86, vita), (-larghezza * 0.86, vita)], 9, 9,
-                         lambda u, v: 0.022 - 0.008 * v + 0.006 * math.sin(u * 16) * (1 - v), "apron", "apron", pesi=osso)
+                         lambda u, v: 0.032 - 0.016 * v + 0.006 * math.sin(u * 16) * (1 - v), "apron", "apron", pesi=osso)
         petto = toppa_su(F, cam, [(-0.11, vita - 0.005), (0.11, vita - 0.005), (0.078, z["petto"] + 0.055),
                                   (-0.078, z["petto"] + 0.055)], 7, 7, 0.016, "apron", "apron")
         toppa_su(F, gonna, [(-0.105, z["anca"] - 0.13), (0.105, z["anca"] - 0.13), (0.105, z["anca"] - 0.015),
@@ -2389,6 +2385,19 @@ def vesti(F):
         t.w = F.corpo.pesi_in(t.v)
         F.metti("apron", t, "apron", "abiti")
         cappello_paglia(F)
+    elif abito == "lina":  # felpa larga con le maniche tirate su, jeans e scarpe da ginnastica
+        orlo = z["anca"] + 0.005
+        manica = xg + 0.035
+        m = capo_alto(F, 0.020, orlo, manica, scollo(F.corpo, 0.030, 0.012, 0.084), T(1700), drappeggio=0.6,
+                      raggio_manica=(0.064, 0.056, 0.050), fondo_largo=-0.02, pieghe_amp=1.5)
+        cam = rifinisci(F, "shirt", m, "shirt", [(bordo_collo(F), 0.010, 0.003), (bordo_polso(F, 1), 0.015, 0.004),
+                                                (bordo_polso(F, -1), 0.015, 0.004), (bordo_fondo(F), 0.014, 0.001)])
+        p = pantaloni(F, 0.007, T(1150), tieni_sotto=orlo + 0.030)
+        dentro(p, cam, orlo - 0.016, 0.010)
+        rifinisci(F, "trousers", p, "trousers", spessore=0.008)
+        mani(F, T(620), manica)
+        scarpe(F, "sneaker")
+        occhiali(F)
     elif abito == "tullio":
         p = pantaloni(F, 0.011, T(1150), vita_z=z["pancia"] + 0.045, raggi=(0.094, 0.072, 0.064))
         rifinisci(F, "trousers", p, "trousers", spessore=0.008)
@@ -2625,28 +2634,28 @@ PERSONE = [
          tratti={"eyes/*-eye-scale-incr": 0.35, "nose/nose-scale-horiz-incr": -0.1, "mouth/mouth-angles-up": 0.3,
                  "chin/chin-width-incr": 0.25, "chin/chin-bones-incr": 0.2}),
     dict(id="npc-nives", abito="nives", sesso=0.0, eta=0.73, peso=0.66, muscoli=0.45, altezza=1.63, seno=0.55,
-         origine=dict(caucasian=1.0), capelli="medi", clip=BASE + ["work"], iride="#4F6B45", rughe=0.55, rossetto=0.55,
+         origine=dict(caucasian=1.0), capelli="medi", clip=BASE + ["work"], fuso=True, carte=True, movimenti={"walk": "walk-female"}, accosta=3, palpebra=4.0, peli=True, sfuma=True, gambe=5.0, iride="#4F6B45", rughe=0.55, rossetto=0.55,
          colori=dict(skin="#C9916C", hair="#A49C94", shirt="#D98A3D", trousers="#5B5346", shoes="#6E4A32"),
          brows="#6F665E", testa=1.07,
          tratti={"eyes/*-eye-scale-incr": 0.3, "mouth/mouth-angles-up": 0.55, "cheek/*-cheek-volume-incr": 0.45,
                  "nose/nose-volume-incr": 0.2, "head/head-round": 0.5, "chin/chin-height-incr": -0.3,
                  "mouth/mouth-dimples-in": 0.3}),
     dict(id="npc-tullio", abito="tullio", sesso=1.0, eta=0.90, peso=0.62, muscoli=0.40, altezza=1.69,
-         origine=dict(caucasian=1.0), capelli="radi", clip=BASE + ["sit"], iride="#56748C", rughe=0.85, rossetto=0.2,
+         origine=dict(caucasian=1.0), capelli="radi", clip=BASE + ["sit"], fuso=True, carte=True, movimenti={"walk": "walk-female"}, accosta=3, palpebra=4.0, peli=True, sfuma=True, gambe=3.0, iride="#56748C", rughe=0.85, rossetto=0.2,
          colori=dict(skin="#D3A184", hair="#DEDBD5", shirt="#E9E3D3", trousers="#4E4A46", shoes="#3A2C22"),
          brows="#B9B4AC", testa=1.07, sopracciglia=1.55,
          tratti={"eyes/*-eye-scale-incr": 0.2, "nose/nose-volume-incr": 0.8, "nose/nose-scale-vert-incr": 0.35,
                  "nose/nose-point-down": 0.3, "ears/*-ear-scale-incr": 0.45, "mouth/mouth-angles-up": 0.2,
                  "head/head-rectangular": 0.35, "neck/neck-double-incr": 0.3, "eyebrows/eyebrows-trans-down": 0.3}),
     dict(id="npc-miro", abito="miro", sesso=1.0, eta=0.485, peso=0.22, muscoli=0.36, altezza=1.87,
-         origine=dict(caucasian=1.0), capelli="ricci-berretto", clip=BASE + ["sit"], iride="#4E7A55", rossetto=0.3,
+         origine=dict(caucasian=1.0), capelli="ricci-berretto", clip=BASE + ["sit"], fuso=True, carte=True, movimenti={"walk": "walk-female"}, accosta=3, palpebra=4.0, peli=True, sfuma=True, gambe=4.0, iride="#4E7A55", rossetto=0.3,
          colori=dict(skin="#E0B08C", hair="#B0642E", shirt="#6E55B5", trousers="#2F3A4C", shoes="#D9483B"),
          lentiggini=0.8, testa=1.06, sopracciglia=1.05,
          tratti={"eyes/*-eye-scale-incr": 0.45, "head/head-scale-horiz-incr": -0.3, "chin/chin-height-incr": 0.4,
                  "nose/nose-scale-vert-incr": 0.3, "nose/nose-point-up": 0.35, "mouth/mouth-angles-up": 0.45,
                  "ears/*-ear-scale-incr": 0.3, "eyebrows/eyebrows-trans-up": 0.35, "neck/measure-neck-height-incr": 0.3}),
     dict(id="npc-amal", abito="amal", sesso=0.0, eta=0.50, peso=0.46, muscoli=0.50, altezza=1.66, seno=0.45,
-         origine=dict(african=0.3, asian=0.15, caucasian=0.55), capelli="raccolti", clip=BASE + ["work"], iride="#3E2414",
+         origine=dict(african=0.3, asian=0.15, caucasian=0.55), capelli="raccolti", clip=BASE + ["work"], fuso=True, carte=True, movimenti={"walk": "walk-female"}, accosta=3, palpebra=4.0, peli=True, sfuma=True, gambe=5.5, iride="#3E2414",
          colori=dict(skin="#A8704E", hair="#241A16", shirt="#F2C14E", trousers="#2F6F8F", shoes="#F2F1EC"),
          rossetto=0.75, testa=1.08, arco=1.12,
          tratti={"eyes/*-eye-scale-incr": 0.6, "mouth/mouth-lowerlip-volume-incr": 0.5, "mouth/mouth-upperlip-volume-incr": 0.35,
@@ -2661,8 +2670,16 @@ PERSONE = [
                  "expression/units/african/mouth-corner-puller": 0.28, "ears/*-ear-shape-round": 0.9, "ears/*-ear-scale-decr": 0.25,
                  "nose/nose-scale-horiz-incr": -0.15, "head/head-oval": 0.4, "torso/measure-shoulder-dist-decr": 1.0},
          palpebra=5.0, peli=True, sfuma=True),
+    dict(id="npc-lina", abito="lina", sesso=0.0, eta=0.47, peso=0.44, muscoli=0.46, altezza=1.60, seno=0.40,
+         origine=dict(asian=0.75, caucasian=0.25), capelli="coda", clip=BASE + ["work", "sit"], iride="#3A2216",
+         colori=dict(skin="#D09A74", hair="#1E1512", shirt="#D9772F", trousers="#3B4356", shoes="#E8ECF2"),
+         rossetto=0.45, testa=1.07, fuso=True, carte=True, movimenti={"walk": "walk-female"}, accosta=3, gambe=5.5,
+         palpebra=3.0, peli=True, sfuma=True,
+         tratti={"eyes/*-eye-scale-incr": 0.4, "mouth/mouth-angles-up": 0.65, "head/head-round": 0.45,
+                 "cheek/*-cheek-volume-incr": 0.3, "nose/nose-scale-vert-incr": -0.25, "chin/chin-height-incr": -0.2,
+                 "torso/measure-shoulder-dist-decr": 0.7}),
     dict(id="npc-rocco", abito="rocco", sesso=1.0, eta=0.62, peso=0.74, muscoli=0.78, altezza=1.80,
-         origine=dict(caucasian=0.8, african=0.2), capelli="corti", clip=BASE + ["work"], iride="#3F2A18",
+         origine=dict(caucasian=0.8, african=0.2), capelli="corti", clip=BASE + ["work"], fuso=True, carte=True, movimenti={"walk": "walk-female"}, accosta=3, palpebra=4.0, peli=True, sfuma=True, gambe=6.5, iride="#3F2A18",
          colori=dict(skin="#C08058", hair="#3A2618", shirt="#B8BCC2", trousers="#6B5F48", shoes="#4A3526"),
          rossetto=0.2, barba=1.0, rughe=0.2, testa=1.05, sopracciglia=1.4, arco=0.7, braccia=20,
          tratti={"eyes/*-eye-scale-incr": 0.25, "head/head-square": 0.6, "chin/chin-width-incr": 0.55,
@@ -2674,6 +2691,8 @@ PERSONE = [
 def acconciature(F):
     modo = F.c["capelli"]
     corpo_alto = F.albero_vestito
+    if modo == "ricci-berretto":
+        F.c.pop("carte", None)  # le ciocche piatte sotto il berretto sembravano coriandoli
     if modo == "tutti":
         capelli_corti(F)
         capelli_medi(F, corpo_alto)
@@ -2698,7 +2717,7 @@ def acconciature(F):
         originale = Chioma.radici
         Chioma.radici = lambda self, q, margine=0.03, filtro=None: originale(self, q * 2, margine, ch_filtro)
         try:
-            capelli_ricci(F, quanti=50)
+            capelli_ricci(F, quanti=36)
         finally:
             Chioma.radici = originale
 
@@ -3839,9 +3858,9 @@ def costruisci(c, kaykit_glb, uscita):
     F.manica, F.orlo, F.vita_calzoni, F.orlo_calzoni, F.vita_cintura = 0, 0, 0, 0, 0
     z = F.z
     xs, xg, xp = F.x_spalla, F.x_gomito, F.x_polso
-    F.manica = {"avatar": xs + (xg - xs) * 0.6, "nives": xg - 0.015, "amal": xs + (xg - xs) * 0.6 - 0.015}.get(abito, xp - 0.014)
+    F.manica = {"avatar": xs + (xg - xs) * 0.6, "nives": xg - 0.015, "amal": xs + (xg - xs) * 0.6 - 0.015, "lina": xg + 0.035}.get(abito, xp - 0.014)
     F.orlo = {"avatar": z["anca"] + 0.035, "nives": z["anca"] + 0.04, "tullio": z["pancia"] - 0.04, "miro": z["anca"] - 0.005,
-              "amal": z["pancia"] - 0.03, "ada": z["pancia"] - 0.03, "rocco": z["anca"] + 0.015}[abito]
+              "amal": z["pancia"] - 0.03, "ada": z["pancia"] - 0.03, "rocco": z["anca"] + 0.015, "lina": z["anca"] + 0.005}[abito]
     F.vita_calzoni = z["pancia"] + {"tullio": 0.045, "amal": 0.05, "ada": 0.04, "rocco": 0.03}.get(abito, 0.02)
     F.vita_cintura = z["pancia"] + (0.028 if abito == "tullio" else 0.022)
     F.orlo_calzoni = z["caviglia"] - 0.005
