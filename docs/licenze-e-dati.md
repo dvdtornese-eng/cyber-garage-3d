@@ -6,6 +6,9 @@
 | -------- | -------- | ------- |
 | three    | 0.188.0  | MIT     |
 
+Nel gioco c'è anche una parte delle icone [Tabler](https://tabler.io/icons) 3.64.0 (MIT, © Paweł Kuna), come SVG in
+`src/ui/theme.css`, con il testo della licenza.
+
 Le altre dipendenze servono solo allo sviluppo: Vite, Vitest, ESLint, typescript-eslint, Prettier (MIT);
 TypeScript, Playwright, fake-indexeddb (Apache-2.0).
 

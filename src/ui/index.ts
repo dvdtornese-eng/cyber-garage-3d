@@ -13,6 +13,7 @@ import { el, icon } from './dom';
 import { drawLegend, drawPlan, type Plan } from './minimap';
 import { avoid, placeAbove, type Box } from './place';
 import { createQueue, readingSeconds, type Notice } from './queue';
+import './theme.css';
 import './ui.css';
 
 /** Fumetti visibili insieme. */
