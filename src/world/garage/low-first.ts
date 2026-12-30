@@ -11,6 +11,9 @@ const DETAIL = 0.03;
 /** Lo stesso per una stanza lontana vista attraverso le porte, in metri. */
 const SPECK = 0.015;
 
+/** Superficie sotto la quale, con tutto il Garage in vista, un oggetto intero non vale il suo disegno, in metri quadri. */
+const FAINT = 0.12;
+
 type Range = readonly [start: number, count: number];
 /** Gli indici da disegnare per ogni modo di guardare la stanza. */
 export type Shares = Record<View, Range>;
@@ -23,20 +26,22 @@ const ALL: Range = [0, Infinity];
  */
 export function lowFirst(mesh: Mesh, height: number): Shares {
   const { index, attributes } = mesh.geometry;
-  if (!index) return { inside: ALL, across: ALL, near: ALL, far: ALL };
+  if (!index) return { inside: ALL, across: ALL, distant: ALL, near: ALL, far: ALL };
   mesh.updateWorldMatrix(true, false);
   const twoSided = (mesh.material as Material).side === DoubleSide;
   const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()];
   const source = index.array.slice();
   const position = attributes.position!;
+  let area = 0;
   const rank = (i: number): 0 | 1 | 2 | 3 | 4 => {
     a.fromBufferAttribute(position, source[i]!).applyMatrix4(mesh.matrixWorld);
     b.fromBufferAttribute(position, source[i + 1]!).applyMatrix4(mesh.matrixWorld);
     c.fromBufferAttribute(position, source[i + 2]!).applyMatrix4(mesh.matrixWorld);
     const side = Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a));
-    const above =
-      Math.min(a.y, b.y, c.y) < height &&
-      (twoSided || c.sub(b).cross(a.sub(b)).normalize().dot(TOWARDS) > AWAY);
+    const low = Math.min(a.y, b.y, c.y) < height;
+    const face = c.sub(b).cross(a.sub(b));
+    const above = low && (twoSided || face.dot(TOWARDS) > AWAY * face.length());
+    if (above) area += face.length() / 2;
     if (side < SPECK) return above ? 3 : 4;
     return above ? (side < DETAIL ? 2 : 1) : 0;
   };
@@ -55,7 +60,8 @@ export function lowFirst(mesh: Mesh, height: number): Shares {
   return {
     inside: ALL,
     across: [0, specks],
+    distant: [0, details],
     near: [visible, hidden - visible],
-    far: [visible, details - visible],
+    far: [visible, area < FAINT ? 0 : details - visible],
   };
 }

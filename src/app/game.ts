@@ -286,7 +286,8 @@ export class Game implements GameContext {
 
   async open(target: InteractionTarget): Promise<void> {
     if (target.kind === 'travel') return this.travel(target.areaId, target.spawnId);
-    if (this.mode !== 'world' || this.opening) return;
+    // Durante un viaggio l'area sta per cambiare: niente si apre finché non è finito.
+    if (this.mode !== 'world' || this.opening || this.travelling) return;
     this.opening = true;
     const load = experienceFiles[`../${EXPERIENCES[target.kind]}/index.ts`];
     const targetId =

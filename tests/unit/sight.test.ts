@@ -10,7 +10,8 @@ function from(position: [number, number, number], target: [number, number, numbe
   const camera = new PerspectiveCamera(55, 16 / 9, 0.1, 100);
   camera.position.set(...position);
   camera.lookAt(...target);
-  return sight(camera);
+  const seen = sight(camera);
+  return seen && new Set(seen.keys());
 }
 
 describe('stanze in vista', () => {
@@ -31,6 +32,16 @@ describe('stanze in vista', () => {
     const seen = from([5.5, 2, -15], [2, 1.5, -6]);
     expect(seen).toContain('hangar');
     expect(seen).not.toContain('electronics');
+  });
+
+  it('la camera inclinata non allarga la vista oltre due porte', () => {
+    const seen = from([0, 2.8, 8], [0, 0, 3.4]);
+    expect(seen).toContain('robotics');
+    expect(seen).not.toContain('network');
+  });
+
+  it('dalla robotica, dritti nella porta, si vede la stanza delle reti', () => {
+    expect(from([5.6, 2.6, -10.8], [12, 1.4, -10.8])).toContain('network');
   });
 
   it('attraverso due porte si vede solo ciò che sta in fila', () => {

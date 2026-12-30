@@ -33,8 +33,8 @@ con un doppio clic e senza internet. Sul sito va la cartella: le sue regole viet
 
 ## Che cosa deve conoscere Tornil
 
-Per comparire nel catalogo il gioco va registrato una volta nel sito, che lo gestisce per conto suo. È una nota per chi cura Tornil,
-non un passo della pubblicazione del gioco: la voce qui sotto in `apps/apps.json`, un'immagine di vetrina e la cartella
+Il gioco è già registrato nel sito, una volta per tutte: `cyber-garage`, sezione «garage». Gli aggiornamenti caricano solo la
+cartella del gioco. L'immagine di vetrina è `public/copertina.webp`. La registrazione, se servisse rifarla, è fatta così: la voce qui sotto in `apps/apps.json`, un'immagine di vetrina e la cartella
 `_privato/apps/cyber-garage/` nell'elenco `strumenti/ftp-esclusi.txt`, così il sito non la tocca quando si pubblica.
 
 ```json
@@ -47,7 +47,7 @@ non un passo della pubblicazione del gioco: la voce qui sotto in `apps/apps.json
   "tinta": 205,
   "aggiornata": "2026-12-30",
   "schema": 1,
-  "sezione": "giochi",
+  "sezione": "garage",
   "stato": "in_prova",
   "vede": "admin",
   "csp": { "connect-src": ["blob:"] },
