@@ -1,8 +1,9 @@
 // La pianta dell'area: la mini-mappa rotonda e la mappa grande usano lo stesso disegno.
 
 import { meetsAll, type GameContext, type AreaDefinition, type InteractableDefinition } from '../contracts';
+import { isKnown, missing, requirementText, zoneAt, ZONES, type Zone } from './discovery';
 import { el, svg } from './dom';
-import { arrowDegrees, createProjection, footprint, placeNames } from './map';
+import { arrowDegrees, createProjection, footprint, nameWidth, placeNames, type Projection } from './map';
 
 export interface Plan {
   element: SVGElement;
@@ -15,6 +16,53 @@ const isExit = (station: InteractableDefinition) =>
 
 const isOpen = (game: GameContext, station: InteractableDefinition) =>
   station.availability === 'ready' && meetsAll(station.requires, game.save.state);
+
+/** true se il punto sta in una zona non ancora scoperta. */
+function isCovered(game: GameContext, area: AreaDefinition, x: number, z: number): boolean {
+  const zone = zoneAt(ZONES[area.id] ?? [], x, z);
+  return zone !== null && !isKnown(game.save.state, area.id, zone.id);
+}
+
+/** Posti e persone che la mappa può mostrare. */
+const visibleStations = (game: GameContext, area: AreaDefinition) =>
+  area.interactables.filter(({ position }) => !isCovered(game, area, position[0], position[2]));
+const visiblePeople = (game: GameContext, area: AreaDefinition) =>
+  area.npcIds
+    .flatMap((id) => game.content.npcs.get(id) ?? [])
+    .filter(({ start }) => !isCovered(game, area, start.position[0], start.position[2]));
+
+/** Lucchetto, disegnato attorno all'origine. */
+function padlock(): SVGElement {
+  const lock = svg('g', { class: 'cg-map-lock' });
+  lock.append(
+    svg('path', { d: 'M-2.6 -.5V-2.6a2.6 2.6 0 0 1 5.2 0V-.5' }),
+    svg('rect', { x: -4.2, y: -0.8, width: 8.4, height: 6.6, rx: 1 }),
+  );
+  return lock;
+}
+
+/** Una zona: coperta finché non ci si arriva, con il lucchetto se è chiusa. */
+function drawZone(game: GameContext, area: AreaDefinition, view: Projection, zone: Zone): SVGElement {
+  const box = {
+    x: view.x(zone.min[0]),
+    y: view.y(zone.min[1]),
+    width: view.x(zone.max[0]) - view.x(zone.min[0]),
+    height: view.y(zone.max[1]) - view.y(zone.min[1]),
+  };
+  const known = isKnown(game.save.state, area.id, zone.id);
+  const group = svg('g', { 'data-zone': zone.id, 'data-known': String(known) });
+  group.append(svg('rect', { ...box, class: known ? 'cg-map-zone' : 'cg-map-fog' }));
+  if (known) return group;
+  const center = svg('g', { transform: `translate(${box.x + box.width / 2} ${box.y + box.height / 2})` });
+  if (missing(zone.requires, game.save.state).length > 0) center.append(padlock());
+  else {
+    const mark = svg('text', { class: 'cg-map-unknown', 'text-anchor': 'middle', dy: '.36em' });
+    mark.textContent = '?';
+    center.append(mark);
+  }
+  group.append(center);
+  return group;
+}
 
 /** Corpo dei nomi, nelle unità del disegno: lo stesso di .cg-map-name. */
 const NAME_SIZE = 4.2;
@@ -60,7 +108,11 @@ export function drawPlan(game: GameContext, area: AreaDefinition, round: boolean
     element.append(svg(tag, { ...shape, class: 'cg-map-obstacle' }));
   }
 
-  area.interactables.forEach((station, index) => {
+  const zones = ZONES[area.id] ?? [];
+  for (const zone of zones) element.append(drawZone(game, area, view, zone));
+
+  const stations = visibleStations(game, area);
+  stations.forEach((station, index) => {
     const [x, , z] = station.position;
     const group = svg('g', { transform: `translate(${view.x(x)} ${view.y(z)})` });
     group.append(marker(game, station, round ? size : size * 1.25));
@@ -72,21 +124,37 @@ export function drawPlan(game: GameContext, area: AreaDefinition, round: boolean
     element.append(group);
   });
 
-  for (const id of area.npcIds) {
-    const npc = game.content.npcs.get(id);
-    if (!npc) continue;
+  for (const npc of visiblePeople(game, area)) {
     const [x, , z] = npc.start.position;
     element.append(svg('circle', { cx: view.x(x), cy: view.y(z), r: size * 0.85, class: 'cg-map-npc' }));
   }
 
   // Nella mini-mappa i nomi sarebbero illeggibili: stanno solo nella mappa grande.
+  /** Nomi delle zone: se il segno del giocatore ci finisce sopra, passano sul lato opposto. */
+  const zoneNames: Array<{ node: SVGElement; x: number; half: number; top: number; bottom: number }> = [];
+
   if (!round) {
-    const spots = area.interactables.map(({ position, labelKey }) => ({
+    // Il nome di una zona sta in alto al suo interno: gli altri nomi gli girano attorno.
+    const reserved = zones
+      .filter((zone) => isKnown(game.save.state, area.id, zone.id))
+      .map((zone) => {
+        const text = game.text(zone.nameKey);
+        const x = (view.x(zone.min[0]) + view.x(zone.max[0])) / 2;
+        const y = view.y(zone.min[1]) + NAME_SIZE * 1.4;
+        const name = svg('text', { x, y, class: 'cg-map-zone-name', 'text-anchor': 'middle' });
+        name.textContent = text;
+        element.append(name);
+        const half = nameWidth(text, NAME_SIZE) / 2;
+        const bottom = view.y(zone.max[1]) - NAME_SIZE * 0.6;
+        zoneNames.push({ node: name, x, half, top: y, bottom });
+        return { left: x - half, right: x + half, y };
+      });
+    const spots = stations.map(({ position, labelKey }) => ({
       x: view.x(position[0]),
       y: view.y(position[2]),
       text: game.text(labelKey),
     }));
-    placeNames(spots, view, NAME_SIZE).forEach((at, index) => {
+    placeNames(spots, view, NAME_SIZE, reserved).forEach((at, index) => {
       if (!at) return;
       const name = svg('text', { ...at, class: 'cg-map-name', 'text-anchor': 'middle' });
       name.textContent = spots[index]!.text;
@@ -107,6 +175,10 @@ export function drawPlan(game: GameContext, area: AreaDefinition, round: boolean
         'transform',
         `translate(${view.x(x)} ${view.y(z)}) rotate(${arrowDegrees(heading)})`,
       );
+      for (const name of zoneNames) {
+        const covered = Math.abs(view.x(x) - name.x) < name.half + 5 && Math.abs(view.y(z) - name.top) < 9;
+        name.node.setAttribute('y', String(covered ? name.bottom : name.top));
+      }
     },
   };
 }
@@ -114,9 +186,10 @@ export function drawPlan(game: GameContext, area: AreaDefinition, round: boolean
 /** Elenco scritto accanto alla mappa grande: i numeri corrispondono ai segni sulla pianta. */
 export function drawLegend(game: GameContext, area: AreaDefinition): HTMLElement {
   const legend = el('div', 'cg-legend');
-  if (area.interactables.length > 0) {
+  const stations = visibleStations(game, area);
+  if (stations.length > 0) {
     const list = el('ol', 'cg-legend-places');
-    area.interactables.forEach((station, index) => {
+    stations.forEach((station, index) => {
       const item = el('li');
       const number = el(
         'span',
@@ -132,7 +205,7 @@ export function drawLegend(game: GameContext, area: AreaDefinition): HTMLElement
     });
     legend.append(el('h3', '', game.text('ui.map.places')), list);
   }
-  const people = area.npcIds.flatMap((id) => game.content.npcs.get(id) ?? []);
+  const people = visiblePeople(game, area);
   if (people.length > 0) {
     const list = el('ul');
     for (const npc of people) {
@@ -147,5 +220,52 @@ export function drawLegend(game: GameContext, area: AreaDefinition): HTMLElement
   arrow.append(svg('path', { d: 'M0 -7 L5 6 L0 3 L-5 6 Z', class: 'cg-map-me' }));
   you.append(arrow, el('span', '', game.text('ui.map.you')));
   legend.append(you);
+  legend.append(...drawDiscoveries(game, area));
   return legend;
+}
+
+/** Un posto nell'elenco delle scoperte: il nome si legge solo dopo esserci arrivati. */
+function discovery(
+  game: GameContext,
+  place: Pick<Zone, 'nameKey' | 'requires'>,
+  known: boolean,
+  hidden: 'ui.map.room-unknown' | 'ui.map.room-locked' | 'ui.map.zone-locked',
+): HTMLElement {
+  const needs = missing(place.requires, game.save.state);
+  const item = el('li', needs.length > 0 ? 'cg-locked' : known ? 'cg-found' : 'cg-unfound');
+  const sign = el('span', 'cg-sign', needs.length > 0 ? '' : known ? '✓' : '?');
+  sign.setAttribute('aria-hidden', 'true');
+  const name = el('span', 'cg-legend-name', game.text(known ? place.nameKey : hidden));
+  for (const condition of needs)
+    name.append(el('small', '', requirementText(condition, game.content, game.text.bind(game))));
+  item.append(sign, name);
+  return item;
+}
+
+/** Zone scoperte di quest'area e stanze delle altre: che cosa si è visto e che cosa resta. */
+function drawDiscoveries(game: GameContext, area: AreaDefinition): HTMLElement[] {
+  const parts: HTMLElement[] = [];
+  const zones = ZONES[area.id] ?? [];
+  if (zones.length > 0) {
+    const found = zones.filter((zone) => isKnown(game.save.state, area.id, zone.id));
+    const list = el('ul', 'cg-legend-zones');
+    for (const zone of zones) {
+      const known = found.includes(zone);
+      if (known || missing(zone.requires, game.save.state).length > 0)
+        list.append(discovery(game, zone, known, 'ui.map.zone-locked'));
+    }
+    const title = game.text('ui.map.zones', { found: found.length, total: zones.length });
+    parts.push(el('h3', '', title), list);
+  }
+  for (const other of game.content.areas.values()) {
+    if (other.id === area.id || !other.rooms) continue;
+    const list = el('ul', 'cg-legend-zones');
+    for (const room of other.rooms) {
+      const known = isKnown(game.save.state, other.id, room.id);
+      const locked = missing(room.requires, game.save.state).length > 0;
+      list.append(discovery(game, room, known, locked ? 'ui.map.room-locked' : 'ui.map.room-unknown'));
+    }
+    parts.push(el('h3', '', game.text('ui.map.inside', { area: game.text(other.nameKey) })), list);
+  }
+  return parts;
 }
