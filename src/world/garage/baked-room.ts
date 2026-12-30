@@ -10,6 +10,7 @@ import {
   type Material,
   type Object3D,
 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CUT_HEIGHT, type PlacedRoom } from '../../contracts';
 import { wallSpans } from '../../content/join-rooms';
 import { withBakedLight } from '../../rendering/baked';
@@ -110,16 +111,17 @@ export async function bakedRoom(
     outside.colorSpace = SRGBColorSpace;
     const material = new MeshBasicMaterial({ map: outside });
     material.color.setScalar(view.brightness);
-    for (const { width, height, at, turn, mirrored } of view.panes) {
-      const pane = new Mesh(new PlaneGeometry(width, height), material);
+    // Le finestre di una stanza in una mesh sola.
+    const panes = view.panes.map(({ width, height, at, turn, mirrored }) => {
+      const pane = new PlaneGeometry(width, height).rotateY(turn).translate(...at);
       if (mirrored) {
-        const uv = pane.geometry.getAttribute('uv');
+        const uv = pane.getAttribute('uv');
         for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
       }
-      pane.position.set(...at);
-      pane.rotation.y = turn;
-      objects.push(pane);
-    }
+      return pane;
+    });
+    objects.push(new Mesh(mergeGeometries(panes), material));
+    for (const pane of panes) pane.dispose();
   }
 
   const finished = new Map<Mesh, MeshStandardMaterial>();
