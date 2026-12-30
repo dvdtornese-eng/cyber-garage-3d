@@ -22,6 +22,7 @@ import {
   type Id,
   type NpcDefinition,
   type SystemFactory,
+  roomAt,
   type Vec3,
 } from '../contracts';
 import { gaitScale, gaitSpeed } from '../animation/gait';
@@ -37,6 +38,7 @@ import {
   advance,
   createWalker,
   headingTo,
+  openRoutine,
   plannerFor,
   type Planner,
   type Walker,
@@ -81,6 +83,10 @@ interface Memory {
 interface Character {
   definition: NpcDefinition;
   walker: Walker;
+  /** Il giro di adesso: senza le tappe oltre le porte chiuse. */
+  routine: NpcDefinition['routine'];
+  /** Ha una meta dietro una porta chiusa: salutando dice come si apre. */
+  locked: boolean;
   root: Object3D;
   mixer: AnimationMixer;
   actions: Map<string, AnimationAction>;
@@ -144,10 +150,25 @@ export default ((game) => {
   const distanceTo = (c: Character): number =>
     player ? Math.hypot(c.walker.x - player[0], c.walker.z - player[2]) : Infinity;
 
-  /** I varchi delle stanze ancora chiuse fermano anche i personaggi. */
+  const isOpen = (x: number, z: number) => meetsAll(roomAt(area?.rooms, x, z)?.requires, game.save.state);
+
+  /** I varchi delle stanze ancora chiuse fermano anche i personaggi, che cambiano giro quando si aprono. */
   function updateGates(): void {
     for (const gate of area?.gates ?? [])
       navigator?.setObstacle(gate.id, meetsAll(gate.requires, game.save.state) ? null : gate.collider);
+    for (const c of characters.values()) {
+      const { routine, locked } = openRoutine(c.definition, isOpen);
+      if (routine.length === c.routine.length) continue;
+      c.routine = routine;
+      c.locked = locked;
+      // Riparte da un cammino: una sosta presa a caso si farebbe nel posto sbagliato.
+      c.walker.index = Math.max(
+        0,
+        routine.findIndex((step) => step.kind === 'walk'),
+      );
+      c.walker.elapsed = 0;
+      c.walker.path = null;
+    }
   }
 
   game.events.on('overview:changed', ({ open }) => (overview = open));
@@ -251,7 +272,9 @@ export default ((game) => {
   function greet(c: Character): void {
     const { memory } = c;
     const cheer = `npc.${c.definition.id}.cheer`;
+    const locked = `npc.${c.definition.id}.locked`;
     if (memory.cheer && has(cheer)) bark(c, cheer);
+    else if (c.locked && has(locked)) bark(c, locked);
     else bark(c, lineFor(has, `npc.${c.definition.id}.hello`, memory.greetings++));
     memory.cheer = false;
     greeted(memory.manners, clock);
@@ -299,6 +322,20 @@ export default ((game) => {
     }
   }
 
+  /** Quanti stanno più vicini di così al giocatore; a parità conta chi viene prima. */
+  function closer(c: Character, distance: number): number {
+    let count = 0;
+    let before = true;
+    for (const other of characters.values()) {
+      if (other === c) before = false;
+      else {
+        const theirs = distanceTo(other);
+        if (theirs < distance || (before && theirs === distance)) count++;
+      }
+    }
+    return count;
+  }
+
   function step(c: Character, delta: number): void {
     const distance = distanceTo(c);
     const talking = talkingTo === c.definition.id;
@@ -306,7 +343,9 @@ export default ((game) => {
     if (game.mode === 'world' && !talking && canGreet(c.memory.manners, distance, clock) && canBark())
       greet(c);
 
-    const seen = inView(c);
+    // Le stanze sono tante: si disegnano solo i più vicini, quanti ne regge la qualità.
+    c.root.visible = closer(c, distance) < game.quality.maxNpcs;
+    const seen = c.root.visible && inView(c);
     if (seen) sketch(c);
     c.pending += delta;
     const interval = !seen ? UNSEEN_INTERVAL : overview ? 0 : updateInterval(distance);
@@ -331,7 +370,7 @@ export default ((game) => {
       heading = headingTo(partner.walker.x - c.walker.x, partner.walker.z - c.walker.z);
       c.meetLeft -= elapsed;
     } else {
-      advance(c.walker, c.definition.routine, elapsed, plan);
+      advance(c.walker, c.routine, elapsed, plan);
       animation = c.walker.animation;
       heading = c.walker.heading;
       const friend = animation === 'walk' || animation === 'sit' ? null : company(c);
@@ -385,17 +424,20 @@ export default ((game) => {
       updateGates();
       touchCampus();
 
+      // All'aperto si vedono tutti insieme, quindi ne entrano quanti ne regge la qualità. Tra le stanze
+      // entrano tutti, e il tetto vale per chi si disegna.
       const present = definition.npcIds
         .map((id) => game.content.npcs.get(id))
         .filter((npc) => npc !== undefined)
-        .slice(0, game.quality.maxNpcs);
+        .slice(0, definition.rooms ? definition.npcIds.length : game.quality.maxNpcs);
 
       await Promise.all(
         present.map(async (npc) => {
           const model = await models.load(npc.modelId);
           // Nel frattempo si è già usciti dall'area.
           if (current !== generation) return;
-          const walker = createWalker(npc, plan);
+          const day = openRoutine(npc, isOpen);
+          const walker = createWalker(day, plan);
           const root = model.root;
           const height = new Box3().setFromObject(root).max.y;
           dress(root, npc);
@@ -415,6 +457,8 @@ export default ((game) => {
           const character: Character = {
             definition: npc,
             walker,
+            routine: day.routine,
+            locked: day.locked,
             root,
             mixer,
             actions: new Map(model.animations.map((clip) => [clip.name, mixer.clipAction(clip)])),

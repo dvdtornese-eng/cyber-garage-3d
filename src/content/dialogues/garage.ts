@@ -3,6 +3,12 @@ import type { Condition, DialogueChoice, DialogueDefinition } from '../../contra
 const flag = (name: string): Condition => ({ kind: 'flag', flag: name });
 const ledStarted: Condition = { kind: 'activity-started', activityId: 'led-circuit' };
 const ledDone: Condition = { kind: 'activity-completed', activityId: 'led-circuit' };
+const armDone: Condition = { kind: 'activity-completed', activityId: 'robot-arm' };
+const netDone: Condition = { kind: 'activity-completed', activityId: 'network-safety' };
+const brainDone: Condition = { kind: 'activity-completed', activityId: 'second-brain' };
+const mapDone: Condition = { kind: 'activity-completed', activityId: 'concept-map' };
+const codeDone: Condition = { kind: 'activity-completed', activityId: 'vibe-coding' };
+const not = (condition: Condition): Condition => ({ kind: 'not', condition });
 const placed: Condition = { kind: 'module-completed', activityId: 'led-circuit', moduleId: 'posizionare' };
 const boardSeen: Condition = { kind: 'object-explored', objectId: 'electronics-board' };
 const met = (id: string) => ({ kind: 'set-flag' as const, flag: `met-${id}`, value: true });
@@ -100,28 +106,93 @@ const ada: DialogueDefinition = {
   ],
 };
 
+/** Una battuta per ogni punto della storia, con le stesse domande sotto. */
+const states = (
+  speaker: string,
+  ids: readonly string[],
+  choices: DialogueChoice[],
+): DialogueDefinition['nodes'] =>
+  ids.map((id) => ({ id, speaker, animation: 'talk' as const, textKey: `dlg.${speaker}.${id}`, choices }));
+
+/** Risposte di una sola battuta. */
+const answers = (speaker: string, ids: readonly string[]): DialogueDefinition['nodes'] =>
+  ids.map((id) => ({ id, speaker, animation: 'talk' as const, textKey: `dlg.${speaker}.${id}` }));
+
+const bye: DialogueChoice = { textKey: 'dlg.common.later', next: null };
+
 const rocco: DialogueDefinition = {
   id: 'rocco',
   entries: [
-    { nodeId: 'done', when: [ledDone, flag('met-rocco')] },
+    { nodeId: 'done', when: [armDone, flag('met-rocco')] },
+    { nodeId: 'open', when: [ledDone, flag('met-rocco')] },
     { nodeId: 'again', when: [flag('met-rocco')] },
     { nodeId: 'hello' },
   ],
   nodes: [
-    ...(['hello', 'again', 'done'] as const).map((id) => ({
-      id,
-      speaker: 'rocco',
-      animation: 'talk' as const,
-      textKey: `dlg.rocco.${id}`,
-      ...(id === 'hello' ? { effects: [met('rocco')] } : {}),
-      choices: [
+    ...states(
+      'rocco',
+      ['hello', 'again', 'open', 'done'],
+      [
+        { textKey: 'dlg.rocco.ask-door', next: 'door', when: [not(ledDone)] },
+        { textKey: 'dlg.rocco.ask-arm', next: 'arm', when: [ledDone] },
         { textKey: 'dlg.rocco.ask-fly', next: 'fly' },
         { textKey: 'dlg.rocco.ask-bench', next: 'bench' },
-        { textKey: 'dlg.common.later', next: null },
+        bye,
       ],
-    })),
-    { id: 'fly', speaker: 'rocco', animation: 'talk', textKey: 'dlg.rocco.fly' },
-    { id: 'bench', speaker: 'rocco', animation: 'talk', textKey: 'dlg.rocco.bench' },
+    ).map((node) => (node.id === 'hello' ? { ...node, effects: [met('rocco')] } : node)),
+    ...answers('rocco', ['door', 'arm', 'fly', 'bench']),
+  ],
+};
+
+/** Amal nello studio: accompagna i tre esercizi nel loro ordine. */
+const amalStudio: DialogueDefinition = {
+  id: 'amal-studio',
+  entries: [
+    { nodeId: 'all', when: [brainDone, mapDone, codeDone, flag('met-amal')] },
+    { nodeId: 'code', when: [brainDone, mapDone, flag('met-amal')] },
+    { nodeId: 'map', when: [brainDone, flag('met-amal')] },
+    { nodeId: 'again', when: [flag('met-amal')] },
+    { nodeId: 'hello' },
+  ],
+  nodes: [
+    ...states(
+      'amal-studio',
+      ['hello', 'again', 'map', 'code', 'all'],
+      [
+        { textKey: 'dlg.amal-studio.ask-here', next: 'here' },
+        { textKey: 'dlg.amal-studio.ask-tip', next: 'tip-brain', when: [not(brainDone)] },
+        { textKey: 'dlg.amal-studio.ask-tip', next: 'tip-map', when: [brainDone, not(mapDone)] },
+        { textKey: 'dlg.amal-studio.ask-tip', next: 'tip-code', when: [mapDone, not(codeDone)] },
+        { textKey: 'dlg.amal-studio.ask-redo', next: 'redo', when: [codeDone] },
+        { textKey: 'dlg.amal-studio.ask-door', next: 'door', when: [not(ledDone)] },
+        bye,
+      ],
+    ).map((node) => (node.id === 'hello' ? { ...node, effects: [met('amal')] } : node)),
+    ...answers('amal-studio', ['here', 'tip-brain', 'tip-map', 'tip-code', 'redo', 'door']),
+  ],
+};
+
+/** Miro fra le reti: finché è chiusa dice come si apre. */
+const miroNet: DialogueDefinition = {
+  id: 'miro-rete',
+  entries: [
+    { nodeId: 'done', when: [netDone, flag('met-miro')] },
+    { nodeId: 'open', when: [armDone, flag('met-miro')] },
+    { nodeId: 'again', when: [flag('met-miro')] },
+    { nodeId: 'hello' },
+  ],
+  nodes: [
+    ...states(
+      'miro-rete',
+      ['hello', 'again', 'open', 'done'],
+      [
+        { textKey: 'dlg.miro-rete.ask-here', next: 'here' },
+        { textKey: 'dlg.miro-rete.ask-door', next: 'door', when: [not(armDone)] },
+        { textKey: 'dlg.miro-rete.ask-tip', next: 'tip', when: [armDone] },
+        bye,
+      ],
+    ).map((node) => (node.id === 'hello' ? { ...node, effects: [met('miro')] } : node)),
+    ...answers('miro-rete', ['here', 'door', 'tip']),
   ],
 };
 
@@ -155,6 +226,8 @@ export default [
   byte,
   ada,
   rocco,
+  amalStudio,
+  miroNet,
   student('lina', 'notes'),
   student('teo', 'print'),
 ] satisfies DialogueDefinition[];

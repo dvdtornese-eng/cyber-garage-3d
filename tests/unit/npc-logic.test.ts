@@ -9,7 +9,7 @@ import {
   projectOf,
   stageOf,
 } from '../../src/npc/logic/campus';
-import { WALK_SPEED, advance, createWalker } from '../../src/npc/logic/routine';
+import { WALK_SPEED, advance, createWalker, openRoutine } from '../../src/npc/logic/routine';
 import {
   GREET_COOLDOWN,
   canGreet,
@@ -105,5 +105,28 @@ describe('il campus fra una visita e l’altra', () => {
     expect([projectOf(state), stageOf(state)]).toEqual(['weather', 2]);
     const on = Object.entries(campusFlags(state)).filter(([, value]) => value);
     expect(on.map(([name]) => name)).toEqual(['campus-project-weather', 'campus-stage-2']);
+  });
+});
+
+describe('il giro con le porte chiuse', () => {
+  const walk = (x: number): RoutineStep => ({ kind: 'walk', to: [x, 0, 0] });
+  const stay = (seconds: number): RoutineStep => ({ kind: 'stay', seconds, animation: 'work' });
+  // Oltre x = 10 c'è una stanza chiusa.
+  const open = (x: number) => x < 10;
+  const day = {
+    start: { position: [12, 0, 0] as const, heading: 0 },
+    routine: [stay(1), walk(2), stay(2), walk(12)],
+  };
+
+  it('salta le tappe oltre la porta con le loro soste e parte da un posto aperto', () => {
+    const result = openRoutine(day, open);
+    expect(result.routine).toEqual([walk(2), stay(2)]);
+    expect(result.start.position).toEqual([2, 0, 0]);
+    expect(result.locked).toBe(true);
+  });
+
+  it('a porte aperte lascia tutto com’è', () => {
+    const result = openRoutine(day, () => true);
+    expect(result).toEqual({ ...day, locked: false });
   });
 });
