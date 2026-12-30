@@ -26,6 +26,8 @@ const factory: ExperienceFactory = async ({ game, targetId, models, panel }) => 
   const stage = createStage({
     element: space.surface,
     canvas: game.canvas,
+    renderer: game.renderer,
+    quality: game.quality,
     reducedMotion: game.reducedMotion,
   });
   const viewer = createViewer(object, model, game.reducedMotion);

@@ -2,8 +2,9 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import type { QualityProfile } from '../contracts';
 import { disposeTree } from '../rendering/dispose';
-import { softDisc } from './kit';
+import { createStudio } from './studio';
 
 export interface Stage {
   scene: THREE.Scene;
@@ -27,25 +28,18 @@ export interface StageOptions {
   /** Il canvas su cui disegna il motore. */
   canvas: HTMLElement;
   reducedMotion: boolean;
-  background?: number;
+  /** Serve per riflessi e sfondo; senza (nelle prove) restano solo le luci. */
+  renderer?: THREE.WebGLRenderer;
+  quality?: QualityProfile;
 }
 
-export function createStage({ element, canvas, reducedMotion, background = 0x16263f }: StageOptions): Stage {
+export function createStage({ element, canvas, reducedMotion, renderer, quality }: StageOptions): Stage {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(background);
-  scene.add(new THREE.HemisphereLight(0xeaf4ff, 0x3a3040, 1.7));
-  const sun = new THREE.DirectionalLight(0xfff2dd, 2);
-  sun.position.set(2, 4, 3);
-  scene.add(sun);
-  const rim = new THREE.DirectionalLight(0x7fb8ff, 0.8);
-  rim.position.set(-3, 2, -3);
-  scene.add(rim);
-
-  const shadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ map: softDisc(0x000000, 0.9), transparent: true, depthWrite: false }),
-  );
-  scene.add(shadow);
+  const studio = createStudio(scene, {
+    renderer,
+    detail: quality?.level === 'low' ? 'low' : 'high',
+    shadowMapSize: quality?.shadowMapSize ?? 0,
+  });
 
   const camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.01, 50);
   const controls = new OrbitControls(camera, element);
@@ -130,8 +124,7 @@ export function createStage({ element, canvas, reducedMotion, background = 0x162
       view.center.copy(center);
       view.radius = radius;
       if (direction) view.direction.copy(direction).normalize();
-      shadow.position.set(center.x, -radius * 0.02, center.z);
-      shadow.scale.setScalar(radius * 2.6);
+      studio.fit(center, radius);
       fit();
       reset();
     },
@@ -150,6 +143,7 @@ export function createStage({ element, canvas, reducedMotion, background = 0x162
     },
     dispose() {
       controls.dispose();
+      studio.dispose();
       disposeTree(scene);
     },
   };
