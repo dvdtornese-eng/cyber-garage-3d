@@ -90,16 +90,20 @@ function label(text: string, color: string, size: number): THREE.Mesh {
 
 function benchFixtures(detail: Detail): THREE.Group {
   const kit = createKit(1, detail);
-  kit.box([7.4, 0.12, 4.2], 0x2f3a36, [0.35, -0.06, 0], 'rubber', 0.05);
-  for (let x = -3; x <= 3.7; x += 0.5) kit.box([0.012, 0.004, 3.8], 0x56665e, [x, 0.001, 0], 'matte', 0);
+  // Chiaro, così i pezzi neri si vedono.
+  kit.box([7.4, 0.12, 4.2], 0xa9b5ac, [0.35, -0.06, 0], 'rubber', 0.05);
+  for (let x = -3; x <= 3.7; x += 0.5) kit.box([0.012, 0.004, 3.8], 0x718078, [x, 0.001, 0], 'matte', 0);
   for (let z = -1.75; z <= 1.8; z += 0.5)
-    kit.box([6.9, 0.004, 0.012], 0x56665e, [0.35, 0.001, z], 'matte', 0);
+    kit.box([6.9, 0.004, 0.012], 0x718078, [0.35, 0.001, z], 'matte', 0);
   const built = kit.build('banco-drone');
   weather(built);
   const wall = createWall(detail);
   wall.rotation.y = Math.PI;
   wall.position.set(0, -0.3, 2.9);
-  built.add(wall);
+  // La lampada da banco, sopra il drone.
+  const lamp = new THREE.PointLight(0xfff1dd, 5, 7, 1.6);
+  lamp.position.set(0.3, 2.2, -0.9);
+  built.add(wall, lamp);
   return built;
 }
 
