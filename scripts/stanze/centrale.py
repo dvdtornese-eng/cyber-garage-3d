@@ -28,7 +28,7 @@ X, Z, ALTO = 10.1, 8.1, 5.05
 PORTA_ALTA = 2.9
 PIANO = 0.95
 VANI = {  # u lungo la parete, larghezza, sotto, sopra
-    "nord": [(-4.9, 2.2, 0, PORTA_ALTA)],
+    "nord": [(-4.9, 2.2, 0, PORTA_ALTA), (5.5, 2.2, 0, PORTA_ALTA)],
     "ovest": [(0.0, 2.6, 0, PORTA_ALTA)],
     "est": [(3.0, 2.2, 0, PORTA_ALTA)],
     "sud": [(-5.75, 6.6, 1.15, 4.1), (5.75, 6.6, 1.15, 4.1)],
@@ -153,6 +153,7 @@ def portale(lato, u, w):
 
 
 portale("nord", -4.9, 2.2)
+portale("nord", 5.5, 2.2)
 portale("ovest", 0.0, 2.6)
 
 # Uscita verso la piazza: due ante in acciaio con il vetro.
@@ -181,6 +182,7 @@ piste = [
     [(-0.35, 7.3), (-0.35, 3.2), (-0.9, 2.65)], [(0.35, 7.3), (0.35, 3.2), (0.9, 2.65)],
     [(-2.55, 0.5), (-3.3, -0.25), (-9.85, -0.25)], [(-2.55, 1.1), (-3.2, 0.45), (-9.85, 0.45)],
     [(-1.9, -0.55), (-4.55, -3.2), (-4.55, -7.85)], [(-2.3, -0.2), (-5.25, -3.15), (-5.25, -7.85)],
+    [(1.9, -0.55), (3.75, -2.4), (3.75, -6.45), (5.15, -7.85)], [(2.3, -0.2), (4.25, -2.15), (4.25, -5.95), (5.85, -7.55), (5.85, -7.85)],
     [(2.55, 1.1), (4.1, 2.65), (9.85, 2.65)], [(2.55, 1.6), (4.3, 3.35), (9.85, 3.35)],
 ]
 for pista in piste:
@@ -262,17 +264,17 @@ for i in range(6):
     k.scatola((x, 1.36, -Z + 0.1), (0.2, 0.13, 0.13), (ARANCIO, NERO, "#4c6f94")[i % 3], r=0.008)
     k.scatola((x, 1.37, -Z + 0.167), (0.1, 0.03, 0.004), BIANCO, r=0)
 # Morsa e trapano a colonna sul carrello, contro il muro a destra.
-posa("tool_cart", (5.35, 0, -7.55), scala=0.98, peso=1.2)
-posa("metal_tool_chest", (5.12, 0.945, -7.58), scala=0.95, peso=1.6)
-posa("bench_vice_01", (5.75, 0.945, -7.6), solo=["bench_vice"], ry=0.3, scala=1.1, peso=1.8)
-k.scatola((6.6, 0.42, -7.6), (0.62, 0.84, 0.6), GRAFITE, "paint", r=0.012, peso=1.2)
-k.scatola((6.6, 0.86, -7.6), (0.68, 0.045, 0.66), QUERCIA, "wood", r=0.008, peso=1.4)
-k.scatola((6.6, 0.45, -7.295), (0.54, 0.7, 0.012), "#4b5665", "paint", r=0.006)
-k.scatola((6.82, 0.6, -7.282), (0.02, 0.16, 0.02), ACCIAIO, "metal", r=0.004)
-posa("drill_press_01", (6.6, 0.882, -7.64), ry=0.12, scala=1.15, peso=1.7)
-posa("power_box_01", (8.15, 1.75, -Z + 0.055), solo=["box"], scala=1.3, peso=1.4)
+posa("tool_cart", (7.6, 0, -7.55), scala=0.98, peso=1.2)
+posa("metal_tool_chest", (7.37, 0.945, -7.58), scala=0.95, peso=1.6)
+posa("bench_vice_01", (8.0, 0.945, -7.6), solo=["bench_vice"], ry=0.3, scala=1.1, peso=1.8)
+k.scatola((8.8, 0.42, -7.6), (0.62, 0.84, 0.6), GRAFITE, "paint", r=0.012, peso=1.2)
+k.scatola((8.8, 0.86, -7.6), (0.68, 0.045, 0.66), QUERCIA, "wood", r=0.008, peso=1.4)
+k.scatola((8.8, 0.45, -7.295), (0.54, 0.7, 0.012), "#4b5665", "paint", r=0.006)
+k.scatola((9.02, 0.6, -7.282), (0.02, 0.16, 0.02), ACCIAIO, "metal", r=0.004)
+posa("drill_press_01", (8.8, 0.882, -7.64), ry=0.12, scala=1.15, peso=1.7)
+posa("power_box_01", (7.55, 1.75, -Z + 0.055), solo=["box"], scala=1.3, peso=1.4)
 for dx in (-0.1, 0.0, 0.1):
-    k.tubo([(8.15 + dx, 2.05, -Z + 0.04), (8.15 + dx, 4.0, -Z + 0.04)], 0.016, "#9da1a5", "metal", 8, peso=0.6)
+    k.tubo([(7.55 + dx, 2.05, -Z + 0.04), (7.55 + dx, 4.0, -Z + 0.04)], 0.016, "#9da1a5", "metal", 8, peso=0.6)
 
 
 # ---------------------------------------------------------------- armadi dei server e scaffali
@@ -318,12 +320,11 @@ def vaschetta(x, y, z, tinta, ry):
     k.scatola(dove(0, h * 0.4, 0), (w - 0.03, 0.03, d - 0.04), random.choice(("#c9a227", "#8d9299", "#3c6e9e", "#1f2123")), r=0, ry=ry)
 
 
-ripiani = (0.115, 0.56, 1.02, 1.48, 1.95)
+ripiani = (0.153, 0.734, 1.317, 1.899, 2.449)
 for x, z0, ry in ((-9.55, -4.9, math.pi / 2), (9.55, 0.0, -math.pi / 2)):
     for dz in (-0.7, 0.7):
         posa("steel_frame_shelves_01", (x, 0, z0 + dz), ry=ry, scala=0.115, peso=1.0)
-    livelli = [y * 1.15 for y in ripiani]
-    for j, y in enumerate(livelli):
+    for j, y in enumerate(ripiani):
         z = z0 - 1.2
         while z < z0 + 1.1:
             scelta = random.random()
@@ -694,7 +695,7 @@ k.tubo([(5.35, 0.03, 6.75), (5.35, 1.62, 6.75), (5.78, 1.72, 6.55)], 0.011, NERO
 k.cilindro((5.82, 1.68, 6.53), 0.14, 0.06, 0.14, NERO, "metal", 28, r=0.002)
 luci.cilindro((5.82, 1.62, 6.53), 0.1, 0.1, 0.02, "#ffd9a0", lati=20, r=0)
 luce((5.82, 1.6, 6.53), (0.2, 0.2), 16, "#ffcf94")
-for x, z, a, q in ((-9.4, -7.4, 0.3, 1.5), (9.4, -7.4, 2.2, 1.5), (-2.6, 7.4, 1.2, 1.35), (2.6, 7.4, 4.0, 1.35), (9.4, 7.3, 5.1, 1.55)):
+for x, z, a, q in ((-9.4, -7.4, 0.3, 1.5), (3.85, -7.4, 2.2, 1.5), (-2.6, 7.4, 1.2, 1.35), (2.6, 7.4, 4.0, 1.35), (9.4, 7.3, 5.1, 1.55)):
     posa("potted_plant_02", (x, 0, z), ry=a, scala=q, peso=1.3)
 
 # ---------------------------------------------------------------- unione

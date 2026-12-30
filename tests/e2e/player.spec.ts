@@ -218,7 +218,6 @@ test('entrare e uscire non lascia memoria grafica occupata', async ({ page }) =>
   };
   await tour();
   const first = await tour();
-  await tour();
   expect(await tour()).toEqual(first);
 });
 

@@ -4,6 +4,7 @@ export default {
   'room.garage.hangar': 'Officina centrale',
   'room.garage.electronics': 'Laboratorio di elettronica',
   'room.garage.ideas': 'Studio idee e codice',
+  'room.garage.robotics': 'Robotica',
   'station.garage-door': 'Cyber Garage',
   'station.campus-door': 'Uscita verso la piazza',
   'station.electronics-bench': 'Banco del LED',
