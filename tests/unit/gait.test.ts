@@ -137,4 +137,42 @@ describe('il passo', () => {
     expect(halfway).toBeLessThan(up - 0.01);
     expect(halfway).toBeGreaterThan(seated + 0.05);
   });
+
+  it('atterrando e accovacciandosi usa i movimenti del modello', async () => {
+    const { scene, animations } = await loadModel('avatar-male');
+    vi.stubGlobal('document', {
+      createElement: () => ({
+        getContext: () => ({
+          createRadialGradient: () => ({ addColorStop: () => {} }),
+          fillRect: () => {},
+        }),
+      }),
+    });
+    const colors = { skin: '#c98', hair: '#321', shirt: '#f70', trousers: '#222', shoes: '#111' };
+    const game = {
+      content: { models: new Map([['avatar-male', {}]]) },
+      quality: { shadows: false },
+      save: { state: { avatar: { body: 'male', hair: 'short', colors } } },
+    } as unknown as GameContext;
+    const models = {
+      load: async () => ({ root: scene, animations, placeholder: false }),
+    } as unknown as ModelScope;
+    const avatar = await createAvatar(game, models);
+    vi.unstubAllGlobals();
+
+    const hips = (scene.getObjectByName('pelvis') ?? scene.getObjectByName('hips'))!;
+    const stance = { crouch: 0, air: 0, dip: 0, takeoff: 0, height: 0 };
+    const step = (seconds: number) => {
+      for (let t = 0; t < seconds - 1e-6; t += 0.025) {
+        avatar.animate(0.025, 0, 0, false, false, stance);
+        stance.dip = Math.max(0, stance.dip - 0.1);
+      }
+      scene.updateMatrixWorld(true);
+      return hips.getWorldPosition(new Vector3()).y;
+    };
+    const up = step(0.1);
+    stance.dip = 1;
+    expect(step(0.15)).toBeLessThan(up - 0.03);
+    expect(step(0.7)).toBeCloseTo(up, 1);
+  });
 });

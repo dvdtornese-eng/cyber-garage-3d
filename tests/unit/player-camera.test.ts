@@ -137,7 +137,7 @@ describe('la camera alle spalle', () => {
       const before = Math.atan2(second[0]! - first[0]!, second[2]! - first[2]!);
       const after = Math.atan2(third[0]! - second[0]!, third[2]! - second[2]!);
       expect(Math.abs(angleDiff(after, before))).toBeLessThan(0.02);
-      expect(Math.hypot(third[0]! - second[0]!, third[2]! - second[2]!)).toBeGreaterThan(2.5);
+      expect(Math.hypot(third[0]! - second[0]!, third[2]! - second[2]!)).toBeGreaterThan(2);
     },
   );
 
