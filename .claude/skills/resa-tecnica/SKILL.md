@@ -82,6 +82,8 @@ I limiti dei modelli sono in `src/contracts/assets.ts` e le prove li controllano
 ## Esportare
 
 - GLB con quantizzazione e WebP. Draco, KTX2 e Meshopt con WebAssembly no.
+- Riduzione automatica dei triangoli: mai su lamiere sottili, paralumi, cassette forate, bordi di vestiti. Si strappano: rifarli come solidi semplici.
+  I tondi che si guardano da vicino restano sopra i 20 lati, tavoli e tappeti sopra i 32.
 - Compressione del file unico: `gzip` con `DecompressionStream`, già nei browser.
 - Prima di consegnare: scala in metri, Y in alto, origine a terra e al centro, nomi parlanti, nessuna luce o camera dentro, licenza annotata.
 

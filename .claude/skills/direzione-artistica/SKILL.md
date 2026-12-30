@@ -9,7 +9,8 @@ description: Identità visiva di Cyber Garage (realismo stilizzato), palette per
 
 Guarda `riferimenti/banco-promosso.webp`: è un'immagine del gioco, scelta dal proprietario del progetto come qualità voluta **ovunque**:
 stanze, arredi, personaggi, campus. `riferimenti/garage-bocciato.webp` è il punto di partenza da superare. Aprile tutte e due prima di lavorare.
-Per gli esterni il riferimento è `riferimenti/esterno-promosso.webp`, la piazza promossa.
+Poi il riferimento promosso di ciò che fai: `esterno-promosso.webp` (piazza), `stanze-promosse.webp` (quattro stanze), `personaggio-promosso.webp`
+(avatar), nella stessa cartella.
 
 Perché la prima funziona, in ordine di importanza:
 

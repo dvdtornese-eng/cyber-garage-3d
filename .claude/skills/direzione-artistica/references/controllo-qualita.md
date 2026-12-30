@@ -17,8 +17,8 @@ Serie incompleta: si può bocciare, mai promuovere. Prima di promuovere, chi giu
 non mostrano. La qualità si sceglie prima di entrare nella zona, altrimenti le ombre possono mancare.
 
 Mettile accanto a `riferimenti/banco-promosso.webp` e a `riferimenti/garage-bocciato.webp`. Il banco misura materiali, smussi, appoggio e luce;
-per composizione e volti non basta. Per gli esterni c'è `riferimenti/esterno-promosso.webp`; la prima stanza e il primo personaggio promossi si
-aggiungono a `riferimenti/`.
+per composizione e volti non basta. Lì accanto ci sono `esterno-promosso.webp`, `stanze-promosse.webp` e `personaggio-promosso.webp`: usa quello del
+soggetto che giudichi. Una stanza si promuove come ambiente; chi ci sta dentro si giudica a parte e si nomina nel giudizio.
 
 ## Bocciatura immediata
 
