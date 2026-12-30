@@ -1,30 +1,59 @@
-import {
-  BoxGeometry,
-  Color,
-  DirectionalLight,
-  Fog,
-  HemisphereLight,
-  Mesh,
-  MeshStandardMaterial,
-  PlaneGeometry,
-  Scene,
-} from 'three';
+import { Group, MeshBasicMaterial, MeshStandardMaterial, Scene } from 'three';
 import type { AreaFactory } from '../../contracts';
+import { buildGarage } from './building';
+import { buildFountain, buildGlobe } from './features';
+import { buildBanners, buildFurniture } from './furniture';
+import { buildGround } from './ground';
+import { Batch } from './kit';
+import { buildSky } from './sky';
+import { buildSurroundings } from './surroundings';
+import { buildVegetation } from './vegetation';
 
-const createCampus: AreaFactory = async () => {
+const createCampus: AreaFactory = async ({ game }) => {
   const scene = new Scene();
-  scene.background = new Color('#8fc9f2');
-  scene.fog = new Fog('#8fc9f2', 40, 110);
-  const sun = new DirectionalLight('#fff2d8', 2.4);
-  sun.position.set(18, 30, 14);
-  const ground = new Mesh(
-    new PlaneGeometry(120, 120).rotateX(-Math.PI / 2),
-    new MeshStandardMaterial({ color: '#b9b2a6' }),
+  const world = new Group();
+  scene.add(world);
+  const followQuality = buildSky(scene, () => game.quality);
+
+  // Tre soli materiali per tutto ciò che sta fermo: pieno, vetro, luci.
+  const solid = new Batch();
+  const glass = new Batch();
+  const glow = new Batch();
+  buildGround(world, solid);
+  buildGarage(world, solid, glass, glow, game.text('area.garage'));
+  buildFurniture(solid, glow);
+  const fountain = buildFountain(world, solid, glass, glow);
+  const globe = buildGlobe(world);
+  const banners = buildBanners(world);
+  buildVegetation(world);
+  buildSurroundings(world);
+  world.add(
+    solid.mesh(new MeshStandardMaterial({ vertexColors: true, roughness: 0.85 })),
+    glass.mesh(
+      new MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.18,
+        metalness: 0.15,
+        emissive: '#16405e',
+        flatShading: true,
+      }),
+      'receive',
+    ),
+    glow.mesh(new MeshBasicMaterial({ vertexColors: true }), 'none'),
   );
-  const garage = new Mesh(new BoxGeometry(18, 7, 8), new MeshStandardMaterial({ color: '#d9dde4' }));
-  garage.position.set(0, 3.5, -22);
-  scene.add(new HemisphereLight('#dff1ff', '#7c8a5a', 1.4), sun, ground, garage);
-  return { scene };
+
+  let time = 0;
+  return {
+    scene,
+    update(delta) {
+      followQuality();
+      if (game.reducedMotion) return;
+      time += delta;
+      globe(time);
+      fountain(time);
+      banners(time);
+    },
+  };
 };
 
 export default createCampus;
