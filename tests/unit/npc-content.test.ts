@@ -34,7 +34,13 @@ describe('i personaggi', () => {
         const route: Vec3[] = [npc.start.position, ...walks];
         // Ci si alza dalla propria panchina: quella non è un ostacolo.
         const seat = npc.routine.some((s) => s.kind === 'stay' && s.animation === 'sit') ? route[0] : null;
-        const obstacles = area.colliders.filter((c) => c.center[0] !== seat?.[0] || c.center[1] !== seat[2]);
+        const obstacles = area.colliders.filter(
+          (c) =>
+            !seat ||
+            c.kind !== 'box' ||
+            Math.abs(c.center[0] - seat[0]) > c.size[0] / 2 + 0.3 ||
+            Math.abs(c.center[1] - seat[2]) > c.size[1] / 2 + 0.3,
+        );
         route.slice(1).forEach((to, i) => {
           const from = route[i]!;
           for (let t = 0; t <= 1; t += 0.02) {

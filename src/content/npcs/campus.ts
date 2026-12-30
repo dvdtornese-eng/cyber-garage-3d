@@ -39,14 +39,14 @@ export default [
     stay(12, 'work', EAST),
   ]),
   // Si riposa sulla panchina accanto al viale.
-  npc('tullio', [6, 0, -8], WEST, [
+  npc('tullio', [5.55, 0, -8], WEST, [
     stay(45, 'sit', WEST),
-    // Si alza verso il viale: la panchina gli sta alle spalle.
+    // Da seduto il bacino sta mezzo metro dietro l'origine: così è sul sedile e non oltre lo schienale.
     walk([5, 0, -8]),
     walk([5, 0, -10.5]),
     stay(6, 'idle', WEST),
     walk([5, 0, -8]),
-    walk([6, 0, -8]),
+    walk([5.55, 0, -8]),
   ]),
   // Amal disegna al suo posto; quando Miro le passa accanto si mettono a chiacchierare.
   npc('amal', [9, 0, 8], EAST, [stay(30, 'work', EAST)]),
