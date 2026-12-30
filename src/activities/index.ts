@@ -20,7 +20,7 @@ const BOARD_VIEW = new THREE.Vector3(0, 0.9, 1);
 
 const factory: ExperienceFactory = async ({ game, targetId, models, panel }) => {
   const activity = game.content.activities.get(targetId);
-  if (activity?.simulationId === 'second-brain')
+  if (activity && activity.simulationId !== 'electronics')
     return (await import('./studio')).default({ game, targetId, models, panel });
   if (activity?.simulationId !== 'electronics') throw new Error(`Manca il banco per «${targetId}»`);
   const object = activity.objectId ? game.content.objects.get(activity.objectId) : undefined;

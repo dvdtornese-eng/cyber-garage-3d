@@ -2,12 +2,16 @@
 
 import type { ExperienceFactory } from '../../contracts';
 import { createBrain } from './brain';
+import { createMap } from './map';
+
+const STUDIO = { 'second-brain': createBrain, 'concept-map': createMap } as const;
 
 const studio: ExperienceFactory = async ({ game, targetId, panel }) => {
   const activity = game.content.activities.get(targetId);
-  if (activity?.simulationId !== 'second-brain') throw new Error(`Manca lo studio per «${targetId}»`);
+  const create = activity && STUDIO[activity.simulationId as keyof typeof STUDIO];
+  if (!create) throw new Error(`Manca lo studio per «${targetId}»`);
   panel.setTitle(game.text(activity.titleKey));
-  return createBrain(panel.body, game, targetId);
+  return create(panel.body, game, targetId);
 };
 
 export default studio;

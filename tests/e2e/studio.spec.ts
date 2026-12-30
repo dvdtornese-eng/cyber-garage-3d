@@ -1,10 +1,10 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 interface Handle {
   cyberGarage: { open(target: object): Promise<void> };
 }
 
-test('il second brain si fa con le mani: appunti, forbici, fili e risposta', async ({ page }, info) => {
+async function open(page: Page, activityId: string): Promise<string[]> {
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
   page.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
@@ -12,9 +12,15 @@ test('il second brain si fa con le mani: appunti, forbici, fili e risposta', asy
   await page.goto('/apps/cyber-garage-3d/?debug');
   await page.getByRole('button', { name: 'Nuova partita' }).click();
   await expect(page.getByText('Preparo l’ambiente…')).toBeHidden();
-  await page.evaluate(() =>
-    (window as unknown as Handle).cyberGarage.open({ kind: 'activity', activityId: 'second-brain' }),
+  await page.evaluate(
+    (id) => (window as unknown as Handle).cyberGarage.open({ kind: 'activity', activityId: id }),
+    activityId,
   );
+  return problems;
+}
+
+test('il second brain si fa con le mani: appunti, forbici, fili e risposta', async ({ page }, info) => {
+  const problems = await open(page, 'second-brain');
   const note = (id: string) => page.locator(`[data-card="${id}"] .studio-note`);
   const board = page.locator('.studio-board');
 
@@ -46,5 +52,39 @@ test('il second brain si fa con le mani: appunti, forbici, fili e risposta', asy
   await expect(page.locator('.cg-activity-module[aria-current]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Chiudi', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test('la mappa concettuale: domanda, concetti, fili scritti e correzione', async ({ page }, info) => {
+  const problems = await open(page, 'concept-map');
+  const card = (id: string) => page.locator(`[data-card="${id}"] .studio-note`);
+  const word = (name: string) => page.getByRole('button', { name, exact: true });
+
+  await card('garage').click();
+  await expect(page.getByText('domanda troppo grande')).toBeVisible();
+  await card('domanda').dragTo(page.locator('.studio-board'), { targetPosition: { x: 400, y: 70 } });
+  for (const id of ['posti', 'occupati', 'liberi', 'cartello']) await card(id).click();
+
+  await card('posti').click();
+  await card('occupati').click();
+  await expect(page.getByText('Prima scegli la parola')).toBeVisible();
+  await word('meno').click();
+  await card('posti').click();
+  await card('occupati').click();
+  await word('dà').click();
+  await page.locator('[data-card="occupati"] .studio-pin').dragTo(card('liberi'));
+  await word('mostra').click();
+  await card('cartello').press('Enter');
+  await card('liberi').press('Enter');
+  await page.screenshot({ path: info.outputPath('da-correggere.png') });
+
+  await page.locator('[data-key="wire-zaino>liberi"]').click();
+  await word('è fra i').click();
+  await card('zaino').click();
+  await card('occupati').click();
+  await expect(page.getByText('Attività completata')).toBeVisible();
+  await expect(page.locator('.studio-tag')).toHaveCount(4);
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: info.outputPath('mappa.png') });
   expect(problems).toEqual([]);
 });

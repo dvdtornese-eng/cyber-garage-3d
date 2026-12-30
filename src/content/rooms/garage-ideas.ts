@@ -62,7 +62,11 @@ export default {
       availability: 'ready',
       actions: [{ labelKey: 'brain.open', kind: 'activity', activityId: 'second-brain' }],
     },
-    soon('concept-wall', [-4.6, 0, 0], 1.9, 2),
+    {
+      ...soon('concept-wall', [-4.6, 0, 0], 1.9, 2),
+      availability: 'ready',
+      actions: [{ labelKey: 'cmap.open', kind: 'activity', activityId: 'concept-map' }],
+    },
     soon('code-desk', [-2.2, 0, -5.1], 2, 1.7),
   ],
   npcIds: [],
