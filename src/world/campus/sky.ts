@@ -85,7 +85,7 @@ export function buildSky(scene: Scene, quality: () => QualityProfile, camera: Ca
   const aim = () => {
     camera.getWorldDirection(forward).setY(0).normalize();
     centre.copy(camera.position).setY(0).addScaledVector(forward, SHADE.ahead);
-    const step = (SHADE.across * 2) / (shadowMapSize || 1024);
+    const step = (SHADE.across * 2) / sun.shadow.mapSize.x;
     for (const axis of [RIGHT, UP]) {
       const at = centre.dot(axis);
       centre.addScaledVector(axis, Math.round(at / step) * step - at);
@@ -93,28 +93,33 @@ export function buildSky(scene: Scene, quality: () => QualityProfile, camera: Ca
     sun.target.position.copy(centre);
     sun.position.copy(SUN).multiplyScalar(70).add(centre);
   };
-  const { shadowMapSize } = quality();
-  if (shadowMapSize > 0) {
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(shadowMapSize, shadowMapSize);
-    const { across, along } = SHADE;
-    Object.assign(sun.shadow.camera, {
-      left: -across,
-      right: across,
-      top: along,
-      bottom: -along,
-      near: 5,
-      far: 115,
-    });
-    sun.shadow.bias = -0.0003;
-    sun.shadow.normalBias = 0.03;
-    // Oltre 1,5 i pochi campioni di three diventano grana.
-    sun.shadow.radius = 1.2;
-  }
+  const { across, along } = SHADE;
+  Object.assign(sun.shadow.camera, {
+    left: -across,
+    right: across,
+    top: along,
+    bottom: -along,
+    near: 5,
+    far: 115,
+  });
+  sun.shadow.bias = -0.0003;
+  sun.shadow.normalBias = 0.03;
+  // Oltre 1,5 i pochi campioni di three diventano grana.
+  sun.shadow.radius = 1.2;
+  // La qualità si cambia anche dal menu: l'ombra si accende, si spegne e cambia misura.
+  const shade = () => {
+    const size = quality().shadowMapSize;
+    sun.castShadow = size > 0;
+    if (size === 0 || size === sun.shadow.mapSize.x) return;
+    sun.shadow.mapSize.set(size, size);
+    sun.shadow.map?.dispose();
+    sun.shadow.map = null;
+  };
   scene.add(sky, new HemisphereLight('#94b4ff', '#7d6256', 0.65), sun, sun.target);
 
-  // La qualità può cambiare durante il gioco: nebbia e cielo seguono la distanza di disegno.
+  // La qualità può cambiare durante il gioco: ombre, nebbia e cielo la seguono.
   const follow = () => {
+    shade();
     aim();
     const { drawDistance: distance, level } = quality();
     // Nella qualità alta la tonalità da pellicola schiarisce il cielo: si compensa.
