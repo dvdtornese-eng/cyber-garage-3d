@@ -84,6 +84,10 @@ export class Game implements GameContext {
   private experience: ExperienceInstance | null = null;
   private finish: Finish | null = null;
   private travelling = false;
+  /** Si sta cambiando area: il menu aspetta. */
+  get busy(): boolean {
+    return this.travelling;
+  }
   private opening = false;
   private lastTime = 0;
 
@@ -196,7 +200,9 @@ export class Game implements GameContext {
     const [x, , z] = location.position;
     const { min, max } = area.bounds;
     const inside = x >= min[0] && x <= max[0] && z >= min[1] && z <= max[1];
-    return this.enter(area, inside ? location : area.spawns.default);
+    // La quota è quella dell'area: chi ha salvato a metà di un salto non resta per aria.
+    const y = area.spawns.default.position[1];
+    return this.enter(area, inside ? { ...location, position: [x, y, z] } : area.spawns.default);
   }
 
   async travel(areaId: Id, spawnId: Id = 'default'): Promise<void> {

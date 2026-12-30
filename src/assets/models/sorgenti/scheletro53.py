@@ -203,6 +203,69 @@ def _figlio(n):
     return None
 
 
+def dita_a_riposo(arm, ossa, rest, pose, basi_clip):
+    """La mano rilassata va messa prima di misurare dove arrivano le punte."""
+    identita = Matrix.Identity(3).to_quaternion()
+    dita = [b for b in ossa if b.split("_")[0] in DITA]
+    molle = {b: identita.slerp(basi_clip[0][b].to_quaternion(), 0.1 if b.startswith("thumb") else 0.22) for b in dita}
+    for M, basi in zip(pose, basi_clip):
+        for b in dita:  # dal polso verso la punta
+            p = arm.data.bones[b].parent.name
+            eredita = M[p] @ rest[p].inverted() @ rest[b]
+            basi[b] = Matrix.Translation(basi[b].to_translation()) @ molle[b].to_matrix().to_4x4()
+            M[b] = eredita @ basi[b]
+
+
+def mani_sopra(arm, ossa, rest, pose, basi_clip, cosce=(0.094, 0.068)):
+    """Da seduti le mani dei movimenti finiscono dentro le cosce: si alza il polso e si piega il gomito."""
+    punti = ("hand", "middle_01", "middle_03", "index_03", "pinky_03", "thumb_03", "ring_03")
+    for l in ("_l", "_r"):
+        alza = []
+        for M in pose:
+            dz = 0.0
+            quali = [M[nome + l].to_translation() for nome in punti]
+            # le punte delle dita stanno oltre l'ultimo osso
+            quali += [M[d + "_03" + l].to_translation() * 2 - M[d + "_02" + l].to_translation()
+                      for d in ("index", "middle", "ring", "pinky", "thumb")]
+            for P in quali:
+                for g in ("_l", "_r"):
+                    a, b = M["thigh" + g].to_translation(), M["calf" + g].to_translation()
+                    t = min(max((P - a).dot(b - a) / (b - a).length_squared, 0.0), 1.0)
+                    c = a + (b - a) * t
+                    r = cosce[0] + (cosce[1] - cosce[0]) * t
+                    piano = (P.x - c.x) ** 2 + (P.y - c.y) ** 2
+                    if piano < r * r:
+                        dz = max(dz, c.z + (r * r - piano) ** 0.5 - P.z)
+            alza.append(min(dz, 0.2))
+        # niente scatti: il massimo dei fotogrammi vicini, poi la media
+        n = len(alza)
+        largo = [max(alza[max(0, i - 4):i + 5]) for i in range(n)]
+        alza = [sum(largo[max(0, i - 4):i + 5]) / len(largo[max(0, i - 4):i + 5]) for i in range(n)]
+        su, giu, mano = "upperarm" + l, "lowerarm" + l, "hand" + l
+        dita = [b for b in ossa if b.split("_")[0] in DITA and b.endswith(l)]
+        for M, basi, dz in zip(pose, basi_clip, alza):
+            if dz < 1e-4:
+                continue
+            S, E, W = (M[x].to_translation() for x in (su, giu, mano))
+            meta = W + Vector((0, 0, dz))
+            a, b = (E - S).length, (W - E).length
+            c = min(max((meta - S).length, abs(a - b) + 1e-4), a + b - 1e-4)
+            u = (meta - S).normalized()
+            v = ((E - S) - u * (E - S).dot(u)).normalized()
+            coseno = (a * a + c * c - b * b) / (2 * a * c)
+            gomito = S + (u * coseno + v * max(1 - coseno * coseno, 0.0) ** 0.5) * a
+            polso = S + u * c
+            R1 = (E - S).rotation_difference(gomito - S).to_matrix()
+            R2 = (R1 @ (W - E)).rotation_difference(polso - gomito).to_matrix()
+            M[su] = Matrix.Translation(S) @ R1.to_4x4() @ Matrix.Translation(-S) @ M[su]
+            M[giu] = Matrix.Translation(gomito) @ (R2 @ R1).to_4x4() @ Matrix.Translation(-E) @ M[giu]
+            for x in [mano, *dita]:
+                M[x] = Matrix.Translation(polso - W) @ M[x]
+            for x in [su, giu, mano, *dita]:
+                p = arm.data.bones[x].parent
+                basi[x] = (M[p.name] @ rest[p.name].inverted() @ rest[x]).inverted() @ M[x]
+
+
 def porta(arm, cartella, quali, femmina=False, braccia=0.0, gambe=0.0, scelte=None, passo=None):
     """Porta le clip sull'armatura. `braccia`: gradi per avvicinare (>0) le braccia ai fianchi nelle pose in piedi."""
     ossa = []
@@ -293,7 +356,7 @@ def porta(arm, cartella, quali, femmina=False, braccia=0.0, gambe=0.0, scelte=No
             media = sum((p for _, p in campioni), Vector()) / len(campioni)
             sposta = Vector((-media.x, BACINO_INDIETRO - media.y, BACINO_ALTO - media.z))
             campioni = [(D, p + sposta) for D, p in campioni]
-        basi_clip, piede = [], []
+        basi_clip, piede, pose = [], [], []
         for D, pel in campioni:
             M, basi = {}, {}
             for b in ossa:
@@ -317,7 +380,12 @@ def porta(arm, cartella, quali, femmina=False, braccia=0.0, gambe=0.0, scelte=No
                 M[b] = Matrix.Translation(pos) @ R.to_4x4()
                 basi[b] = eredita.inverted() @ M[b]
             basi_clip.append(basi)
+            pose.append(M)
             piede.append(M["foot_l"].to_translation())
+        if mio in SEDUTI:
+            if mio not in DITA_VIVE:
+                dita_a_riposo(arm, ossa, rest, pose, basi_clip)
+            mani_sopra(arm, ossa, rest, pose, basi_clip)
         ritmo = 1.0
         fps = bpy.context.scene.render.fps
         if mio in PASSO:
@@ -339,7 +407,7 @@ def porta(arm, cartella, quali, femmina=False, braccia=0.0, gambe=0.0, scelte=No
                 pb = arm.pose.bones[b]
                 pb.rotation_mode = "QUATERNION"
                 q = basi[b].to_quaternion()
-                if b.split("_")[0] in DITA and mio not in DITA_VIVE:
+                if b.split("_")[0] in DITA and mio not in DITA_VIVE and mio not in SEDUTI:
                     q = Matrix.Identity(3).to_quaternion().slerp(basi_clip[0][b].to_quaternion(), 0.1 if b.startswith("thumb") else 0.22)  # mano rilassata
                 if b in prec:
                     q.make_compatible(prec[b])

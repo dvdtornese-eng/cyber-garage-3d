@@ -10,12 +10,13 @@ import {
   type Material,
   type Object3D,
 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CUT_HEIGHT, type PlacedRoom } from '../../contracts';
 import { wallSpans } from '../../content/join-rooms';
 import { withBakedLight } from '../../rendering/baked';
 import { withSurfaces } from '../../rendering/surfaces';
-import { lowFirst, type Shares } from './low-first';
-import { Batch, type Materials, type RoomTools, type Trim, type Triple } from './kit';
+import { lowFirst, type LowFirst } from './low-first';
+import { Batch, type Materials, type RoomTools, type Trim, type Triple, type View } from './kit';
 import { wallsOf } from './shell';
 
 /** Bordo dei muri tagliati nella vista dall'alto. */
@@ -38,6 +39,10 @@ function rimOf(room: PlacedRoom, materials: Materials): Mesh {
   rim.visible = false;
   return rim;
 }
+
+/** Safari non ha `requestIdleCallback`. */
+const whenIdle = (run: () => void) =>
+  'requestIdleCallback' in globalThis ? requestIdleCallback(run, { timeout: 2000 }) : setTimeout(run, 50);
 
 export interface BakedRoomFiles {
   /** Id del modello della stanza. */
@@ -80,13 +85,13 @@ export async function bakedRoom(
   const baked: MeshStandardMaterial[] = [];
   /** Pezzi che la stanza muove da sé, con il nome dato in Blender. */
   const moving = new Map<string, Mesh>();
-  const lows: { mesh: Mesh; shares: Shares }[] = [];
+  const lows: ({ mesh: Mesh } & LowFirst)[] = [];
   root.traverse((node) => {
     if (!(node instanceof Mesh)) return;
     // Ciò che si muove non ha facce nascoste per sempre: si disegna sempre intero.
     const part = /^vertici-mobile-(.+)-colori$/.exec(node.name)?.[1];
     if (part) moving.set(part, node);
-    else lows.push({ mesh: node, shares: lowFirst(node, CUT_HEIGHT) });
+    else lows.push({ mesh: node, ...lowFirst(node, CUT_HEIGHT) });
     if (node.name === 'luci') {
       node.material = materials.glow;
       return;
@@ -106,16 +111,17 @@ export async function bakedRoom(
     outside.colorSpace = SRGBColorSpace;
     const material = new MeshBasicMaterial({ map: outside });
     material.color.setScalar(view.brightness);
-    for (const { width, height, at, turn, mirrored } of view.panes) {
-      const pane = new Mesh(new PlaneGeometry(width, height), material);
+    // Le finestre di una stanza in una mesh sola.
+    const panes = view.panes.map(({ width, height, at, turn, mirrored }) => {
+      const pane = new PlaneGeometry(width, height).rotateY(turn).translate(...at);
       if (mirrored) {
-        const uv = pane.geometry.getAttribute('uv');
+        const uv = pane.getAttribute('uv');
         for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
       }
-      pane.position.set(...at);
-      pane.rotation.y = turn;
-      objects.push(pane);
-    }
+      return pane;
+    });
+    objects.push(new Mesh(mergeGeometries(panes), material));
+    for (const pane of panes) pane.dispose();
   }
 
   const finished = new Map<Mesh, MeshStandardMaterial>();
@@ -146,16 +152,29 @@ export async function bakedRoom(
   }
   for (const material of baked) material.envMap = reflections;
   const rim = rimOf(room, materials);
+  let shown: View = 'inside';
+  const trim: Trim = (view) => {
+    shown = view;
+    for (const { mesh, shares } of lows) {
+      const [start, count] = shares[view];
+      mesh.visible = count > 0;
+      mesh.geometry.setDrawRange(start, count);
+    }
+  };
+  // Un pezzo per volta nei momenti liberi: durante il caricamento allungherebbe l'attesa.
+  const waiting = [...lows];
+  const refine = () => {
+    const next = waiting.pop();
+    if (!next || !root.parent) return;
+    next.refine();
+    trim(shown);
+    whenIdle(refine);
+  };
+  setTimeout(() => whenIdle(refine), 1500);
   return {
     objects: [...objects, rim],
     rim,
     moving,
-    trim(view) {
-      for (const { mesh, shares } of lows) {
-        const [start, count] = shares[view];
-        mesh.visible = count > 0;
-        mesh.geometry.setDrawRange(start, count);
-      }
-    },
+    trim,
   };
 }

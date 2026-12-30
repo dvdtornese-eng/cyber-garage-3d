@@ -4,6 +4,7 @@ import { demoView } from '../../src/activities/logic/demo';
 import { pickTerminal, toolFor, type Picking } from '../../src/activities/logic/pick';
 import {
   currentPosition,
+  fits,
   openModule,
   perform,
   positions,
@@ -122,6 +123,23 @@ describe('moduli, uscita e ripresa', () => {
     const resumed = startSession(activity, simulation, { ...s.progress, simulationVersion: 0 });
     expect(step(resumed).id).toBe('breadboard');
     expect(resumed.progress.completedModules).toEqual(['conoscere']);
+  });
+});
+
+describe('salvataggi rovinati', () => {
+  test.each([...content.activities.values()])('gli stati di $id si riconoscono, quelli rotti no', (item) => {
+    const sim = content.simulations.get(item.simulationId)!;
+    for (let i = 0; i <= positions(item).length; i++)
+      expect(fits(sim.initial(), stateBefore(item, sim, i))).toBe(true);
+    for (const broken of [{}, 7, [], 'x']) expect(fits(sim.initial(), broken)).toBe(false);
+  });
+
+  test('con uno stato rotto si riparte dall’inizio del modulo, senza perdere i passi fatti', () => {
+    const { progress } = advanceTo(all[2]!.step.id);
+    const again = startSession(activity, simulation, { ...progress, checkpoint: {} });
+    expect(again.progress.completionMode).toEqual(progress.completionMode);
+    expect(fits(simulation.initial(), again.state)).toBe(true);
+    expect(currentPosition(activity, again)).not.toBeNull();
   });
 });
 

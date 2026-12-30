@@ -1,8 +1,9 @@
 // Lampioni, muretti, terra delle fioriere e basamento del globo.
 
-import { LatheGeometry, CylinderGeometry, TorusGeometry, Vector2 } from 'three';
+import { CircleGeometry, CylinderGeometry, LatheGeometry, TorusGeometry, Vector2 } from 'three';
 import { layout } from '../../content/areas/campus';
 import { ALU, RUBBER, STEEL, bolt, cyl, frameAt, lit, rbox, rod, tube, type Sinks } from './furniture-kit';
+import { block } from './ground';
 import { C } from './kit';
 
 /** Lampione: montante 12 × 12 cm alto 4,5 m, testa piatta a LED verso il viale, sensore e sportello. */
@@ -12,13 +13,13 @@ function lamp({ glow, body, fine, shade }: Sinks, x: number, z: number): void {
   // In coordinate proprie il viale sta verso +X.
   body.use(frame);
   fine.use(frame);
-  body.add(rbox(0.3, 0.03, 0.3, 0.008).translate(0, 0.015, 0), STEEL, 'metal');
+  fine.add(rbox(0.3, 0.03, 0.3, 0.008).translate(0, 0.015, 0), STEEL, 'metal');
   for (const sx of [-0.11, 0.11])
     for (const sz of [-0.11, 0.11]) {
-      fine.add(cyl(0.026, 0.026, 0.006, 6).translate(sx, 0.033, sz), ALU, 'metal');
+      fine.add(new CircleGeometry(0.026, 6).rotateX(-Math.PI / 2).translate(sx, 0.036, sz), ALU, 'metal');
       fine.add(bolt(0.017).translate(sx, 0.043, sz), STEEL, 'metal');
     }
-  body.add(rbox(0.16, 0.14, 0.16, 0.01).translate(0, 0.1, 0), STEEL, 'metal');
+  fine.add(rbox(0.16, 0.14, 0.16, 0.01).translate(0, 0.1, 0), STEEL, 'metal');
   body.add(rbox(0.12, 4.36, 0.12, 0.014).translate(0, 2.33, 0), ALU, 'metal');
   // Sportello d'ispezione, sul lato di chi arriva (+Z o −Z secondo la fila).
   for (const side of [-1, 1]) {
@@ -41,9 +42,9 @@ function lamp({ glow, body, fine, shade }: Sinks, x: number, z: number): void {
     fine.add(rbox(0.018, 0.022, 0.18, 0.003).translate(0.28 + i * 0.062, 4.528, 0), ALU, 'metal');
   lit(glow, frame, rbox(0.42, 0.01, 0.17, 0.003).translate(0.49, 4.45, 0), '#fff0cc');
   // Sensore di presenza sotto il braccio e tappo in cima.
-  fine.add(cyl(0.035, 0.045, 0.05, 10).translate(0.14, 4.41, 0), '#e4e8ec', 'paint');
-  fine.add(cyl(0.02, 0.014, 0.02, 10).translate(0.14, 4.378, 0), RUBBER, 'paint');
-  body.add(rbox(0.13, 0.03, 0.13, 0.008).translate(0, 4.525, 0), STEEL, 'metal');
+  fine.add(cyl(0.035, 0.045, 0.05, 8).translate(0.14, 4.41, 0), '#e4e8ec', 'paint');
+  fine.add(cyl(0.02, 0.014, 0.02, 6).translate(0.14, 4.378, 0), RUBBER, 'paint');
+  fine.add(rbox(0.13, 0.03, 0.13, 0.008).translate(0, 4.525, 0), STEEL, 'metal');
   // Spia di rete: piccola e ciano.
   lit(glow, frame, rbox(0.006, 0.09, 0.02, 0.002).translate(0.062, 3.55, 0), C.cyan);
   shade.round(x, z, 0.42, 0.6);
@@ -62,8 +63,8 @@ function wall({ body, shade }: Sinks, x: number, z: number, w: number, d: number
   body.use();
   for (let i = 0; i < blocks; i++) {
     const at = z - d / 2 + step * (i + 0.5);
-    body.add(rbox(w - 0.1, 0.52, step - 0.02, 0.018).translate(x, 0.27, at), C.stone);
-    body.add(rbox(w + 0.03, 0.09, step - 0.012, 0.022).translate(x, 0.6, at), C.trim);
+    body.add(block(w - 0.1, step - 0.02, 0.01, 0.53, 0.018).translate(x, 0, at), C.stone);
+    body.add(block(w + 0.03, step - 0.012, 0.555, 0.645, 0.022).translate(x, 0, at), C.trim);
   }
   shade.rect(x, z, w + 0.45, d + 0.45, 0, 0.55);
 }
@@ -114,7 +115,7 @@ function globeBase({ solid, glow, body, fine, shade }: Sinks): void {
     const a = (i / 8) * Math.PI * 2;
     body.use(frameAt(gx, 0, gz, a));
     fine.use(frameAt(gx, 0, gz, a));
-    body.add(rbox(0.62, 0.22, 0.04, 0.012).translate(0, 0.51, 2.07), RUBBER, 'paint');
+    fine.add(rbox(0.62, 0.22, 0.04, 0.012).translate(0, 0.51, 2.07), RUBBER, 'paint');
     for (let k = 0; k < 4; k++)
       fine.add(
         rbox(0.56, 0.014, 0.022, 0.004)
@@ -142,8 +143,8 @@ function globeBase({ solid, glow, body, fine, shade }: Sinks): void {
       geometry: T,
       lift: number,
     ): T => geometry.translate(0, lift, 0).rotateX(-0.55).translate(0, 0.86, 1.55);
-    body.add(rbox(0.2, 0.08, 0.2, 0.02).translate(0, 0.78, 1.55), RUBBER, 'paint');
-    body.add(aim(cyl(0.11, 0.13, 0.16, 9), 0), ALU, 'metal');
+    fine.add(rbox(0.2, 0.08, 0.2, 0.02).translate(0, 0.78, 1.55), RUBBER, 'paint');
+    fine.add(aim(cyl(0.11, 0.13, 0.16, 9), 0), ALU, 'metal');
     fine.add(aim(new TorusGeometry(0.095, 0.018, 4, 10).rotateX(Math.PI / 2), 0.085), RUBBER, 'paint');
     lit(glow, lens, aim(cyl(0.05, 0.075, 0.02, 8), 0.085), '#8fe8ff');
     fine.add(
@@ -155,8 +156,8 @@ function globeBase({ solid, glow, body, fine, shade }: Sinks): void {
           [0.22, 0.34, 2.18],
         ],
         0.016,
-        10,
-        5,
+        7,
+        4,
         0.5,
       ),
       RUBBER,
@@ -177,17 +178,17 @@ function globeBase({ solid, glow, body, fine, shade }: Sinks): void {
           [3.55, 0.03, 1.9 + offset],
         ],
         0.022,
-        18,
-        5,
+        14,
+        4,
         0.5,
       ),
       RUBBER,
       'paint',
     );
-  body.add(rbox(0.42, 0.04, 0.32, 0.012).translate(3.58, 0.04, 2.02), STEEL, 'metal');
+  fine.add(rbox(0.42, 0.04, 0.32, 0.012).translate(3.58, 0.04, 2.02), STEEL, 'metal');
   for (const sx of [-0.17, 0.17]) fine.add(bolt(0.016).translate(3.58 + sx, 0.066, 2.02), ALU, 'metal');
-  glow.add(new TorusGeometry(2.02, 0.018, 4, 64).rotateX(Math.PI / 2), C.cyan, gx, 0.73, gz);
-  glow.add(new TorusGeometry(0.89, 0.016, 4, 36).rotateX(Math.PI / 2), C.cyan, gx, 1.2, gz);
+  glow.add(new TorusGeometry(2.02, 0.018, 3, 48).rotateX(Math.PI / 2), C.cyan, gx, 0.73, gz);
+  glow.add(new TorusGeometry(0.89, 0.016, 3, 28).rotateX(Math.PI / 2), C.cyan, gx, 1.2, gz);
   // Montanti radiali sottili fra le lenti.
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2 + 0.3 + Math.PI / 6;

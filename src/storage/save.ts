@@ -121,6 +121,8 @@ const write = (database: IDBDatabase, work: (store: IDBObjectStore) => void): Pr
     transaction.oncomplete = () => resolve();
     transaction.onerror = transaction.onabort = () => reject(transaction.error);
     work(transaction.objectStore(STORE));
+    // Senza aspettare altre richieste: così la scrittura arriva in fondo anche se la pagina si sta chiudendo.
+    transaction.commit();
   });
 
 export interface OpenedSave {
