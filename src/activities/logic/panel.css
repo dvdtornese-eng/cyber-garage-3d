@@ -1,88 +1,207 @@
-/* Pannello dell'attività: sta dentro la colonna che lo ospita e usa i colori del gioco (src/app/style.css). */
+/* Pannello dell'attività: sta nella colonna che lo ospita; la materia è quella di src/ui/theme.css. */
 .cg-activity,
 .cg-activity-controls,
 .cg-activity-self,
 .cg-activity-demo {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.85rem;
 }
 .cg-activity p {
   margin: 0;
 }
-.cg-activity button,
-.cg-activity select {
-  min-height: 2.5rem;
-  padding: 0.4rem 0.8rem;
-  border: 1px solid var(--line);
-  border-radius: calc(var(--radius) - 4px);
-  background: var(--panel-solid);
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
-.cg-activity button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-.cg-activity button[aria-pressed='true'],
-.cg-activity button[aria-current='step'],
-.cg-activity button.cg-primary {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-ink);
-}
+
+/* Avanzamento: tre tappe unite da una traccia. */
 .cg-activity-modules {
   display: grid;
-  gap: 0.4rem;
+  grid-template-columns: repeat(3, 1fr);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.cg-activity-modules button {
-  width: 100%;
-  text-align: left;
+.cg-activity-modules li {
+  position: relative;
 }
-.cg-activity-task {
-  font-size: 1.1em;
+.cg-activity-modules li + li::before {
+  content: '';
+  position: absolute;
+  top: 1.05rem;
+  right: calc(50% + 1.35rem);
+  left: calc(-50% + 1.35rem);
+  height: 4px;
+  border-radius: 2px;
+  background: #071329;
+  box-shadow: inset 0 1px 2px #000;
+}
+.cg-activity-modules li.cg-done + li::before {
+  background: #4fd98e;
+}
+.cg-activity-module {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 0 0.2rem;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.75em;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.cg-activity-module:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.cg-activity-module[aria-current] {
+  color: var(--ink);
   font-weight: 700;
 }
-.cg-activity-modes,
+.cg-activity-dot {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 2px solid rgb(160 205 255 / 0.35);
+  border-radius: 50%;
+  background: linear-gradient(180deg, #2c4f86, #132849);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.25),
+    0 3px 0 #071329;
+  font-size: 1.25em;
+  font-weight: 800;
+}
+.cg-activity-module[aria-current] .cg-activity-dot {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 3px rgb(53 196 255 / 0.3),
+    0 3px 0 #071329;
+}
+.cg-done .cg-activity-dot {
+  background: linear-gradient(180deg, #62e6a0, #25a566);
+  color: #062b18;
+}
+
+/* BYTE dice il compito, BYTE o PIXEL i suggerimenti. */
+.cg-activity-card,
+.cg-activity-status:not(:empty) {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+}
+.cg-activity-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.3rem 14px 14px;
+  background: linear-gradient(180deg, #fff, #dfeaff);
+  box-shadow:
+    inset 0 -2px 0 rgb(13 33 66 / 0.18),
+    0 6px 14px rgb(0 0 0 / 0.35);
+  color: #0d2142;
+}
+.cg-activity-words summary {
+  color: #2d4a7c !important;
+}
+.cg-activity-count {
+  color: #3d5b8f;
+  font-size: 0.75em;
+  font-weight: 700;
+}
+.cg-activity-task {
+  font-size: 1.05em;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+/* I tre aiuti. */
+.cg-activity-modes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  font-size: 0.85em;
+  font-weight: 700;
+}
+.cg-activity-modes .cg-card {
+  display: flex;
+  align-items: center;
+}
+.cg-card-on {
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: rgb(53 196 255 / 0.16);
+  box-shadow: inset 0 2px 8px rgb(0 0 0 / 0.35);
+}
+
 .cg-activity-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }
-.cg-activity-self-label {
-  padding: 0.5rem 0.8rem;
-  border-radius: calc(var(--radius) - 4px);
-  background: var(--warm);
-  color: #2a1a00;
-  font-weight: 700;
+.cg-activity-demo .cg-btn-primary {
+  flex: 1;
+}
+.cg-activity-touch {
+  color: var(--ink-soft);
+  font-size: 0.9em;
 }
 .cg-activity-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
+  gap: 0.6rem;
 }
-.cg-activity-grid button {
+.cg-activity-grid .cg-btn {
   font-size: 0.85em;
+  line-height: 1.25;
+}
+.cg-activity select {
+  min-height: 2.6rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #071329;
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.5);
+  color: var(--ink);
+  font: inherit;
 }
 .cg-activity-explain {
   padding: 0.7rem 0.9rem;
-  border-radius: var(--radius);
-  background: #fff;
-  color: #0d2142;
-}
-.cg-activity-status:not(:empty) {
-  display: grid;
-  gap: 0.4rem;
-  padding: 0.7rem 0.9rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-left: 4px solid var(--warm);
+  border-radius: 10px;
+  background: #071329;
+  box-shadow: inset 0 2px 8px rgb(0 0 0 / 0.5);
 }
 .cg-activity-note {
+  margin-top: 0.4rem !important;
   color: var(--ink-soft);
   font-size: 0.85em;
+}
+
+:root[data-contrast='high'] .cg-activity-words {
+  border: 2px solid #fff;
+  background: #000;
+  color: #fff;
+}
+:root[data-contrast='high'] .cg-activity-words summary,
+:root[data-contrast='high'] .cg-activity-count {
+  color: #fff !important;
+}
+:root[data-contrast='high'] .cg-activity-dot {
+  border-color: #fff;
+  background: #000;
+  color: #fff;
+}
+:root[data-contrast='high'] .cg-activity-module[aria-current] .cg-activity-dot,
+:root[data-contrast='high'] .cg-done .cg-activity-dot {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+:root[data-contrast='high'] .cg-card-on {
+  border: 3px solid var(--accent);
 }

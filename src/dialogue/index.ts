@@ -16,6 +16,10 @@ function el<K extends keyof HTMLElementTagNameMap>(
 }
 
 let windows = 0;
+const FACES = new Map([
+  ['BYTE', 'byte'],
+  ['PIXEL', 'pixel'],
+]);
 
 function applySettings(game: GameContext, root: HTMLElement): void {
   const settings = game.save.state.settings;
@@ -55,6 +59,15 @@ const openDialogue: ExperienceFactory = async ({ game, targetId, panel }) => {
     const words = el('p', 'cg-say', text);
     words.id = `${id}-${++lines}`;
     entry.append(who, words);
+    // BYTE e PIXEL hanno il loro volto accanto alle battute.
+    const face = mine ? undefined : FACES.get(name);
+    if (face) {
+      const mascot = el('span', 'cg-mascot');
+      mascot.dataset.who = face;
+      mascot.setAttribute('aria-hidden', 'true');
+      entry.classList.add('cg-faced');
+      entry.prepend(mascot);
+    }
     log.append(entry);
     return words;
   };
@@ -67,7 +80,7 @@ const openDialogue: ExperienceFactory = async ({ game, targetId, panel }) => {
   });
 
   const button = (label: string, key: number | null, onClick: () => void) => {
-    const node = el('button');
+    const node = el('button', 'cg-btn');
     node.type = 'button';
     if (key !== null) {
       const badge = el('span', 'cg-number', String(key));
