@@ -1,14 +1,12 @@
-/* Conversazione in stile chat. Ha il suo fondo blu notte: si legge dentro qualsiasi pannello. */
+/* Conversazione in stile chat: corpo nero, cornice arancione, battute su targhette chiare. */
 .cg-dialogue {
-  --cg-back: #0d2142;
-  --cg-raised: #1c3a69;
-  --cg-line: #5b8fdc;
-  --cg-text: #f4f8ff;
-  --cg-soft: #bccfee;
-  --cg-mine: #1c63cf;
-  --cg-paper: #ffffff;
-  --cg-ink: #0d2142;
-  --cg-focus: #ffc14d;
+  --cg-line: var(--case);
+  --cg-text: var(--on-slab);
+  --cg-soft: var(--on-slab-soft);
+  --cg-mine: var(--case);
+  --cg-paper: var(--plate);
+  --cg-ink: var(--on-plate);
+  --cg-focus: var(--accent-hi);
   /* A destra: chi parla resta in vista al centro. */
   position: absolute;
   inset: auto 1.2rem 1.2rem auto;
@@ -19,26 +17,35 @@
   gap: 0.8em;
   min-height: 0;
   max-height: calc(100% - 2.4rem);
-  padding: 1em;
+  padding: 1.35em;
   color: var(--cg-text);
-  font:
-    500 calc(16px * var(--cg-scale, 1)) / 1.45 system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
+  font: 500 calc(16px * var(--cg-scale, 1)) / 1.45 var(--font-ui);
   text-align: left;
 }
+/* Il telaio resta quello di cg-frame, di colore; dentro il corpo è nero. */
+.cg-dialogue.cg-frame {
+  border: 1px solid var(--case-edge);
+  outline: none;
+  background: var(--mat-case);
+  color: var(--cg-text);
+}
+.cg-dialogue.cg-frame::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: 8px;
+  background: var(--mat-slab);
+  box-shadow: inset 0 3px 8px rgb(0 0 0 / 0.6);
+}
+.cg-dialogue.cg-frame > * {
+  position: relative;
+}
 .cg-dialogue.cg-contrast {
-  --cg-back: #000000;
-  --cg-raised: #000000;
-  --cg-line: #ffffff;
-  --cg-text: #ffffff;
-  --cg-soft: #ffffff;
-  --cg-mine: #000000;
-  --cg-ink: #000000;
   border: 2px solid #fff;
   background: #000;
+}
+.cg-dialogue.cg-contrast::before {
+  display: none;
 }
 .cg-dialogue *,
 .cg-dialogue *::before {
@@ -92,7 +99,8 @@
   display: flex;
   flex-direction: column;
   padding: 0 0.3em;
-  font-size: 0.85em;
+  font-family: var(--font-title);
+  font-size: 0.95em;
   line-height: 1.3;
 }
 .cg-dialogue .cg-mine .cg-who {
@@ -112,10 +120,10 @@
   overflow-wrap: anywhere;
 }
 .cg-dialogue .cg-mine .cg-say {
-  border-color: var(--cg-line);
+  border-color: var(--case-edge);
   border-radius: 1.1em 0.3em 1.1em 1.1em;
   background: var(--cg-mine);
-  color: #ffffff;
+  color: var(--on-case);
 }
 .cg-dialogue .cg-choices {
   display: flex;
@@ -128,6 +136,11 @@
   margin: -4px;
 }
 .cg-dialogue button {
+  --key-hi: var(--case-hi);
+  --key-lo: var(--case-lo);
+  --key-side: var(--case-edge);
+  --key-glint: rgb(255 255 255 / 0.45);
+  --on-key: var(--on-case);
   justify-content: flex-start;
   max-width: 100%;
   margin: 0;
@@ -147,8 +160,8 @@
   min-width: 1.6em;
   height: 1.6em;
   border-radius: 0.4em;
-  background: #1762c4;
-  color: #fff;
+  background: var(--accent-main);
+  color: var(--on-accent);
   font-size: 0.85em;
   font-weight: 800;
 }

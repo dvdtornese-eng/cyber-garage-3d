@@ -13,7 +13,7 @@ import type { Tool } from './types';
 export const CELL = 1.35;
 const WOOD = 0xc4915c;
 const FLOOR = 0.08;
-const LINER = { idle: 0x252f3e, chosen: 0x1d66cf } as const;
+const LINER = { idle: 0x2b2823, chosen: 0x6ea814 } as const;
 const CARD = { width: 1.19, depth: 0.43 } as const;
 
 export interface TrayEntry {
@@ -213,7 +213,7 @@ export function createTray(entries: readonly TrayEntry[], z: number): TrayView {
       entries.forEach((_, index) => {
         const on = index === chosen;
         liners.setColorAt(index, tone.setHex(on ? LINER.chosen : LINER.idle));
-        tone.setHex(on ? 0xffc85a : 0xffffff);
+        tone.setHex(on ? 0xc8ff4d : 0xffffff);
         for (let v = 0; v < each; v++) colors.setXYZ(index * each + v, tone.r, tone.g, tone.b);
       });
       liners.instanceColor!.needsUpdate = true;

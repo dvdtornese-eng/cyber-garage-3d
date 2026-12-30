@@ -11,8 +11,12 @@ import {
   type CanvasTexture,
   type Object3D,
 } from 'three';
-import { Batch, canvasTexture, seeded, type Materials } from './kit';
-import { HALF_X, onWall, WALLS, type Wall } from './room';
+import { Batch, canvasTexture, seeded, type Materials } from '../../kit';
+import type { PlacedRoom, RoomSide } from '../../../../contracts';
+import { onWall, wallsOf, type Walls } from '../../shell';
+
+/** Semilarghezza interna. */
+const HALF_X = 10.1;
 
 const PI = Math.PI;
 const DARK = '#22262f';
@@ -43,27 +47,6 @@ function titleTexture(title: string): CanvasTexture {
       c.fillText(word, 512, 256 + (i - (words.length - 1) / 2) * 160, 900);
     });
   });
-}
-
-/** Righe di «codice» che scorrono sui monitor accesi. */
-export function codeTexture(): CanvasTexture {
-  const texture = canvasTexture(256, 256, (c) => {
-    const random = seeded(5);
-    c.fillStyle = '#0d2236';
-    c.fillRect(0, 0, 256, 256);
-    for (let y = 8; y < 256; y += 16) {
-      let x = 12 + Math.floor(random() * 3) * 20;
-      while (x < 200) {
-        const width = 12 + random() * 44;
-        c.fillStyle = ['#5ee8ff', '#7dff9a', '#ffd27a', '#9bb8ff'][Math.floor(random() * 4)]!;
-        c.fillRect(x, y, width, 6);
-        x += width + 10;
-        if (random() > 0.6) break;
-      }
-    }
-  });
-  texture.wrapS = texture.wrapT = RepeatWrapping;
-  return texture;
 }
 
 /** Forma d'onda che scorre sotto l'insegna. */
@@ -124,7 +107,7 @@ function posterTexture(): CanvasTexture {
   });
 }
 
-const POSTERS: [wall: Wall, u: number, y: number, which: number][] = [
+const POSTERS: [wall: RoomSide, u: number, y: number, which: number][] = [
   ['north', -4.3, 2.15, 0],
   ['north', 4.3, 2.15, 2],
   ['south', -4.3, 2.1, 1],
@@ -134,8 +117,7 @@ const POSTERS: [wall: Wall, u: number, y: number, which: number][] = [
   ['east', 6.6, 2.1, 0],
 ];
 
-function pegboard(solid: Batch): void {
-  const wall = 'north';
+function pegboard(solid: Batch, { north: wall }: Walls): void {
   const u = -7.4;
   onWall(solid, wall, u, 1.95, 2.9, 1.4, '#8a6242', 0.05);
   onWall(solid, wall, u, 1.95, 2.76, 1.26, '#d8b584', 0.065);
@@ -176,14 +158,13 @@ function pegboard(solid: Batch): void {
     tool(0.95 + side * 0.07, 1.6, 0.06, 0.34, '#3f8fd4', side * 0.25);
     tool(-0.3 + side * 0.035, 1.55, 0.04, 0.24, '#7b8494', -side * 0.2);
   }
-  solid.add(new RingGeometry(0.09, 0.15, 16), DARK, WALLS.north.at(u - 0.65, 1.6, 0.09));
+  solid.add(new RingGeometry(0.09, 0.15, 16), DARK, wall.at(u - 0.65, 1.6, 0.09));
 }
 
 /** Porta a due ante sulla parete sud, fatta solo di facce rivolte nella stanza. */
-function exitDoor(materials: Materials): Object3D {
+function exitDoor(materials: Materials, { south: wall }: Walls): Object3D {
   const solid = new Batch();
   const glow = new Batch();
-  const wall = 'south';
   onWall(solid, wall, 0, 1.45, 2.5, 2.9, '#2b303c', 0.04);
   for (const side of [-1, 1]) {
     onWall(solid, wall, side * 0.555, 1.38, 1.07, 2.72, '#eda04c', 0.055);
@@ -196,7 +177,7 @@ function exitDoor(materials: Materials): Object3D {
   // Insegna di uscita: una freccia, senza scritte.
   onWall(solid, wall, 0, 3.2, 0.9, 0.42, '#1f6b4a', 0.05);
   onWall(glow, wall, 0, 3.29, 0.09, 0.16, '#d9ffe9', 0.065);
-  const [x, y, z] = WALLS[wall].at(0, 3.16, 0.065);
+  const [x, y, z] = wall.at(0, 3.16, 0.065);
   glow.add(new CircleGeometry(0.14, 3).rotateZ(-PI / 2), '#d9ffe9', [x, y, z], [0, PI, 0]);
 
   const door = solid.mesh(materials.matte, 'receive');
@@ -243,30 +224,31 @@ export interface Decor {
   animate(time: number): void;
 }
 
-export function buildDecor(materials: Materials, title: string): Decor {
+export function buildDecor(room: PlacedRoom, materials: Materials, title: string): Decor {
+  const walls = wallsOf(room);
   const solid = new Batch();
   const glow = new Batch();
   const posters = new Batch(true);
 
   // Maxischermo sulla parete nord.
-  onWall(solid, 'north', 0, 3.05, 5.5, 2.8, DARK, 0.03);
-  onWall(glow, 'north', 0, 1.62, 5.5, 0.045, '#5ee8ff', 0.04);
+  onWall(solid, walls.north, 0, 3.05, 5.5, 2.8, DARK, 0.03);
+  onWall(glow, walls.north, 0, 1.62, 5.5, 0.045, '#5ee8ff', 0.04);
   const titleMap = titleTexture(title);
   const screen = new Mesh(new PlaneGeometry(5.2, 2.6), new MeshBasicMaterial({ map: titleMap }));
-  screen.position.set(...WALLS.north.at(0, 3.05, 0.05));
+  screen.position.set(...walls.north.at(0, 3.05, 0.05));
   const waveMap = waveTexture();
   const wave = new Mesh(new PlaneGeometry(4.4, 0.3), materials.halo.clone());
   wave.material.map = waveMap;
   wave.material.vertexColors = false;
-  wave.position.set(...WALLS.north.at(0, 2.02, 0.065));
+  wave.position.set(...walls.north.at(0, 2.02, 0.065));
 
   const posterMap = posterTexture();
   for (const [wall, u, y, which] of POSTERS) {
-    onWall(solid, wall, u, y, 0.98, 1.4, '#ece7da', 0.035);
+    onWall(solid, walls[wall], u, y, 0.98, 1.4, '#ece7da', 0.035);
     const geometry = new PlaneGeometry(0.9, 1.32);
     const uv = geometry.getAttribute('uv');
     for (let i = 0; i < uv.count; i++) uv.setX(i, (which + uv.getX(i)) / 4);
-    const { ry, at } = WALLS[wall];
+    const { ry, at } = walls[wall];
     posters.add(geometry, '#ffffff', at(u, y, 0.05), [0, ry, 0]);
   }
 
@@ -276,14 +258,14 @@ export function buildDecor(materials: Materials, title: string): Decor {
     [2.2, 1.45],
     [7.4, 0.98],
   ] as const) {
-    onWall(solid, 'north', u, y, 0.62, 0.14, DARK, 0.006);
+    onWall(solid, walls.north, u, y, 0.62, 0.14, DARK, 0.006);
   }
 
-  pegboard(solid);
+  pegboard(solid, walls);
   cables(solid);
 
   // Ventola di aerazione: cornice fissa e pale che girano piano.
-  const [fx, fy, fz] = WALLS.north.at(7.4, 1.95, 0);
+  const [fx, fy, fz] = walls.north.at(7.4, 1.95, 0);
   solid.add(new CircleGeometry(0.72, 20), '#1b1f28', [fx, fy, fz + 0.04]);
   solid.add(new RingGeometry(0.72, 0.84, 20), '#7b8494', [fx, fy, fz + 0.09]);
   const blades = new Batch();
@@ -305,7 +287,7 @@ export function buildDecor(materials: Materials, title: string): Decor {
       screen,
       wave,
       fan,
-      exitDoor(materials),
+      exitDoor(materials, walls),
     ],
     animate(time) {
       waveMap.offset.x = (time * 0.12) % 1;

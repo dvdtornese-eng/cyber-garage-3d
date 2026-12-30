@@ -9,7 +9,7 @@ import {
 } from '../../src/contracts';
 import { content } from '../../src/content';
 import campus from '../../src/content/areas/campus';
-import garage from '../../src/content/areas/garage';
+const garage = content.areas.get('garage')!;
 import campusNpcs from '../../src/content/npcs/campus';
 import garageNpcs from '../../src/content/npcs/garage';
 import { PROJECTS, STAGES, campusFlags } from '../../src/npc/logic/campus';

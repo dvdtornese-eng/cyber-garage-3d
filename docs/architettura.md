@@ -18,6 +18,7 @@ Web app statica: TypeScript, Three.js, Vite. Nessun server, nessuna richiesta fu
 | `src/storage/`                              | salvataggio in IndexedDB                                                        |                                 |
 | `src/world/<area>/`                         | scena di un'area                                                                | `index.ts`, `AreaFactory`       |
 | `src/player/`                               | avatar, movimento, collisioni, camera del mondo                                 | `index.ts`, `SystemFactory`     |
+| `src/navigation/`                           | percorsi a piedi che evitano muri e arredi                                      | `index.ts`, `createNavigator`   |
 | `src/interaction/`                          | postazione vicina, evidenziazione, scelta                                       | `index.ts`, `SystemFactory`     |
 | `src/npc/`                                  | personaggi, percorsi, animazioni                                                | `index.ts`, `SystemFactory`     |
 | `src/ui/`                                   | etichette, fumetti, notifiche, HUD, mini-mappa                                  | `index.ts`, `SystemFactory`     |
@@ -44,8 +45,25 @@ Web app statica: TypeScript, Three.js, Vite. Nessun server, nessuna richiesta fu
 - **Personaggi e dialoghi** (`npc.ts`): percorso ripetuto, battute ramificate con condizioni.
 - **Interfaccia** (`events.ts`, `runtime.ts`): eventi per dialoghi e notifiche, `game.anchor()` per la posizione a schermo.
 - **Audio** (`audio.ts`): tre canali separati. I moduli chiedono un effetto con l'evento `sound`; parte solo dopo un gesto.
-- **Salvataggio** (`save.ts`): versione 1. Le attività riprendono sempre dall'inizio del passo corrente.
+- **Salvataggio** (`save.ts`): versione 2, le vecchie si convertono (`src/storage/save.ts`). `visited` ricorda aree e stanze viste. Le attività riprendono sempre dall'inizio del passo corrente.
 - **Modelli** (`assets.ts`): metri, Y in alto, fronte +Z, origine a terra, nomi stabili, limiti di peso. I test aprono i GLB veri.
+
+## Stanze
+
+Un'area può essere fatta di stanze collegate da varchi (oggi il Garage). Contratto: `src/contracts/room.ts`.
+Per aggiungerne una bastano due file, senza registrarla altrove:
+
+1. `src/content/rooms/<area>-<id>.ts`: centro e misure del pavimento, varchi, ostacoli degli arredi, postazioni, personaggi,
+   condizioni di sblocco. Posizioni in metri dal centro della stanza. I varchi si scrivono in una sola delle due stanze.
+2. `src/world/<area>/rooms/<id>/index.ts`: una `RoomFactory` (`kit.ts`) che chiama `buildShell` per pavimento, muri e soffitto,
+   poi arreda. Restituisce oggetti, bordo dei muri e al massimo tre luci: si accendono solo quelle della stanza in cui ci si trova.
+
+Il motore unisce le stanze in una sola area (`join-rooms.ts`): muri, collisioni, mappa e percorsi nascono dai dati.
+`npm test` controlla sovrapposizioni, varchi troppo stretti e postazioni che non si raggiungono a piedi.
+
+**Vista dall'alto** (`src/player/overview.ts`): con M tutto ciò che supera `CUT_HEIGHT` sparisce, si clicca un punto e il
+personaggio ci va da solo. Ciò che deve riconoscersi dall'alto sta sotto quella quota; ciò che sta sopra non fa ombra.
+Eventi: `overview:toggle`, `overview:changed`, `room:entered`.
 
 ## Resa
 

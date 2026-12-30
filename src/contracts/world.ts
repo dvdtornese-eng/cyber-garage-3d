@@ -1,5 +1,6 @@
 import type { Id, Pose, TextKey, Vec3 } from './common';
 import type { Condition } from './conditions';
+import type { Gate, PlacedRoom } from './room';
 
 export interface AreaDefinition {
   id: Id;
@@ -14,10 +15,17 @@ export interface AreaDefinition {
   npcIds: readonly Id[];
   /** Brano di sottofondo. */
   musicId?: Id;
+  /** Stanze collocate. Le aggiunge il motore dai file di `src/content/rooms`: qui non si scrivono. */
+  rooms?: readonly PlacedRoom[];
+  /** Varchi delle stanze da sbloccare. Come sopra. */
+  gates?: readonly Gate[];
 }
 
 /** Ostacoli semplici sul piano XZ: niente motore fisico. */
-export type Collider =
+export type Collider = {
+  /** Muro di una stanza: lo aggiunge il motore. */
+  wall?: true;
+} & (
   | { kind: 'circle'; center: readonly [x: number, z: number]; radius: number }
   | {
       kind: 'box';
@@ -25,7 +33,8 @@ export type Collider =
       size: readonly [x: number, z: number];
       /** Rotazione attorno a Y in radianti. */
       rotation?: number;
-    };
+    }
+);
 
 /** Oggetto o postazione con cui si può interagire. */
 export interface InteractableDefinition {

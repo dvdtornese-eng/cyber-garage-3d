@@ -1,4 +1,5 @@
 import { ACESFilmicToneMapping, Mesh, PerspectiveCamera, Vector3, WebGLRenderer, type Scene } from 'three';
+import { CUT_HEIGHT } from '../contracts';
 import type {
   AnchorTarget,
   AreaDefinition,
@@ -89,6 +90,8 @@ export class Game implements GameContext {
     );
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.info.autoReset = false;
+    // Serve al taglio delle stanze visto dall'alto.
+    this.renderer.localClippingEnabled = true;
     this.environment = createEnvironments(this.renderer);
     // Si preparano mentre si legge il menu; un eventuale errore lo mostra chi entra in un'area.
     loadSurfaces().catch(() => {});
@@ -97,9 +100,14 @@ export class Game implements GameContext {
     this.loading.hidden = true;
     overlay.append(this.loading);
 
+    this.events.on('room:entered', ({ areaId, roomId }) => this.visit(`${areaId}/${roomId}`));
     this.provideAnchor('interactable', (id) => {
       const item = this.area?.definition.interactables.find((candidate) => candidate.id === id);
       return item ? [item.position[0], item.position[1] + (item.labelHeight ?? 1.5), item.position[2]] : null;
+    });
+    this.provideAnchor('room', (id) => {
+      const room = this.area?.definition.rooms?.find((candidate) => candidate.id === id);
+      return room ? [(room.min[0] + room.max[0]) / 2, CUT_HEIGHT, room.min[1]] : null;
     });
     canvas.addEventListener('webglcontextlost', (event) => {
       event.preventDefault();
@@ -210,7 +218,15 @@ export class Game implements GameContext {
     this.travelling = false;
     this.loading.hidden = true;
     this.canvas.focus({ preventScroll: true });
+    this.visit(definition.id);
     this.events.emit('area:entered', { areaId: definition.id });
+  }
+
+  private visit(place: string): void {
+    if (this.save.state.visited.includes(place)) return;
+    this.save.update((draft) => {
+      draft.visited.push(place);
+    });
   }
 
   private leaveArea(): void {

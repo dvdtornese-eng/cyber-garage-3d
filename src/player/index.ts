@@ -1,11 +1,15 @@
-import type { AreaDefinition, GameSystem, SystemFactory } from '../contracts';
+import { meetsAll, roomAt, type AreaDefinition, type GameSystem, type SystemFactory } from '../contracts';
+import { createNavigator, follow as walk, type Mover, type Navigator, type Travel } from '../navigation';
 import { createAvatar, type Avatar } from './avatar';
 import { angleDiff, clearance, damp } from './logic/camera';
 import { resolve } from './logic/collision';
 import { occluders } from './occluders';
+import { createOverview } from './overview';
 
 const WALK = 3;
 const RUN = 5.5;
+/** Passo svelto di chi segue il percorso scelto dall'alto. */
+const ROUTE = 3.6;
 const HEAD = 1.45;
 const ZOOM = { min: 2.5, max: 8, start: 4.2 };
 const PITCH = { min: 0.05, max: 1.2, start: 0.28 };
@@ -48,12 +52,41 @@ const createPlayer: SystemFactory = (game) => {
   let sinceSave = 0;
   let sinceDrag = 10;
   let drag: number | null = null;
+  const overview = createOverview(camera);
+  let navigator: Navigator | null = null;
+  /** Percorso scelto dall'alto con un clic. */
+  let route: Travel | null = null;
+  const mover: Mover = { x: 0, z: 0, heading: 0 };
+  let press: { x: number; y: number } | null = null;
+  let roomId: string | null = null;
+  /** Ostacoli dell'area più i varchi ancora chiusi. */
+  let solid: Pick<AreaDefinition, 'bounds' | 'colliders'> | null = null;
 
   const active = () => game.mode === 'world' && !document.querySelector('dialog[open]');
   const release = () => {
     held.clear();
     drag = null;
   };
+
+  const setOverview = (open: boolean) => {
+    if (!area || open === overview.open) return;
+    if (overview.toggle() !== open) return;
+    release();
+    game.events.emit('overview:changed', { open });
+  };
+  game.events.on('overview:toggle', () => {
+    if (active()) setOverview(!overview.open);
+  });
+
+  /** I varchi si aprono quando le loro condizioni valgono: si controlla entrando e dopo ogni esperienza. */
+  const updateGates = () => {
+    if (!area) return;
+    const closed = (area.gates ?? []).filter((gate) => !meetsAll(gate.requires, game.save.state));
+    solid = { bounds: area.bounds, colliders: [...area.colliders, ...closed.map((gate) => gate.collider)] };
+    for (const gate of area.gates ?? [])
+      navigator?.setObstacle(gate.id, closed.includes(gate) ? gate.collider : null);
+  };
+  game.events.on('experience:closed', updateGates);
 
   const savePose = () => {
     sinceSave = 0;
@@ -94,17 +127,33 @@ const createPlayer: SystemFactory = (game) => {
   canvas.addEventListener('pointerdown', (event) => {
     if ((event.button !== 0 && event.button !== 2) || !active()) return;
     drag = event.pointerId;
+    press = event.button === 0 ? { x: event.offsetX, y: event.offsetY } : null;
     canvas.setPointerCapture(event.pointerId);
   });
   canvas.addEventListener('pointermove', (event) => {
     if (drag !== event.pointerId || !active()) return;
     if (event.buttons === 0) return void (drag = null);
+    if (press && Math.hypot(event.offsetX - press.x, event.offsetY - press.y) >= 5) press = null;
+    if (overview.open) {
+      if (!press) overview.pan(event.movementX, event.movementY, canvas.clientHeight);
+      return;
+    }
     yaw -= event.movementX * 0.005;
     pitch = Math.min(PITCH.max, Math.max(PITCH.min, pitch + event.movementY * 0.004));
     sinceDrag = 0;
   });
   const endDrag = () => (drag = null);
-  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointerup', () => {
+    const at = press;
+    press = null;
+    endDrag();
+    if (!at || !overview.open || !navigator || !active()) return;
+    const target = overview.pick(at.x, at.y, canvas.clientWidth, canvas.clientHeight);
+    if (!target) return;
+    const { points } = navigator.findPath(point, target);
+    route = points.length ? { points, index: 0 } : null;
+    if (route) game.events.emit('sound', { cue: 'ui-select' });
+  });
   canvas.addEventListener('pointercancel', endDrag);
   canvas.addEventListener(
     'wheel',
@@ -113,6 +162,7 @@ const createPlayer: SystemFactory = (game) => {
       event.preventDefault();
       // deltaMode 1: righe invece di pixel.
       const pixels = event.deltaY * (event.deltaMode === 1 ? 33 : 1);
+      if (overview.open) return overview.zoom(Math.exp(pixels * 0.001));
       zoom = Math.min(ZOOM.max, Math.max(ZOOM.min, zoom * Math.exp(pixels * 0.001)));
     },
     { passive: false },
@@ -127,7 +177,7 @@ const createPlayer: SystemFactory = (game) => {
     focus.x += (point.x - focus.x) * t;
     focus.z += (point.z - focus.z) * t;
 
-    const indoors = area.id === 'garage';
+    const indoors = area.rooms !== undefined;
     const dx = -Math.sin(yaw);
     const dz = -Math.cos(yaw);
     const free = zoom * Math.cos(pitch);
@@ -145,7 +195,8 @@ const createPlayer: SystemFactory = (game) => {
     camera.position.set(focus.x + dx * reach, y + lift, focus.z + dz * reach);
     // Guardare un poco sopra la testa lascia il giocatore in basso e mostra cosa c'è davanti.
     camera.lookAt(focus.x, y + Math.min(0.2, reach * 0.05), focus.z);
-    avatar.body.visible = Math.hypot(reach, lift) > 0.8;
+    overview.apply(delta, instant);
+    avatar.body.visible = overview.amount > 0.2 || Math.hypot(reach, lift) > 0.8;
   };
 
   const system: GameSystem = {
@@ -155,9 +206,14 @@ const createPlayer: SystemFactory = (game) => {
       sight = { bounds: definition.bounds, colliders: occluders(instance.scene, definition.colliders) };
       area = definition;
       avatar = created;
+      navigator = definition.rooms ? createNavigator(definition) : null;
+      route = null;
+      roomId = null;
+      overview.enter(definition, instance.cutaway);
+      updateGates();
       point.x = arrival.position[0];
       point.z = arrival.position[2];
-      resolve(point, definition);
+      resolve(point, solid!);
       feet[0] = focus.x = point.x;
       feet[1] = arrival.position[1];
       feet[2] = focus.z = point.z;
@@ -172,13 +228,17 @@ const createPlayer: SystemFactory = (game) => {
 
     areaLeaving() {
       drag = null;
+      if (overview.open) game.events.emit('overview:changed', { open: false });
+      overview.leave();
+      navigator = null;
+      route = null;
       avatar?.dispose();
       avatar = null;
       area = null;
     },
 
     update(delta) {
-      if (!area || !avatar) return;
+      if (!area || !avatar || !solid) return;
       const enabled = active();
       if (!enabled) release();
 
@@ -192,6 +252,11 @@ const createPlayer: SystemFactory = (game) => {
         else if (action === 'right') side = 1;
         else if (action === 'left') side -= 1;
         else run = true;
+      }
+      // Un tasto di movimento riprende la guida.
+      if (forward !== 0 || side !== 0) {
+        route = null;
+        setOverview(false);
       }
       // Avanti è dove guarda la camera; la destra dello schermo è (-cos, sin).
       let wx = Math.sin(yaw) * forward - Math.cos(yaw) * side;
@@ -209,15 +274,24 @@ const createPlayer: SystemFactory = (game) => {
 
       const fromX = point.x;
       const fromZ = point.z;
-      point.x += velocity.x * delta;
-      point.z += velocity.z * delta;
-      resolve(point, area);
+      if (route && enabled) {
+        mover.x = point.x;
+        mover.z = point.z;
+        if (walk(mover, route, ROUTE * delta)) route = null;
+        point.x = mover.x;
+        point.z = mover.z;
+      } else {
+        point.x += velocity.x * delta;
+        point.z += velocity.z * delta;
+      }
+      resolve(point, solid);
       const moved = Math.hypot(point.x - fromX, point.z - fromZ);
       const speed = delta > 0 ? moved / delta : 0;
       const moving = speed > 0.2;
       feet[0] = point.x;
       feet[2] = point.z;
 
+      if (route) heading += angleDiff(mover.heading, heading) * damp(12, delta);
       if (length > 0) heading += angleDiff(Math.atan2(wx, wz), heading) * damp(12, delta);
       blend += ((moving ? 1 : 0) - blend) * damp(10, delta);
 
@@ -229,6 +303,11 @@ const createPlayer: SystemFactory = (game) => {
 
       // Camera dietro le spalle, piano: solo camminando in avanti e senza trascinamenti recenti.
       sinceDrag = drag === null ? sinceDrag + delta : 0;
+      const room = roomAt(area.rooms, point.x, point.z);
+      if (room && room.id !== roomId) {
+        roomId = room.id;
+        game.events.emit('room:entered', { areaId: area.id, roomId });
+      }
       if (moving && sinceDrag > 2 && !game.reducedMotion) {
         const diff = angleDiff(heading, yaw);
         yaw += diff * Math.max(0, Math.cos(diff)) * damp(0.8, delta);

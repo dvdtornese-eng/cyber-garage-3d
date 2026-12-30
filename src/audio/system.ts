@@ -1,5 +1,6 @@
 // Il sistema audio. Tutto ciò che viene dal browser arriva da AudioEnvironment, così si prova in node.
 import type { Id, InteractionTarget, SoundDefinition } from '../contracts';
+import type { SoundCue } from '../contracts/audio';
 import { AUDIO_CHANNELS, type AudioChannel } from '../contracts/audio';
 import type { GameContext, GameSystem } from '../contracts/runtime';
 import type { AreaDefinition } from '../contracts/world';
@@ -159,6 +160,35 @@ export function createAudioSystem(
     else resume();
   };
 
+  function play(cue: SoundCue): void {
+    const target = context;
+    if (!target || hidden()) return;
+    const sound = pickVariant(cueVariants(sounds, cue), lastVariant.get(cue), env.random);
+    if (!sound) return;
+    lastVariant.set(cue, sound.id);
+    const asked = env.now();
+    effect(target, sound).then((buffer) => {
+      if (disposed || env.now() - asked > LATE_MS) return;
+      const source = target.createBufferSource();
+      const gain = target.createGain();
+      source.buffer = buffer;
+      gain.gain.value = sound.gain ?? 1;
+      source.connect(gain);
+      gain.connect(channels.get(sound.channel)!);
+      source.onended = () => {
+        source.disconnect();
+        gain.disconnect();
+      };
+      source.start();
+    }, warn(sound.id));
+  }
+
+  // Ogni tasto fisico dell'interfaccia fa il suo scatto, con il mouse come con la tastiera.
+  const onKey = (event: Event) => {
+    const hit = event.target as Element | null;
+    if (hit?.closest?.('.cg-btn, .cg-button, .workspace-side .button')) play('ui-select');
+  };
+
   const subscriptions = [
     game.events.on('settings:changed', applyVolumes),
     game.events.on('experience:opened', ({ target }) => {
@@ -169,31 +199,11 @@ export function createAudioSystem(
       experience = null;
       syncMusic();
     }),
-    game.events.on('sound', ({ cue }) => {
-      const target = context;
-      if (!target || hidden()) return;
-      const sound = pickVariant(cueVariants(sounds, cue), lastVariant.get(cue), env.random);
-      if (!sound) return;
-      lastVariant.set(cue, sound.id);
-      const asked = env.now();
-      effect(target, sound).then((buffer) => {
-        if (disposed || env.now() - asked > LATE_MS) return;
-        const source = target.createBufferSource();
-        const gain = target.createGain();
-        source.buffer = buffer;
-        gain.gain.value = sound.gain ?? 1;
-        source.connect(gain);
-        gain.connect(channels.get(sound.channel)!);
-        source.onended = () => {
-          source.disconnect();
-          gain.disconnect();
-        };
-        source.start();
-      }, warn(sound.id));
-    }),
+    game.events.on('sound', ({ cue }) => play(cue)),
   ];
   for (const type of GESTURES) env.window.addEventListener(type, unlock, true);
   env.document.addEventListener('visibilitychange', onVisibility);
+  env.document.addEventListener('click', onKey, true);
   if (env.activated()) unlock();
 
   return {
@@ -207,6 +217,7 @@ export function createAudioSystem(
       subscriptions.forEach((off) => off());
       for (const type of GESTURES) env.window.removeEventListener(type, unlock, true);
       env.document.removeEventListener('visibilitychange', onVisibility);
+      env.document.removeEventListener('click', onKey, true);
       music?.source.stop();
       music?.source.disconnect();
       music?.gain.disconnect();

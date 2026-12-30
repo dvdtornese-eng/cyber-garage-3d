@@ -1,6 +1,7 @@
 export * from './common';
 export * from './conditions';
 export * from './world';
+export * from './room';
 export * from './npc';
 export * from './explorer';
 export * from './simulation';

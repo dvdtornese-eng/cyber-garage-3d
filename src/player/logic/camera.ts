@@ -53,7 +53,7 @@ export function clearance(
   walls: boolean,
 ): number {
   let best = Infinity;
-  for (const c of area.colliders) best = Math.min(best, hit(x, z, dx, dz, c) - MARGIN);
+  for (const c of area.colliders) best = Math.min(best, hit(x, z, dx, dz, c) - (c.wall ? 0 : MARGIN));
   if (walls) {
     const { min, max } = area.bounds;
     if (dx !== 0) best = Math.min(best, ((dx > 0 ? max[0] + WALL : min[0] - WALL) - x) / dx);

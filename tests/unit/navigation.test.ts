@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { AreaDefinition, Collider } from '../../src/contracts';
 import campus from '../../src/content/areas/campus';
-import garage from '../../src/content/areas/garage';
+import { content } from '../../src/content';
+const garage = content.areas.get('garage')!;
 import { createNavigator, follow, type Waypoint } from '../../src/navigation';
 import { distanceTo } from '../../src/navigation/geometry';
 import { PLAYER_RADIUS, resolve } from '../../src/player/logic/collision';

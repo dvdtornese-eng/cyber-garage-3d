@@ -1,30 +1,74 @@
 import { DirectionalLight, HemisphereLight, PointLight, type Object3D } from 'three';
-import { BENCH_X, BENCH_Z } from '../../content/areas/garage';
+import type { AreaDefinition } from '../../contracts';
+import type { Triple } from './kit';
 
-/** Luce calda da officina con accenti ciano: una sola proietta ombre. */
-export function buildLights(shadowMapSize: number): Object3D[] {
+export interface RoomLight {
+  color: string;
+  intensity: number;
+  distance: number;
+  /** Dal centro della stanza. */
+  at: Triple;
+}
+
+/** Poche luci vicine, sempre lo stesso numero: si spostano nella stanza in cui si trova il giocatore. */
+const POOL = 3;
+const FADE = 0.25;
+
+/** Luce calda da officina: una sola proietta ombre e copre tutta la pianta. */
+export function buildLights({ bounds: { min, max } }: AreaDefinition, shadowMapSize: number) {
   const sky = new HemisphereLight('#dbe8ff', '#9a7c60', 0.25);
-
+  const x = (min[0] + max[0]) / 2;
+  const z = (min[1] + max[1]) / 2;
   const sun = new DirectionalLight('#ffdcae', 2.2);
-  sun.position.set(3.5, 11, 5);
+  sun.position.set(x + 3.5, 11, z + 5);
+  sun.target.position.set(x, 0, z);
   if (shadowMapSize > 0) {
     sun.castShadow = true;
     sun.shadow.mapSize.set(shadowMapSize, shadowMapSize);
     const camera = sun.shadow.camera;
-    camera.left = camera.bottom = -13;
-    camera.right = camera.top = 13;
-    camera.far = 30;
+    camera.right = (max[0] - min[0]) / 2 + 2;
+    camera.top = (max[1] - min[1]) / 2 + 3;
+    camera.left = -camera.right;
+    camera.bottom = -camera.top;
+    camera.far = 40;
     sun.shadow.bias = -0.0005;
     sun.shadow.normalBias = 0.03;
     sun.shadow.radius = 5;
   }
+  const pool = Array.from({ length: POOL }, () => new PointLight('#ffffff', 0, 1, 1.6));
+  type Spot = { lights: readonly RoomLight[]; center: readonly [number, number] };
+  let wanted: Spot | null = null;
+  let shown = null as Spot | null;
+  let level = 0;
 
-  const bench = new PointLight('#ffd08a', 9, 6, 1.6);
-  bench.position.set(BENCH_X.electronics, 2.4, BENCH_Z + 0.3);
-  const screen = new PointLight('#5ee8ff', 14, 9, 1.6);
-  screen.position.set(0, 3, -6.6);
-  const lounge = new PointLight('#ffb870', 8, 7, 1.6);
-  lounge.position.set(6.5, 2.6, 5);
+  const place = () => {
+    shown = wanted;
+    pool.forEach((light, i) => {
+      const source = shown?.lights[i];
+      if (!source) return;
+      light.color.set(source.color);
+      light.distance = source.distance;
+      light.position.set(source.at[0] + shown!.center[0], source.at[1], source.at[2] + shown!.center[1]);
+    });
+  };
 
-  return [sky, sun, bench, screen, lounge];
+  return {
+    objects: [sky, sun, sun.target, ...pool] as Object3D[],
+    /** Luci della stanza in cui si entra. */
+    show(lights: readonly RoomLight[], center: readonly [number, number]) {
+      if (wanted?.lights === lights) return;
+      wanted = { lights, center };
+      if (!shown) {
+        place();
+        level = 1;
+      }
+    },
+    update(delta: number) {
+      if (shown !== wanted) {
+        level = Math.max(0, level - delta / FADE);
+        if (level === 0) place();
+      } else level = Math.min(1, level + delta / FADE);
+      for (let i = 0; i < POOL; i++) pool[i]!.intensity = (shown?.lights[i]?.intensity ?? 0) * level;
+    },
+  };
 }

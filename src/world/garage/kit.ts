@@ -13,13 +13,17 @@ import {
   MeshStandardMaterial,
   PlaneGeometry,
   Quaternion,
+  RepeatWrapping,
   SRGBColorSpace,
   Vector3,
   type BufferGeometry,
   type Material,
+  type Object3D,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import type { AreaDefinition, GameContext, ModelScope, PlacedRoom } from '../../contracts';
+import type { RoomLight } from './lights';
 import { surfaced, withSurfaces, type SurfaceKind } from '../../rendering/surfaces';
 
 export type Triple = readonly [x: number, y: number, z: number];
@@ -191,3 +195,44 @@ export function seeded(seed: number): () => number {
     return seed / 2147483647;
   };
 }
+
+/** Righe di «codice» che scorrono sui monitor accesi. */
+export function codeTexture(): CanvasTexture {
+  const texture = canvasTexture(256, 256, (c) => {
+    const random = seeded(5);
+    c.fillStyle = '#0d2236';
+    c.fillRect(0, 0, 256, 256);
+    for (let y = 8; y < 256; y += 16) {
+      let x = 12 + Math.floor(random() * 3) * 20;
+      while (x < 200) {
+        const width = 12 + random() * 44;
+        c.fillStyle = ['#5ee8ff', '#7dff9a', '#ffd27a', '#9bb8ff'][Math.floor(random() * 4)]!;
+        c.fillRect(x, y, width, 6);
+        x += width + 10;
+        if (random() > 0.6) break;
+      }
+    }
+  });
+  texture.wrapS = texture.wrapT = RepeatWrapping;
+  return texture;
+}
+
+/** Ciò che una stanza mette nella scena, in metri dal centro del suo pavimento. */
+export interface RoomInstance {
+  objects: Object3D[];
+  /** Bordo dei muri tagliati, da `buildShell`. */
+  rim: Object3D;
+  /** Al massimo tre. */
+  lights: readonly RoomLight[];
+  /** Movimento delle parti decorative; `time` in secondi. */
+  animate?(time: number): void;
+}
+
+/** src/world/garage/rooms/<id>/index.ts: `export default` di una RoomFactory. */
+export type RoomFactory = (setup: {
+  game: GameContext;
+  definition: AreaDefinition;
+  room: PlacedRoom;
+  materials: Materials;
+  models: ModelScope;
+}) => Promise<RoomInstance>;

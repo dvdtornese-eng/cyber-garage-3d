@@ -12,7 +12,7 @@ const CENTER_Z = 0.55;
 /** Faccia superiore del circuito stampato. */
 const DECK = 0.3;
 const THICK = 0.11;
-const MASK = 0x1b4f9c;
+const MASK = 0x1f5238;
 const TIN = 0xd4d9df;
 const GOLD = 0xe2b35a;
 const BLACK = 0x171a20;
@@ -106,7 +106,7 @@ function components(kit: Kit): void {
 /** Base dell'interruttore: corpo, piastrina, dado esagonale e boccola filettata. */
 function switchBase(kit: Kit): void {
   const at = (y: number): [number, number, number] => [SWITCH.x, y, SWITCH.z];
-  kit.box([0.82, 0.2, 0.62], 0x22458c, at(DECK + 0.1), 'gloss', 0.03);
+  kit.box([0.82, 0.2, 0.62], 0x2b2823, at(DECK + 0.1), 'gloss', 0.03);
   kit.box([0.84, 0.03, 0.64], TIN, at(DECK + 0.215), 'metal', 0.008);
   for (const side of [-1, 1]) {
     for (const dz of [-0.2, 0, 0.2]) {

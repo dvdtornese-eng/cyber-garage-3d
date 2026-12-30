@@ -3,7 +3,7 @@ import { DEFAULT_AVATAR, type AvatarAppearance } from './avatar';
 import type { AudioChannel } from './audio';
 import type { Id, Json, Vec3 } from './common';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 /** Tutto resta nel browser. Nessun dato personale. */
 export interface SaveState {
@@ -14,6 +14,8 @@ export interface SaveState {
   settings: Settings;
   activities: Record<Id, ActivityProgress>;
   exploredObjects: Id[];
+  /** Aree e stanze già visitate: '<area>' oppure '<area>/<stanza>'. */
+  visited: string[];
   /** Ultima posizione sicura; null finché non si entra nel campus. */
   location: { areaId: Id; position: Vec3; heading: number } | null;
   world: { flags: Record<Id, boolean>; npcs: Record<Id, Json> };
@@ -60,6 +62,7 @@ export const newSave = (): SaveState => ({
   },
   activities: {},
   exploredObjects: [],
+  visited: [],
   location: null,
   world: { flags: {}, npcs: {} },
 });

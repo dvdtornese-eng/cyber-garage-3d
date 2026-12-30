@@ -1,7 +1,9 @@
 import {
   CHARACTER_ANIMATIONS,
   ID_PATTERN,
+  MIN_DOOR,
   MODEL_LIMITS,
+  WALL_THICKNESS,
   demoActions,
   type ActivityDefinition,
   type Condition,
@@ -104,6 +106,38 @@ export function validateContent(content: GameContent): string[] {
       where,
       area.interactables.map((item) => item.id),
     );
+    for (const room of area.rooms ?? []) {
+      const place = `${where}/${room.id}`;
+      needId(place, room.id);
+      needRef(place, content.texts, 'testo', room.nameKey);
+      checkConditions(place, room.requires);
+      for (const { side, at, width, to } of room.openings) {
+        if (width < MIN_DOOR) problem(place, `il varco verso «${to}» è più stretto di ${MIN_DOOR} m`);
+        const axis = side === 'north' || side === 'south' ? 0 : 1;
+        if (at - width / 2 < room.min[axis] || at + width / 2 > room.max[axis])
+          problem(place, `il varco verso «${to}» esce dal muro`);
+        const other = area.rooms!.find((candidate) => candidate.id === to)!;
+        const gap =
+          side === 'north'
+            ? room.min[1] - other.max[1]
+            : side === 'south'
+              ? other.min[1] - room.max[1]
+              : side === 'west'
+                ? room.min[0] - other.max[0]
+                : other.min[0] - room.max[0];
+        if (Math.abs(gap - WALL_THICKNESS) > 1e-6)
+          problem(place, `fra questa stanza e «${to}» servono ${WALL_THICKNESS} m`);
+      }
+      for (const other of area.rooms!)
+        if (
+          other !== room &&
+          room.min[0] < other.max[0] &&
+          other.min[0] < room.max[0] &&
+          room.min[1] < other.max[1] &&
+          other.min[1] < room.max[1]
+        )
+          problem(place, `si sovrappone a «${other.id}»`);
+    }
     area.npcIds.forEach((id) => needRef(where, content.npcs, 'personaggio', id));
     needRef(where, content.sounds, 'suono', area.musicId);
     for (const item of area.interactables) {

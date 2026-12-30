@@ -1,7 +1,22 @@
-# Integrazione in Tornil
+# Pubblicazione autonoma e Tornil
+
+Cyber Garage è una web app autonoma. Il suo repository carica via FTP soltanto la propria cartella,
+`_privato/apps/cyber-garage/`, e il sito Tornil la mostra come le altre web app. Aggiornare il gioco non richiede di
+modificare o pubblicare il sito. Finché non si decide di metterlo online, si prova in locale con il file unico.
+
+## Come si pubblica
+
+Azione «Pubblica su Aruba» (`.github/workflows/pubblica.yml`), solo a mano e solo da `main`: verifica, costruisce, carica `dist/`
+con `.github/carica.py` (FTPS con certificato controllato, solo i file cambiati) e rilegge dal server la versione.
+La prima volta si spunta «primo caricamento»: la cartella deve ancora non esistere.
+
+Servono tre Secrets nel repository: `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`. Finché mancano l'azione controlla e non carica.
+Nessuna credenziale sta nel codice.
+
+## Nel sito
 
 Il sito mostra ogni web app in un iframe dello stesso indirizzo, con `allow="fullscreen; autoplay; gamepad; clipboard-write"`
-e senza attributo `sandbox`. Salvataggio e audio quindi funzionano. Menu del sito, commenti e condivisione non fanno parte del gioco.
+con un `sandbox` che comprende `allow-same-origin`. Salvataggio e audio quindi funzionano. Menu del sito, commenti e condivisione non fanno parte del gioco.
 
 ## Due uscite
 
@@ -16,23 +31,29 @@ con un doppio clic e senza internet. Sul sito va la cartella: le sue regole viet
 - Nessun WebAssembly: non serve `'wasm-unsafe-eval'`.
 - Una sola eccezione: `connect-src blob:`, richiesta dalle texture contenute nei GLB.
 
-## Voce per `apps/apps.json`
+## Che cosa deve conoscere Tornil
+
+Per comparire nel catalogo il gioco va registrato una volta nel sito, che lo gestisce per conto suo. È una nota per chi cura Tornil,
+non un passo della pubblicazione del gioco: la voce qui sotto in `apps/apps.json`, un'immagine di vetrina e la cartella
+`_privato/apps/cyber-garage/` nell'elenco `strumenti/ftp-esclusi.txt`, così il sito non la tocca quando si pubblica.
 
 ```json
 {
-  "slug": "cyber-garage-3d",
+  "slug": "cyber-garage",
   "nome": "Cyber Garage",
   "descrizione": "Un campus tecnologico in 3D da esplorare: smonti oggetti, costruisci circuiti e impari giocando.",
   "tag": ["3d", "imparare", "creare"],
   "forma": "voxel",
   "tinta": 205,
   "aggiornata": "2026-12-30",
-  "stato": "in_sviluppo",
+  "schema": 1,
+  "sezione": "giochi",
+  "stato": "in_prova",
   "vede": "admin",
   "csp": { "connect-src": ["blob:"] },
   "nodo": {
-    "telefono": "nessuno",
-    "tablet": "nessuno",
+    "telefono": "no",
+    "tablet": "no",
     "desktop": "completo",
     "comandi": ["mouse", "tastiera"],
     "salvataggio": "dispositivo",
@@ -44,7 +65,7 @@ con un doppio clic e senza internet. Sul sito va la cartella: le sue regole viet
 }
 ```
 
-La sezione del sito (Cyber Garage, Giochi, App, Corsi) si sceglie nella Regia: non è scritta nel gioco.
+La sezione si cambia dalla Regia del sito: non è scritta nel gioco.
 
 ## Limite noto
 

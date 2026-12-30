@@ -1,0 +1,145 @@
+/* Tema «Strumento da laboratorio»: colori, caratteri, materiali e ombre si cambiano qui e solo qui.
+   Gli altri fogli usano queste variabili; il contrasto alto è in fondo. */
+@font-face {
+  font-family: 'CG Barlow';
+  font-weight: 500;
+  font-display: swap;
+  src: url('../assets/fonts/barlow-latin-500.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'CG Barlow';
+  font-weight: 700 800;
+  font-display: swap;
+  src: url('../assets/fonts/barlow-latin-700.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'CG Archivo Narrow';
+  font-weight: 700 800;
+  font-display: swap;
+  src: url('../assets/fonts/archivo-narrow-latin-700.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'CG Share Tech Mono';
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/share-tech-mono-latin-400.woff2') format('woff2');
+}
+
+:root {
+  --font-ui: 'CG Barlow', system-ui, sans-serif;
+  --font-title: 'CG Archivo Narrow', var(--font-ui);
+  --font-readout: 'CG Share Tech Mono', ui-monospace, monospace;
+
+  /* PALETTE «arancione, nero e lime». Per cambiare il colore del gioco si tocca solo questo blocco. */
+  /* Scocca arancione verniciata e le sue scritte. */
+  --case-hi: #ffb21c;
+  --case: #fa9f0b;
+  --case-lo: #f28a00;
+  --case-edge: #a65f00;
+  --on-case: #1c1406;
+  --on-case-soft: #362302;
+  /* Corpo nero dei pannelli grandi (mappa, dialoghi, menu), con la cornice arancione. */
+  --slab: #24211c;
+  --slab-lo: #171512;
+  --on-slab: #fff6e2;
+  --on-slab-soft: #d6c9ab;
+  /* Targhette chiare: le battute lunghe. */
+  --plate: #fff6e2;
+  --on-plate: #1c1406;
+  --on-plate-soft: #4d4028;
+  /* Tasti neri. */
+  --key-hi: #34302a;
+  --key-lo: #1d1a16;
+  --key-side: #0b0907;
+  --key-glint: rgb(255 255 255 / 0.18);
+  --on-key: #fff;
+  /* L'azione attiva: lime, sempre con il contorno scuro (sull'arancione da solo si perde). */
+  --accent-hi: #c8ff4d;
+  --accent-main: #8fdc14;
+  --accent-outline: #1d1a16;
+  --accent-side: #1d1a16;
+  --on-accent: #14210a;
+  /* Display nero-verde: obiettivo e dati. */
+  --display: #10180a;
+  --on-display: #b6ff3a;
+  --on-display-soft: #93cc34;
+  --display-glow: rgb(182 255 58 / 0.4);
+  /* Spie: in corso lime col contorno scuro, fatto verde pieno. */
+  --lamp-done: #178a33;
+  --lamp-now: #b6ff3a;
+  --lamp-off: #8c5a06;
+  /* Ambra solo per gli avvisi di sicurezza, rosso solo per gli errori veri. */
+  --caution: #1d1a16;
+  --on-caution: #ffc94a;
+  --error: #ff6a55;
+  /* Fondo delle viste 3D di scheda e banco: il tappetino da lavoro (lo legge src/explorer/stage.ts). */
+  --stage-bg: #2b2823;
+
+  /* MATERIALI. */
+  --radius-panel: 14px;
+  --radius-key: 8px;
+  /* Grana della vernice. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Due graffi leggeri: la scocca è stata usata. */
+  --wear:
+    linear-gradient(101deg, transparent 71.1%, rgb(255 255 255 / 0.2) 71.2% 71.32%, transparent 71.45%),
+    linear-gradient(77deg, transparent 18.4%, rgb(0 0 0 / 0.14) 18.5% 18.65%, transparent 18.8%);
+  --mat-case:
+    var(--grain), var(--wear), linear-gradient(180deg, var(--case-hi), var(--case) 45%, var(--case-lo));
+  --mat-slab: var(--grain), linear-gradient(180deg, var(--slab), var(--slab-lo));
+  /* Vite a testa svasata. */
+  --screw: radial-gradient(
+    circle at 50% 50%,
+    #d9d6cc 0 3px,
+    #8a877e 3.4px,
+    rgb(0 0 0 / 0.6) 4px 5px,
+    rgb(255 255 255 / 0.45) 5.4px,
+    transparent 6px
+  );
+  --screw-head: linear-gradient(38deg, transparent 44%, rgb(0 0 0 / 0.6) 45% 55%, transparent 56%);
+  /* Bordo fresato, luce dall'alto. */
+  --shadow-case:
+    inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 -2px 0 rgb(0 0 0 / 0.18), 0 5px 0 var(--case-edge),
+    0 20px 36px rgb(0 0 0 / 0.45);
+  --shadow-plate:
+    inset 0 1px 0 rgb(255 255 255 / 0.9), 0 2px 3px rgb(0 0 0 / 0.3), 0 5px 10px rgb(0 0 0 / 0.22);
+  --shadow-well: inset 0 3px 8px rgb(0 0 0 / 0.7), 0 1px 0 rgb(255 255 255 / 0.22);
+  /* Righe del display. */
+  --scanlines: repeating-linear-gradient(180deg, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 3px);
+}
+
+/* Contrasto alto: nero, bianco e giallo, senza materiali. */
+:root[data-contrast='high'] {
+  --case-hi: #000;
+  --case: #000;
+  --case-lo: #000;
+  --case-edge: #fff;
+  --on-case: #fff;
+  --on-case-soft: #fff;
+  --slab: #000;
+  --slab-lo: #000;
+  --on-slab: #fff;
+  --on-slab-soft: #fff;
+  --plate: #000;
+  --on-plate: #fff;
+  --on-plate-soft: #fff;
+  --key-hi: #000;
+  --key-lo: #000;
+  --key-side: #000;
+  --key-glint: transparent;
+  --on-key: #fff;
+  --accent-hi: #ffe14d;
+  --accent-main: #ffe14d;
+  --accent-outline: #fff;
+  --accent-side: #000;
+  --on-accent: #000;
+  --display: #000;
+  --on-display: #ffe14d;
+  --on-display-soft: #fff;
+  --display-glow: transparent;
+  --caution: #000;
+  --on-caution: #fff;
+  --grain: none;
+  --wear: none;
+  --scanlines: none;
+}

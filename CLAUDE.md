@@ -1,6 +1,6 @@
 # Cyber Garage 3D
 
-Gioco 3D educativo per computer: campus esplorabile, oggetti da smontare, attività guidate. Build statica, mostrata in un iframe.
+Gioco 3D educativo per computer: campus esplorabile, oggetti da smontare, attività guidate. Web app autonoma: build statica, pubblicata da questo repository.
 
 ## Prima di iniziare
 
@@ -38,4 +38,9 @@ Mai dichiarare una prova non eseguita.
 
 Una sola pull request per lavoro, pochi commit sensati, un solo integratore che unisce.
 Il repository è pubblico: niente dati personali, percorsi locali, note di lavoro, conversazioni o credenziali.
-Nessuna pubblicazione sul sito senza un'autorizzazione esplicita.
+
+## Pubblicazione
+
+Il gioco vive da solo: questo repository carica via FTP soltanto la propria cartella (`pubblica.yml`), il sito Tornil la mostra
+come le altre web app. Il sito non si modifica e non si pubblica per il gioco. Vedi `docs/tornil.md`.
+Si prova in locale con il file unico. Il caricamento si lancia a mano e solo con un'autorizzazione esplicita.

@@ -1,6 +1,6 @@
 import { Group, PlaneGeometry, TorusGeometry, type Object3D } from 'three';
-import { BENCH_X, BENCH_Z } from '../../content/areas/garage';
-import { Batch, type Materials } from './kit';
+import { BENCH_X, BENCH_Z } from '../../../../content/rooms/garage-hangar';
+import { Batch, type Materials } from '../../kit';
 
 const PI = Math.PI;
 /** Quota del piano di lavoro. */

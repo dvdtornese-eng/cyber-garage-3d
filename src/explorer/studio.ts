@@ -80,8 +80,8 @@ function createProps(detail: Detail): THREE.Group {
   }
   // Rocchetto di stagno con il capo srotolato.
   const spool: [number, number, number] = [-1.55, 0.17, -1.05];
-  kit.cylinder(0.25, 0.04, 0x2b3242, [spool[0], 0.02, spool[2]], 'gloss');
-  kit.cylinder(0.25, 0.04, 0x2b3242, [spool[0], 0.3, spool[2]], 'gloss');
+  kit.cylinder(0.25, 0.04, 0x26231e, [spool[0], 0.02, spool[2]], 'gloss');
+  kit.cylinder(0.25, 0.04, 0x26231e, [spool[0], 0.3, spool[2]], 'gloss');
   kit.cylinder(0.19, 0.24, 0xbfc6cf, [spool[0], 0.16, spool[2]], 'solder');
   kit.cylinder(0.06, 0.05, 0x11151d, [spool[0], 0.33, spool[2]]);
   kit.tube(
@@ -95,9 +95,9 @@ function createProps(detail: Detail): THREE.Group {
     'solder',
   );
   // Vaschetta con le viti.
-  kit.box([0.7, 0.03, 0.46], 0x2f5f6f, [1.45, 0.015, -1.25], 'gloss');
-  for (const x of [1.11, 1.79]) kit.box([0.03, 0.12, 0.46], 0x2f5f6f, [x, 0.06, -1.25], 'gloss');
-  for (const z of [-1.47, -1.03]) kit.box([0.68, 0.12, 0.03], 0x2f5f6f, [1.45, 0.06, z], 'gloss');
+  kit.box([0.7, 0.03, 0.46], 0xe08a14, [1.45, 0.015, -1.25], 'gloss');
+  for (const x of [1.11, 1.79]) kit.box([0.03, 0.12, 0.46], 0xe08a14, [x, 0.06, -1.25], 'gloss');
+  for (const z of [-1.47, -1.03]) kit.box([0.68, 0.12, 0.03], 0xe08a14, [1.45, 0.06, z], 'gloss');
   for (let i = 0; i < 14; i++) {
     const x = 1.2 + ((i * 7) % 11) * 0.046;
     const z = -1.4 + ((i * 5) % 9) * 0.037;
@@ -174,7 +174,7 @@ function createBenchTop(detail: Detail): THREE.Group {
   const mat = new THREE.Mesh(
     slab,
     new THREE.MeshStandardMaterial({
-      color: 0x3f6f78,
+      color: 0x55524a,
       map: squares,
       roughness: 0.82,
       ...(rubber ? { bumpMap: rubber, bumpScale: 0.004, roughnessMap: rubber } : {}),

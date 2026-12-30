@@ -62,15 +62,25 @@ const isLocation = (value: unknown): boolean =>
     value.position.length === 3 &&
     value.position.every(Number.isFinite));
 
-/** Legge un salvataggio senza fidarsene. La versione 2 aggiungerà qui la sua conversione dalla 1. */
-export function parseSave(raw: unknown): Parsed {
-  if (!isRecord(raw) || typeof raw.version !== 'number') return { status: 'corrupt' };
-  if (raw.version > SAVE_VERSION) return { status: 'newer' };
+/** La versione 1 non ricordava i posti visitati: si parte da quello in cui ci si trovava. */
+function upgrade(raw: Record<string, unknown>): Record<string, unknown> {
+  if (raw.version !== 1) return raw;
+  const area = isRecord(raw.location) ? raw.location.areaId : null;
+  return { ...raw, version: 2, visited: typeof area === 'string' ? [area] : [] };
+}
+
+/** Legge un salvataggio senza fidarsene. */
+export function parseSave(source: unknown): Parsed {
+  if (!isRecord(source) || typeof source.version !== 'number') return { status: 'corrupt' };
+  const raw = upgrade(source);
+  if (source.version > SAVE_VERSION) return { status: 'newer' };
   const valid =
     raw.version === SAVE_VERSION &&
     isRecord(raw.activities) &&
     Object.values(raw.activities).every(isActivity) &&
     isIds(raw.exploredObjects) &&
+    Array.isArray(raw.visited) &&
+    raw.visited.every((place) => typeof place === 'string') &&
     isLocation(raw.location) &&
     isRecord(raw.world) &&
     isRecord(raw.world.flags) &&

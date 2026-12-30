@@ -29,9 +29,11 @@
   top: 0;
   left: 0;
   padding: 4px 10px;
-  border-radius: 8px;
-  background: #10233fee;
-  color: #f4f8ff;
+  border-radius: 4px;
+  background: var(--plate);
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.4);
+  color: var(--on-plate);
+  font-family: var(--font-title);
   font-weight: 700;
   white-space: nowrap;
   pointer-events: none;
