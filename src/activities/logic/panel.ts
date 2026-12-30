@@ -52,21 +52,29 @@ export function createActivityPanel(host: HTMLElement, { game, activityId, onSce
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const root = make('div', game.reducedMotion ? 'cg-activity cg-still' : 'cg-activity');
+  // Targhetta dello strumento: il modulo in corso e a che punto si è.
+  const plate = make('div', 'cg-activity-plate');
   const controls = make('div', 'cg-activity-controls');
   // Sempre lo stesso nodo, così i lettori di schermo annunciano ciò che cambia.
   const status = make('div', 'cg-activity-status');
   status.setAttribute('role', 'status');
-  root.append(controls, status);
-  if (activity.safetyKeys) {
-    const notes = activity.safetyKeys.map((key) => make('p', 'cg-activity-note', t(key)));
-    // Finché l'attività non è completata l'avviso sta in cima: si legge sempre, senza aprire niente.
-    if (session.progress.completed) root.append(more('real', t('led.panel.real'), ...notes));
-    else {
-      const sign = make('span', 'cg-ico');
-      sign.dataset.icon = 'warning';
-      root.prepend(group('cg-activity-safety', sign, group('', ...notes)));
-    }
+  root.append(plate, controls, status);
+  // L'avviso sta in cima: per intero finché non si è fatto il primo passo, poi su una riga che si riapre.
+  const safety = activity.safetyKeys ? make('div', 'cg-activity-safety') : null;
+  let safetyShort: boolean | null = null;
+  function renderSafety(): void {
+    const short = Object.keys(session.progress.completionMode).length > 0;
+    if (!safety || short === safetyShort) return;
+    safetyShort = short;
+    const sign = make('span', 'cg-ico');
+    sign.dataset.icon = 'warning';
+    const notes = activity.safetyKeys!.map((key) => make('p', 'cg-activity-note', t(key)));
+    safety.replaceChildren(
+      sign,
+      short ? more('real', t('led.panel.real-short'), ...notes) : group('', ...notes),
+    );
   }
+  if (safety) root.insertBefore(safety, controls);
   host.append(root);
 
   const state = () => session.state as ElectronicsState;
@@ -227,7 +235,7 @@ export function createActivityPanel(host: HTMLElement, { game, activityId, onSce
   function modules(): HTMLElement {
     const list = make('ol', 'cg-activity-modules');
     list.setAttribute('aria-label', t('led.panel.modules'));
-    activity.modules.forEach((module, i) => {
+    activity.modules.forEach((module) => {
       const done = session.progress.completedModules.includes(module.id);
       const node = key(
         '',
@@ -242,10 +250,9 @@ export function createActivityPanel(host: HTMLElement, { game, activityId, onSce
         },
         'cg-activity-module',
       );
-      node.append(
-        make('span', 'cg-activity-dot', done ? '✓' : String(i + 1)),
-        make('span', '', t(module.titleKey)),
-      );
+      node.append(make('span', 'cg-activity-lamp'), make('span', '', t(`led.lamp.${module.id}` as TextKey)));
+      node.title = t(module.titleKey);
+      node.setAttribute('aria-label', t(module.titleKey));
       node.disabled = !moduleEntry(activity, session.progress, module.id);
       if (session.progress.current?.moduleId === module.id) node.setAttribute('aria-current', 'step');
       const item = make('li', done ? 'cg-done' : '');
@@ -256,9 +263,9 @@ export function createActivityPanel(host: HTMLElement, { game, activityId, onSce
   }
 
   /** Il compito, detto da BYTE. */
-  function task(): HTMLElement {
+  function task(live: ElectronicsState | null): HTMLElement {
     const position = currentPosition(activity, session);
-    const words = make('div', 'cg-activity-words');
+    const words = make('div', 'cg-activity-words cg-display');
     if (position) {
       const n = position.module.steps.indexOf(position.step) + 1;
       words.append(
@@ -272,7 +279,20 @@ export function createActivityPanel(host: HTMLElement, { game, activityId, onSce
     words.append(
       make('p', 'cg-activity-task', t(position ? position.step.instructionKey : 'led.panel.done')),
     );
-    return group('cg-activity-card', mascot('byte'), words);
+    if (live) words.append(readout(live));
+    return group('cg-activity-card', words);
+  }
+
+  function readout(live: ElectronicsState): HTMLElement {
+    const result = simulateState(live);
+    const loop = result.status === 'ok' ? 'closed' : result.status === 'open' ? 'open' : 'check';
+    const current = result.milliamps.toLocaleString('it-IT', { maximumFractionDigits: 1 });
+    return group(
+      'cg-activity-readout',
+      make('span', '', t(`led.readout.${loop}`)),
+      make('span', '', t(`led.readout.${result.brightness}`)),
+      make('span', '', game.text('led.readout.current', { ma: current })),
+    );
   }
 
   function modeCard(mode: 'self' | 'demo' | 'assisted', icon: string, onClick?: () => void): HTMLElement {
@@ -447,13 +467,16 @@ export function createActivityPanel(host: HTMLElement, { game, activityId, onSce
     const rest = cheer ? feedback.slice(0, -1) : feedback.slice(1);
     const words = make('div', main === advised ? 'cg-activity-words' : 'cg-activity-words cg-new');
     advised = main;
+    const who = cheer ? 'pixel' : 'byte';
+    const line = make('p', '', main);
+    line.prepend(make('strong', '', `${t(`led.panel.${who}`)} `));
     if (cheer) {
       words.classList.add('cg-win');
       const tick = make('span', 'cg-ico');
       tick.dataset.icon = 'check';
-      words.append(tick);
+      line.prepend(tick);
     }
-    words.append(make('p', '', main));
+    words.append(line);
     if (rest.length > 0)
       words.append(more('advice', t('led.panel.more'), ...rest.map((text) => make('p', '', text))));
     return [mascot(cheer ? 'pixel' : 'byte'), words];
@@ -471,7 +494,15 @@ export function createActivityPanel(host: HTMLElement, { game, activityId, onSce
     const view =
       demo && current ? demoView(simulation, session.progress.checkpoint, current.demo, demo.beat) : null;
 
-    const content: (HTMLElement | null)[] = [modules(), task()];
+    renderSafety();
+    const moduleIndex = activity.modules.findIndex((m) => m.id === session.progress.current?.moduleId);
+    const shown = (view?.state ?? session.state) as ElectronicsState;
+    plate.replaceChildren(
+      make('h3', '', t(activity.modules[moduleIndex]?.titleKey ?? activity.titleKey)),
+      make('span', '', moduleIndex < 0 ? '' : `${moduleIndex + 1} / ${activity.modules.length}`),
+    );
+    // Sul banco il display dà anche i dati del circuito, in diretta.
+    const content: (HTMLElement | null)[] = [modules(), task(moduleIndex > 0 ? shown : null)];
     if (!current) content.push(selfControls());
     else if (view) content.push(demoControls(view.textKey));
     else {

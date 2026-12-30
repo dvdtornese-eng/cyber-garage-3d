@@ -10,6 +10,9 @@
 Nel gioco c'è anche una parte delle icone [Tabler](https://tabler.io/icons) 3.64.0 (MIT, © Paweł Kuna), come SVG in
 `src/ui/theme.css`, con il testo della licenza.
 
+I caratteri Barlow, Archivo Narrow e Share Tech Mono (SIL Open Font License 1.1) stanno in `src/assets/fonts/`, con il
+testo della licenza: il gioco non li chiede a nessun server.
+
 Le altre dipendenze servono solo allo sviluppo: Vite, Vitest, ESLint, typescript-eslint, Prettier (MIT);
 TypeScript, Playwright, fake-indexeddb (Apache-2.0).
 

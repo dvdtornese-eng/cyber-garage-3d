@@ -30,9 +30,12 @@ export interface StageOptions {
   background?: number;
 }
 
-export function createStage({ element, canvas, reducedMotion, background = 0x16263f }: StageOptions): Stage {
+export function createStage({ element, canvas, reducedMotion, background }: StageOptions): Stage {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(background);
+  // Di suo il fondo è il tappetino da lavoro del tema (--stage-bg in src/ui/tema.css).
+  scene.background = new THREE.Color(
+    background ?? getComputedStyle(document.documentElement).getPropertyValue('--stage-bg').trim(),
+  );
   scene.add(new THREE.HemisphereLight(0xeaf4ff, 0x3a3040, 1.7));
   const sun = new THREE.DirectionalLight(0xfff2dd, 2);
   sun.position.set(2, 4, 3);
