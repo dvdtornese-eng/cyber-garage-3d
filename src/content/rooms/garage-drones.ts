@@ -50,5 +50,5 @@ export default {
       actions: [{ labelKey: 'drone.open', kind: 'activity', activityId: 'drone-build' }],
     },
   ],
-  npcIds: [],
+  npcIds: ['tullio-droni'],
 } satisfies RoomDefinition;

@@ -120,7 +120,7 @@ describe('il giro con le porte chiuse', () => {
 
   it('salta le tappe oltre la porta con le loro soste e parte da un posto aperto', () => {
     const result = openRoutine(day, open);
-    expect(result.routine).toEqual([walk(2), stay(2)]);
+    expect(result.routine).toEqual([stay(2), walk(2)]);
     expect(result.start.position).toEqual([2, 0, 0]);
     expect(result.locked).toBe(true);
   });

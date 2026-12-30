@@ -8,6 +8,8 @@ const netDone: Condition = { kind: 'activity-completed', activityId: 'network-sa
 const brainDone: Condition = { kind: 'activity-completed', activityId: 'second-brain' };
 const mapDone: Condition = { kind: 'activity-completed', activityId: 'concept-map' };
 const codeDone: Condition = { kind: 'activity-completed', activityId: 'vibe-coding' };
+const printDone: Condition = { kind: 'activity-completed', activityId: 'print-3d' };
+const droneDone: Condition = { kind: 'activity-completed', activityId: 'drone-build' };
 const not = (condition: Condition): Condition => ({ kind: 'not', condition });
 const placed: Condition = { kind: 'module-completed', activityId: 'led-circuit', moduleId: 'posizionare' };
 const boardSeen: Condition = { kind: 'object-explored', objectId: 'electronics-board' };
@@ -222,6 +224,54 @@ const student = (id: string, topic: string): DialogueDefinition => ({
   ],
 });
 
+/** Teo è di casa in Stampa 3D: prima un consiglio, poi i complimenti. */
+const teo: DialogueDefinition = {
+  id: 'teo',
+  entries: [
+    { nodeId: 'printed', when: [printDone, flag('met-teo')] },
+    { nodeId: 'done', when: [ledDone, flag('met-teo')] },
+    { nodeId: 'again', when: [flag('met-teo')] },
+    { nodeId: 'hello' },
+  ],
+  nodes: [
+    ...states(
+      'teo',
+      ['hello', 'again', 'done', 'printed'],
+      [
+        { textKey: 'dlg.teo.ask-print', next: 'print' },
+        { textKey: 'dlg.teo.ask-tip', next: 'tip', when: [ledDone, not(printDone)] },
+        { textKey: 'dlg.student.ask-stuck', next: 'stuck' },
+        bye,
+      ],
+    ).map((node) => (node.id === 'hello' ? { ...node, effects: [met('teo')] } : node)),
+    ...answers('teo', ['print', 'tip', 'stuck']),
+  ],
+};
+
+/** Tullio ai droni: finché la stanza è chiusa dice come si apre. */
+const tullioDrones: DialogueDefinition = {
+  id: 'tullio-droni',
+  entries: [
+    { nodeId: 'done', when: [droneDone, flag('met-tullio')] },
+    { nodeId: 'open', when: [netDone, flag('met-tullio')] },
+    { nodeId: 'again', when: [flag('met-tullio')] },
+    { nodeId: 'hello' },
+  ],
+  nodes: [
+    ...states(
+      'tullio-droni',
+      ['hello', 'again', 'open', 'done'],
+      [
+        { textKey: 'dlg.tullio-droni.ask-here', next: 'here' },
+        { textKey: 'dlg.tullio-droni.ask-door', next: 'door', when: [not(netDone)] },
+        { textKey: 'dlg.tullio-droni.ask-tip', next: 'tip', when: [netDone, not(droneDone)] },
+        bye,
+      ],
+    ).map((node) => (node.id === 'hello' ? { ...node, effects: [met('tullio')] } : node)),
+    ...answers('tullio-droni', ['here', 'door', 'tip']),
+  ],
+};
+
 export default [
   byte,
   ada,
@@ -229,5 +279,6 @@ export default [
   amalStudio,
   miroNet,
   student('lina', 'notes'),
-  student('teo', 'print'),
+  teo,
+  tullioDrones,
 ] satisfies DialogueDefinition[];

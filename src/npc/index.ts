@@ -253,8 +253,9 @@ export default ((game) => {
     }
   });
 
-  function play(c: Character, name: CharacterAnimation): void {
-    const action = c.actions.get(name) ?? c.actions.get('idle');
+  /** 'sit-talk' è un movimento in più che solo alcuni modelli hanno: chi non lo ha resta seduto e basta. */
+  function play(c: Character, name: CharacterAnimation | 'sit-talk'): void {
+    const action = c.actions.get(name) ?? c.actions.get(name === 'sit-talk' ? 'sit' : 'idle');
     if (!action || action === c.playing) return;
     action.reset().fadeIn(FADE).play();
     c.playing?.fadeOut(FADE);
@@ -357,12 +358,13 @@ export default ((game) => {
     const inTheWay = c.walker.animation === 'walk' && distance < PERSONAL_SPACE;
     if (!talking) meet(c);
     const partner = c.meetLeft > 0 ? characters.get(c.meetWith!) : undefined;
-    let animation: CharacterAnimation;
+    let animation: CharacterAnimation | 'sit-talk';
     let heading = c.walker.heading;
 
     if (talking || c.waveLeft > 0 || inTheWay) {
       // La routine aspetta. Chi è seduto resta seduto e non si gira.
-      animation = sitting ? 'sit' : talking ? lineAnimation : c.waveLeft > 0 ? 'wave' : 'idle';
+      if (sitting) animation = talking && lineAnimation !== 'idle' ? 'sit-talk' : 'sit';
+      else animation = talking ? lineAnimation : c.waveLeft > 0 ? 'wave' : 'idle';
       if (!sitting && player) heading = headingTo(player[0] - c.walker.x, player[2] - c.walker.z);
       c.waveLeft = Math.max(0, c.waveLeft - elapsed);
     } else if (partner) {
