@@ -38,7 +38,7 @@ export interface Avatar {
   /** La persona, senza l'ombra: si nasconde quando la camera è troppo vicina. */
   body: Object3D;
   /** `blend`: 0 fermo, 1 in cammino; `speed` in m/s. */
-  animate(delta: number, blend: number, speed: number, still: boolean): void;
+  animate(delta: number, blend: number, speed: number, still: boolean, sitting?: boolean): void;
   dispose(): void;
 }
 
@@ -230,12 +230,15 @@ async function load(look: AvatarAppearance, models: ModelScope): Promise<Avatar 
   };
   const idle = play('idle');
   const walk = play('walk');
+  const sit = play('sit')?.setEffectiveWeight(0);
   return {
     root: new Group(),
     body: root,
-    animate(delta, blend, speed) {
-      idle?.setEffectiveWeight(1 - blend);
-      walk?.setEffectiveWeight(blend).setEffectiveTimeScale(Math.max(0.6, speed / 3));
+    animate(delta, blend, speed, _still, sitting) {
+      const seated = sitting && sit !== undefined;
+      sit?.setEffectiveWeight(seated ? 1 : 0);
+      idle?.setEffectiveWeight(seated ? 0 : 1 - blend);
+      walk?.setEffectiveWeight(seated ? 0 : blend).setEffectiveTimeScale(Math.max(0.6, speed / 3));
       mixer.update(delta);
     },
     dispose() {

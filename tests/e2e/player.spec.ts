@@ -120,23 +120,26 @@ test('dalla piazza si entra nel garage con E, i muri tengono e la posizione rest
   const [, y, z] = await camera(page);
   expect(z).toBeLessThanOrEqual(8.06);
   expect(y).toBeLessThanOrEqual(4.41);
-  // Poi di lato fino alla parete accanto, passando nel varco fra gli scaffali.
+  // Poi di lato, attraverso il varco dell'area pausa, fino alla sua parete est.
   await hold(page, ['KeyW'], (at) => at[2]! < 3);
   await page.keyboard.down('ArrowRight');
   await expect
     .poll(async () => (await player(page))[0], { timeout: process.env.CI ? 180_000 : 30_000 })
-    .toBeCloseTo(9.65, 2);
+    .toBeCloseTo(20.05, 2);
   await page.keyboard.up('ArrowRight');
   await settled(page);
 
   const saved = await player(page);
-  // La posizione si salva quando il passo si è spento del tutto: si aspetta quella, poi la si scrive.
-  type Saving = {
-    cyberGarage: { save: { state: { location: { position: number[] } }; flush(): Promise<void> } };
-  };
+  // La posizione si salva quando il passo si è spento del tutto: su macchine lente servono più fotogrammi.
   await expect
-    .poll(() =>
-      page.evaluate(() => (window as unknown as Saving).cyberGarage.save.state.location.position[0]),
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            (window as unknown as { cyberGarage: { save: { state: { location: { position: number[] } } } } })
+              .cyberGarage.save.state.location.position[0],
+        ),
+      { timeout: process.env.CI ? 180_000 : 30_000 },
     )
     .toBeCloseTo(saved[0]!, 1);
   await page.evaluate(async () => {
@@ -200,4 +203,23 @@ test('dall’alto si clicca una stanza e il personaggio ci arriva passando dalla
   await expect(page.locator('.cg-overview')).toBeHidden();
   await page.keyboard.up('w');
   await expect.poll(async () => (await camera(page))[1]).toBeLessThan(5);
+});
+
+test('parlando con uno studente ci si siede accanto e al primo passo ci si rialza', async ({ page }) => {
+  await start(page);
+  await travel(page, 'garage', 'default');
+  const [x, , z] = await player(page);
+  await page.evaluate(() =>
+    (window as unknown as { cyberGarage: { open(target: object): void } }).cyberGarage.open({
+      kind: 'talk',
+      npcId: 'teo',
+    }),
+  );
+  await expect.poll(async () => (await player(page))[2]).toBeGreaterThan(4);
+  await expect.poll(async () => (await player(page))[0]).toBeGreaterThan(16);
+  await page.getByRole('button', { name: 'Chiudi' }).click();
+  await page.keyboard.down('KeyD');
+  await expect.poll(async () => (await player(page))[0]).toBeLessThan(x! + 3);
+  await page.keyboard.up('KeyD');
+  expect(Math.abs((await player(page))[2]! - z!)).toBeLessThan(3);
 });

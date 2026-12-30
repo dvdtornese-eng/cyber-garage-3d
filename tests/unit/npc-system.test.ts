@@ -11,6 +11,8 @@ import {
 import { content } from '../../src/content';
 import campus from '../../src/content/areas/campus';
 import system from '../../src/npc';
+import { MEET_DISTANCE } from '../../src/npc/logic/social';
+import { SEATS } from '../../src/content/rooms/garage-break';
 
 const models: ModelScope = {
   load: async () => {
@@ -65,7 +67,22 @@ function fakeGame(maxNpcs = 8) {
   };
   const barks = () =>
     emitted.filter(([type]) => type === 'npc:bark').map(([, e]) => e as GameEvents['npc:bark']);
-  return { game, save, scene, npcSystem, enter, run, barks, at: (id: string) => anchor(id) };
+  const enterGarage = () => {
+    const garage = content.areas.get('garage')!;
+    return npcSystem.areaEntered!({ scene }, garage, garage.spawns.default, models);
+  };
+  return {
+    game,
+    save,
+    scene,
+    npcSystem,
+    enter,
+    enterGarage,
+    run,
+    barks,
+    emitted,
+    at: (id: string) => anchor(id),
+  };
 }
 
 describe('il sistema dei personaggi', () => {
@@ -141,6 +158,30 @@ describe('il sistema dei personaggi', () => {
     await t.enter();
     expect(t.save.world.flags['campus-news']).toBe(true);
     expect(t.save.world.flags['campus-stage-1']).toBe(true);
+  });
+
+  it('due che si incrociano si fermano un momento a parlare', async () => {
+    const t = fakeGame();
+    await t.enterGarage();
+    const together = new Set<string>();
+    for (let second = 0; second < 600; second++) {
+      t.run(1);
+      const ids = ['byte', 'ada', 'rocco', 'lina', 'teo'];
+      for (const a of ids)
+        for (const b of ids) {
+          const [p, q] = [t.at(a)!, t.at(b)!];
+          if (a < b && Math.hypot(p[0] - q[0], p[2] - q[2]) < MEET_DISTANCE) together.add(`${a}-${b}`);
+        }
+    }
+    expect(together.size).toBeGreaterThan(0);
+  });
+
+  it('parlando con uno studente seduto ci si siede accanto', async () => {
+    const t = fakeGame();
+    await t.enterGarage();
+    t.run(1);
+    t.game.events.emit('experience:opened', { target: { kind: 'talk', npcId: 'teo' } });
+    expect(t.emitted.filter(([type]) => type === 'player:sit')).toEqual([['player:sit', SEATS[1].guest]]);
   });
 
   it('dietro il menu il campus sta fermo', async () => {
