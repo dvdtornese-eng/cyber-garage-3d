@@ -66,7 +66,8 @@ Una stanza può arrivare intera da Blender con la luce già calcolata: `scripts/
 la stanza, `finisci.mjs`. Nel gioco `bakedRoom` (`src/world/garage/baked-room.ts`) la monta:
 `withBakedLight` (`src/rendering/baked.ts`) legge quella luce e lascia ai personaggi le ombre; `photograph` del contesto
 dà i riflessi della stanza. Le parti che si muovono si chiamano `vertici-mobile-<nome>-colori` e arrivano in `moving`.
-I triangoli piccoli o invisibili dall'alto si tolgono con la distanza (`low-first.ts`): le distanze stanno in `src/world/garage/index.ts`. Le stanze condividono gli shader:
+I triangoli piccoli o invisibili dall'alto si tolgono con la distanza (`low-first.ts`): le distanze stanno in `src/world/garage/index.ts`.
+Con tutta la pianta in vista, stanze e persone usano una versione più rada degli stessi vertici (`src/rendering/coarse.ts`). Le stanze condividono gli shader:
 un valore che cambia da stanza a stanza va in un `uniform`, mai scritto nel testo dello shader.
 
 Nella build i GLB passano da `scripts/impacca.mjs` (plugin di `vite.config.ts`): stessi numeri, metà del peso, e le foto che
