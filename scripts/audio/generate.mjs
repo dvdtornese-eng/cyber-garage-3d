@@ -249,7 +249,8 @@ for (const [id, track] of Object.entries(MUSIC)) {
   const loop = normalize(renderLoop(track));
   const pad = PAD_SECONDS * RATE * 2;
   encode(id, concat([loop.slice(-pad), loop, loop.slice(0, pad)]), 2, '80k');
-  loops[id] = { start: PAD_SECONDS, length: loop.length / 2 / RATE, samples: loop };
+  const bar = Number((240 / track.bpm).toFixed(6));
+  loops[id] = { start: PAD_SECONDS, length: loop.length / 2 / RATE, bar, samples: loop };
 }
 
 // ---------------------------------------------------------------------------------------------- effetti
@@ -397,10 +398,10 @@ sheet(
 writeFileSync(
   join(root, 'src/audio/loops.ts'),
   `// Scritto da scripts/audio/generate.mjs: si modifica lì.
-/** Punto di inizio e durata del giro dentro ogni MP3, in secondi. */
-export const LOOPS: Readonly<Record<string, { start: number; length: number }>> = {
+/** Punto di inizio, durata del giro dentro ogni MP3 e durata di una battuta, in secondi. */
+export const LOOPS: Readonly<Record<string, { start: number; length: number; bar?: number }>> = {
 ${Object.entries(loops)
-  .map(([id, { start, length }]) => `'${id}': { start: ${start}, length: ${length} },`)
+  .map(([id, { start, length, bar }]) => `'${id}': { start: ${start}, length: ${length}, bar: ${bar} },`)
   .join('\n')}
 };
 `,

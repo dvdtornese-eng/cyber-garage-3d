@@ -18,13 +18,19 @@ export interface Card {
   spot: Spot;
   /** Nota lunga: le idee una dopo l'altra, con le forbici in mezzo. */
   pieces?: readonly { text: string; cut: boolean }[];
+  /** La domanda da cui parte la mappa. */
+  title?: boolean;
 }
 
 export interface Thread {
   a: string;
   b: string;
   /** Filo percorso seguendo i collegamenti. */
-  followed: boolean;
+  followed?: boolean;
+  /** Parola scritta sul filo: diventa una freccia da `a` a `b`. */
+  word?: string;
+  /** Con le forbici per tagliarlo. */
+  cuttable?: boolean;
 }
 
 export interface BoardView {
@@ -44,7 +50,8 @@ export interface BoardIntents {
   /** Un foglietto del cassetto è stato lasciato sulla bacheca. */
   drop(id: string): void;
   link(a: string, b: string): void;
-  cut(at: number): void;
+  cut?(at: number): void;
+  unlink?(a: string, b: string): void;
 }
 
 export interface BoardTexts {
@@ -66,7 +73,8 @@ export function createBoard(host: HTMLElement, texts: BoardTexts, intents: Board
   const threads = document.createElementNS(SVG, 'svg');
   threads.classList.add('studio-threads');
   threads.setAttribute('aria-hidden', 'true');
-  board.append(threads);
+  const tags = make('div', 'studio-tags');
+  board.append(threads, tags);
   const tray = make('div', 'studio-tray');
   tray.setAttribute('role', 'group');
   tray.setAttribute('aria-label', texts.tray);
@@ -112,28 +120,96 @@ export function createBoard(host: HTMLElement, texts: BoardTexts, intents: Board
     return { x: node.offsetLeft, y: node.offsetTop - node.offsetHeight / 2 + 8 };
   }
 
+  /** Il punto sul bordo di un foglietto, nella direzione dell'altro: la freccia non copre le parole. */
+  function edgeAt(id: string, toward: string): { x: number; y: number } | null {
+    const node = nodes.get(id);
+    const other = nodes.get(toward);
+    if (node?.parentElement !== board || other?.parentElement !== board) return null;
+    const dx = other.offsetLeft - node.offsetLeft;
+    const dy = other.offsetTop - node.offsetTop;
+    const scale = Math.min(
+      1,
+      (node.offsetWidth / 2 + 4) / Math.abs(dx || 1),
+      (node.offsetHeight / 2 + 4) / Math.abs(dy || 1),
+    );
+    return { x: node.offsetLeft + dx * scale, y: node.offsetTop + dy * scale };
+  }
+
   function draw(): void {
     const paths: SVGPathElement[] = [];
-    const yarn = (a: { x: number; y: number }, b: { x: number; y: number }, className: string) => {
-      const sag = Math.min(14, Math.hypot(b.x - a.x, b.y - a.y) * 0.05);
-      const d = `M${a.x} ${a.y} Q${(a.x + b.x) / 2} ${(a.y + b.y) / 2 + sag} ${b.x} ${b.y}`;
-      for (const layer of ['studio-yarn-shadow', 'studio-yarn']) {
-        const path = document.createElementNS(SVG, 'path');
-        path.setAttribute('d', d);
-        path.setAttribute('class', `${layer} ${className}`);
-        paths.push(path);
-      }
+    const path = (d: string, className: string) => {
+      const node = document.createElementNS(SVG, 'path');
+      node.setAttribute('d', d);
+      node.setAttribute('class', className);
+      paths.push(node);
     };
+    const yarn = (
+      a: { x: number; y: number },
+      b: { x: number; y: number },
+      className: string,
+      sag: number,
+    ) => {
+      const d = `M${a.x} ${a.y} Q${(a.x + b.x) / 2} ${(a.y + b.y) / 2 + sag} ${b.x} ${b.y}`;
+      for (const layer of ['studio-yarn-shadow', 'studio-yarn']) path(d, `${layer} ${className}`);
+    };
+    const sagOf = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+      Math.min(14, Math.hypot(b.x - a.x, b.y - a.y) * 0.05);
     for (const thread of view?.threads ?? []) {
-      const a = pinAt(thread.a);
-      const b = pinAt(thread.b);
-      if (a && b) yarn(a, b, thread.followed ? 'studio-followed' : '');
+      const written = thread.word !== undefined;
+      const a = written ? edgeAt(thread.a, thread.b) : pinAt(thread.a);
+      const b = written ? edgeAt(thread.b, thread.a) : pinAt(thread.b);
+      if (!a || !b) continue;
+      yarn(a, b, thread.followed ? 'studio-followed' : '', written ? 0 : sagOf(a, b));
+      if (!written) continue;
+      // Punta della freccia sul foglietto d'arrivo.
+      const angle = Math.atan2(b.y - a.y, b.x - a.x);
+      const wing = (turn: number) =>
+        `${b.x - 13 * Math.cos(angle + turn)} ${b.y - 13 * Math.sin(angle + turn)}`;
+      path(`M${wing(0.55)} L${b.x} ${b.y} L${wing(-0.55)} Z`, 'studio-arrow');
+      const tag = tags.querySelector<HTMLElement>(`[data-wire="${thread.a}>${thread.b}"]`);
+      if (tag) {
+        tag.style.left = `${(a.x + b.x) / 2}px`;
+        tag.style.top = `${(a.y + b.y) / 2}px`;
+      }
     }
     if (pulling) {
       const a = pinAt(pulling.from);
-      if (a) yarn(a, pulling, 'studio-loose');
+      if (a) yarn(a, pulling, 'studio-loose', sagOf(a, pulling));
     }
     threads.replaceChildren(...paths);
+  }
+
+  /** Le targhette sui fili: la parola e, se serve, le forbici. */
+  function label(next: BoardView): void {
+    const written = next.threads.filter((thread) => thread.word !== undefined);
+    const wanted = new Set(written.map((thread) => `${thread.a}>${thread.b}`));
+    for (const node of [...tags.children] as HTMLElement[])
+      if (!wanted.has(node.dataset.wire!)) node.remove();
+    for (const thread of written) {
+      const wire = `${thread.a}>${thread.b}`;
+      let node = tags.querySelector<HTMLElement>(`[data-wire="${wire}"]`);
+      if (!node) {
+        node = make('div', 'studio-tag');
+        node.dataset.wire = wire;
+        tags.append(node);
+      }
+      const signature = `${thread.word}|${thread.cuttable ? 1 : 0}`;
+      if (node.dataset.signature !== signature) {
+        node.dataset.signature = signature;
+        node.replaceChildren(make('span', '', thread.word));
+        if (thread.cuttable) {
+          const scissors = button(
+            '✂',
+            `wire-${wire}`,
+            () => intents.unlink?.(thread.a, thread.b),
+            'studio-snip',
+          );
+          scissors.setAttribute('aria-label', `${texts.cut}: ${thread.word}`);
+          node.append(scissors);
+        }
+      }
+      node.classList.toggle('studio-hint', next.highlights.includes(`wire-${wire}`));
+    }
   }
 
   /** Trascinare sposta il foglietto; dalla puntina tira un filo. */
@@ -228,7 +304,7 @@ export function createBoard(host: HTMLElement, texts: BoardTexts, intents: Board
         card.pieces.forEach((piece, i) => {
           parts.push(make('p', 'studio-piece', piece.text));
           if (i === card.pieces!.length - 1) return;
-          const scissors = button('✂', `cut-${i + 1}`, () => intents.cut(i + 1), 'studio-scissors');
+          const scissors = button('✂', `cut-${i + 1}`, () => intents.cut?.(i + 1), 'studio-scissors');
           scissors.setAttribute('aria-label', `${texts.cut}: ${piece.text}`);
           scissors.disabled = piece.cut;
           parts.push(scissors);
@@ -265,11 +341,13 @@ export function createBoard(host: HTMLElement, texts: BoardTexts, intents: Board
       if (node.parentElement !== home) home.append(node);
       if (card.place === 'board') place(node, spotOf(card));
       else node.style.left = node.style.top = '';
+      node.classList.toggle('studio-question', card.title === true);
       node.classList.toggle('studio-hint', next.highlights.includes(card.id));
       node.classList.toggle('studio-marked', next.marked.includes(card.id));
       node.querySelector('.studio-note')?.setAttribute('aria-pressed', String(next.marked.includes(card.id)));
     }
     tray.hidden = !next.cards.some((card) => card.place === 'tray');
+    label(next);
     // Il fuoco resta sul foglietto anche se ha cambiato posto.
     if (focused && document.activeElement !== active) {
       const same = root.querySelector<HTMLElement>(`[data-key="${focused}"]:not(:disabled)`);

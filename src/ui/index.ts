@@ -9,6 +9,7 @@ import {
   type Pose,
   type SystemFactory,
 } from '../contracts';
+import { isKnown, lockedPlaces, missing, placeKey, zoneAt, ZONES } from './discovery';
 import { el, icon } from './dom';
 import { drawLegend, drawPlan, type Plan } from './minimap';
 import { avoid, placeAbove, type Box } from './place';
@@ -197,12 +198,10 @@ function createHud(game: GameContext) {
 
   const openMap = (returnTo: HTMLElement | null) => {
     if (!area || game.mode !== 'world') return;
-    big = drawPlan(game, area, false);
-    big.player(player.x, player.z, player.heading);
     const title = `${t('ui.map.title')} · ${t(area.nameKey)}`;
     bigTitle.textContent = title;
     bigMap.setAttribute('aria-label', title);
-    bigBody.replaceChildren(big.element, drawLegend(game, area));
+    drawBig();
     bigMap.hidden = false;
     layer.classList.add('cg-mapping');
     mapReturn = returnTo;
@@ -298,6 +297,46 @@ function createHud(game: GameContext) {
     promptAt.x = NaN;
   };
 
+  /** Stanze e zone chiuse all'ultimo controllo: quando una sparisce da qui, si è aperta. */
+  let locked = new Map<string, string>();
+  const announceUnlocked = () => {
+    const now = lockedPlaces(game.content.areas.values(), game.save.state);
+    for (const [place, nameKey] of locked)
+      if (!now.has(place)) notify({ text: t('ui.toast.unlocked', { name: t(nameKey) }), tone: 'success' });
+    locked = now;
+  };
+
+  const drawMini = () => {
+    if (!area) return;
+    mini = drawPlan(game, area, true);
+    mini.player(player.x, player.z, player.heading);
+    mapButton.replaceChildren(mini.element, el('span', 'cg-minimap-key', 'M'));
+  };
+
+  const drawBig = () => {
+    if (!area) return;
+    big = drawPlan(game, area, false);
+    big.player(player.x, player.z, player.heading);
+    bigBody.replaceChildren(big.element, drawLegend(game, area));
+  };
+
+  /** Arrivare in una zona la scopre: resta nel salvataggio. */
+  const discover = () => {
+    if (!area) return;
+    const zone = zoneAt(ZONES[area.id] ?? [], player.x, player.z);
+    const save = game.save.state;
+    if (!zone || isKnown(save, area.id, zone.id) || missing(zone.requires, save).length > 0) return;
+    const areaId = area.id;
+    // La zona da cui si parte non è una notizia.
+    const first = !save.visited.some((place) => place.startsWith(`${areaId}/`));
+    game.save.update((draft) => {
+      draft.visited.push(placeKey(areaId, zone.id));
+    });
+    if (!first) notify({ text: t('ui.toast.discovered', { name: t(zone.nameKey) }), tone: 'success' });
+    drawMini();
+    if (!bigMap.hidden) drawBig();
+  };
+
   const enterArea = (definition: AreaDefinition) => {
     if (area === definition) return;
     leaveArea();
@@ -308,9 +347,8 @@ function createHud(game: GameContext) {
     player.x = spawn.position[0];
     player.z = spawn.position[2];
     player.heading = spawn.heading;
-    mini = drawPlan(game, definition, true);
-    mini.player(player.x, player.z, player.heading);
-    mapButton.replaceChildren(mini.element, el('span', 'cg-minimap-key', 'M'));
+    drawMini();
+    locked = lockedPlaces(game.content.areas.values(), game.save.state);
     mapButton.hidden = false;
     const label = t(definition.rooms ? 'ui.overview.open' : 'ui.map.open');
     mapButton.title = label;
@@ -344,6 +382,7 @@ function createHud(game: GameContext) {
   });
   game.events.on('interaction:focus', ({ interactableId, npcId }) => focus(interactableId, npcId));
   game.events.on('experience:opened', () => bubbles.forEach(clearBubble));
+  game.events.on('experience:closed', announceUnlocked);
 
   game.events.on('npc:bark', ({ npcId, textKey }) => {
     if (game.mode !== 'world') return;
@@ -404,15 +443,21 @@ function createHud(game: GameContext) {
 
   function updatePlayer(): void {
     const location = game.save.state.location;
-    if (!area || !location || location.areaId !== area.id) return;
-    const x = location.position[0];
-    const z = location.position[2];
-    if (x === player.x && z === player.z && location.heading === player.heading) return;
+    if (!area) return;
+    // La posizione di adesso; il salvataggio la segue solo ogni tanto, e dà la direzione.
+    const at = game.locate({ kind: 'player' });
+    const saved = location?.areaId === area.id ? location : null;
+    const x = at?.[0] ?? saved?.position[0] ?? player.x;
+    const z = at?.[2] ?? saved?.position[2] ?? player.z;
+    const heading = saved?.heading ?? player.heading;
+    const moved = x !== player.x || z !== player.z || heading !== player.heading;
     player.x = x;
     player.z = z;
-    player.heading = location.heading;
-    mini?.player(x, z, location.heading);
-    big?.player(x, z, location.heading);
+    player.heading = heading;
+    discover();
+    if (!moved) return;
+    mini?.player(x, z, heading);
+    big?.player(x, z, heading);
   }
 
   function updateRooms(): void {

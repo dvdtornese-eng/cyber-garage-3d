@@ -1,6 +1,4 @@
-import { readFileSync } from 'node:fs';
 import { BoxGeometry, Group, Mesh, Scene, SphereGeometry, Vector3 } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import { createBend } from '../../src/animation/bend';
 import { footBones } from '../../src/animation/gait';
@@ -8,6 +6,7 @@ import type { Collider } from '../../src/contracts';
 import { PLAYER_RADIUS, resolve } from '../../src/player/logic/collision';
 import { fall, jump, type Vertical } from '../../src/player/logic/jump';
 import { profiles } from '../../src/player/obstacles';
+import { loadModel } from './glb';
 
 describe('il salto', () => {
   it('sale di mezzo metro, ricade in meno di un secondo e non raddoppia per aria', () => {
@@ -97,9 +96,7 @@ describe('gli ostacoli visti dalla scena', () => {
 
 describe('piegare il corpo di un modello', () => {
   it('abbassa la testa, lascia i piedi a terra e rimette tutto a posto', async () => {
-    const file = readFileSync('src/assets/models/avatar-male.glb');
-    const bytes = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer;
-    const { scene } = await new GLTFLoader().parseAsync(bytes, '');
+    const { scene } = await loadModel('avatar-male');
     // Il personaggio è girato: la piega deve seguire lui, non il mondo.
     const turned = new Group();
     turned.rotation.y = 2;

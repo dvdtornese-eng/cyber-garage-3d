@@ -4,6 +4,8 @@ import type { SoundCue } from '../contracts/audio';
 import { AUDIO_CHANNELS, type AudioChannel } from '../contracts/audio';
 import type { GameContext, GameSystem } from '../contracts/runtime';
 import type { AreaDefinition } from '../contracts/world';
+import { bedLevel, bedsFor, type Bed } from './ambience';
+import { AMBIENCE_LOOPS } from './ambience-loops';
 import { LOOPS } from './loops';
 import { channelVolume, cueVariants, musicFor, pickVariant } from './logic';
 
@@ -20,8 +22,10 @@ export interface AudioEnvironment {
   random(): number;
 }
 
-/** Secondi di sfumatura fra un brano e l'altro. */
+/** Secondi di sfumatura, quando il brano non ha una battuta a cui agganciarsi. */
 export const FADE_SECONDS = 1.2;
+/** Volume che resta a musica e ambiente mentre qualcuno parla: circa -8 e -6 dB. */
+export const DUCK = { music: 0.4, ambience: 0.5 } as const;
 /** Un effetto ancora da preparare si suona solo se è pronto entro questo tempo, in millisecondi. */
 const LATE_MS = 250;
 const GESTURES = ['pointerdown', 'keydown', 'click'] as const;
@@ -30,6 +34,17 @@ interface Voice {
   id: Id;
   source: AudioBufferSourceNode;
   gain: GainNode;
+  /** Volume a regime. */
+  level: number;
+}
+
+interface Track extends Voice {
+  /** Istante in cui parte e punto del file da cui parte. */
+  startAt: number;
+  offset: number;
+  loop: { start: number; length: number; bar?: number } | undefined;
+  /** Il brano che sta per lasciare il posto, finché il passaggio non è cominciato. */
+  previous: Track | null;
 }
 
 export function createAudioSystem(
@@ -45,7 +60,14 @@ export function createAudioSystem(
   let area: AreaDefinition | null = null;
   let experience: InteractionTarget['kind'] | null = null;
   let wanted: Id | null = null;
-  let music: Voice | null = null;
+  let music: Track | null = null;
+  let room: { areaId: Id; roomId: Id } | null = null;
+  let talking = false;
+  /** Fondi in riproduzione, e i loro suoni già decodificati. */
+  const beds = new Map<Id, Voice & { bed: Bed }>();
+  const ambient = new Map<Id, Promise<AudioBuffer>>();
+  /** Fra le voci e il volume scelto dall'utente: qui si abbassa quando si parla. */
+  const ducks = new Map<AudioChannel, GainNode>();
   let disposed = false;
 
   const hidden = () => env.document.visibilityState === 'hidden';
@@ -59,60 +81,109 @@ export function createAudioSystem(
     });
   };
 
-  const effect = (target: AudioContext, sound: SoundDefinition): Promise<AudioBuffer> => {
-    let buffer = effects.get(sound.id);
+  const cached = (
+    cache: Map<Id, Promise<AudioBuffer>>,
+    target: AudioContext,
+    sound: SoundDefinition,
+  ): Promise<AudioBuffer> => {
+    let buffer = cache.get(sound.id);
     if (!buffer) {
       buffer = load(target, sound);
-      effects.set(sound.id, buffer);
-      buffer.catch(() => effects.delete(sound.id));
+      cache.set(sound.id, buffer);
+      buffer.catch(() => cache.delete(sound.id));
     }
     return buffer;
   };
 
-  const fadeOut = () => {
-    if (!context || !music) return;
-    const { source, gain } = music;
-    const now = context.currentTime;
-    gain.gain.cancelScheduledValues(now);
-    gain.gain.setValueAtTime(gain.gain.value, now);
-    gain.gain.linearRampToValueAtTime(0, now + FADE_SECONDS);
-    source.onended = () => {
-      source.disconnect();
-      gain.disconnect();
-    };
-    source.stop(now + FADE_SECONDS);
-    music = null;
-  };
-
-  const startMusic = (target: AudioContext, sound: SoundDefinition, buffer: AudioBuffer) => {
-    fadeOut();
-    const gain = target.createGain();
-    const now = target.currentTime;
-    gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(sound.gain ?? 1, now + FADE_SECONDS);
-    gain.connect(channels.get(sound.channel)!);
+  const loopSource = (
+    target: AudioContext,
+    buffer: AudioBuffer,
+    loop: { start: number; length: number } | undefined,
+  ) => {
     const source = target.createBufferSource();
     source.buffer = buffer;
     source.loop = true;
-    const loop = LOOPS[sound.id];
     if (loop) {
       source.loopStart = loop.start;
       source.loopEnd = loop.start + loop.length;
     }
+    return source;
+  };
+
+  const release = ({ source, gain }: Voice, at: number, seconds: number) => {
+    const param = gain.gain;
+    param.cancelScheduledValues(at);
+    param.setValueAtTime(param.value, at);
+    param.linearRampToValueAtTime(0, at + seconds);
+    source.onended = () => {
+      source.disconnect();
+      gain.disconnect();
+    };
+    source.stop(at + seconds);
+  };
+
+  /** Un passaggio non ancora cominciato si annulla: il brano di prima continua come se niente fosse. */
+  const revert = (target: AudioContext) => {
+    const now = target.currentTime;
+    if (!music?.previous || music.startAt <= now) return;
+    const { source, gain, previous } = music;
+    source.onended = () => {
+      source.disconnect();
+      gain.disconnect();
+    };
+    source.stop();
+    previous.gain.gain.cancelScheduledValues(now);
+    previous.gain.gain.setValueAtTime(previous.level, now);
+    // Conta solo l'ultima chiamata a stop(): così quella già prenotata non arriva.
+    previous.source.stop(now + 1e7);
+    music = previous;
+  };
+
+  const startMusic = (target: AudioContext, sound: SoundDefinition, buffer: AudioBuffer) => {
+    revert(target);
+    if (music?.id === sound.id) return;
+    const old = music;
+    const loop = LOOPS[sound.id];
+    const now = target.currentTime;
+    let at = now;
+    let offset = loop?.start ?? 0;
+    let fade = FADE_SECONDS;
+    // Il passaggio avviene a tempo: sulla prossima battuta del brano che sta suonando.
+    if (old?.loop?.bar) {
+      const { bar, start, length } = old.loop;
+      const origin = old.startAt - (old.offset - start);
+      at = origin + Math.ceil((now + 0.05 - origin) / bar) * bar;
+      fade = bar;
+      // Due versioni dello stesso tema riprendono dallo stesso punto.
+      if (loop && Math.abs(loop.length - length) < 0.05) offset = loop.start + ((at - origin) % loop.length);
+    }
+    if (old) release(old, at, fade);
+    const level = sound.gain ?? 1;
+    const gain = target.createGain();
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(level, at + fade);
+    gain.connect(ducks.get('music')!);
+    const source = loopSource(target, buffer, loop);
     source.connect(gain);
-    source.start(now, loop?.start ?? 0);
-    music = { id: sound.id, source, gain };
+    source.start(at, offset);
+    music = { id: sound.id, source, gain, level, startAt: at, offset, loop, previous: old };
   };
 
   const playWanted = () => {
     const target = context;
     const id = wanted;
-    if (!target || id === (music?.id ?? null)) return;
+    if (!target) return;
+    if (music && music.id !== id) revert(target);
+    if (id === (music?.id ?? null)) return;
     const sound = id === null ? undefined : sounds.get(id);
-    if (!sound) return fadeOut();
+    if (!sound) {
+      if (music) release(music, target.currentTime, FADE_SECONDS);
+      music = null;
+      return;
+    }
     load(target, sound).then((buffer) => {
       // Nel frattempo si può aver cambiato area o chiuso tutto.
-      if (!disposed && wanted === id && music?.id !== id) startMusic(target, sound, buffer);
+      if (!disposed && wanted === id) startMusic(target, sound, buffer);
     }, warn(sound.id));
   };
 
@@ -121,6 +192,64 @@ export function createAudioSystem(
     if (id === wanted) return;
     wanted = id;
     playWanted();
+  };
+
+  const player = () => game.locate({ kind: 'player' });
+
+  const wantedBeds = () => (area ? bedsFor(area.id, room?.areaId === area.id ? room.roomId : null) : []);
+
+  const setLevel = (voice: Voice, level: number) => {
+    voice.level = level;
+    voice.gain.gain.setTargetAtTime(level, context!.currentTime, 0.4);
+  };
+
+  /** Accende i fondi del posto in cui si è e spegne gli altri. */
+  function syncAmbience(): void {
+    const target = context;
+    if (!target) return;
+    const list = wantedBeds();
+    for (const [id, voice] of beds)
+      if (!list.some((bed) => bed.sound === id)) {
+        release(voice, target.currentTime, FADE_SECONDS);
+        beds.delete(id);
+      }
+    for (const bed of list) {
+      const playing = beds.get(bed.sound);
+      if (playing) {
+        playing.bed = bed;
+        setLevel(playing, bedLevel(bed, player()));
+        continue;
+      }
+      const sound = sounds.get(bed.sound);
+      if (!sound) continue;
+      cached(ambient, target, sound).then((buffer) => {
+        const still = wantedBeds().find((other) => other.sound === sound.id);
+        if (disposed || !still || beds.has(sound.id)) return;
+        const gain = target.createGain();
+        gain.gain.value = 0;
+        gain.connect(ducks.get('ambience')!);
+        const loop = AMBIENCE_LOOPS[sound.id];
+        const source = loopSource(target, buffer, loop);
+        source.connect(gain);
+        source.start(target.currentTime, loop?.start ?? 0);
+        const voice = { id: sound.id, source, gain, level: 0, bed: still };
+        beds.set(sound.id, voice);
+        setLevel(voice, bedLevel(still, player()));
+      }, warn(sound.id));
+    }
+  }
+
+  /** Mentre qualcuno parla la musica e l'ambiente si fanno da parte. */
+  const applyDucking = () => {
+    if (!context) return;
+    const busy = experience === 'activity' || experience === 'explore';
+    const factors = { music: talking ? DUCK.music : 1, ambience: talking || busy ? DUCK.ambience : 1 };
+    for (const [name, node] of ducks)
+      node.gain.setTargetAtTime(
+        factors[name as keyof typeof factors],
+        context.currentTime,
+        talking ? 0.05 : 0.25,
+      );
   };
 
   const applyVolumes = () => {
@@ -146,9 +275,16 @@ export function createAudioSystem(
         node.connect(created.destination);
         channels.set(name, node);
       }
+      for (const name of ['music', 'ambience'] as const) {
+        const node = created.createGain();
+        node.connect(channels.get(name)!);
+        ducks.set(name, node);
+      }
       for (const sound of sounds.values())
-        if (sound.channel !== 'music') effect(created, sound).catch(warn(sound.id));
+        if (sound.channel === 'effects') cached(effects, created, sound).catch(warn(sound.id));
+      applyDucking();
       playWanted();
+      syncAmbience();
       if (hidden()) created.suspend().catch(() => {});
     }
     resume();
@@ -167,7 +303,7 @@ export function createAudioSystem(
     if (!sound) return;
     lastVariant.set(cue, sound.id);
     const asked = env.now();
-    effect(target, sound).then((buffer) => {
+    cached(effects, target, sound).then((buffer) => {
       if (disposed || env.now() - asked > LATE_MS) return;
       const source = target.createBufferSource();
       const gain = target.createGain();
@@ -194,10 +330,25 @@ export function createAudioSystem(
     game.events.on('experience:opened', ({ target }) => {
       experience = target.kind;
       syncMusic();
+      applyDucking();
     }),
     game.events.on('experience:closed', () => {
       experience = null;
+      talking = false;
       syncMusic();
+      applyDucking();
+    }),
+    game.events.on('dialogue:line', () => {
+      talking = true;
+      applyDucking();
+    }),
+    game.events.on('dialogue:ended', () => {
+      talking = false;
+      applyDucking();
+    }),
+    game.events.on('room:entered', ({ areaId, roomId }) => {
+      room = { areaId, roomId };
+      syncAmbience();
     }),
     game.events.on('sound', ({ cue }) => play(cue)),
   ];
@@ -210,6 +361,16 @@ export function createAudioSystem(
     areaEntered(_instance, definition) {
       area = definition;
       syncMusic();
+      syncAmbience();
+    },
+    update() {
+      if (!context) return;
+      for (const voice of beds.values()) {
+        if (!voice.bed.at) continue;
+        const level = bedLevel(voice.bed, player());
+        // Solo quando cambia davvero, per non riempire l'orologio audio di comandi.
+        if (Math.abs(level - voice.level) > 0.02) setLevel(voice, level);
+      }
     },
     dispose() {
       if (disposed) return;
@@ -218,13 +379,19 @@ export function createAudioSystem(
       for (const type of GESTURES) env.window.removeEventListener(type, unlock, true);
       env.document.removeEventListener('visibilitychange', onVisibility);
       env.document.removeEventListener('click', onKey, true);
-      music?.source.stop();
-      music?.source.disconnect();
-      music?.gain.disconnect();
+      for (const voice of [music, music?.previous, ...beds.values()]) {
+        if (!voice) continue;
+        voice.source.stop();
+        voice.source.disconnect();
+        voice.gain.disconnect();
+      }
       music = null;
-      channels.forEach((node) => node.disconnect());
+      beds.clear();
+      for (const node of [...ducks.values(), ...channels.values()]) node.disconnect();
+      ducks.clear();
       channels.clear();
       effects.clear();
+      ambient.clear();
       context?.close().catch(() => {});
       context = null;
     },
