@@ -1,4 +1,119 @@
-import type { AreaDefinition } from '../../contracts';
+import type { AreaDefinition, Collider } from '../../contracts';
+
+type Point = readonly [x: number, z: number];
+
+/** Pianta della piazza: la scena (src/world/campus) e gli ostacoli nascono dagli stessi numeri. */
+export const layout = {
+  /** Fronte dell'edificio del garage; il corpo arriva fino a `back`. */
+  garage: { front: -19, back: -29, width: 26 },
+  globe: [-9, -6] as Point,
+  fountain: [10, 2] as Point,
+  lounge: { center: [-14, 9] as Point, size: [10, 8] as Point },
+  /** Panchine lunghe lungo Z, rivolte verso il viale. */
+  benches: [
+    [6, 10],
+    [-6, 3],
+    [6, -8],
+  ] as const satisfies readonly Point[],
+  /** Lampioni con stendardo, lontani 5 m dal centro di globo e fontana. */
+  posts: [
+    [-5, 12],
+    [-5, 6],
+    [-5, -1],
+    [-5, -11.5],
+    [5, 12],
+    [5, 6],
+    [5, -3],
+    [5, -12.5],
+  ] as const satisfies readonly Point[],
+  /** Tavolini e sedute, relativi al centro della zona relax. */
+  tables: [
+    [-2.6, -1.6],
+    [2.4, -1.4],
+    [0, 2.1],
+  ] as const satisfies readonly Point[],
+  sofas: [
+    [-4.3, 1.4, 0.9, 2.6],
+    [3.9, 2.4, 0.9, 2.2],
+  ] as const,
+  pergolaPosts: [
+    [-4.7, -3.7],
+    [4.7, -3.7],
+    [-4.7, 3.7],
+    [4.7, 3.7],
+  ] as const satisfies readonly Point[],
+  /** Fioriere con arbusti: centro e misure. */
+  planters: [
+    [-9, -17.6, 6, 1.4],
+    [9, -17.6, 6, 1.4],
+    [13, -12, 4, 1.6],
+    [-14, -13, 4, 1.6],
+    [13, 13, 4, 1.6],
+    [-9, 17.5, 5, 1.2],
+    [9, 17.5, 5, 1.2],
+  ] as const,
+  /** Muretti al bordo dei prati, con varchi per passare. */
+  walls: [
+    [17.2, -17, 0.5, 8],
+    [17.2, -4, 0.5, 10],
+    [17.2, 12, 0.5, 12],
+    [-20.2, -17, 0.5, 8],
+    [-20.2, -3, 0.5, 12],
+    [-20.2, 19, 0.5, 8],
+  ] as const,
+  /** Alberi dentro i confini: x, z, scala. */
+  trees: [
+    [20, -24, 1.1],
+    [25, -18, 1],
+    [21, -10, 1.2],
+    [27, -6, 0.9],
+    [23, 1, 1.15],
+    [20, 8, 0.95],
+    [27, 11, 1.2],
+    [22, 18, 1.05],
+    [27, 24, 1],
+    [19, 26, 1.1],
+    [-23, -24, 1],
+    [-27, -15, 1.2],
+    [-23, -8, 1.05],
+    [-26, 1, 0.95],
+    [-23, 9, 1.15],
+    [-27, 17, 1],
+    [-23, 24, 1.2],
+    [-16, 22, 1],
+    [14, 23, 0.95],
+    [-17, -23, 1.15],
+    [17, -24, 1],
+  ] as const,
+};
+
+const circle = ([x, z]: Point, radius: number): Collider => ({ kind: 'circle', center: [x, z], radius });
+const box = (x: number, z: number, w: number, d: number): Collider => ({
+  kind: 'box',
+  center: [x, z],
+  size: [w, d],
+});
+
+const { garage, lounge } = layout;
+const [lx, lz] = lounge.center;
+
+const colliders: Collider[] = [
+  box(0, (garage.front + garage.back) / 2 - 0.5, garage.width, garage.front - garage.back - 1),
+  // Ali della facciata ai lati dell'ingresso arretrato, e i fianchi del portale.
+  box(-7.9, -19.5, 10.2, 1),
+  box(7.9, -19.5, 10.2, 1),
+  box(-3.2, -18.7, 0.9, 1),
+  box(3.2, -18.7, 0.9, 1),
+  circle(layout.globe, 3),
+  circle(layout.fountain, 3.2),
+  ...layout.benches.map(([x, z]) => box(x, z, 0.8, 2.2)),
+  ...layout.posts.map((p) => circle(p, 0.25)),
+  ...layout.pergolaPosts.map(([x, z]) => circle([lx + x, lz + z], 0.2)),
+  ...layout.tables.map(([x, z]) => circle([lx + x, lz + z], 1.15)),
+  ...layout.sofas.map(([x, z, w, d]) => box(lx + x, lz + z, w, d)),
+  ...[...layout.planters, ...layout.walls].map(([x, z, w, d]) => box(x, z, w, d)),
+  ...layout.trees.map(([x, z, s]) => circle([x, z], 0.4 * s)),
+];
 
 export default {
   id: 'campus',
@@ -8,7 +123,7 @@ export default {
     default: { position: [0, 0, 14], heading: Math.PI },
     'from-garage': { position: [0, 0, -14], heading: 0 },
   },
-  colliders: [],
+  colliders,
   interactables: [
     {
       id: 'garage-door',
@@ -16,6 +131,7 @@ export default {
       position: [0, 0, -17],
       radius: 3,
       labelHeight: 2.6,
+      highlightNode: 'garage-door',
       availability: 'ready',
       actions: [{ labelKey: 'action.enter', kind: 'travel', areaId: 'garage', spawnId: 'default' }],
     },
