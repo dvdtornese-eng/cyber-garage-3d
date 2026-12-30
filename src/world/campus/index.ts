@@ -1,4 +1,14 @@
-import { Color, Group, MeshBasicMaterial, MeshStandardMaterial, Scene } from 'three';
+import {
+  Color,
+  Group,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  PMREMGenerator,
+  Scene,
+  type WebGLRenderer,
+  type WebGLRenderTarget,
+  Vector3,
+} from 'three';
 import type { AreaFactory } from '../../contracts';
 import { withSurfaces } from '../../rendering/surfaces';
 import { buildGarage } from './building';
@@ -13,6 +23,14 @@ import { buildVegetation } from './vegetation';
 /** Oltre 1 è luce: nella qualità alta lascia un alone. */
 const LAMP = new Color().setScalar(1.7);
 
+/** La piazza fotografata una volta da davanti all'ingresso: è ciò che vetri e metalli riflettono. */
+function photograph(renderer: WebGLRenderer, scene: Scene): WebGLRenderTarget {
+  const generator = new PMREMGenerator(renderer);
+  const target = generator.fromScene(scene, 0, 0.5, 200, { size: 128, position: new Vector3(0, 3.5, -10) });
+  generator.dispose();
+  return target;
+}
+
 const createCampus: AreaFactory = async ({ game }) => {
   const scene = new Scene();
   scene.environment = game.environment('day');
@@ -26,7 +44,7 @@ const createCampus: AreaFactory = async ({ game }) => {
   const glass = new Batch();
   const glow = new Batch();
   buildGround(world, solid);
-  buildGarage(world, solid, glass, glow, game.text('area.garage'));
+  const garage = buildGarage(world, solid, glow, game.text('area.garage'));
   buildFurniture(solid, glow);
   const fountain = buildFountain(world, solid, glass, glow);
   const globe = buildGlobe(world);
@@ -48,9 +66,16 @@ const createCampus: AreaFactory = async ({ game }) => {
     glow.mesh(new MeshBasicMaterial({ vertexColors: true, color: LAMP }), 'none'),
   );
 
+  const probe = photograph(game.renderer, scene);
+  for (const material of garage.reflective) {
+    material.envMap = probe.texture;
+    material.needsUpdate = true;
+  }
+
   let time = 0;
   return {
     scene,
+    dispose: () => probe.dispose(),
     update(delta) {
       followQuality();
       if (game.reducedMotion) return;
@@ -58,6 +83,7 @@ const createCampus: AreaFactory = async ({ game }) => {
       globe(time);
       fountain(time);
       banners(time);
+      garage.update(time);
     },
   };
 };
