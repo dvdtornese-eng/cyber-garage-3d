@@ -62,10 +62,18 @@ Il motore unisce le stanze in una sola area (`join-rooms.ts`): muri, collisioni,
 `npm test` controlla sovrapposizioni, varchi troppo stretti e postazioni che non si raggiungono a piedi.
 
 Una stanza può arrivare intera da Blender con la luce già calcolata: `scripts/stanze/officina.py` ha gli attrezzi comuni,
-`elettronica.py` e `centrale.py` le stanze, `vista.py` il fuori delle finestre. La sequenza è `scarica.py`, `riduci.mjs`,
+`elettronica.py`, `centrale.py`, `idee.py` e `robotica.py` le stanze (`braccio.py` il braccio robotico), `vista.py` il fuori delle finestre. La sequenza è `scarica.py`, `riduci.mjs`,
 la stanza, `finisci.mjs`. Nel gioco `bakedRoom` (`src/world/garage/baked-room.ts`) la monta:
 `withBakedLight` (`src/rendering/baked.ts`) legge quella luce e lascia ai personaggi le ombre; `photograph` del contesto
-dà i riflessi della stanza.
+dà i riflessi della stanza. Le parti che si muovono si chiamano `vertici-mobile-<nome>-colori` e arrivano in `moving`.
+I triangoli piccoli o invisibili dall'alto si tolgono con la distanza (`low-first.ts`). Le stanze condividono gli shader:
+un valore che cambia da stanza a stanza va in un `uniform`, mai scritto nel testo dello shader.
+
+Nella build i GLB passano da `scripts/impacca.mjs` (plugin di `vite.config.ts`): stessi numeri, metà del peso, e le foto che
+tornano in più stanze stanno una volta sola in `foto-comuni.bin`. Li riapre `src/rendering/unpack.ts`. In `src/assets`
+restano i file normali.
+
+Una stanza con `requires` è chiusa da una saracinesca (`shutter.ts`) e, finché resta chiusa, non si disegna.
 
 Camminando si disegnano solo la stanza della camera e quelle dietro i varchi inquadrati (`src/world/garage/sight.ts`).
 

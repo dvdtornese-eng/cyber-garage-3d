@@ -18,7 +18,7 @@ export const COFFEE_TABLE = { x: 7, z: 5, radius: 0.5 };
 export const ARMCHAIR = { x: 8.9, z: 5, w: 0.9, d: 1 };
 export const PLANTS = [
   [-9.4, -7.4],
-  [9.4, -7.4],
+  [3.85, -7.4],
   [-2.6, 7.4],
   [2.6, 7.4],
   [9.4, 7.3],
@@ -31,7 +31,7 @@ export const STOOLS = [
 ] as const;
 export const STOOL_RADIUS = 0.25;
 /** Carrello attrezzi e trapano a colonna, contro la parete nord. */
-export const CARTS = [{ x: 5.8, z: -7.55, w: 2.3, d: 0.7 }] as const;
+export const CARTS = [{ x: 8.12, z: -7.55, w: 2.1, d: 0.7 }] as const;
 /** Pedana del rover e casse da trasporto, fra il tavolo e l'ingresso. */
 export const ROVER = { x: -2.35, z: 5.15, radius: 1 };
 export const CASES = { x: 2.35, z: 5.3, w: 1.25, d: 0.75 };
@@ -92,7 +92,6 @@ export default {
     },
     bench('drone'),
     bench('printing'),
-    bench('robotics'),
   ],
   npcIds: ['byte', 'rocco'],
 } satisfies RoomDefinition;

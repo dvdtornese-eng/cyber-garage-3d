@@ -1,4 +1,12 @@
-import { ACESFilmicToneMapping, Mesh, PerspectiveCamera, Vector3, WebGLRenderer, type Scene } from 'three';
+import {
+  ACESFilmicToneMapping,
+  Mesh,
+  PerspectiveCamera,
+  Vector3,
+  WebGLRenderer,
+  type Scene,
+  type Texture,
+} from 'three';
 import { CUT_HEIGHT } from '../contracts';
 import type {
   AnchorTarget,
@@ -69,6 +77,8 @@ export class Game implements GameContext {
   private readonly loading: HTMLElement;
   private readonly systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly point = new Vector3();
+  private readonly programs = new WeakSet<object>();
+  private readonly pictures = new Map<Id, Texture>();
   private readonly autoQuality = createAutoQuality();
   private area: CurrentArea | null = null;
   private experience: ExperienceInstance | null = null;
@@ -94,7 +104,14 @@ export class Game implements GameContext {
     // Serve al taglio delle stanze visto dall'alto.
     this.renderer.localClippingEnabled = true;
     this.environment = createEnvironments(this.renderer);
-    this.photograph = createPhotographer(this.renderer);
+    const photograph = createPhotographer(this.renderer);
+    this.photograph = (name, at, subject) => {
+      const picture = this.pictures.get(name) ?? photograph(subject(), at);
+      this.pictures.set(name, picture);
+      // Prima che la stanza butti i materiali della foto: la prossima usa gli stessi shader.
+      this.keepPrograms();
+      return picture;
+    };
     // Si preparano mentre si legge il menu; un eventuale errore lo mostra chi entra in un'area.
     loadSurfaces().catch(() => {});
     this.models = createModelCache(content.models);
@@ -220,6 +237,8 @@ export class Game implements GameContext {
         console.error('Sistema non entrato nell’area', error);
       }
     }
+    // Anche i personaggi, arrivati adesso: altrimenti il primo fotogramma si blocca.
+    await this.renderer.compileAsync(instance.scene, this.camera);
     this.save.update((draft) => {
       draft.location = { areaId: definition.id, position: arrival.position, heading: arrival.heading };
     });
@@ -229,6 +248,9 @@ export class Game implements GameContext {
     this.canvas.focus({ preventScroll: true });
     this.visit(definition.id);
     this.events.emit('area:entered', { areaId: definition.id });
+    // Dalla piazza si va al Garage: le sue stanze si scaricano intanto.
+    if (definition.id === 'campus')
+      for (const id of this.content.models.keys()) if (id.startsWith('room-')) this.models.prefetch(id);
   }
 
   private visit(place: string): void {
@@ -238,9 +260,22 @@ export class Game implements GameContext {
     });
   }
 
+  /**
+   * Gli shader restano pronti: compilarli è quasi tutta l'attesa di un cambio di area, tenerli non costa
+   * niente. Non quelli di ShaderMaterial (la chiave comincia con un numero): per three.js cambiano a ogni nuovo materiale.
+   */
+  private keepPrograms(): void {
+    for (const program of this.renderer.info.programs ?? []) {
+      if (this.programs.has(program) || /^\d/.test(program.cacheKey)) continue;
+      this.programs.add(program);
+      program.usedTimes++;
+    }
+  }
+
   private leaveArea(): void {
     if (!this.area) return;
     const { definition, instance, models } = this.area;
+    this.keepPrograms();
     this.events.emit('area:left', { areaId: definition.id });
     for (const system of this.systems) system.areaLeaving?.();
     this.area = null;
@@ -354,7 +389,8 @@ export class Game implements GameContext {
       }
     }
     const view = this.view;
-    if (!view) return;
+    // Durante un viaggio resta l'ultima immagine: disegnare fermerebbe la preparazione degli shader.
+    if (!view || this.travelling) return;
     // Con più passaggi i conti si sommano: si azzerano una volta per fotogramma.
     this.renderer.info.reset();
     if (this.quality.level !== 'high') return this.renderer.render(view.scene, view.camera);

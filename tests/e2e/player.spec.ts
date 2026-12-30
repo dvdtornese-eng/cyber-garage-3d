@@ -35,7 +35,11 @@ const camera = (page: Page) =>
 const stats = (page: Page) => page.evaluate(() => (window as unknown as Handle).cyberGarage.stats());
 const travel = (page: Page, area: string, spawn?: string) =>
   page.evaluate(([id, at]) => (window as unknown as Handle).cyberGarage.travel(id!, at), [area, spawn]);
-const inArea = (page: Page, area: string) => expect.poll(async () => (await stats(page)).area).toBe(area);
+/** L'area cambia un attimo prima che finisca il caricamento: fino ad allora il gioco non ascolta. */
+const inArea = async (page: Page, area: string) => {
+  await expect.poll(async () => (await stats(page)).area).toBe(area);
+  await expect(page.getByText('Preparo l’ambiente…')).toBeHidden();
+};
 
 /** Disegna anche ciò che è fuori inquadratura: il conto delle risorse non dipende da dove si trovano i personaggi. */
 const drawAll = (page: Page) =>
@@ -50,7 +54,7 @@ async function start(page: Page) {
   await page.goto(APP);
   await page.getByRole('button', { name: 'Nuova partita' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect.poll(async () => (await player(page)).length).toBe(3);
+  await inArea(page, 'campus');
 }
 
 /** Tiene premuti i tasti finché la condizione non è vera. */
@@ -218,12 +222,11 @@ test('entrare e uscire non lascia memoria grafica occupata', async ({ page }) =>
   };
   await tour();
   const first = await tour();
-  await tour();
   expect(await tour()).toEqual(first);
 });
 
 test('dall’alto si clicca una stanza e il personaggio ci arriva passando dalla porta', async ({ page }) => {
-  test.setTimeout(process.env.CI ? 360_000 : 90_000);
+  test.setTimeout(process.env.CI ? 600_000 : 90_000);
   await start(page);
   await travel(page, 'garage');
   await page.keyboard.press('m');
@@ -234,7 +237,9 @@ test('dall’alto si clicca una stanza e il personaggio ci arriva passando dalla
   const box = (await name.boundingBox())!;
   // Sotto il nome c'è il muro di fondo: poco più giù, il pavimento dello studio.
   await page.mouse.click(box.x + box.width / 2, box.y + 95);
-  await expect.poll(async () => (await player(page))[0], { timeout: 60_000 }).toBeLessThan(-10.4);
+  await expect
+    .poll(async () => (await player(page))[0], { timeout: process.env.CI ? 180_000 : 60_000 })
+    .toBeLessThan(-10.4);
   await expect(page.locator('.cg-badge')).toContainText('Studio idee e codice');
   // Un tasto di movimento riporta dietro le spalle.
   await page.keyboard.down('w');

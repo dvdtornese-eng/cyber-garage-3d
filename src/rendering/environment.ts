@@ -110,15 +110,15 @@ export function createEnvironments(renderer: WebGLRenderer): (name: EnvironmentN
 
 /** Riflessi di una stanza vera: la guarda da un punto, prima che entri nella scena. */
 export function createPhotographer(renderer: WebGLRenderer) {
+  // Uno per tutte le stanze: i suoi shader si compilano una volta sola.
+  const generator = new PMREMGenerator(renderer);
   return (objects: readonly Object3D[], at: Vec): Texture => {
     const scene = new Scene();
     const parents = objects.map((object) => object.parent);
     scene.add(...objects);
-    const generator = new PMREMGenerator(renderer);
     const target = generator.fromScene(scene, 0.02, 0.05, 60, { size: 128, position: new Vector3(...at) });
-    generator.dispose();
     objects.forEach((object, i) => (parents[i] ? parents[i].add(object) : object.removeFromParent()));
-    target.texture.addEventListener('dispose', () => target.dispose());
+    shared.add(target.texture);
     return target.texture;
   };
 }

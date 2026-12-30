@@ -8,7 +8,7 @@ export const DESKS = [
   { x: 1.6, z: -5.3, w: 2.2, d: 0.9 },
 ] as const;
 export const CHAIRS = [
-  [-2.2, -4.35],
+  [-2.2, -4.6],
   [1.6, -4.35],
 ] as const;
 export const CHAIR_RADIUS = 0.3;
