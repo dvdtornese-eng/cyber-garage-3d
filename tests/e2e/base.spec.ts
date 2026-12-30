@@ -1,3 +1,4 @@
+import { statSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { expect, test as base, type FrameLocator, type Page } from '@playwright/test';
 import type { Object3D } from 'three';
@@ -140,6 +141,10 @@ test('funziona nel riquadro del sito e salva', async ({ page }) => {
   await page.waitForTimeout(process.env.CI ? 8000 : 700);
   await page.reload();
   await expect(frame.getByRole('button', { name: 'Continua' })).toBeVisible();
+});
+
+test('il file unico resta sotto i 25 MB', () => {
+  expect(statSync('dist-portable/index.html').size).toBeLessThan(25_000_000);
 });
 
 test('senza WebGL lo spiega', async ({ page }) => {
