@@ -1,7 +1,6 @@
 // Il banco di lavoro in 3D. Riceve lo stato, lo anima e traduce mouse e tastiera in richieste al pannello.
 
 import * as THREE from 'three';
-import { softDisc } from '../../explorer/kit';
 import { disposeTree } from '../../rendering/dispose';
 import {
   currentPath,
@@ -25,11 +24,15 @@ import {
   wireCurve,
   type LedPiece,
 } from './pieces';
+import { BOARD_SIZE } from './breadboard';
+import { flowDots, frame, nodeStrip, ring } from './marks';
+import { lower } from './surfaces';
+import { CELL, createTray } from './tray';
 import type { BenchIntents, BenchState, Brightness, Picking, Terminal, Tool } from './types';
 
 const GLOW: Record<Brightness, number> = { off: 0, dim: 0.3, on: 1 };
 const DROP = 0.55;
-const DOTS = 28;
+const DOTS = 30;
 
 /** Pezzi sul vassoio, davanti alla breadboard. */
 const TRAY: readonly { tool: Tool; ohms?: number; x: number; labelKey: string }[] = [
@@ -84,108 +87,26 @@ export function createBench(options: BenchOptions): BenchView {
   group.add(breadboard, source.group, placed, marks);
 
   // ---- vassoio ----
-  const tray = new THREE.Group();
+  const organiser = createTray(
+    TRAY.map((item) => ({ ...item, label: options.text(item.labelKey) })),
+    TRAY_Z,
+  );
+  const tray = organiser.group;
   group.add(tray);
-  const trayItems = TRAY.map((item, index) => {
-    const holder = new THREE.Group();
-    holder.position.set(item.x, 0, TRAY_Z);
-    const dish = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.6, 0.62, 0.14, 28),
-      new THREE.MeshLambertMaterial({ color: 0x2a3a58 }),
-    );
-    dish.position.y = 0.07;
-    holder.add(dish, miniature(item), tag(options.text(item.labelKey)));
-    holder.traverse((child) => (child.userData.tray = index));
-    tray.add(holder);
-    return { holder, dish };
-  });
-
-  function miniature(item: (typeof TRAY)[number]): THREE.Object3D {
-    const model = new THREE.Group();
-    if (item.tool === 'led') {
-      const piece = createLed('e5', 'e6');
-      piece.group.position.set(
-        -(terminalPoint('e5')[0] + terminalPoint('e6')[0]) / 2,
-        -TOP,
-        -terminalPoint('e5')[2],
-      );
-      model.add(piece.group);
-      model.scale.setScalar(0.62);
-    } else if (item.tool === 'resistor') {
-      const piece = createResistor('e4', 'e7', item.ohms!);
-      piece.position.set(
-        -(terminalPoint('e4')[0] + terminalPoint('e7')[0]) / 2,
-        -TOP,
-        -terminalPoint('e4')[2],
-      );
-      model.add(piece);
-      model.scale.setScalar(0.62);
-    } else {
-      for (let i = 0; i < 3; i++) {
-        const coil = new THREE.Mesh(
-          new THREE.TorusGeometry(0.34 - i * 0.015, 0.055, 8, 32).rotateX(Math.PI / 2),
-          new THREE.MeshLambertMaterial({ color: WIRE_COLORS[item.tool] }),
-        );
-        coil.position.set(i * 0.02, 0.06 + i * 0.08, 0);
-        model.add(coil);
-      }
-    }
-    model.position.y = 0.15;
-    return model;
-  }
-
-  function tag(label: string): THREE.Object3D {
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
-    if (typeof document !== 'undefined') {
-      const canvas = document.createElement('canvas');
-      canvas.width = 320;
-      canvas.height = 80;
-      const paint = canvas.getContext('2d');
-      if (paint) {
-        paint.font = 'bold 40px system-ui, sans-serif';
-        const width = Math.min(312, paint.measureText(label).width + 36);
-        paint.fillStyle = '#10233f';
-        paint.beginPath();
-        paint.roundRect((320 - width) / 2, 8, width, 64, 20);
-        paint.fill();
-        paint.fillStyle = '#f4f8ff';
-        paint.textAlign = 'center';
-        paint.textBaseline = 'middle';
-        paint.fillText(label, 160, 42, 290);
-        const texture = new THREE.CanvasTexture(canvas);
-        texture.colorSpace = THREE.SRGBColorSpace;
-        sprite.material.map = texture;
-      }
-    }
-    sprite.scale.set(1.35, 0.34, 1);
-    sprite.position.set(0, 0.1, 0.78);
-    sprite.renderOrder = 5;
-    return sprite;
-  }
 
   // ---- anelli, mezza riga, cursore ----
-  function ring(color: number, radius: number): THREE.Mesh {
-    const mesh = new THREE.Mesh(
-      new THREE.TorusGeometry(radius, Math.min(0.065, radius * 0.16 + 0.015), 8, 48).rotateX(Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color }),
-    );
-    mesh.visible = false;
-    group.add(mesh);
-    return mesh;
-  }
-  const hoverRing = ring(0xffffff, 0.17);
-  const cursorRing = ring(0x4fe0ff, 0.24);
-  const firstRing = ring(0xffc14d, 0.24);
-  const strip = new THREE.Mesh(
-    new THREE.BoxGeometry(0.34, 0.01, 1.95),
-    new THREE.MeshBasicMaterial({ color: 0x4fe0ff, transparent: true, opacity: 0.28, depthWrite: false }),
-  );
-  strip.visible = false;
-  group.add(strip);
+  const hoverRing = ring(0xffffff, 0.18);
+  const cursorRing = ring(0x22c8ff, 0.24);
+  const firstRing = ring(0xffb020, 0.24);
+  const strip = nodeStrip(0x22b8ff);
+  group.add(hoverRing, cursorRing, firstRing, strip);
+  // Una sola luce per il LED, sempre in scena: così accenderlo non fa ricompilare i materiali.
+  const ledLight = new THREE.PointLight(0xff3018, 0, 4.2, 1.5);
+  group.add(ledLight);
 
   const place = (mesh: THREE.Object3D, terminal: Terminal) => {
     const [x, y, z] = terminalPoint(terminal);
-    mesh.position.set(x, y + 0.04, z);
+    mesh.position.set(x, y + 0.035, z);
     mesh.visible = true;
   };
 
@@ -213,15 +134,9 @@ export function createBench(options: BenchOptions): BenchView {
   let first: Terminal | null = null;
   let boardAge = DROP;
   let time = 0;
-  let marked: THREE.Mesh[] = [];
+  let marked: THREE.Object3D[] = [];
   let flow: THREE.CurvePath<THREE.Vector3> | null = null;
-  const dots = new THREE.InstancedMesh(
-    new THREE.SphereGeometry(0.07, 8, 6),
-    new THREE.MeshBasicMaterial({ color: 0xffd76a }),
-    DOTS,
-  );
-  dots.visible = false;
-  dots.frustumCulled = false;
+  const dots = flowDots(DOTS);
   group.add(dots);
 
   function set(
@@ -255,25 +170,32 @@ export function createBench(options: BenchOptions): BenchView {
   }
 
   function mark(highlights: readonly string[]): void {
-    for (const mesh of marked) {
-      group.remove(mesh);
-      disposeTree(mesh);
+    for (const object of marked) {
+      group.remove(object);
+      disposeTree(object);
     }
     marked = highlights.flatMap((id) => {
-      let radius = 0.27;
-      let position: [number, number, number] | null = null;
-      if (TERMINALS.includes(id)) position = [...terminalPoint(id)] as [number, number, number];
-      else if (id === 'power-switch') [position, radius] = [[SWITCH.x, 0.55, SWITCH.z], 0.75];
-      else if (id === 'breadboard') [position, radius] = [[0, 0.06, 0], 4.25];
-      else {
-        const items = TRAY.filter((item) => item.tool === id && (id !== 'resistor' || item.ohms === ohms));
-        if (items[0]) [position, radius] = [[items[0].x, 0.15, TRAY_Z], 0.72];
+      let object: THREE.Group | null = null;
+      if (TERMINALS.includes(id)) {
+        object = ring(0xffb020, 0.26);
+        place(object, id);
+      } else if (id === 'power-switch') {
+        object = frame(0xffb020, 1.25, 1.05);
+        object.position.set(SWITCH.x, 0.36, SWITCH.z);
+      } else if (id === 'breadboard') {
+        object = frame(0xffb020, BOARD_SIZE.width + 0.3, BOARD_SIZE.depth + 0.14);
+        object.position.set(0, 0.04, 0);
+      } else {
+        const item = TRAY.find((entry) => entry.tool === id && (id !== 'resistor' || entry.ohms === ohms));
+        if (item) {
+          object = frame(0xffb020, CELL - 0.05, 1.3);
+          object.position.set(item.x, 0.36, TRAY_Z - 0.1);
+        }
       }
-      if (!position) return [];
-      const mesh = ring(0xffc14d, radius);
-      mesh.position.set(position[0], position[1] + 0.06, position[2]);
-      mesh.visible = true;
-      return [mesh];
+      if (!object) return [];
+      object.visible = true;
+      group.add(object);
+      return [object];
     });
   }
 
@@ -291,7 +213,8 @@ export function createBench(options: BenchOptions): BenchView {
       else if (tool === 'resistor') next = createResistor(from!, to!, ohms);
       else next = createWire(from!, to!, WIRE_COLORS[tool]);
       next.traverse((child) => {
-        if (child instanceof THREE.Light) child.visible = false;
+        child.castShadow = false;
+        if (child.userData.ground !== undefined || child instanceof THREE.Sprite) child.visible = false;
         for (const material of [(child as THREE.Mesh).material].flat()) {
           if (!material) continue;
           material.transparent = true;
@@ -322,7 +245,7 @@ export function createBench(options: BenchOptions): BenchView {
     group.updateMatrixWorld(true);
     // Vassoio, interruttore e piedini: si toccano loro.
     const solid = raycaster.intersectObjects([tray, source.lever, ...source.pins], true)[0]?.object;
-    if (solid === source.lever) return { type: 'switch' };
+    if (solid === source.lever || solid?.parent === source.lever) return { type: 'switch' };
     if (solid && solid.userData.tray !== undefined)
       return { type: 'tray', index: solid.userData.tray as number };
     for (let node = solid; node; node = node.parent ?? undefined) {
@@ -432,15 +355,10 @@ export function createBench(options: BenchOptions): BenchView {
   window.addEventListener('pointerup', onUp, { signal });
   element.addEventListener('keydown', onKey, { signal });
 
-  // Ombra a terra sotto tutto il banco.
-  const shade = new THREE.Mesh(
-    new THREE.PlaneGeometry(13, 10).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ map: softDisc(0x000000, 0.9), transparent: true, depthWrite: false }),
-  );
-  shade.position.set(-0.4, -0.02, 0.8);
-  group.add(shade);
-
-  const matrix = new THREE.Matrix4();
+  const shine = (level: number) => {
+    led?.glow(level);
+    ledLight.intensity = led ? level * 3.2 : 0;
+  };
 
   return {
     group,
@@ -458,6 +376,7 @@ export function createBench(options: BenchOptions): BenchView {
           next.led,
           () => {
             led = createLed(next.led!.anode, next.led!.cathode);
+            ledLight.position.copy(led.lightAt);
             return led.group;
           },
           animate,
@@ -485,8 +404,9 @@ export function createBench(options: BenchOptions): BenchView {
         animate,
       );
       glowTarget = GLOW[brightness];
-      led?.glow(reducedMotion ? glowTarget : glowNow);
       if (reducedMotion) glowNow = glowTarget;
+      shine(glowNow);
+      source.setPower(next.powered);
       if (brightness === 'off') flow = null;
       else buildFlow(next);
       dots.visible = flow !== null && !reducedMotion;
@@ -494,12 +414,9 @@ export function createBench(options: BenchOptions): BenchView {
       if (first) place(firstRing, first);
       else firstRing.visible = false;
       mark(highlights.filter((id) => id !== first));
-      trayItems.forEach((item, index) => {
-        const entry = TRAY[index]!;
-        const chosen = entry.tool === tool && (entry.ohms === undefined || entry.ohms === ohms);
-        item.dish.material.color.setHex(chosen ? 0x1f6fe0 : 0x2a3a58);
-        item.holder.position.y = chosen ? 0.12 : 0;
-      });
+      organiser.choose(
+        TRAY.findIndex((item) => item.tool === tool && (item.ohms === undefined || item.ohms === ohms)),
+      );
     },
     setActive(on) {
       active = on;
@@ -517,7 +434,7 @@ export function createBench(options: BenchOptions): BenchView {
       time += delta;
       if (boardAge < DROP) {
         boardAge = Math.min(DROP, boardAge + delta);
-        breadboard.position.y = (1 - boardAge / DROP) ** 3 * 2.5;
+        lower(breadboard, (1 - boardAge / DROP) ** 3 * 2.5);
       }
       for (const slot of Object.values(slots)) {
         if (!slot.object || slot.age >= DROP) continue;
@@ -529,28 +446,29 @@ export function createBench(options: BenchOptions): BenchView {
           const count = cable.geometry.index!.count;
           cable.geometry.setDrawRange(0, t >= 1 ? Infinity : Math.floor((count * t) / 3) * 3);
           slot.object.children[2]!.visible = t >= 0.95;
-        } else slot.object.position.y = (1 - t) ** 3 * 2.2;
+        } else lower(slot.object, (1 - t) ** 3 * 2.2);
       }
       if (glowNow !== glowTarget && slots.led.age >= DROP) {
         const step = delta * 3;
         glowNow =
           glowTarget > glowNow ? Math.min(glowTarget, glowNow + step) : Math.max(glowTarget, glowNow - step);
-        led?.glow(glowNow);
+        shine(glowNow);
       }
       const aim = state?.powered ? -0.45 : 0.45;
       const turn = reducedMotion ? 1 : Math.min(1, delta * 12);
       source.lever.rotation.z += (aim - source.lever.rotation.z) * turn;
-      source.lever.material.color.setHex(state?.powered ? 0x58f08f : 0x9aa4b8);
       if (dots.visible && flow) {
+        const places = dots.geometry.getAttribute('position');
         for (let i = 0; i < DOTS; i++) {
           const at = flow.getPointAt((i / DOTS + time * 0.12) % 1);
-          dots.setMatrixAt(i, matrix.makeTranslation(at.x, at.y, at.z));
+          // Appena sopra il filo, altrimenti la guaina li nasconde.
+          places.setXYZ(i, at.x, at.y + 0.085, at.z);
         }
-        dots.instanceMatrix.needsUpdate = true;
+        places.needsUpdate = true;
       }
       // Gli anelli da guardare respirano appena.
       const pulse = reducedMotion ? 1 : 1 + Math.sin(time * 4) * 0.05;
-      for (const mesh of marked) mesh.scale.set(pulse, 1, pulse);
+      for (const object of marked) object.scale.set(pulse, 1, pulse);
     },
     dispose() {
       listeners.abort();
