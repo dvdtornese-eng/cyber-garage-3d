@@ -16,6 +16,8 @@ import { buildFountain, buildGlobe } from './features';
 import { buildBanners, buildFurniture } from './furniture';
 import { buildGround } from './ground';
 import { Batch } from './kit';
+import { buildPark } from './park';
+import { buildAmbient } from './life';
 import { buildSky } from './sky';
 import { buildSurroundings } from './surroundings';
 import { buildVegetation } from './vegetation';
@@ -37,7 +39,7 @@ const createCampus: AreaFactory = async ({ game }) => {
   scene.environmentIntensity = 0.5;
   const world = new Group();
   scene.add(world);
-  const followQuality = buildSky(scene, () => game.quality);
+  const followQuality = buildSky(scene, () => game.quality, game.camera);
 
   // Tre soli materiali per tutto ciò che sta fermo: pieno, vetro, luci.
   const solid = new Batch();
@@ -51,6 +53,8 @@ const createCampus: AreaFactory = async ({ game }) => {
   const banners = buildBanners(world);
   buildVegetation(world);
   buildSurroundings(world);
+  const ambient = buildAmbient(world, game.camera.position);
+  buildPark(world, glow);
   world.add(
     solid.mesh(withSurfaces(new MeshStandardMaterial({ vertexColors: true }))),
     glass.mesh(
@@ -84,6 +88,7 @@ const createCampus: AreaFactory = async ({ game }) => {
       fountain(time);
       banners(time);
       garage.update(time);
+      ambient(time, delta);
     },
   };
 };

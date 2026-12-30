@@ -133,14 +133,25 @@ test('la qualità alta disegna piazza e Garage senza errori', async ({ page }) =
   }
 });
 
-test('funziona nel riquadro del sito e salva', async ({ page }) => {
+test('funziona nel riquadro del sito e salva', async ({ page, problems }) => {
   await page.goto('/');
   const frame = page.frameLocator('iframe');
+  // Nel riquadro il browser non lascia prendere il fuoco da soli: con il tasto Tab, o al primo clic, si entra.
+  await page.keyboard.press('Tab');
+  await expect(frame.getByRole('button', { name: 'Nuova partita' })).toBeFocused();
   await start(frame);
+  const here = () =>
+    page
+      .frames()
+      .at(-1)!
+      .evaluate(() => document.hasFocus() && document.activeElement?.id === 'scene');
+  await expect.poll(here).toBe(true);
   // Il primo salvataggio arriva dopo il primo disegno: senza scheda grafica ci vogliono secondi.
   await page.waitForTimeout(process.env.CI ? 8000 : 700);
   await page.reload();
   await expect(frame.getByRole('button', { name: 'Continua' })).toBeVisible();
+  const refused = /focus-without-user-activation/;
+  problems.splice(0, problems.length, ...problems.filter((text) => !refused.test(text)));
 });
 
 test('il file unico resta sotto i 25 MB', () => {

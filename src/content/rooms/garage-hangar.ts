@@ -1,4 +1,4 @@
-import type { Collider, InteractableDefinition, RoomDefinition } from '../../contracts';
+import type { Collider, RoomDefinition } from '../../contracts';
 
 // Pianta in metri, usata sia dagli ostacoli sia dalla scena: così non possono divergere.
 export const BENCH_X = { drone: -2, printing: 2, robotics: 6 } as const;
@@ -47,18 +47,6 @@ const circle = (x: number, z: number, radius: number): Collider => ({
   radius,
 });
 
-/** Banchi ancora da aprire. */
-const bench = (name: keyof typeof BENCH_X): InteractableDefinition => ({
-  id: `${name}-bench`,
-  labelKey: `station.${name}-bench`,
-  position: [BENCH_X[name], 0, BENCH_Z],
-  radius: 2.2,
-  labelHeight: 1.6,
-  highlightNode: `${name}-bench`,
-  availability: 'soon',
-  actions: [],
-});
-
 export default {
   id: 'hangar',
   areaId: 'garage',
@@ -90,8 +78,6 @@ export default {
       availability: 'ready',
       actions: [{ labelKey: 'action.leave', kind: 'travel', areaId: 'campus', spawnId: 'from-garage' }],
     },
-    bench('drone'),
-    bench('printing'),
   ],
   npcIds: ['byte', 'rocco'],
 } satisfies RoomDefinition;

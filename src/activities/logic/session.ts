@@ -60,6 +60,16 @@ export function stateBefore(activity: ActivityDefinition, simulation: Simulation
 const target = (position: Position | undefined) =>
   position ? { moduleId: position.module.id, stepId: position.step.id } : null;
 
+/** Il valore salvato ha la forma di uno stato della simulazione: stesse voci, stessi tipi. */
+export function fits(model: Json, value: unknown): boolean {
+  // Una voce vuota all'inizio può riempirsi dopo, con qualunque cosa.
+  if (model === null) return value !== undefined;
+  if (Array.isArray(model)) return Array.isArray(value);
+  if (typeof model !== 'object') return value === null || typeof value === typeof model;
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  return Object.entries(model).every(([key, item]) => fits(item, (value as Record<string, unknown>)[key]));
+}
+
 export function startSession(
   activity: ActivityDefinition,
   simulation: Simulation,
@@ -67,7 +77,9 @@ export function startSession(
 ): Session {
   const all = positions(activity);
   const compatible =
-    saved?.activityVersion === activity.version && saved.simulationVersion === simulation.version;
+    saved?.activityVersion === activity.version &&
+    saved.simulationVersion === simulation.version &&
+    fits(simulation.initial(), saved.checkpoint);
   const progress: ActivityProgress = {
     activityVersion: activity.version,
     simulationVersion: simulation.version,
@@ -78,7 +90,7 @@ export function startSession(
     checkpoint: saved?.checkpoint ?? simulation.initial(),
   };
   const known = currentPosition(activity, { progress, state: null });
-  // Salvataggio di un'altra versione, o passo che non esiste più: si riparte dall'inizio del modulo.
+  // Salvataggio rovinato o di un'altra versione, o passo che non esiste più: si riparte dall'inizio del modulo.
   if (saved && (!compatible || (progress.current && !known))) {
     const moduleId = progress.current?.moduleId;
     const restart = moduleId ? (all.find((p) => p.module.id === moduleId) ?? all[0]) : undefined;

@@ -25,7 +25,7 @@ const csp =
   "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
 const frame = `<!doctype html><html lang="it"><meta charset="utf-8"><link rel="icon" href="data:,"><title>Riquadro</title>
 <style>body{margin:0;background:#222;padding:24px}iframe{width:100%;height:calc(100vh - 48px);border:0}</style>
-<iframe src="${base}" title="Cyber Garage" allow="fullscreen; autoplay; gamepad; clipboard-write"></iframe></html>`;
+<iframe src="${base}" title="Cyber Garage" sandbox="allow-scripts allow-same-origin allow-popups" allow="fullscreen; autoplay; gamepad; clipboard-write"></iframe></html>`;
 
 createServer((request, response) => {
   const path = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);

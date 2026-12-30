@@ -181,12 +181,12 @@ export function ivy(): InstancedMesh {
       ]);
     }
   for (const [x, z, rx, rz, count] of [
-    [-4.2, -3.1, 1.2, 1.4, 70],
-    [-2.3, 2.9, 1.4, 1, 55],
-    [1.9, -2.6, 1.3, 1.2, 50],
-    [4.3, 3.1, 1, 1.4, 70],
-    [3.6, -3.6, 1.5, 0.7, 50],
-    [0.2, 3.7, 2.4, 0.4, 45],
+    [-4.2, -3.1, 1.2, 1.4, 38],
+    [-2.3, 2.9, 1.4, 1, 26],
+    [1.9, -2.6, 1.3, 1.2, 24],
+    [4.3, 3.1, 1, 1.4, 38],
+    [3.6, -3.6, 1.5, 0.7, 26],
+    [0.2, 3.7, 2.4, 0.4, 24],
   ] as const)
     for (let i = 0; i < count; i++) {
       const a = rand() * Math.PI * 2;
@@ -195,8 +195,8 @@ export function ivy(): InstancedMesh {
         cx + x + Math.cos(a) * r * rx,
         3.34 + rand() * 0.16,
         cz + z + Math.sin(a) * r * rz,
-        0.26 + rand() * 0.2,
-        1.2 + rand() * 0.75,
+        0.2 + rand() * 0.14,
+        0.3 + rand() * 0.8,
       ]);
     }
   // Tralci che pendono dal bordo verso il viale.
@@ -209,10 +209,14 @@ export function ivy(): InstancedMesh {
     for (let i = 0; i < long; i++)
       spots.push([cx + 4.9 + rand() * 0.1, 3.2 - i * 0.11, cz + dz + rand() * 0.18, 0.17, rand() * 0.8]);
 
+  const map = canvasTexture(256, 256, leafCard);
   const leaves = new InstancedMesh(
     new PlaneGeometry(1, 1),
+    // Un filo di luce propria: le foglie viste da sotto lasciano passare il tramonto invece di annerire.
     new MeshStandardMaterial({
-      map: canvasTexture(256, 256, leafCard),
+      map,
+      emissiveMap: map,
+      emissive: '#34452a',
       alphaTest: 0.45,
       side: DoubleSide,
       roughness: 0.75,
