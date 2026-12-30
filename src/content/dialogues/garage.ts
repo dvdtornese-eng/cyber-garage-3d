@@ -125,4 +125,36 @@ const rocco: DialogueDefinition = {
   ],
 };
 
-export default [byte, ada, rocco] satisfies DialogueDefinition[];
+/** Studenti dell'area pausa: due chiacchiere brevi, con un consiglio utile sulle attività. */
+const student = (id: string, topic: string): DialogueDefinition => ({
+  id,
+  entries: [
+    { nodeId: 'done', when: [ledDone, flag(`met-${id}`)] },
+    { nodeId: 'again', when: [flag(`met-${id}`)] },
+    { nodeId: 'hello' },
+  ],
+  nodes: [
+    ...(['hello', 'again', 'done'] as const).map((node) => ({
+      id: node,
+      speaker: id,
+      animation: 'talk' as const,
+      textKey: `dlg.${id}.${node}`,
+      ...(node === 'hello' ? { effects: [met(id)] } : {}),
+      choices: [
+        { textKey: `dlg.${id}.ask-${topic}`, next: topic },
+        { textKey: 'dlg.student.ask-stuck', next: 'stuck' },
+        { textKey: 'dlg.common.later', next: null },
+      ],
+    })),
+    { id: topic, speaker: id, animation: 'talk', textKey: `dlg.${id}.${topic}` },
+    { id: 'stuck', speaker: id, animation: 'talk', textKey: `dlg.${id}.stuck` },
+  ],
+});
+
+export default [
+  byte,
+  ada,
+  rocco,
+  student('lina', 'notes'),
+  student('teo', 'print'),
+] satisfies DialogueDefinition[];

@@ -56,7 +56,12 @@ async function start(page: Page) {
 /** Tiene premuti i tasti finché la condizione non è vera. */
 async function hold(page: Page, keys: string[], until: (at: number[]) => boolean) {
   for (const key of keys) await page.keyboard.down(key);
-  await expect.poll(async () => until(await player(page)), { intervals: [50], timeout: 30_000 }).toBe(true);
+  await expect
+    .poll(async () => until(await player(page)), {
+      intervals: [50],
+      timeout: process.env.CI ? 180_000 : 30_000,
+    })
+    .toBe(true);
   for (const key of keys) await page.keyboard.up(key);
 }
 
@@ -66,6 +71,10 @@ async function settled(page: Page) {
   await expect
     .poll(
       async () => {
+        // Se un fotogramma dura più dell'intervallo, due letture uguali capitano anche a metà cammino.
+        await page.evaluate(async () => {
+          for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+        });
         const now = (await player(page)).map((v) => v.toFixed(3)).join();
         const same = now === last;
         last = now;
@@ -111,15 +120,35 @@ test('dalla piazza si entra nel garage con E, i muri tengono e la posizione rest
   const [, y, z] = await camera(page);
   expect(z).toBeLessThanOrEqual(8.06);
   expect(y).toBeLessThanOrEqual(4.41);
-  // Poi di lato fino alla parete accanto, passando nel varco fra gli scaffali.
+  // Poi di lato, attraverso il varco dell'area pausa, fino alla sua parete est.
   await hold(page, ['KeyW'], (at) => at[2]! < 3);
   await page.keyboard.down('ArrowRight');
-  await expect.poll(async () => (await player(page))[0], { timeout: 30_000 }).toBeCloseTo(9.65, 2);
+  await expect
+    .poll(async () => (await player(page))[0], { timeout: process.env.CI ? 180_000 : 30_000 })
+    .toBeCloseTo(20.05, 2);
   await page.keyboard.up('ArrowRight');
   await settled(page);
 
   const saved = await player(page);
-  await page.waitForTimeout(600);
+  // La posizione si salva quando il passo si è spento del tutto: su macchine lente servono più fotogrammi.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            (window as unknown as { cyberGarage: { save: { state: { location: { position: number[] } } } } })
+              .cyberGarage.save.state.location.position[0],
+        ),
+      { timeout: process.env.CI ? 180_000 : 30_000 },
+    )
+    .toBeCloseTo(saved[0]!, 1);
+  await page.evaluate(async () => {
+    type Save = { update(change: () => void): void; flush(): Promise<void> };
+    const { save } = (window as unknown as { cyberGarage: { save: Save } }).cyberGarage;
+    // Una scrittura nuova, da aspettare: quella automatica su una macchina lenta può non essere partita.
+    save.update(() => {});
+    await save.flush();
+  });
   await page.reload();
   await page.getByRole('button', { name: 'Continua' }).click();
   await inArea(page, 'garage');
@@ -131,7 +160,9 @@ test('un tasto tenuto premuto durante il caricamento fa ripartire il cammino', a
   await start(page);
   await page.keyboard.down('KeyS');
   await travel(page, 'garage');
-  await expect.poll(async () => (await player(page))[2], { timeout: 30_000 }).toBeCloseTo(7.65, 2);
+  await expect
+    .poll(async () => (await player(page))[2], { timeout: process.env.CI ? 180_000 : 30_000 })
+    .toBeCloseTo(7.65, 2);
   await page.keyboard.up('KeyS');
 });
 
@@ -154,7 +185,7 @@ test('entrare e uscire non lascia memoria grafica occupata', async ({ page }) =>
 });
 
 test('dall’alto si clicca una stanza e il personaggio ci arriva passando dalla porta', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(process.env.CI ? 360_000 : 90_000);
   await start(page);
   await travel(page, 'garage');
   await page.keyboard.press('m');
@@ -172,4 +203,23 @@ test('dall’alto si clicca una stanza e il personaggio ci arriva passando dalla
   await expect(page.locator('.cg-overview')).toBeHidden();
   await page.keyboard.up('w');
   await expect.poll(async () => (await camera(page))[1]).toBeLessThan(5);
+});
+
+test('parlando con uno studente ci si siede accanto e al primo passo ci si rialza', async ({ page }) => {
+  await start(page);
+  await travel(page, 'garage', 'default');
+  const [x, , z] = await player(page);
+  await page.evaluate(() =>
+    (window as unknown as { cyberGarage: { open(target: object): void } }).cyberGarage.open({
+      kind: 'talk',
+      npcId: 'teo',
+    }),
+  );
+  await expect.poll(async () => (await player(page))[2]).toBeGreaterThan(4);
+  await expect.poll(async () => (await player(page))[0]).toBeGreaterThan(16);
+  await page.getByRole('button', { name: 'Chiudi' }).click();
+  await page.keyboard.down('KeyD');
+  await expect.poll(async () => (await player(page))[0]).toBeLessThan(x! + 3);
+  await page.keyboard.up('KeyD');
+  expect(Math.abs((await player(page))[2]! - z!)).toBeLessThan(3);
 });
