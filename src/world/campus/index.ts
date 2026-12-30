@@ -1,5 +1,6 @@
-import { Group, MeshBasicMaterial, MeshStandardMaterial, Scene } from 'three';
+import { Color, Group, MeshBasicMaterial, MeshStandardMaterial, Scene } from 'three';
 import type { AreaFactory } from '../../contracts';
+import { withSurfaces } from '../../rendering/surfaces';
 import { buildGarage } from './building';
 import { buildFountain, buildGlobe } from './features';
 import { buildBanners, buildFurniture } from './furniture';
@@ -9,8 +10,13 @@ import { buildSky } from './sky';
 import { buildSurroundings } from './surroundings';
 import { buildVegetation } from './vegetation';
 
+/** Oltre 1 è luce: nella qualità alta lascia un alone. */
+const LAMP = new Color().setScalar(1.7);
+
 const createCampus: AreaFactory = async ({ game }) => {
   const scene = new Scene();
+  scene.environment = game.environment('day');
+  scene.environmentIntensity = 0.5;
   const world = new Group();
   scene.add(world);
   const followQuality = buildSky(scene, () => game.quality);
@@ -28,7 +34,7 @@ const createCampus: AreaFactory = async ({ game }) => {
   buildVegetation(world);
   buildSurroundings(world);
   world.add(
-    solid.mesh(new MeshStandardMaterial({ vertexColors: true, roughness: 0.85 })),
+    solid.mesh(withSurfaces(new MeshStandardMaterial({ vertexColors: true }))),
     glass.mesh(
       new MeshStandardMaterial({
         vertexColors: true,
@@ -39,7 +45,7 @@ const createCampus: AreaFactory = async ({ game }) => {
       }),
       'receive',
     ),
-    glow.mesh(new MeshBasicMaterial({ vertexColors: true }), 'none'),
+    glow.mesh(new MeshBasicMaterial({ vertexColors: true, color: LAMP }), 'none'),
   );
 
   let time = 0;

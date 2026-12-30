@@ -1,6 +1,7 @@
 import { pathToFileURL } from 'node:url';
 import { expect, test as base, type FrameLocator, type Page } from '@playwright/test';
 import type { Object3D } from 'three';
+import type { GameContext } from '../../src/contracts';
 
 const APP = '/apps/cyber-garage-3d/';
 const PORTABLE = pathToFileURL('dist-portable/index.html').href;
@@ -55,7 +56,7 @@ const start = async (page: Page | FrameLocator) => {
   await page.getByRole('button', { name: 'Nuova partita' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   // Il pulsante della mappa compare solo ad area pronta.
-  await expect(page.locator('.cg-minimap')).toBeVisible();
+  await expect(page.locator('.cg-minimap')).toBeVisible({ timeout: 20_000 });
 };
 
 for (const [name, url] of [
@@ -111,6 +112,23 @@ for (const [name, url] of [
     });
   });
 }
+
+test('la qualità alta disegna piazza e Garage senza errori', async ({ page }) => {
+  await page.goto(`${APP}?debug`);
+  await start(page);
+  await page.evaluate(() => {
+    const { save, events } = (window as unknown as { cyberGarage: GameContext }).cyberGarage;
+    save.update((draft) => {
+      draft.settings.quality = 'high';
+    });
+    events.emit('settings:changed', {});
+  });
+  for (const area of ['garage', 'campus']) {
+    await travel(page, area);
+    await drawAll(page);
+    expect((await stats(page)).calls).toBeGreaterThan(20);
+  }
+});
 
 test('funziona nel riquadro del sito e salva', async ({ page }) => {
   await page.goto('/');

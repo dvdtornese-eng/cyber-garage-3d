@@ -1,4 +1,4 @@
-import type { AnimationClip, Object3D, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import type { AnimationClip, Object3D, PerspectiveCamera, Scene, Texture, WebGLRenderer } from 'three';
 import type { GameContent } from './content';
 import type { Id, Pose, TextKey, Vec3 } from './common';
 import type { AnchorTarget, GameEvents, ScreenAnchor } from './events';
@@ -20,6 +20,8 @@ export interface GameContext {
   readonly reducedMotion: boolean;
   /** 'experience' quando è aperto un oggetto, un'attività o un dialogo: il mondo si vede ma non riceve comandi. */
   readonly mode: 'menu' | 'world' | 'experience';
+  /** Riflessi e luce diffusa pronti per `scene.environment`. Appartengono al gioco: non si liberano. */
+  environment(name: EnvironmentName): Texture;
   text(key: TextKey, values?: Readonly<Record<string, string | number>>): string;
   travel(areaId: Id, spawnId?: Id): Promise<void>;
   open(target: InteractionTarget): Promise<void>;
@@ -30,6 +32,9 @@ export interface GameContext {
   /** La stessa posizione, a schermo. */
   anchor(target: AnchorTarget): ScreenAnchor | null;
 }
+
+/** Pomeriggio all'aperto, officina, oggetto visto da vicino. */
+export type EnvironmentName = 'day' | 'workshop' | 'studio';
 
 export interface EventBus {
   on<K extends keyof GameEvents>(type: K, listener: (event: GameEvents[K]) => void): () => void;
@@ -125,7 +130,8 @@ export interface ExperiencePanel {
 export interface ExperienceInstance {
   /** Scena propria, disegnata al posto del mondo. Assente: il mondo resta visibile dietro il pannello. */
   /** Il motore tiene aggiornate le proporzioni della camera. */
-  view?: { scene: Scene; camera: PerspectiveCamera };
+  /** `contact`: raggio delle ombre di contatto in metri, circa un decimo del soggetto. */
+  view?: { scene: Scene; camera: PerspectiveCamera; contact?: number };
   update?(delta: number): void;
   dispose?(): void;
 }

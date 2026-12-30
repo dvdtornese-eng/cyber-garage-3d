@@ -13,11 +13,12 @@ import {
   type Material,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { surfaced, type SurfaceKind } from '../../rendering/surfaces';
 
 /** Colori della piazza: caldi, con accenti ciano e ambra. */
 export const C = {
-  wall: '#e9e4da',
-  trim: '#f8f5ee',
+  wall: '#d9cfbd',
+  trim: '#e9e3d6',
   dark: '#3d4a5c',
   navy: '#1f3a5f',
   cyan: '#38c6e8',
@@ -26,20 +27,49 @@ export const C = {
   woodDark: '#8a5d38',
   stone: '#bdb4a5',
   soil: '#6b5240',
-  grass: '#8cbb55',
+  grass: '#6f9a45',
   leaf: '#5fa044',
   leafLight: '#86b94a',
-  pave: '#d9cfbd',
-  avenue: '#c2ae93',
-  accent: '#a99c8a',
+  pave: '#b9ad99',
+  avenue: '#a98d6e',
+  accent: '#84796a',
+};
+
+/** Di che cosa è fatto ogni colore; il resto è vernice. */
+const MADE_OF: Record<string, SurfaceKind> = {
+  [C.wall]: 'plaster',
+  [C.trim]: 'concrete',
+  [C.dark]: 'metal',
+  [C.navy]: 'fabric',
+  '#3f7fb5': 'fabric',
+  [C.wood]: 'wood',
+  [C.woodDark]: 'wood',
+  '#c8986a': 'wood',
+  [C.stone]: 'stone',
+  [C.soil]: 'bark',
+  [C.grass]: 'grass',
+  '#7aa64c': 'grass',
+  '#628c3f': 'grass',
+  [C.leaf]: 'grass',
+  [C.leafLight]: 'grass',
+  '#3f8a4a': 'grass',
+  '#4f9a4c': 'grass',
+  [C.pave]: 'paving',
+  [C.avenue]: 'paving',
+  [C.accent]: 'stone',
+  '#e3d3b0': 'stone',
 };
 
 /** Geometria colorata per vertice, pronta da unire: tante forme, un solo materiale. */
-export function paint(geometry: BufferGeometry, color: string, keepUv = false): BufferGeometry {
+export function paint(
+  geometry: BufferGeometry,
+  color: string,
+  kind: SurfaceKind = MADE_OF[color] ?? 'paint',
+): BufferGeometry {
   const flat = geometry.index ? geometry.toNonIndexed() : geometry;
   if (flat !== geometry) geometry.dispose();
-  if (!keepUv) flat.deleteAttribute('uv');
   flat.clearGroups();
+  surfaced(flat, kind);
   const { r, g, b } = new Color(color);
   const count = flat.getAttribute('position').count;
   const colors = new Float32Array(count * 3);

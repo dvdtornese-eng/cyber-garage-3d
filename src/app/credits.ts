@@ -13,6 +13,7 @@ export function openCredits(game: GameContext): void {
     el('h2', {}, game.text('menu.credits')),
     el('p', {}, game.text('credits.engine')),
     el('p', {}, game.text('credits.icons')),
+    el('p', {}, game.text('credits.surfaces')),
     ...(lines.size ? [...lines].map((line) => el('p', {}, line)) : [el('p', {}, game.text('credits.empty'))]),
     el(
       'div',

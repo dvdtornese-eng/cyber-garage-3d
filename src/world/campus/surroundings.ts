@@ -1,4 +1,5 @@
 import { IcosahedronGeometry, MeshBasicMaterial, MeshStandardMaterial, type Group } from 'three';
+import { withSurfaces } from '../../rendering/surfaces';
 import { Batch, C, random } from './kit';
 
 /** Edifici del campus e colline oltre i confini: l'orizzonte non è mai vuoto. */
@@ -45,7 +46,7 @@ export function buildSurroundings(world: Group): void {
     );
   }
   world.add(
-    solid.mesh(new MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }), 'none'),
+    solid.mesh(withSurfaces(new MeshStandardMaterial({ vertexColors: true, flatShading: true })), 'none'),
   );
 
   // Nuvole.

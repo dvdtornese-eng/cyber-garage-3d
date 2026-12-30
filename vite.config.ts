@@ -22,6 +22,8 @@ export default defineConfig(({ mode }) => {
   return {
     base: './',
     plugins: portable ? [license, viteSingleFile()] : [license],
+    // n8ao chiede anche «postprocessing» per una variante che non usiamo: gli basta la stessa classe Pass.
+    resolve: { alias: { postprocessing: 'three/examples/jsm/postprocessing/Pass.js' } },
     build: {
       target: 'es2022',
       outDir: portable ? 'dist-portable' : 'dist',

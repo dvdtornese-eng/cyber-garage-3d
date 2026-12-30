@@ -25,6 +25,8 @@ const LEDS: [number, number, number, string][] = [
 const createGarage: AreaFactory = async ({ game, definition }) => {
   const scene = new Scene();
   scene.background = new Color('#171c29');
+  scene.environment = game.environment('workshop');
+  scene.environmentIntensity = 0.55;
   const materials = createMaterials();
 
   const screens = new Batch(true);

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ModelDefinition } from '../../src/contracts';
 import { disposeTree } from '../../src/rendering/dispose';
 import { createModelCache } from '../../src/rendering/models';
-import { createAutoQuality } from '../../src/rendering/quality';
+import { createAutoQuality, startingLevel } from '../../src/rendering/quality';
 
 const setup = () => {
   const geometry = new BoxGeometry();
@@ -72,4 +72,13 @@ describe('qualità automatica', () => {
   it('scende un gradino dopo due finestre lente', () => expect(run(1 / 25, 180)).toBe('medium'));
   it('si ferma al minimo', () => expect(run(1 / 15, 5000)).toBe('low'));
   it('ignora le pause lunghe', () => expect(run(1, 5000)).toBe('high'));
+});
+
+describe('qualità di partenza', () => {
+  it('è alta sui computer capaci e scende su quelli lenti', () => {
+    expect(startingLevel('ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro)', 12)).toBe('high');
+    expect(startingLevel('ANGLE (NVIDIA GeForce GTX 1650 Direct3D11)', 8)).toBe('high');
+    expect(startingLevel('ANGLE (Intel(R) UHD Graphics 620 Direct3D11)', 8)).toBe('medium');
+    expect(startingLevel('ANGLE (Google, Vulkan (SwiftShader Device))', 8)).toBe('low');
+  });
 });
