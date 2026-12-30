@@ -4,6 +4,7 @@ Le persone si costruiscono con pesi su 21 canali; qui si ripartiscono sulle 53 o
 del punto del corpo più vicino, e si portano i movimenti dalla libreria.
 """
 import json
+import math
 import os
 
 import bpy
@@ -170,6 +171,10 @@ MOVIMENTI = {
 }
 SEDUTI = {"sit", "sit-talk", "sit-work"}
 BACINO_INDIETRO, BACINO_ALTO = 0.30, 0.55  # posti a sedere: stessi per tutti
+FERMI = {"idle", "talk", "work", "interact", "wave", "cheer", "drink"}
+PASSO_FERMO = -0.06  # quanto il piede sinistro resta avanti al destro, in metri
+PIANO = 0.9  # altezza dei banchi delle stanze
+MANI_AVANTI = 0.43  # da chi lavora (che sta a 0,38 m dal bordo) ai polsi
 TAGLIO = {"wave": (0.12, 0.72), "jump-start": (0.0, 0.18), "jump-land": (0.0, 0.62)}  # parte utile della clip
 DURATA = {"jump-start": 0.28, "jump-land": 0.50}  # secondi
 PASSO = {"walk": 1.4, "run": 4.3, "crouch-walk": 0.7}  # metri al secondo a timeScale 1
@@ -266,8 +271,48 @@ def mani_sopra(arm, ossa, rest, pose, basi_clip, cosce=(0.094, 0.068)):
                 basi[x] = (M[p.name] @ rest[p.name].inverted() @ rest[x]).inverted() @ M[x]
 
 
+def mani_sul_piano(arm, ossa, rest, pose, basi_clip):
+    """Al banco entrambe le mani stanno appena sopra il piano, palmo in giù, e si muovono un poco."""
+    n = len(pose)
+    for l, lato in (("_l", 1.0), ("_r", -1.0)):
+        su, giu, mano = "upperarm" + l, "lowerarm" + l, "hand" + l
+        dita = [b for b in ossa if b.split("_")[0] in DITA and b.endswith(l)]
+        for i, (M, basi) in enumerate(zip(pose, basi_clip)):
+            giro_ = 2 * math.pi * i / max(1, n - 1) + (0 if lato > 0 else 2.1)  # le due mani non vanno insieme
+            meta = Vector((lato * 0.14 + 0.025 * math.sin(giro_), -MANI_AVANTI - 0.022 * math.cos(giro_),
+                           PIANO + 0.042 + 0.018 * max(0.0, math.sin(2 * giro_))))
+            S, E, W = (M[x].to_translation() for x in (su, giu, mano))
+            a, b = (E - S).length, (W - E).length
+            c = min(max((meta - S).length, abs(a - b) + 1e-4), a + b - 1e-4)
+            u = (meta - S).normalized()
+            fuori = Vector((lato * 0.8, 0.45, -0.35))  # gomito in fuori e un poco indietro
+            v = (fuori - u * fuori.dot(u)).normalized()
+            coseno = (a * a + c * c - b * b) / (2 * a * c)
+            gomito = S + (u * coseno + v * max(1 - coseno * coseno, 0.0) ** 0.5) * a
+            polso = S + u * c
+            R1 = (E - S).rotation_difference(gomito - S).to_matrix()
+            R2 = (R1 @ (W - E)).rotation_difference(polso - gomito).to_matrix()
+            # la mano: dita in avanti e appena in giù, pollice verso l'interno
+            pos = lambda nome: M[nome + l].to_translation()
+            x = (pos("middle_01") - W).normalized()
+            y = pos("index_01") - pos("pinky_01")
+            y = (y - x * x.dot(y)).normalized()
+            x1 = Vector((-lato * 0.10, -1.0, -0.12)).normalized()
+            y1 = Vector((-lato, 0.0, 0.0))
+            y1 = (y1 - x1 * x1.dot(y1)).normalized()
+            H = Matrix((x1, y1, x1.cross(y1))).transposed() @ Matrix((x, y, x.cross(y)))
+            M[su] = Matrix.Translation(S) @ R1.to_4x4() @ Matrix.Translation(-S) @ M[su]
+            M[giu] = Matrix.Translation(gomito) @ (R2 @ R1).to_4x4() @ Matrix.Translation(-E) @ M[giu]
+            for nome in [mano, *dita]:
+                M[nome] = Matrix.Translation(polso) @ H.to_4x4() @ Matrix.Translation(-W) @ M[nome]
+            for nome in [su, giu, mano, *dita]:
+                p = arm.data.bones[nome].parent
+                basi[nome] = (M[p.name] @ rest[p.name].inverted() @ rest[nome]).inverted() @ M[nome]
+
+
 def porta(arm, cartella, quali, femmina=False, braccia=0.0, gambe=0.0, scelte=None, passo=None):
-    """Porta le clip sull'armatura. `braccia`: gradi per avvicinare (>0) le braccia ai fianchi nelle pose in piedi."""
+    """Porta le clip sull'armatura. `braccia`: gradi per avvicinare (>0) le braccia ai fianchi nelle pose in piedi.
+    Nelle clip da fermi le gambe tornano quasi affiancate: quelle di origine stanno in mezzo affondo."""
     ossa = []
 
     def visita(b):
@@ -356,8 +401,7 @@ def porta(arm, cartella, quali, femmina=False, braccia=0.0, gambe=0.0, scelte=No
             media = sum((p for _, p in campioni), Vector()) / len(campioni)
             sposta = Vector((-media.x, BACINO_INDIETRO - media.y, BACINO_ALTO - media.z))
             campioni = [(D, p + sposta) for D, p in campioni]
-        basi_clip, piede, pose = [], [], []
-        for D, pel in campioni:
+        def posa(D, pel, accosta_piedi, chino=0.0):
             M, basi = {}, {}
             for b in ossa:
                 p = arm.data.bones[b].parent
@@ -374,11 +418,40 @@ def porta(arm, cartella, quali, femmina=False, braccia=0.0, gambe=0.0, scelte=No
                         R = Matrix.Rotation(verso * braccia * np.pi / 180, 3, "Y") @ R
                     if gambe and mio not in SEDUTI and mio not in ("walk", "run") and b.split("_")[0] in ("thigh", "calf"):
                         R = Matrix.Rotation(verso * gambe * np.pi / 180, 3, "Y") @ R  # piedi più vicini, meno posa da manichino
+                    if accosta_piedi and b.split("_")[0] in ("thigh", "calf"):
+                        R = Matrix.Rotation(verso * accosta_piedi, 3, "X") @ R
+                    if chino and b.split("_")[0] not in ("pelvis", "thigh", "calf", "foot", "ball", "Root"):
+                        R = Matrix.Rotation(chino * (0.4 if b.split("_")[0] in ("neck", "head") else 1.0), 3, "X") @ R
                 else:
                     R = _rot(eredita)
                 pos = eredita.to_translation() if b != "pelvis" else pel
                 M[b] = Matrix.Translation(pos) @ R.to_4x4()
                 basi[b] = eredita.inverted() @ M[b]
+            return M, basi
+
+        basi_clip, piede, pose = [], [], []
+        angolo = 0.0
+        if mio in FERMI:
+            prove = [posa(D, pel, 0.0)[0] for D, pel in campioni]
+            avanti = sum(M["foot_l"].to_translation().y - M["foot_r"].to_translation().y for M in prove) / len(prove)
+            gamba = (testa(arm, "thigh_l") - testa(arm, "foot_l")).length
+            angolo = math.asin(max(-0.3, min(0.3, (PASSO_FERMO - avanti) / 2 / gamba)))
+        chino = 0.0
+        if mio == "work":  # ci si china quanto basta perché le braccia arrivino al piano
+            braccio = (testa(arm, "upperarm_l") - testa(arm, "lowerarm_l")).length + \
+                (testa(arm, "lowerarm_l") - testa(arm, "hand_l")).length
+            mete = {"upperarm_l": Vector((0.14, -MANI_AVANTI, PIANO + 0.05)),
+                    "upperarm_r": Vector((-0.14, -MANI_AVANTI, PIANO + 0.05))}
+            while chino < 0.40:
+                M = posa(*campioni[0], angolo, chino)[0]
+                if all((M[o].to_translation() - meta).length < braccio * 0.93 for o, meta in mete.items()):
+                    break
+                chino += 0.02
+        suolo = lambda M: min(M["foot_l"].to_translation().z, M["foot_r"].to_translation().z)
+        for D, pel in campioni:
+            M, basi = posa(D, pel, angolo, chino)
+            if angolo:  # gambe più dritte scendono: il bacino sale di quanto serve a restare a terra
+                M, basi = posa(D, pel + Vector((0, 0, suolo(posa(D, pel, 0.0)[0]) - suolo(M))), angolo, chino)
             basi_clip.append(basi)
             pose.append(M)
             piede.append(M["foot_l"].to_translation())
@@ -386,6 +459,8 @@ def porta(arm, cartella, quali, femmina=False, braccia=0.0, gambe=0.0, scelte=No
             if mio not in DITA_VIVE:
                 dita_a_riposo(arm, ossa, rest, pose, basi_clip)
             mani_sopra(arm, ossa, rest, pose, basi_clip)
+        if mio == "work":
+            mani_sul_piano(arm, ossa, rest, pose, basi_clip)
         ritmo = 1.0
         fps = bpy.context.scene.render.fps
         if mio in PASSO:
