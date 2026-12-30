@@ -134,7 +134,8 @@ test('funziona nel riquadro del sito e salva', async ({ page }) => {
   await page.goto('/');
   const frame = page.frameLocator('iframe');
   await start(frame);
-  await page.waitForTimeout(700);
+  // Il primo salvataggio arriva dopo il primo disegno: senza scheda grafica ci vogliono secondi.
+  await page.waitForTimeout(process.env.CI ? 8000 : 700);
   await page.reload();
   await expect(frame.getByRole('button', { name: 'Continua' })).toBeVisible();
 });
