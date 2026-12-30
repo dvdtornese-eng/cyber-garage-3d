@@ -96,7 +96,7 @@ function cards(entries: readonly TrayEntry[], z: number): THREE.Mesh<THREE.Buffe
       roughness: 0.9,
       emissive: 0xffffff,
       emissiveMap: map,
-      emissiveIntensity: map ? 0.16 : 0,
+      emissiveIntensity: map ? 0.08 : 0,
     }),
   );
   mesh.receiveShadow = true;

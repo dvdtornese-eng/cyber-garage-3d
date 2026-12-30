@@ -2,13 +2,15 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import type { QualityProfile } from '../contracts';
+import type { GameContext, QualityProfile } from '../contracts';
 import { disposeTree } from '../rendering/dispose';
 import { createStudio } from './studio';
 
 export interface Stage {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
+  /** Da restituire al motore: `contact` segue la misura del soggetto. */
+  view: { scene: THREE.Scene; camera: THREE.PerspectiveCamera; contact: number };
   /** Zona del gioco libera dai comandi, in pixel dall'angolo del canvas. */
   area: { x: number; y: number; width: number; height: number };
   /** Inquadra la sfera che contiene il soggetto, guardandola da `direction`. */
@@ -28,15 +30,15 @@ export interface StageOptions {
   /** Il canvas su cui disegna il motore. */
   canvas: HTMLElement;
   reducedMotion: boolean;
-  /** Serve per riflessi e sfondo; senza (nelle prove) restano solo le luci. */
-  renderer?: THREE.WebGLRenderer;
+  /** `game.environment`: riflessi e sfondo. Senza (nelle prove) restano solo le luci. */
+  environment?: GameContext['environment'];
   quality?: QualityProfile;
 }
 
-export function createStage({ element, canvas, reducedMotion, renderer, quality }: StageOptions): Stage {
+export function createStage({ element, canvas, reducedMotion, environment, quality }: StageOptions): Stage {
   const scene = new THREE.Scene();
   const studio = createStudio(scene, {
-    renderer,
+    environment,
     detail: quality?.level === 'low' ? 'low' : 'high',
     shadowMapSize: quality?.shadowMapSize ?? 0,
   });
@@ -116,15 +118,18 @@ export function createStage({ element, canvas, reducedMotion, renderer, quality 
     controls.update();
   }
 
+  const output = { scene, camera, contact: 0.1 };
   return {
     scene,
     camera,
+    view: output,
     area,
     frame(center, radius, direction) {
       view.center.copy(center);
       view.radius = radius;
       if (direction) view.direction.copy(direction).normalize();
       studio.fit(center, radius);
+      output.contact = radius * 0.1;
       fit();
       reset();
     },

@@ -1,9 +1,9 @@
-// L'ambiente attorno al soggetto: una stanza-officina per i riflessi e lo sfondo sfocato, il banco con
-// il tappetino, qualche attrezzo e la luce della lampada. Tutto generato in codice.
-// Riflessi e curva dei toni stanno solo qui, così si sostituiscono con quelli comuni del gioco.
-// Le "finestre di luce" per i riflessi seguono lo schema dello studio di elvarofficial/teardown (MIT).
+// L'ambiente attorno al soggetto: l'officina sfocata sullo sfondo, il banco con il tappetino, qualche
+// attrezzo e la luce della lampada. Riflessi e curva dei toni sono quelli comuni del gioco.
 
 import * as THREE from 'three';
+import type { GameContext } from '../contracts';
+import { surfaced, withSurfaces } from '../rendering/surfaces';
 import { contactShadow, createKit, type Detail } from './kit';
 import { grain, grayTexture } from './textures';
 
@@ -14,71 +14,10 @@ export interface Studio {
 }
 
 export interface StudioOptions {
-  renderer: THREE.WebGLRenderer | undefined;
+  /** `game.environment`; senza (nelle prove) restano solo le luci. */
+  environment?: GameContext['environment'] | undefined;
   detail: Detail;
   shadowMapSize: number;
-}
-
-/** Stanza fatta di pannelli luminosi e mobili: non si vede mai direttamente, solo riflessa e sfocata. */
-function createRoom(): THREE.Scene {
-  const room = new THREE.Scene();
-  const panel = (w: number, h: number, at: THREE.Vector3Tuple, color: number, power = 1) => {
-    const mesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(w, h),
-      new THREE.MeshBasicMaterial({
-        color: new THREE.Color(color).multiplyScalar(power),
-        side: THREE.DoubleSide,
-      }),
-    );
-    mesh.position.set(...at);
-    mesh.lookAt(0, at[1] * 0.4, 0);
-    room.add(mesh);
-  };
-  room.background = new THREE.Color(0x2b2622);
-  // Soffitto, pavimento e pareti.
-  panel(30, 30, [0, 11, 0], 0x4a4540);
-  panel(30, 30, [0, -6, 0], 0x241c16);
-  // La lampada calda a sinistra, la finestra fredda a destra, un taglio di luce in alto.
-  panel(5, 5, [-6, 7, 3], 0xffd9a8, 7);
-  panel(3, 9, [9, 3, -2], 0xbfd8ff, 2.6);
-  panel(14, 1.2, [0, 8, -8], 0xfff4e6, 3);
-  panel(4, 3, [3, 6, 8], 0xffffff, 1.4);
-  // Parete di fondo: scaffali, scatole e la rastrelliera degli attrezzi, riconoscibili solo come macchie.
-  panel(30, 14, [0, 1, -12], 0x3a332e);
-  for (const [x, y, w, h, color] of [
-    [-6, 3.4, 8, 0.35, 0x8a6a48],
-    [-6, 0.9, 8, 0.35, 0x8a6a48],
-    [6.5, 2.6, 7, 3.6, 0x6d5138],
-  ] as const) {
-    panel(w, h, [x, y, -11.8], color);
-  }
-  const boxes = [0xd2603a, 0x2f7f8f, 0xc9a24a, 0x5d6b7a, 0x88a35a, 0xb9b4ab];
-  for (let i = 0; i < 14; i++) {
-    const shelf = i % 2 ? 4.2 : 1.7;
-    panel(
-      0.6 + (i % 3) * 0.35,
-      1 + (i % 4) * 0.2,
-      [-9.4 + (i >> 1) * 1.15, shelf, -11.6],
-      boxes[i % 6]!,
-      0.9,
-    );
-  }
-  for (let i = 0; i < 9; i++) {
-    panel(0.22, 1.2 + (i % 3) * 0.5, [3.8 + i * 0.65, 2.7, -11.6], i % 3 ? 0xc8ced6 : 0xd2603a, 1.1);
-  }
-  panel(1.6, 1.1, [1.2, 2.2, -11.5], 0x7fe0ff, 1.6);
-  return room;
-}
-
-/** Legno del piano: venature lunghe. */
-function woodTexture(): THREE.DataTexture {
-  const texture = grayTexture(256, (u, v) => {
-    const wave = Math.sin((v * 22 + Math.sin(u * Math.PI * 2) * 0.6) * Math.PI);
-    const fibre = Math.sin((v * 140 + Math.sin(u * Math.PI * 4) * 2) * Math.PI);
-    return 0.82 + wave * 0.11 + fibre * 0.05;
-  });
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
 }
 
 /** Il tappetino ha la quadrettatura stampata. */
@@ -181,19 +120,31 @@ function shadowAt(width: number, depth: number, x: number, z: number): THREE.Mes
 function createBenchTop(detail: Detail): THREE.Group {
   const group = new THREE.Group();
   group.name = 'banco-da-lavoro';
-  const woodGrain = woodTexture();
-  woodGrain.repeat.set(3, 3);
+  const top = new THREE.CircleGeometry(7, 48).toNonIndexed();
+  // La dissolvenza al bordo usa le coordinate del cerchio; le venature quelle delle superfici comuni.
+  top.setAttribute('uv1', top.getAttribute('uv').clone());
+  const edge = fade();
+  edge.channel = 1;
+  surfaced(top, 'wood').rotateX(-Math.PI / 2);
+  const tint = new THREE.Color(0xa87448);
+  const count = top.getAttribute('position').count;
+  const colors = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) tint.toArray(colors, i * 3);
+  top.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   const wood = new THREE.Mesh(
-    new THREE.CircleGeometry(7, 48).rotateX(-Math.PI / 2),
-    new THREE.MeshStandardMaterial({
-      color: 0x9a6b45,
-      map: woodGrain,
-      roughness: 0.55,
-      transparent: true,
-      alphaMap: fade(),
-    }),
+    top,
+    withSurfaces(
+      new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.6,
+        transparent: true,
+        depthWrite: false,
+        alphaMap: edge,
+      }),
+    ),
   );
   wood.position.y = -0.06;
+  wood.renderOrder = -2;
   wood.receiveShadow = true;
 
   const shape = new THREE.Shape();
@@ -237,40 +188,28 @@ function createBenchTop(detail: Detail): THREE.Group {
 }
 
 export function createStudio(scene: THREE.Scene, options: StudioOptions): Studio {
-  const { renderer, detail, shadowMapSize } = options;
-  const high = detail === 'high';
+  const { environment, detail, shadowMapSize } = options;
 
-  const key = new THREE.DirectionalLight(0xffe3bd, 2.4);
+  const key = new THREE.DirectionalLight(0xffdcae, 1.6);
   key.castShadow = shadowMapSize > 0;
   key.shadow.mapSize.setScalar(shadowMapSize || 1);
   key.shadow.radius = 4;
   key.shadow.bias = -0.0005;
-  const rim = new THREE.DirectionalLight(0x9cc4ff, 0.9);
-  const fill = new THREE.HemisphereLight(0xdfeaff, 0x40302a, renderer ? 0.5 : 2);
+  const rim = new THREE.DirectionalLight(0xffb45e, 0.7);
+  // Con i riflessi la luce diffusa arriva già da loro.
+  const fill = new THREE.HemisphereLight(0xfff1dd, 0x40302a, environment ? 0.15 : 2);
   scene.add(key, key.target, rim, rim.target, fill);
 
   const bench = createBenchTop(detail);
   scene.add(bench);
 
-  // Riflessi, sfondo e curva dei toni: valgono finché l'esperienza è aperta.
-  let target: THREE.WebGLRenderTarget | null = null;
-  const before = renderer && { mapping: renderer.toneMapping, exposure: renderer.toneMappingExposure };
-  if (renderer) {
-    const room = createRoom();
-    const generator = new THREE.PMREMGenerator(renderer);
-    target = generator.fromScene(room, high ? 0.015 : 0.03, 0.1, 40, { size: high ? 256 : 128 });
-    generator.dispose();
-    room.traverse((node) => {
-      const mesh = node as Partial<THREE.Mesh>;
-      mesh.geometry?.dispose();
-      for (const material of [mesh.material ?? []].flat()) material.dispose();
-    });
-    scene.environment = target.texture;
-    scene.background = target.texture;
-    scene.backgroundBlurriness = 0.22;
-    scene.backgroundIntensity = 0.75;
-    renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.toneMappingExposure = 1.05;
+  if (environment) {
+    scene.environment = environment('studio');
+    // Più forte di così le plastiche chiare superano il bianco e fanno alone.
+    scene.environmentIntensity = 0.62;
+    scene.background = environment('workshop');
+    scene.backgroundBlurriness = 0.2;
+    scene.backgroundIntensity = 0.55;
   }
 
   let size = 0;
@@ -299,13 +238,9 @@ export function createStudio(scene: THREE.Scene, options: StudioOptions): Studio
       key.shadow.normalBias = radius * 0.006;
     },
     dispose() {
+      // Gli ambienti appartengono al gioco: si staccano e basta.
       scene.environment = null;
       scene.background = null;
-      target?.dispose();
-      if (renderer && before) {
-        renderer.toneMapping = before.mapping;
-        renderer.toneMappingExposure = before.exposure;
-      }
     },
   };
 }

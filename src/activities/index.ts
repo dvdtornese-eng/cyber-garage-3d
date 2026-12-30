@@ -12,7 +12,7 @@ import './activities.css';
 
 const builders = import.meta.glob('../explorer/builders/*.ts', { eager: true, import: 'default' }) as Record<
   string,
-  ObjectBuilder
+  ObjectBuilder | ((detail: 'high' | 'low') => ReturnType<ObjectBuilder>)
 >;
 
 const BENCH_VIEW = new THREE.Vector3(0.05, 1.15, 0.85);
@@ -27,7 +27,7 @@ const factory: ExperienceFactory = async ({ game, targetId, panel }) => {
   const stage = createStage({
     element: space.surface,
     canvas: game.canvas,
-    renderer: game.renderer,
+    environment: (name) => game.environment(name),
     quality: game.quality,
     reducedMotion: game.reducedMotion,
   });
@@ -35,7 +35,9 @@ const factory: ExperienceFactory = async ({ game, targetId, panel }) => {
   // La scheda da conoscere nei primi passi.
   let board: Viewer | null = null;
   if (object?.model.kind === 'code') {
-    const model = builders[`../explorer/builders/${object.model.builder}.ts`]?.();
+    const model = builders[`../explorer/builders/${object.model.builder}.ts`]?.(
+      game.quality.level === 'low' ? 'low' : 'high',
+    );
     if (model) board = createViewer(object, model, game.reducedMotion);
   }
   if (board) stage.scene.add(board.group);
@@ -122,7 +124,7 @@ const factory: ExperienceFactory = async ({ game, targetId, panel }) => {
   );
 
   return {
-    view: { scene: stage.scene, camera: stage.camera },
+    view: stage.view,
     update(delta) {
       stage.update(delta);
       bench.update(delta);

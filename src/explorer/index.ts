@@ -9,7 +9,7 @@ import './explorer.css';
 
 const builders = import.meta.glob('./builders/*.ts', { eager: true, import: 'default' }) as Record<
   string,
-  ObjectBuilder
+  ObjectBuilder | ((detail: 'high' | 'low') => ReturnType<ObjectBuilder>)
 >;
 
 const factory: ExperienceFactory = async ({ game, targetId, models, panel }) => {
@@ -19,14 +19,14 @@ const factory: ExperienceFactory = async ({ game, targetId, models, panel }) => 
   const model =
     object.model.kind === 'asset'
       ? (await models.load(object.model.assetId)).root
-      : builders[`./builders/${object.model.builder}.ts`]?.();
+      : builders[`./builders/${object.model.builder}.ts`]?.(game.quality.level === 'low' ? 'low' : 'high');
   if (!model) throw new Error(`Manca il costruttore del modello di «${targetId}»`);
 
   const space = createWorkspace(panel.body, game.text(found.nameKey));
   const stage = createStage({
     element: space.surface,
     canvas: game.canvas,
-    renderer: game.renderer,
+    environment: (name) => game.environment(name),
     quality: game.quality,
     reducedMotion: game.reducedMotion,
   });
@@ -229,7 +229,7 @@ const factory: ExperienceFactory = async ({ game, targetId, models, panel }) => 
 
   const anchor = new THREE.Vector3();
   return {
-    view: { scene: stage.scene, camera: stage.camera },
+    view: stage.view,
     update(delta) {
       stage.update(delta);
       viewer.update(delta);

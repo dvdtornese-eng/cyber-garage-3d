@@ -9,7 +9,7 @@ import { COLUMNS, columnZ, HOLES, ROWS, rowX, terminalPoint, TOP } from './layou
 import { decal, groundShadow, roundedPath, type Print } from './surfaces';
 
 export const BOARD_SIZE = { width: 6.6, depth: 5.8 } as const;
-const PLASTIC = 0xdcdbd3;
+const PLASTIC = 0xc4c2b8;
 /** Spessore della piastra forata, smussi compresi. */
 const PLATE = 0.22;
 const BEVEL = 0.028;
