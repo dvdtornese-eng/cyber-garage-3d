@@ -42,7 +42,7 @@ test('il braccio robotico: area libera, giunti, urto, presa e programma', async 
   // La via diretta urta il divisorio e il braccio lo mostra senza muoversi.
   await key('elbow-up').click();
   await done('urterebbe il divisorio');
-  await expect(page.locator('.robot-cross')).toBeVisible();
+  await expect(page.locator('.robot-view[data-hit]')).toBeVisible();
   await page.screenshot({ path: info.outputPath('urto.png') });
   for (const id of ['shoulder-up', 'shoulder-up', 'elbow-up', 'elbow-up', 'elbow-up', 'elbow-up'])
     await key(id).click();
@@ -54,7 +54,7 @@ test('il braccio robotico: area libera, giunti, urto, presa e programma', async 
   for (const name of ['sopra', 'pezzo', 'chiudi', 'supporto']) await key(`command-${name}`).click();
   await key('run').click();
   await expect(page.locator('.robot-stopped')).toContainText('Vai sul supporto');
-  await expect(page.locator('.robot-cross')).toBeVisible();
+  await expect(page.locator('.robot-view[data-hit]')).toBeVisible();
   await page.screenshot({ path: info.outputPath('programma-urto.png') });
   await key('remove').click();
   for (const name of ['alto', 'supporto', 'apri']) await key(`command-${name}`).click();

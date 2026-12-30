@@ -1,21 +1,18 @@
-// Braccio robotico: il disegno di lato, i comandi dei giunti e il programma. Le regole stanno nella simulazione.
+// Braccio robotico: la scena 3D, i comandi dei giunti e il programma. Le regole stanno nella simulazione.
 
 import '../studio/board.css';
 import './arm.css';
+import * as THREE from 'three';
 import type { ExperienceInstance, GameContext, Id, SimAction, TextKey } from '../../contracts';
 import { createWorkspace } from '../../explorer/workspace';
 import {
   COMMANDS,
   LIMITS,
   POSES,
-  STAND,
   START,
   STEP,
-  WALL,
   collision,
   execute,
-  joints,
-  tip,
   type ArmState,
   type Hit,
   type Joint,
@@ -23,6 +20,8 @@ import {
 } from '../../simulation/robot-arm';
 import { button, group, make } from '../logic/dom';
 import { createGuide, type Guide } from '../logic/guide';
+import { createArmScene, SCALE } from './scene';
+import { createStage } from '../../explorer/stage';
 
 export function actionTargets(action: SimAction): string[] {
   switch (action.type) {
@@ -50,54 +49,6 @@ const FREE: readonly string[] = ['add'];
 /** Segno tratteggiato: dove deve arrivare la pinza in ogni passo. */
 const MARKS: Record<string, keyof typeof POSES> = { over: 'sopra', holding: 'pezzo', placed: 'supporto' };
 
-function svg(
-  tag: string,
-  attributes: Record<string, string | number> = {},
-  ...children: SVGElement[]
-): SVGElement {
-  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, String(value));
-  node.append(...children);
-  return node;
-}
-
-/** In disegno l'altezza cresce verso l'alto. */
-const rect = (name: string, [x1, y1]: readonly number[], [x2, y2]: readonly number[]) =>
-  svg('rect', { class: name, x: x1!, y: -y2!, width: x2! - x1!, height: y2! - y1!, rx: 0.06 });
-
-function drawArm(name: string): { element: SVGElement; place(pose: Pose, closed: boolean): void } {
-  const upper = svg('line', { class: 'robot-bone' });
-  const fore = svg('line', { class: 'robot-bone robot-fore' });
-  const wrist = svg('line', { class: 'robot-wrist' });
-  const fingers = svg('path', { class: 'robot-fingers' });
-  const knobs = [0.34, 0.26, 0.18].map((r) => svg('circle', { class: 'robot-knob', r }));
-  const element = svg('g', { class: name }, upper, fore, wrist, fingers, ...knobs);
-  return {
-    element,
-    place(pose, closed) {
-      const points = joints(pose);
-      const [a, b, c, d] = points;
-      for (const [line, from, to] of [
-        [upper, a, b],
-        [fore, b, c],
-        [wrist, c, [d[0], d[1] + 0.45]],
-      ] as const) {
-        line.setAttribute('x1', String(from[0]));
-        line.setAttribute('y1', String(-from[1]));
-        line.setAttribute('x2', String(to[0]));
-        line.setAttribute('y2', String(-to[1]!));
-      }
-      const open = closed ? 0.31 : 0.5;
-      const [x, y] = d;
-      fingers.setAttribute('d', `M${x - open} ${-y + 0.2}V${-y - 0.45}H${x + open}V${-y + 0.2}`);
-      knobs.forEach((knob, i) => {
-        knob.setAttribute('cx', String(points[i]![0]));
-        knob.setAttribute('cy', String(-points[i]![1]));
-      });
-    },
-  };
-}
-
 export function createArm(body: HTMLElement, game: GameContext, activityId: Id): ExperienceInstance {
   const t = (key: TextKey) => game.text(key);
   const space = createWorkspace(body, t('robot.scene'));
@@ -107,61 +58,39 @@ export function createArm(body: HTMLElement, game: GameContext, activityId: Id):
   const can = (type: string) => offered(guide.step()).includes(type);
 
   const root = make('div', 'robot');
-  const picture = svg('svg', { viewBox: '-2.6 -8.4 10.8 9.2', class: 'robot-picture', role: 'img' });
-  const grid = svg('g', { class: 'robot-grid' });
-  for (let x = -2; x <= 8; x++) grid.append(svg('line', { x1: x, y1: -8.4, x2: x, y2: 0 }));
-  for (let y = 1; y <= 8; y++) grid.append(svg('line', { x1: -2.6, y1: -y, x2: 8.2, y2: -y }));
-
-  const stripes = svg(
-    'pattern',
-    {
-      id: 'robot-stripes',
-      width: 0.36,
-      height: 0.36,
-      patternUnits: 'userSpaceOnUse',
-      patternTransform: 'rotate(45)',
-    },
-    svg('rect', { class: 'robot-stripe-light', width: 0.36, height: 0.36 }),
-    svg('rect', { class: 'robot-stripe-dark', width: 0.18, height: 0.36 }),
-  );
-  const wall = rect('robot-wall', WALL.min, WALL.max);
-  wall.setAttribute('fill', 'url(#robot-stripes)');
-  const [px] = tip(POSES.pezzo);
-
-  const mark = svg('circle', { class: 'robot-mark', r: 0.55 });
-  const tool = svg(
-    'g',
-    { class: 'robot-tool' },
-    rect('robot-hit-area', [1.2, 0], [3, 1]),
-    rect('robot-grip-handle', [1.4, 0.08], [2.1, 0.45]),
-    rect('robot-shaft', [2.1, 0.2], [2.85, 0.33]),
-  );
-  tool.addEventListener('click', () => act({ type: 'clear' }));
-  const piece = rect('robot-piece', [-0.25, -0.25], [0.25, 0.25]);
-  const arm = drawArm('robot-arm');
-  const ghost = drawArm('robot-ghost');
-  const cross = svg('path', { class: 'robot-cross', d: 'M-.3 -.3 .3 .3 M.3 -.3 -.3 .3' });
-
-  picture.append(
-    svg('defs', {}, stripes),
-    grid,
-    rect('robot-table', [-2.6, -0.8], [8.2, 0]),
-    rect('robot-base', [-0.9, 0], [0.9, 0.5]),
-    rect('robot-column', [-0.3, 0.5], [0.3, 2]),
-    rect('robot-tray', [px - 0.7, 0], [px + 0.7, 0.2]),
-    rect('robot-stand', STAND.min, STAND.max),
-    wall,
-    mark,
-    tool,
-    ghost.element,
-    arm.element,
-    piece,
-    cross,
-  );
-
+  const view = make('div', 'robot-view');
   const controls = make('div', 'studio-tray robot-controls');
-  root.append(picture as unknown as HTMLElement, controls);
+  root.append(view, controls);
   space.surface.append(root);
+
+  const stage = createStage({
+    element: view,
+    canvas: game.canvas,
+    environment: (name) => game.environment(name),
+    quality: game.quality,
+    reducedMotion: game.reducedMotion,
+  });
+  const scene = createArmScene(game.quality.level === 'low' ? 'low' : 'high');
+  stage.scene.add(scene.group);
+  const { tool } = scene;
+
+  // Un clic sul cacciavite lo toglie; trascinare gira la vista.
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let pressed: { x: number; y: number } | null = null;
+  view.addEventListener('pointerdown', (event) => (pressed = { x: event.clientX, y: event.clientY }));
+  view.addEventListener('pointerup', (event) => {
+    const moved = pressed ? Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) : Infinity;
+    pressed = null;
+    if (!tool.visible || moved >= 6) return;
+    const box = game.canvas.getBoundingClientRect();
+    pointer.set(
+      ((event.clientX - box.left) / box.width) * 2 - 1,
+      -((event.clientY - box.top) / box.height) * 2 + 1,
+    );
+    raycaster.setFromCamera(pointer, stage.camera);
+    if (raycaster.intersectObject(tool, true).length > 0) act({ type: 'clear' });
+  });
 
   // Il disegno raggiunge lo stato un fotogramma alla volta.
   let shown: Frame = { ...START, closed: false, piece: 'tray' };
@@ -172,20 +101,15 @@ export function createArm(body: HTMLElement, game: GameContext, activityId: Id):
   let flash: Hit | null = null;
 
   function paint(): void {
-    arm.place(shown, shown.closed);
-    const at =
-      shown.piece === 'held' ? tip(shown) : tip(POSES[shown.piece === 'tray' ? 'pezzo' : 'supporto']);
-    piece.setAttribute('transform', `translate(${at[0]} ${-at[1]})`);
+    scene.place(shown, shown.closed, shown.piece);
   }
 
   /** L'urto si vede quando il braccio è arrivato lì. */
   function paintHit(hit: Hit | null): void {
-    const visible = hit !== null && queue.length === 0;
-    ghost.element.toggleAttribute('hidden', !visible);
-    cross.toggleAttribute('hidden', !visible);
-    if (!visible) return;
-    ghost.place(hit.pose, shown.closed);
-    cross.setAttribute('transform', `translate(${hit.at[0]} ${-hit.at[1]})`);
+    const seen = queue.length === 0 ? hit : null;
+    scene.showHit(seen, shown.closed);
+    if (seen) view.dataset.hit = seen.part;
+    else delete view.dataset.hit;
   }
 
   let hit: Hit | null = null;
@@ -214,15 +138,18 @@ export function createArm(body: HTMLElement, game: GameContext, activityId: Id):
     if (queue.length === 0) paintHit(hit);
   }
 
+  /** Mentre si scrive il programma si vede da dove partirà. */
+  function seenState(state: ArmState, programming: boolean): Frame {
+    return programming && !state.ran
+      ? { ...START, closed: false, piece: 'tray' }
+      : { shoulder: state.shoulder, elbow: state.elbow, closed: state.closed, piece: state.piece };
+  }
+
   /** Porta il disegno allo stato: con un programma appena eseguito, riga per riga. */
   function move(state: ArmState, programming: boolean): void {
     const run = state.ran ? execute(state.program) : null;
     hit = flash ?? (run && state.failedAt >= 0 ? (run.hit ?? null) : null);
-    // Mentre si scrive il programma si vede da dove partirà.
-    const target: Frame =
-      programming && !state.ran
-        ? { ...START, closed: false, piece: 'tray' }
-        : { shoulder: state.shoulder, elbow: state.elbow, closed: state.closed, piece: state.piece };
+    const target = seenState(state, programming);
     const key = JSON.stringify([target, state.ran, state.program]);
     if (key !== drawn) {
       drawn = key;
@@ -336,11 +263,13 @@ export function createArm(body: HTMLElement, game: GameContext, activityId: Id):
     if (types.includes('add')) parts.push(program(state, highlights));
     controls.replaceChildren(...parts);
     controls.classList.toggle('robot-programming', types.includes('add'));
-    tool.toggleAttribute('hidden', state.cleared);
-    tool.classList.toggle('robot-hint', highlights.includes('tool'));
-    picture.setAttribute(
+    tool.visible = !state.cleared;
+    scene.hintTool(highlights.includes('tool') && !state.cleared);
+    help.hidden = !types.includes('joint');
+    const seen = seenState(state, types.includes('add') && guide.step() !== null);
+    view.setAttribute(
       'aria-label',
-      `${t('robot.scene')}: ${game.text('robot.readout.pose', { shoulder: state.shoulder, elbow: -state.elbow })}, ${t(`robot.readout.${state.piece}`)}`,
+      `${t('robot.scene')}: ${game.text('robot.readout.pose', { shoulder: seen.shoulder, elbow: -seen.elbow })}, ${t(`robot.readout.${seen.piece}`)}`,
     );
 
     // Il fuoco resta dov'era; se il comando non si può più usare, passa al disegno.
@@ -381,8 +310,9 @@ export function createArm(body: HTMLElement, game: GameContext, activityId: Id):
       safetyShortKey: 'robot.safety.short',
       targets: actionTargets,
       readout(value, moduleIndex) {
-        const state = value as ArmState;
         if (moduleIndex < 1) return null;
+        const type = guide.step()?.actionTypes[0];
+        const state = seenState(value as ArmState, type === 'add');
         return group(
           'cg-activity-readout',
           make(
@@ -420,26 +350,27 @@ export function createArm(body: HTMLElement, game: GameContext, activityId: Id):
       },
       onView({ state, highlights, step }) {
         const types = offered(step);
-        mark.toggleAttribute('hidden', !MARKS[step?.goalId ?? '']);
         const target = MARKS[step?.goalId ?? ''];
-        if (target) {
-          const [x, y] = tip(POSES[target]);
-          mark.setAttribute('cx', String(x));
-          mark.setAttribute('cy', String(-y));
-        }
+        scene.setTarget(target ? POSES[target] : null);
         move(state as ArmState, types.includes('add') && step !== null);
         draw(state as ArmState, types, highlights);
       },
     },
   );
-  help.hidden = false;
   guide.start();
+  // Si inquadra l'area di lavoro, un poco di lato e dall'alto.
+  stage.frame(new THREE.Vector3(2.7 * SCALE, 2.95 * SCALE, 0), 4 * SCALE, new THREE.Vector3(0.22, 0.3, 1));
 
   return {
-    update: animate,
+    view: { scene: stage.scene, camera: stage.camera },
+    update(delta) {
+      stage.update(delta);
+      animate(delta);
+    },
     dispose() {
       listeners.abort();
       guide.dispose();
+      stage.dispose();
       root.remove();
       space.dispose();
     },

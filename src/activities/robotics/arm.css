@@ -1,4 +1,4 @@
-/* Il banco del braccio: il disegno di lato e, sotto, i comandi. Colori dal tema. */
+/* Il banco del braccio: la scena 3D e, sotto, i comandi. Colori dal tema. */
 .robot {
   position: absolute;
   inset: 0.75rem 0 0.75rem 0.75rem;
@@ -8,113 +8,12 @@
   font-family: var(--font-ui);
   user-select: none;
 }
-.robot-picture {
+.robot-view {
   flex: 1;
-  width: 100%;
   min-height: 0;
-  border: 10px solid var(--slab);
-  border-radius: var(--radius-panel);
-  background: var(--mat-slab);
-  box-shadow:
-    0 0 0 3px var(--case),
-    0 6px 0 3px var(--case-edge),
-    0 22px 40px rgb(0 0 0 / 0.5);
-  box-sizing: border-box;
+  touch-action: none;
+  cursor: grab;
 }
-.robot-picture [hidden] {
-  display: none;
-}
-.robot-grid {
-  stroke: rgb(255 255 255 / 0.07);
-  stroke-width: 0.02;
-}
-.robot-table {
-  fill: #6b4a26;
-}
-.robot-base,
-.robot-column {
-  fill: var(--case);
-  stroke: var(--accent-outline);
-  stroke-width: 0.08;
-}
-.robot-tray {
-  fill: var(--on-slab-soft);
-}
-.robot-stand {
-  fill: var(--key-hi);
-  stroke: var(--on-slab-soft);
-  stroke-width: 0.06;
-}
-.robot-stripe-light {
-  fill: var(--on-caution);
-}
-.robot-stripe-dark {
-  fill: var(--caution);
-}
-.robot-piece {
-  fill: var(--accent-hi);
-  stroke: var(--accent-outline);
-  stroke-width: 0.08;
-}
-.robot-bone {
-  stroke: var(--case);
-  stroke-width: 0.42;
-  stroke-linecap: round;
-}
-.robot-fore {
-  stroke-width: 0.32;
-}
-.robot-wrist {
-  stroke: var(--on-slab-soft);
-  stroke-width: 0.14;
-}
-.robot-fingers {
-  fill: none;
-  stroke: var(--on-slab);
-  stroke-width: 0.14;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-.robot-knob {
-  fill: var(--key-lo);
-  stroke: var(--on-slab);
-  stroke-width: 0.07;
-}
-.robot-ghost {
-  opacity: 0.55;
-}
-.robot-ghost * {
-  stroke: var(--error);
-}
-.robot-cross {
-  stroke: var(--error);
-  stroke-width: 0.18;
-  stroke-linecap: round;
-}
-.robot-mark {
-  fill: none;
-  stroke: var(--accent-hi);
-  stroke-width: 0.09;
-  stroke-dasharray: 0.24 0.18;
-}
-.robot-tool {
-  cursor: pointer;
-}
-.robot-hit-area {
-  fill: transparent;
-}
-.robot-grip-handle {
-  fill: var(--on-slab-soft);
-}
-.robot-shaft {
-  fill: var(--on-slab);
-}
-.robot-tool.robot-hint .robot-hit-area {
-  stroke: var(--accent-hi);
-  stroke-width: 0.08;
-  stroke-dasharray: 0.24 0.18;
-}
-
 .robot-controls {
   align-items: center;
   margin: 0;
@@ -167,10 +66,4 @@
 }
 .robot-side .robot-pair {
   justify-content: flex-end;
-}
-
-:root[data-contrast='high'] .robot-picture {
-  border: 2px solid #fff;
-  background: #000;
-  box-shadow: none;
 }
