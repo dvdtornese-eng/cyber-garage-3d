@@ -161,6 +161,75 @@
   stroke: var(--slab);
   stroke-width: 1;
 }
+/* Zone della mappa: coperte finché non ci si arriva. */
+.cg-map-zone {
+  fill: none;
+  stroke: var(--accent-main);
+  stroke-opacity: 0.55;
+  stroke-width: 0.6;
+  stroke-dasharray: 2 2;
+}
+.cg-map-fog {
+  fill: var(--slab-lo);
+  stroke: var(--case-edge);
+  stroke-width: 0.9;
+}
+.cg-map-unknown {
+  fill: var(--case);
+  font-size: 9px;
+  font-weight: 800;
+}
+.cg-map-lock path {
+  fill: none;
+  stroke: var(--case);
+  stroke-width: 1.5;
+}
+.cg-map-lock rect {
+  fill: var(--case);
+}
+.cg-map-zone-name {
+  fill: var(--accent-hi);
+  stroke: var(--slab-lo);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-size: 4.2px;
+  font-weight: 800;
+}
+.cg-sign {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.4em;
+  height: 1.4em;
+  border: 1px solid var(--cg-soft);
+  border-radius: 0.35em;
+  font-size: 0.85em;
+  font-weight: 800;
+}
+.cg-found .cg-sign {
+  border-color: var(--accent-outline);
+  background: var(--accent-hi);
+  color: var(--accent-outline);
+}
+.cg-locked .cg-sign {
+  border-color: var(--case);
+  background: linear-gradient(var(--case), var(--case)) center 70% / 60% 45% no-repeat;
+}
+.cg-locked .cg-sign::before {
+  content: '';
+  position: relative;
+  top: -0.22em;
+  width: 0.45em;
+  height: 0.4em;
+  border: 2px solid var(--case);
+  border-bottom: 0;
+  border-radius: 1em 1em 0 0;
+}
+.cg-legend-name small {
+  display: block;
+  color: var(--cg-soft);
+}
 .cg-map-me {
   fill: #fff;
   stroke: var(--cg-accent);

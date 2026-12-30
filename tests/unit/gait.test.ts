@@ -1,18 +1,11 @@
-import { readFileSync } from 'node:fs';
 import { AnimationClip, AnimationMixer, Group, Object3D, Vector3, VectorKeyframeTrack } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { describe, expect, it, vi } from 'vitest';
 import { footBones, gaitScale, gaitSpeed } from '../../src/animation/gait';
 import type { GameContext, ModelScope } from '../../src/contracts';
 
 import { WALK_SPEED } from '../../src/npc/logic/routine';
 import { createAvatar } from '../../src/player/avatar';
-
-async function load(name: string) {
-  const file = readFileSync(`src/assets/models/${name}.glb`);
-  const bytes = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer;
-  return new GLTFLoader().parseAsync(bytes, '');
-}
+import { loadModel } from './glb';
 
 /**
  * Muove il corpo a `speed` mentre l'animazione va a `scale` e misura di quanto striscia il piede
@@ -88,7 +81,7 @@ describe('il passo', () => {
   it.each(['avatar-female', 'avatar-male', 'npc-ada', 'npc-nives', 'npc-miro', 'npc-tullio'])(
     'i piedi di %s non scivolano camminando',
     async (name) => {
-      const { scene, animations } = await load(name);
+      const { scene, animations } = await loadModel(name);
       const clip = animations.find((a) => a.name === 'walk')!;
       const natural = gaitSpeed(scene, clip);
       expect(natural).toBeGreaterThan(0.9);
@@ -98,7 +91,7 @@ describe('il passo', () => {
   );
 
   it('il giocatore non scivola né a passo né di corsa', async () => {
-    const { scene, animations } = await load('avatar-male');
+    const { scene, animations } = await loadModel('avatar-male');
     for (const [name, speed] of [
       ['walk', 3],
       ['run', 5.5],
@@ -110,7 +103,7 @@ describe('il passo', () => {
   });
 
   it('sedersi è una dissolvenza, non uno scatto', async () => {
-    const { scene, animations } = await load('avatar-male');
+    const { scene, animations } = await loadModel('avatar-male');
     vi.stubGlobal('document', {
       createElement: () => ({
         getContext: () => ({
@@ -131,7 +124,7 @@ describe('il passo', () => {
     const avatar = await createAvatar(game, models);
     vi.unstubAllGlobals();
 
-    const hips = scene.getObjectByName('hips')!;
+    const hips = (scene.getObjectByName('pelvis') ?? scene.getObjectByName('hips'))!;
     const after = (seconds: number, sitting: boolean) => {
       for (let t = 0; t < seconds - 1e-6; t += 0.025) avatar.animate(0.025, 0, 0, false, sitting);
       scene.updateMatrixWorld(true);

@@ -1,8 +1,13 @@
 import { gunzipSync } from 'node:zlib';
+import { readFileSync } from 'node:fs';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GLB_EXTENSIONS, type ModelDefinition } from '../../src/contracts';
 
 interface Gltf {
   extensionsUsed?: string[];
+  extensionsRequired?: string[];
+  textures?: unknown[];
+  materials?: unknown[];
   nodes?: { name?: string; mesh?: number }[];
   meshes?: { primitives: { indices?: number; attributes: Record<string, number>; mode?: number }[] }[];
   accessors?: { count: number }[];
@@ -74,4 +79,42 @@ export function checkGlb(file: Buffer, model: ModelDefinition): string[] {
   for (const name of model.animations ?? [])
     if (!animations.has(name)) problems.push(`manca l'animazione «${name}»`);
   return problems;
+}
+
+/**
+ * Carica un modello del gioco senza browser: forme, ossa e movimenti veri, senza le immagini
+ * (per leggerle il caricatore di three.js vuole un browser).
+ */
+export function loadModel(name: string) {
+  const { json, binary } = readGlb(readFileSync(`src/assets/models/${name}.glb`));
+  const bare = json as Record<string, unknown> & Gltf;
+  delete bare.images;
+  delete bare.textures;
+  for (const material of (bare.materials ?? []) as Record<string, unknown>[]) {
+    delete material.normalTexture;
+    delete material.occlusionTexture;
+    delete material.emissiveTexture;
+    const pbr = material.pbrMetallicRoughness as Record<string, unknown> | undefined;
+    delete pbr?.baseColorTexture;
+    delete pbr?.metallicRoughnessTexture;
+  }
+  const words = (list: unknown) =>
+    (list as string[] | undefined)?.filter((extension) => extension !== 'EXT_texture_webp');
+  bare.extensionsUsed = words(bare.extensionsUsed) ?? [];
+  bare.extensionsRequired = words(bare.extensionsRequired) ?? [];
+
+  const text = Buffer.from(JSON.stringify(bare));
+  const chunk = Buffer.concat([text, Buffer.alloc((4 - (text.length % 4)) % 4, ' ')]);
+  const header = Buffer.alloc(20);
+  header.write('glTF', 0, 'latin1');
+  header.writeUInt32LE(2, 4);
+  header.writeUInt32LE(20 + chunk.length + 8 + binary.length, 8);
+  header.writeUInt32LE(chunk.length, 12);
+  header.write('JSON', 16, 'latin1');
+  const length = Buffer.alloc(8);
+  length.writeUInt32LE(binary.length, 0);
+  length.write('BIN\0', 4, 'latin1');
+  const file = Buffer.concat([header, chunk, length, binary]);
+  const bytes = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer;
+  return new GLTFLoader().parseAsync(bytes, '');
 }

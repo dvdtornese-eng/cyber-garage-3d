@@ -75,6 +75,60 @@
   stroke-dasharray: 8 7;
 }
 
+.studio-arrow {
+  fill: var(--case);
+  stroke: rgb(20 10 0 / 0.55);
+  stroke-width: 1.5;
+}
+/* La parola scritta sul filo, su un cartellino nero; le forbici quando c'è da correggere. */
+.studio-tag {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  translate: -50% -50%;
+  padding: 0.15rem 0.55rem;
+  border: 2px solid var(--case);
+  border-radius: 6px;
+  background: var(--slab);
+  color: var(--on-slab);
+  font: 700 0.9rem/1.3 var(--font-title);
+  white-space: nowrap;
+  box-shadow: 0 4px 6px rgb(0 0 0 / 0.4);
+}
+.studio-snip {
+  width: 1.8rem;
+  height: 1.8rem;
+  padding: 0;
+  border: 2px solid var(--accent-outline);
+  border-radius: 50%;
+  background: var(--plate);
+  color: var(--on-plate);
+  font-size: 1rem;
+  cursor: pointer;
+}
+.studio-tag.studio-hint {
+  outline: 4px dashed var(--accent-hi);
+  outline-offset: 3px;
+}
+.studio-board > .studio-question {
+  width: min(22rem, 52%);
+}
+.studio-question .studio-note {
+  min-height: 3.6rem;
+  font: 800 1.15rem/1.3 var(--font-title);
+  text-align: center;
+}
+
+/* In mappa le carte dicono un concetto: parole grandi al centro. */
+.studio-map .studio-note {
+  min-height: 4.4rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: center;
+}
+
 .studio-card {
   position: relative;
   width: clamp(8.4rem, 23cqw, 11.5rem);
