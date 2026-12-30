@@ -1,0 +1,191 @@
+import { button, el, openDialog } from '../app/dom';
+import {
+  meetsAll,
+  type AreaDefinition,
+  type InteractableDefinition,
+  type InteractionTarget,
+  type SystemFactory,
+  type Vec3,
+} from '../contracts';
+import { createHighlight, type Highlight } from './highlight';
+import { planar, select, type Candidate } from './logic/select';
+
+const NPC_RADIUS = 2.2;
+/** L'anello sta sempre a terra, qualunque altezza abbia il bersaglio. */
+const RING_Y = 0.03;
+
+/** Anello largo quanto basta per uscire dall'ostacolo che contiene la postazione (un banco, per esempio). */
+function ringSize(area: AreaDefinition, [x, , z]: Vec3): number {
+  let size = 0.6;
+  for (const c of area.colliders) {
+    const dx = x - c.center[0];
+    const dz = z - c.center[1];
+    let reach = 0;
+    if (c.kind === 'circle') {
+      if (Math.hypot(dx, dz) < c.radius) reach = c.radius;
+    } else {
+      const cos = Math.cos(c.rotation ?? 0);
+      const sin = Math.sin(c.rotation ?? 0);
+      if (Math.abs(dx * cos - dz * sin) < c.size[0] / 2 && Math.abs(dx * sin + dz * cos) < c.size[1] / 2)
+        reach = Math.hypot(...c.size) / 2;
+    }
+    if (reach > 0) size = Math.max(size, Math.min(reach, 1.8) + 0.1);
+  }
+  return size;
+}
+
+const createInteraction: SystemFactory = (game) => {
+  const { canvas } = game;
+  let area: AreaDefinition | null = null;
+  let highlight: Highlight | null = null;
+  let focused: string | null = null;
+  let wait = 0;
+  let down: { x: number; y: number } | null = null;
+  // Riusati a ogni controllo.
+  const pool: Candidate[] = [];
+  const candidates: Candidate[] = [];
+
+  const active = () => game.mode === 'world' && !document.querySelector('dialog[open]');
+  const station = (key: string) => area?.interactables.find((item) => `i:${item.id}` === key);
+
+  const consider = (key: string, position: Vec3, x: number, z: number, radius: number) => {
+    const candidate = (pool[candidates.length] ??= { key, distance: 0, radius });
+    candidate.key = key;
+    candidate.radius = radius;
+    candidate.distance = planar(x, z, position);
+    candidates.push(candidate);
+  };
+
+  // Le chiavi si compongono una volta sola, all'ingresso nell'area.
+  let stations: { key: string; item: InteractableDefinition }[] = [];
+  let npcs: { key: string; id: string }[] = [];
+
+  const choose = (): string | null => {
+    const player = game.locate({ kind: 'player' });
+    if (!area || !player || game.mode !== 'world') return null;
+    // Copiati subito: il fornitore può riusare lo stesso array.
+    const x = player[0];
+    const z = player[2];
+    candidates.length = 0;
+    for (const { key, item } of stations)
+      if (meetsAll(item.requires, game.save.state)) consider(key, item.position, x, z, item.radius);
+    for (const { key, id } of npcs) {
+      const position = game.locate({ kind: 'npc', id });
+      if (position) consider(key, position, x, z, NPC_RADIUS);
+    }
+    return select(candidates, focused);
+  };
+
+  const focus = (key: string | null) => {
+    if (key === focused) return;
+    focused = key;
+    const item = key ? station(key) : undefined;
+    const npcId = key?.startsWith('n:') ? key.slice(2) : null;
+    if (item)
+      highlight?.show(ringSize(area!, item.position), item.availability === 'soon', item.highlightNode);
+    else if (npcId) highlight?.show(0.55, false);
+    else highlight?.hide();
+    if (item) highlight?.ring.position.set(item.position[0], RING_Y, item.position[2]);
+    game.events.emit('interaction:focus', { interactableId: item?.id ?? null, npcId });
+    if (key) game.events.emit('sound', { cue: 'prompt-near' });
+  };
+
+  const run = (target: InteractionTarget) => {
+    game.events.emit('interaction:chosen', { target });
+    void game.open(target);
+  };
+
+  const chooser = (item: InteractableDefinition) => {
+    const label = game.text(item.labelKey);
+    const dialog = openDialog('sheet', label);
+    dialog.append(
+      el('h2', {}, label),
+      el(
+        'div',
+        { class: 'stack' },
+        ...item.actions.map((action, index) =>
+          button(
+            game.text(action.labelKey),
+            () => {
+              dialog.close();
+              run(action);
+            },
+            index === 0 ? 'button primary' : 'button',
+          ),
+        ),
+        button(game.text('common.close'), () => dialog.close()),
+      ),
+    );
+    dialog.showModal();
+  };
+
+  const activate = (): boolean => {
+    if (!active()) return false;
+    focus(choose());
+    if (!focused) return false;
+    if (focused.startsWith('n:')) {
+      run({ kind: 'talk', npcId: focused.slice(2) });
+      return true;
+    }
+    const item = station(focused);
+    if (!item) return false;
+    if (item.availability === 'soon')
+      game.events.emit('notify', { textKey: 'interaction.soon', tone: 'status' });
+    else if (item.actions.length === 1) run(item.actions[0]!);
+    else chooser(item);
+    return true;
+  };
+
+  addEventListener('keydown', (event) => {
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    const enter = event.code === 'Enter' || event.code === 'NumpadEnter';
+    if (!enter && event.code !== 'KeyE') return;
+    // Su un pulsante a fuoco Invio deve premere il pulsante.
+    const target = event.target;
+    const controls = enter ? 'input, select, textarea, button, a' : 'input, select, textarea';
+    if (target instanceof HTMLElement && target.closest(controls)) return;
+    // Senza preventDefault lo stesso Invio premerebbe subito un pulsante della finestra appena aperta.
+    if (activate()) event.preventDefault();
+  });
+  canvas.addEventListener('pointerdown', (event) => {
+    down = event.button === 0 && active() ? { x: event.clientX, y: event.clientY } : null;
+  });
+  canvas.addEventListener('pointerup', (event) => {
+    if (down && event.button === 0 && Math.hypot(event.clientX - down.x, event.clientY - down.y) < 5)
+      activate();
+    down = null;
+  });
+
+  return {
+    areaEntered(instance, definition) {
+      area = definition;
+      highlight = createHighlight(instance.scene);
+      stations = definition.interactables.map((item) => ({ key: `i:${item.id}`, item }));
+      npcs = definition.npcIds
+        .filter((id) => game.content.npcs.get(id)?.dialogueId)
+        .map((id) => ({ key: `n:${id}`, id }));
+      wait = 0;
+    },
+    areaLeaving() {
+      focus(null);
+      highlight = null;
+      area = null;
+    },
+    update(delta) {
+      if (!area) return;
+      wait -= delta;
+      if (wait <= 0 || game.mode !== 'world') {
+        wait = 0.1;
+        focus(choose());
+      }
+      // Un personaggio cammina: l'anello lo segue.
+      if (focused?.startsWith('n:')) {
+        const position = game.locate({ kind: 'npc', id: focused.slice(2) });
+        if (position) highlight?.ring.position.set(position[0], RING_Y, position[2]);
+      }
+      highlight?.update(delta, game.reducedMotion);
+    },
+  };
+};
+
+export default createInteraction;

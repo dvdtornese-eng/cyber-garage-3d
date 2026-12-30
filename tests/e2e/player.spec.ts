@@ -1,0 +1,132 @@
+import { expect, test as base, type Page } from '@playwright/test';
+
+const APP = '/apps/cyber-garage-3d/?debug';
+
+const test = base.extend<{ problems: string[] }>({
+  problems: [
+    async ({ page }, use) => {
+      const problems: string[] = [];
+      page.on('pageerror', (error) => problems.push(error.message));
+      page.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
+      await use(problems);
+      expect(problems).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+interface Handle {
+  cyberGarage: {
+    camera: { position: { x: number; y: number; z: number } };
+    stats(): { area: string; geometries: number; textures: number };
+    locate(target: { kind: 'player' }): [number, number, number] | null;
+    travel(area: string, spawn?: string): Promise<void>;
+  };
+}
+
+const player = (page: Page) =>
+  page.evaluate(() => [...((window as unknown as Handle).cyberGarage.locate({ kind: 'player' }) ?? [])]);
+const camera = (page: Page) =>
+  page.evaluate(() => {
+    const { x, y, z } = (window as unknown as Handle).cyberGarage.camera.position;
+    return [x, y, z];
+  });
+const stats = (page: Page) => page.evaluate(() => (window as unknown as Handle).cyberGarage.stats());
+const travel = (page: Page, area: string, spawn?: string) =>
+  page.evaluate(([id, at]) => (window as unknown as Handle).cyberGarage.travel(id!, at), [area, spawn]);
+const inArea = (page: Page, area: string) => expect.poll(async () => (await stats(page)).area).toBe(area);
+
+async function start(page: Page) {
+  await page.goto(APP);
+  await page.getByRole('button', { name: 'Nuova partita' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect.poll(async () => (await player(page)).length).toBe(3);
+}
+
+/** Tiene premuti i tasti finché la condizione non è vera. */
+async function hold(page: Page, keys: string[], until: (at: number[]) => boolean) {
+  for (const key of keys) await page.keyboard.down(key);
+  await expect.poll(async () => until(await player(page)), { intervals: [50], timeout: 15_000 }).toBe(true);
+  for (const key of keys) await page.keyboard.up(key);
+}
+
+/** Aspetta che il giocatore sia fermo. */
+async function settled(page: Page) {
+  let last = '';
+  await expect
+    .poll(
+      async () => {
+        const now = (await player(page)).map((v) => v.toFixed(3)).join();
+        const same = now === last;
+        last = now;
+        return same;
+      },
+      { intervals: [200] },
+    )
+    .toBe(true);
+}
+
+test('W sposta giocatore e camera; il menu aperto ferma tutto', async ({ page }) => {
+  await start(page);
+  const from = await player(page);
+  const view = await camera(page);
+  await hold(page, ['KeyW'], ([, , z]) => z! < from[2]! - 2);
+  expect((await camera(page))[2]).toBeLessThan(view[2]! - 1);
+  await settled(page);
+
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  const still = await player(page);
+  await page.keyboard.down('KeyW');
+  await page.waitForTimeout(400);
+  await page.keyboard.up('KeyW');
+  expect(await player(page)).toEqual(still);
+});
+
+test('dalla piazza si entra nel garage con E, i muri tengono e la posizione resta', async ({ page }) => {
+  await start(page);
+  await hold(page, ['ShiftLeft', 'KeyW'], ([, , z]) => z! < -14.5);
+  await page.keyboard.press('KeyE');
+  await inArea(page, 'garage');
+
+  // All'indietro fino alla parete (z = 8).
+  await page.keyboard.down('KeyS');
+  await expect.poll(async () => (await player(page))[2]).toBeCloseTo(7.65, 2);
+  await page.waitForTimeout(300);
+  await page.keyboard.up('KeyS');
+  expect((await player(page))[2]).toBeCloseTo(7.65, 2);
+  const [, y, z] = await camera(page);
+  expect(z).toBeLessThanOrEqual(8.06);
+  expect(y).toBeLessThanOrEqual(4.41);
+  // Poi di lato fino alla parete accanto, passando nel varco fra gli scaffali.
+  await hold(page, ['KeyW'], (at) => at[2]! < 3);
+  await page.keyboard.down('ArrowRight');
+  await expect.poll(async () => (await player(page))[0], { timeout: 10_000 }).toBeCloseTo(9.65, 2);
+  await page.keyboard.up('ArrowRight');
+  await settled(page);
+
+  const saved = await player(page);
+  await page.waitForTimeout(600);
+  await page.reload();
+  await page.getByRole('button', { name: 'Continua' }).click();
+  await inArea(page, 'garage');
+  await expect.poll(async () => (await player(page))[0]).toBeCloseTo(saved[0]!, 1);
+  expect((await player(page))[2]).toBeCloseTo(saved[2]!, 1);
+});
+
+test('entrare e uscire non lascia memoria grafica occupata', async ({ page }) => {
+  await start(page);
+  const tour = async () => {
+    await travel(page, 'garage');
+    // Vicino a una porta: anello ed evidenziazione esistono davvero.
+    await page.waitForTimeout(200);
+    await travel(page, 'campus', 'from-garage');
+    await page.waitForTimeout(200);
+    const { geometries, textures } = await stats(page);
+    return { geometries, textures };
+  };
+  await tour();
+  const first = await tour();
+  await tour();
+  expect(await tour()).toEqual(first);
+});

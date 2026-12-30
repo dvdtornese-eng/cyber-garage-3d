@@ -79,7 +79,8 @@ for (const [name, url] of [
       };
       await tour();
       const first = await tour();
-      for (let i = 0; i < 5; i++) await tour();
+      // Una perdita si somma a ogni giro: ne bastano due per vederla.
+      await tour();
       expect(await tour()).toEqual(first);
     });
 
