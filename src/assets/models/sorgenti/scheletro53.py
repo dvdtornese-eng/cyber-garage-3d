@@ -92,7 +92,21 @@ def converti(w21, p53, canali):
     return out
 
 
-def armatura(J):
+def con_palpebre(w53, v, occhi, scelti):
+    """Aggiunge due colonne di peso: la palpebra alta di ogni occhio, che scende per battere le ciglia."""
+    out = np.hstack([w53, np.zeros((len(w53), 2))])
+    for k, s in enumerate("lr"):
+        c, r = occhi[s]
+        d = v - c
+        dist = np.linalg.norm(d, axis=1) / r
+        quota = np.clip((1.75 - dist) / 0.6, 0, 1) * np.clip((d[:, 2] / r - 0.05) / 0.2, 0, 1) * (d[:, 1] < 0)
+        quota *= np.clip((r * 0.95 - d[:, 2]) / (r * 0.5), 0, 1) * scelti  # verso il sopracciglio non si muove
+        out[:, :-2] *= 1 - quota[:, None] if k == 0 else 1 - quota[:, None]
+        out[:, len(NOMI) + k] = quota
+    return out
+
+
+def armatura(J, occhi):
     """Crea l'armatura dai giunti MakeHuman (metri, Z su, davanti -Y)."""
     dati = bpy.data.armatures.new("rig")
     arm = bpy.data.objects.new("rig", dati)
@@ -110,12 +124,17 @@ def armatura(J):
         if padre:
             b.parent = fatte[padre]
         fatte[nome] = b
+    for s in "lr":  # palpebre: ruotano attorno al centro dell'occhio
+        b = dati.edit_bones.new(f"lid_{s}")
+        b.head = Vector(occhi[s][0])
+        b.tail = b.head + Vector((0, -0.03, 0))
+        b.parent = fatte["head"]
     bpy.ops.object.mode_set(mode="OBJECT")
     return arm
 
 
 def gruppi(oggetto, w53):
-    for k, osso in enumerate(NOMI):
+    for k, osso in enumerate(NOMI + ["lid_l", "lid_r"]):
         idx = np.nonzero(w53[:, k])[0]
         if not len(idx):
             continue
@@ -129,10 +148,17 @@ MOVIMENTI = {
     "idle": "idle-a", "walk": "walk", "run": "jog", "talk": "idle-talking", "wave": "greeting", "work": "interact",
     "interact": "interact", "cheer": "cheer-two-arms", "sit": "sitting-idle", "sit-talk": "sitting-talking",
     "sit-work": "sitting-writing", "drink": "consume",
+    "jump-start": "jump-start", "jump-air": "jump-air", "jump-land": "jump-land",
+    "crouch-idle": "crouch-idle", "crouch-walk": "crouch-walk",
+    "crouch-down": None, "crouch-up": None,  # passaggi fra idle e crouch-idle, calcolati qui
 }
 SEDUTI = {"sit", "sit-talk", "sit-work"}
 BACINO_INDIETRO, BACINO_ALTO = 0.30, 0.55  # posti a sedere: stessi per tutti
-TAGLIO = {"wave": (0.12, 0.72)}  # parte utile della clip
+TAGLIO = {"wave": (0.12, 0.72), "jump-start": (0.0, 0.18), "jump-land": (0.0, 0.62)}  # parte utile della clip
+DURATA = {"jump-start": 0.28, "jump-land": 0.50}  # secondi
+PASSO = {"walk": 1.4, "run": 4.3, "crouch-walk": 0.7}  # metri al secondo a timeScale 1
+APPOGGIO = {"walk": 0.6, "run": 0.36, "crouch-walk": 0.65}  # parte del ciclo con il piede a terra
+BATTITO = {"idle": 0.62, "talk": 0.4, "walk": 0.5, "work": 0.7, "sit": 0.55, "sit-talk": 0.3}  # quando, nella clip
 DITA_VIVE = {"talk", "wave", "sit-work", "drink", "sit-talk"}  # nelle altre le dita stanno nella posa di riposo della mano
 
 
@@ -151,7 +177,7 @@ def _figlio(n):
     return None
 
 
-def porta(arm, cartella, quali, femmina=False, braccia=0.0, gambe=0.0):
+def porta(arm, cartella, quali, femmina=False, braccia=0.0, gambe=0.0, scelte=None, passo=None):
     """Porta le clip sull'armatura. `braccia`: gradi per avvicinare (>0) le braccia ai fianchi nelle pose in piedi."""
     ossa = []
 
@@ -166,8 +192,31 @@ def porta(arm, cartella, quali, femmina=False, braccia=0.0, gambe=0.0):
     rest = {n: arm.data.bones[n].matrix_local.copy() for n in ossa}
     testa = lambda a, n: a.matrix_world @ a.data.bones[n].head_local
     fatte = []
-    for mio in quali:
-        file = "walk-female" if (mio == "walk" and femmina) else MOVIMENTI[mio]
+    prime = {}  # primo fotogramma delle clip da cui nascono i passaggi
+    for mio in sorted(quali, key=lambda n: MOVIMENTI[n] is None):
+        if MOVIMENTI[mio] is None:
+            a, b = ("idle", "crouch-idle") if mio == "crouch-down" else ("crouch-idle", "idle")
+            fps = bpy.context.scene.render.fps
+            quanti = round(0.3 * fps)
+            nuova = bpy.data.actions.new("T_" + mio)
+            ad = arm.animation_data or arm.animation_data_create()
+            ad.action = nuova
+            for f in range(quanti + 1):
+                t = f / quanti
+                t = t * t * (3 - 2 * t)
+                for n, (qa, la) in prime[a].items():
+                    qb, lb = prime[b][n]
+                    pb = arm.pose.bones[n]
+                    pb.rotation_mode = "QUATERNION"
+                    pb.rotation_quaternion = qa.slerp(qb, t)
+                    pb.keyframe_insert("rotation_quaternion", frame=f)
+                    if la is not None:
+                        pb.location = la.lerp(lb, t)
+                        pb.keyframe_insert("location", frame=f)
+            ad.action = None
+            fatte.append((mio, nuova))
+            continue
+        file = (scelte or {}).get(mio) or ("walk-female" if (mio == "walk" and femmina) else MOVIMENTI[mio])
         prima_o, prima_a = set(bpy.data.objects), set(bpy.data.actions)
         bpy.ops.import_scene.gltf(filepath=os.path.join(cartella, file + ".glb"))
         nuovi = [o for o in bpy.data.objects if o not in prima_o]
@@ -218,7 +267,7 @@ def porta(arm, cartella, quali, femmina=False, braccia=0.0, gambe=0.0):
             media = sum((p for _, p in campioni), Vector()) / len(campioni)
             sposta = Vector((-media.x, BACINO_INDIETRO - media.y, BACINO_ALTO - media.z))
             campioni = [(D, p + sposta) for D, p in campioni]
-        basi_clip = []
+        basi_clip, piede = [], []
         for D, pel in campioni:
             M, basi = {}, {}
             for b in ossa:
@@ -229,6 +278,8 @@ def porta(arm, cartella, quali, femmina=False, braccia=0.0, gambe=0.0):
                 if b in D and (not dito or mio in DITA_VIVE or True):
                     R = D[b] @ A[b] @ _rot(rest[b])
                     verso = 1 if b.endswith("_l") else -1  # sinistra a +X
+                    if b.startswith("clavicle") and mio not in SEDUTI:  # spalle meno rigide
+                        R = R.to_quaternion().slerp(_rot(eredita).to_quaternion(), 0.5).to_matrix()
                     if braccia and mio not in SEDUTI and mio not in ("wave", "cheer", "drink", "talk") and \
                             b.split("_")[0] in ("upperarm", "lowerarm", "hand", *DITA):
                         R = Matrix.Rotation(verso * braccia * np.pi / 180, 3, "Y") @ R
@@ -240,6 +291,17 @@ def porta(arm, cartella, quali, femmina=False, braccia=0.0, gambe=0.0):
                 M[b] = Matrix.Translation(pos) @ R.to_4x4()
                 basi[b] = eredita.inverted() @ M[b]
             basi_clip.append(basi)
+            piede.append(M["foot_l"].to_translation())
+        ritmo = 1.0
+        fps = bpy.context.scene.render.fps
+        if mio in PASSO:
+            corsa = max(p.y for p in piede) - min(p.y for p in piede)  # quanto va indietro il piede a terra
+            naturale = corsa / (APPOGGIO[mio] * (len(basi_clip) - 1) / fps)
+            ritmo = naturale / (passo or {}).get(mio, PASSO[mio])
+        elif mio in DURATA:
+            ritmo = DURATA[mio] * fps / (len(basi_clip) - 1)
+        if mio in PASSO or mio in DURATA:
+            print("  ritmo", mio, "x%.2f" % (1 / ritmo), "durata %.2f s" % ((len(basi_clip) - 1) * ritmo / fps), flush=True)
         nuova = bpy.data.actions.new("T_" + mio)
         ad = arm.animation_data or arm.animation_data_create()
         ad.action = nuova
@@ -252,15 +314,29 @@ def porta(arm, cartella, quali, femmina=False, braccia=0.0, gambe=0.0):
                 pb.rotation_mode = "QUATERNION"
                 q = basi[b].to_quaternion()
                 if b.split("_")[0] in DITA and mio not in DITA_VIVE:
-                    q = Matrix.Identity(3).to_quaternion().slerp(basi_clip[0][b].to_quaternion(), 0.45)  # mano morbida, non a pugno
+                    q = Matrix.Identity(3).to_quaternion().slerp(basi_clip[0][b].to_quaternion(), 0.1 if b.startswith("thumb") else 0.22)  # mano rilassata
                 if b in prec:
                     q.make_compatible(prec[b])
                 prec[b] = q
                 pb.rotation_quaternion = q
-                pb.keyframe_insert("rotation_quaternion", frame=f)
+                pb.keyframe_insert("rotation_quaternion", frame=f * ritmo)
                 if b == "pelvis":
                     pb.location = basi[b].to_translation()
-                    pb.keyframe_insert("location", frame=f)
+                    pb.keyframe_insert("location", frame=f * ritmo)
+                if f == 0 and mio in ("idle", "crouch-idle"):
+                    prime.setdefault(mio, {})[b] = (q.copy(), basi[b].to_translation() if b == "pelvis" else None)
+        quanti = (len(basi_clip) - 1) * ritmo
+        if mio in BATTITO and quanti > fps:
+            istante = round(quanti * BATTITO[mio])
+            for lato in "lr":
+                pb = arm.pose.bones[f"lid_{lato}"]
+                pb.rotation_mode = "QUATERNION"
+                riposo = arm.data.bones[f"lid_{lato}"].matrix_local.to_3x3()
+                for scarto, gradi in ((-fps, 0), (-2, 0), (0, 34), (1, 34), (4, 0), (fps, 0)):
+                    f = min(max(istante + scarto, 0), quanti)
+                    R = Matrix.Rotation(np.radians(gradi), 3, "X")
+                    pb.rotation_quaternion = (riposo.inverted() @ R @ riposo).to_quaternion()
+                    pb.keyframe_insert("rotation_quaternion", frame=f)
         ad.action = None
         fatte.append((mio, nuova))
         for o in nuovi:

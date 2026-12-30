@@ -1,10 +1,10 @@
-"""Persone di Cyber Garage con corpo, scheletro a 53 ossa e movimenti veri. Oggi si consegna npc-ada.
+"""Persone di Cyber Garage con corpo, scheletro a 53 ossa e movimenti veri: i due avatar e npc-ada.
 
 Il corpo parte dai dati CC0 di MakeHuman (maglia base, morph, pesi del rig "game engine"); si usano solo i dati,
 il codice di MPFB non è copiato. Vestiti, capelli, occhi, texture e occlusione sono generati qui.
 I movimenti vengono da Mesh2Motion (CC0): prima si scompattano con movimenti.mjs.
 
-Uso: python umani.py - <cartella di uscita> npc-ada
+Uso: python umani.py - <cartella di uscita> avatar-female avatar-male npc-ada
 MPFB_DATI è la cartella `src/mpfb/data` di MPFB2, MOVIMENTI quella dei movimenti scompattati.
 Le voci senza `fuso` sono bozze ancora da convertire: chiedono al posto del trattino il rig Rogue.glb di KayKit.
 """
@@ -2570,18 +2570,21 @@ def vesti(F):
 
 # ====================================================================== chi è chi
 BASE = ["idle", "walk", "talk", "wave"]
-AVATAR = ["idle", "walk", "run", "talk", "wave", "work", "sit", "interact", "cheer"]
+AVATAR = ["idle", "walk", "run", "talk", "wave", "work", "sit", "interact", "cheer",
+          "jump-start", "jump-air", "jump-land", "crouch-down", "crouch-idle", "crouch-walk", "crouch-up"]
 AVATAR_COLORI = dict(skin="#C98F6B", hair="#3B2A20", shirt="#2F7FD6", trousers="#33405A", shoes="#E8E8EA")
 
 PERSONE = [
-    dict(id="avatar-female", abito="avatar", sesso=0.0, eta=0.50, peso=0.46, muscoli=0.52, altezza=1.69, seno=0.45,
-         origine=dict(caucasian=0.6, asian=0.2, african=0.2), capelli="tutti", clip=AVATAR, iride="#6A4628",
-         colori=AVATAR_COLORI, rossetto=0.8, testa=1.08,
+    dict(id="avatar-female", abito="avatar", sesso=0.0, eta=0.50, peso=0.46, muscoli=0.52, altezza=1.69, seno=0.62,
+         origine=dict(caucasian=0.6, asian=0.2, african=0.2), capelli="tutti", clip=AVATAR, iride="#6A4628", fuso=True, movimenti={"walk": "walk-female"}, carte=True, accosta=3, gambe=5.0,
+         colori=AVATAR_COLORI, rossetto=0.5, testa=1.05,
          tratti={"eyes/*-eye-scale-incr": 0.45, "nose/nose-scale-horiz-incr": -0.25, "nose/nose-scale-vert-incr": -0.15,
-                 "mouth/mouth-angles-up": 0.35, "head/head-oval": 0.5, "mouth/mouth-lowerlip-volume-incr": 0.2}),
+                 "mouth/mouth-angles-up": 0.6, "head/head-oval": 0.5, "mouth/mouth-lowerlip-volume-incr": 0.45,
+                 "mouth/mouth-upperlip-volume-incr": 0.3, "chin/chin-width-incr": -0.45, "cheek/*-cheek-bones-incr": 0.35,
+                 "eyebrows/eyebrows-trans-up": 0.25, "torso/measure-shoulder-dist-decr": 0.7}),
     dict(id="avatar-male", abito="avatar", sesso=1.0, eta=0.50, peso=0.50, muscoli=0.62, altezza=1.76,
-         origine=dict(caucasian=0.6, asian=0.2, african=0.2), capelli="tutti", clip=AVATAR, iride="#5A3B22",
-         colori=AVATAR_COLORI, rossetto=0.25, barba=0.35, testa=1.07, sopracciglia=1.2, arco=0.8,
+         origine=dict(caucasian=0.6, asian=0.2, african=0.2), capelli="tutti", clip=AVATAR, iride="#5A3B22", fuso=True, movimenti={"walk": "walk-female"}, carte=True, accosta=3, gambe=4.0,
+         colori=AVATAR_COLORI, rossetto=0.25, barba=0.35, testa=1.04, sopracciglia=1.2, arco=0.8,
          tratti={"eyes/*-eye-scale-incr": 0.35, "nose/nose-scale-horiz-incr": -0.1, "mouth/mouth-angles-up": 0.3,
                  "chin/chin-width-incr": 0.25, "chin/chin-bones-incr": 0.2}),
     dict(id="npc-nives", abito="nives", sesso=0.0, eta=0.73, peso=0.66, muscoli=0.45, altezza=1.63, seno=0.55,
@@ -3156,6 +3159,7 @@ MATERIALI = dict(
 )
 COME_BASE = dict(skin=0.58, hair=0.66, shirt=0.86, trousers=0.9, shoes=0.55)
 DOPPI = {"coat", "jacket", "vest", "lente", "straw"}
+DA_RICOLORARE = ("skin", "hair", "shirt", "trousers", "shoes")
 SENZA_ATLANTE = {"lente", "zaino_dettaglio"}
 SENZA_RILIEVO = {"lente", "zaino_dettaglio", "eyes", "lashes", "brows", "mouth"}
 
@@ -3232,6 +3236,7 @@ def trasparenza_fili(riccio):
     lunghi = lunghi[x] * (0.55 + 0.45 * centro[None, :])
     a = np.clip((fili[x] - soglia) * 6 + 0.5, 0, 1) * np.clip((lunghi - punta) * 9, 0, 1)
     a = np.maximum(a, np.clip((0.22 - punta) * 8, 0, 1) * np.clip((fili[x] - 0.12) * 6, 0, 1))
+    a = np.maximum(a, np.clip((0.12 - punta) * 25, 0, 1))  # alla radice è tutto pieno: lì pescano le calotte
     return (a * 255 + 0.5).astype(np.uint8)
 
 
@@ -3395,7 +3400,7 @@ def aggiungi_texture(percorso, immagini):
         if len(immagini) > 2:
             pbr["metallicRoughnessTexture"] = {"index": 2}
             pbr["roughnessFactor"], pbr["metallicFactor"] = 1, 1
-        if nome == "persona-capelli":
+        if nome in ("persona-capelli", "hair"):
             m["alphaMode"], m["alphaCutoff"], m["doubleSided"] = "MASK", 0.42, True
     for chiave in ("extensionsUsed", "extensionsRequired"):
         j[chiave] = sorted(set(j.get(chiave, [])) | {"EXT_texture_webp"})
@@ -3660,61 +3665,80 @@ def unico(F, nodi, colore, normale, cartella, uscita):
         bpy.data.objects.remove(o)
     for m in list(bpy.data.materials):
         bpy.data.materials.remove(m)
-    maglie, tinte, di_chi = [], [], []
-    for m, mat, _ in pezzi:
-        maglie.append(m)
-        col = m.col if m.col is not None else np.ones(len(m.v))
-        tinte.append(np.array(lineare(tinta_di(F, mat)[0])[:3])[None, :] * np.asarray(col)[:, None])
-        di_chi.append(1 if mat == "hair-cards" else 0)
-    tutto, origine = unite(maglie)
-    rgb = np.clip(np.concatenate(tinte), 0, 1)
+    avatar = c["abito"] == "avatar"
+    di_nodo = [n for n, lista in nodi.items() for p in lista if p[1] != "lente"]
+    gruppi_ = {}
+    for n, (m, mat, uv) in zip(di_nodo, pezzi):
+        if not avatar:
+            chiave = (c["id"], "persona-capelli" if mat == "hair-cards" else "persona")
+        elif n.startswith("hair-"):
+            chiave = (n, "hair")
+            if mat == "hair":  # la calotta pesca nel cuore opaco della striscia di ciocche
+                uv = [[(q[0], 0.753 + (q[1] - 0.75) * 0.08) for q in f] for f in uv]
+        else:  # i materiali da ricolorare restano separati, il resto ha il colore per vertice
+            chiave = ("corpo", mat if mat in DA_RICOLORARE else "persona")
+        gruppi_.setdefault(chiave[0], []).append((chiave[1], m, mat, uv))
 
-    materiali = []
-    for nome in ("persona", "persona-capelli"):
-        mm = bpy.data.materials.new(nome)
-        mm.use_nodes = True
-        b = mm.node_tree.nodes["Principled BSDF"]
-        b.inputs["Base Color"].default_value = (1, 1, 1, 1)
-        b.inputs["Roughness"].default_value = 1.0
-        mm.use_backface_culling = False
-        materiali.append(mm)
-    o = oggetto_blender(c["id"], tutto, materiali, [di_chi[k] for k in origine])
-    me = o.data
-    strato = me.uv_layers.new(name="UVMap")
-    uvf = [f for p in pezzi for f in p[2]]
-    for poligono, uv in zip(me.polygons, uvf):
-        for li, q in zip(poligono.loop_indices, uv):
-            strato.data[li].uv = q
-    me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool))
-    me.set_sharp_from_angle(angle=math.radians(68))
-    # capelli: le normali guardano fuori dalla testa, la chioma prende luce come un volume
-    capelli_v = np.zeros(len(tutto.v), bool)
-    inizio = 0
-    for (m, mat, _) in pezzi:
-        if mat in ("hair", "hair-cards"):
-            capelli_v[inizio:inizio + len(m.v)] = True
-        inizio += len(m.v)
-    base_n = np.array([v.normal[:] for v in me.vertices])
-    fuori = (tutto.v - F.CT) / F.RT ** 2
-    fuori /= np.maximum(np.linalg.norm(fuori, axis=1, keepdims=True), 1e-9)
-    morbide = base_n * 0.45 + fuori * 0.70
-    morbide /= np.maximum(np.linalg.norm(morbide, axis=1, keepdims=True), 1e-9)
-    angoli = [tuple(morbide[li.vertex_index]) if capelli_v[li.vertex_index] else tuple(me.corner_normals[li.index].vector)
-              for li in me.loops]
-    me.normals_split_custom_set(angoli)
-    att = me.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
-    rgba = np.ones((len(tutto.v), 4), np.float32)
-    rgba[:, :3] = rgb
-    att.data.foreach_set("color", rgba.ravel())
-    me.color_attributes.active_color = att
+    materiali = {}
 
-    arm = scheletro53.armatura(F.corpo.J)
-    w53 = scheletro53.converti(tutto.w, trasferisci(F.corpo.kd53, F.corpo.p53, tutto.v), OSSO)
-    scheletro53.gruppi(o, w53)
-    o.parent = arm
-    mod = o.modifiers.new("scheletro", "ARMATURE")
-    mod.object = arm
-    fatte = scheletro53.porta(arm, CARTELLA_MOVIMENTI, c["clip"], femmina=c["sesso"] < 0.5, braccia=c.get("accosta", 0), gambe=c.get("gambe", 0))
+    def materiale_di(nome):
+        if nome not in materiali:
+            mm = bpy.data.materials.new(nome)
+            mm.use_nodes = True
+            b = mm.node_tree.nodes["Principled BSDF"]
+            tinta = lineare(tinta_di(F, nome.replace("-ciocche", ""))[0]) if nome.startswith(DA_RICOLORARE) else (1, 1, 1, 1)
+            b.inputs["Base Color"].default_value = (*tinta[:3], 1)
+            b.inputs["Roughness"].default_value = 1.0
+            mm.use_backface_culling = False
+            materiali[nome] = mm
+        return materiali[nome]
+
+    arm = scheletro53.armatura(F.corpo.J, F.corpo.occhi)
+    totale = 0
+    for nodo, parti in gruppi_.items():
+        nomi = list(dict.fromkeys(p[0] for p in parti))
+        tinte, di_chi = [], []
+        for nome, m, mat, _ in parti:
+            col = np.asarray(m.col if m.col is not None else np.ones(len(m.v)))[:, None] * np.ones((1, 3))
+            if not nome.startswith(DA_RICOLORARE):
+                col = col * np.array(lineare(tinta_di(F, mat)[0])[:3])[None, :]
+            tinte.append(col)
+            di_chi.append(nomi.index(nome))
+        tutto, origine = unite([p[1] for p in parti])
+        totale += tutto.quanti()
+        o = oggetto_blender(nodo, tutto, [materiale_di(n) for n in nomi], [di_chi[k] for k in origine])
+        me = o.data
+        strato = me.uv_layers.new(name="UVMap")
+        uvf = [f for p in parti for f in p[3]]
+        for poligono, uv in zip(me.polygons, uvf):
+            for li, q in zip(poligono.loop_indices, uv):
+                strato.data[li].uv = q
+        me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool))
+        me.set_sharp_from_angle(angle=math.radians(68))
+        # capelli: le normali guardano fuori dalla testa, la chioma prende luce come un volume
+        capelli_v = np.concatenate([np.full(len(p[1].v), p[2] in ("hair", "hair-cards")) for p in parti])
+        base_n = np.array([v.normal[:] for v in me.vertices])
+        fuori = (tutto.v - F.CT) / F.RT ** 2
+        fuori /= np.maximum(np.linalg.norm(fuori, axis=1, keepdims=True), 1e-9)
+        morbide = base_n * 0.45 + fuori * 0.70
+        morbide /= np.maximum(np.linalg.norm(morbide, axis=1, keepdims=True), 1e-9)
+        angoli = [tuple(morbide[li.vertex_index]) if capelli_v[li.vertex_index] else tuple(me.corner_normals[li.index].vector)
+                  for li in me.loops]
+        me.normals_split_custom_set(angoli)
+        att = me.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
+        rgba = np.ones((len(tutto.v), 4), np.float32)
+        rgba[:, :3] = np.clip(np.concatenate(tinte), 0, 1)
+        att.data.foreach_set("color", rgba.ravel())
+        me.color_attributes.active_color = att
+
+        w53 = scheletro53.converti(tutto.w, trasferisci(F.corpo.kd53, F.corpo.p53, tutto.v), OSSO)
+        palpebre = np.concatenate([np.full(len(p[1].v), p[2] in ("skin", "lashes")) for p in parti])
+        scheletro53.gruppi(o, scheletro53.con_palpebre(w53, tutto.v, F.corpo.occhi, palpebre))
+        o.parent = arm
+        mod = o.modifiers.new("scheletro", "ARMATURE")
+        mod.object = arm
+    fatte = scheletro53.porta(arm, CARTELLA_MOVIMENTI, c["clip"], femmina=c["sesso"] < 0.5, braccia=c.get("accosta", 0), gambe=c.get("gambe", 0), scelte=c.get("movimenti"),
+                              passo=None if avatar else {"walk": 1.2})  # i personaggi del gioco camminano a 1,2 m/s
     bpy.context.scene.frame_set(0)
     for t in arm.animation_data.nla_tracks:
         t.mute = False
@@ -3728,21 +3752,24 @@ def unico(F, nodi, colore, normale, cartella, uscita):
     alfa = np.full(colore.shape[:2], 255, np.uint8)
     s4 = ATLANTE // 4
     alfa[0:s4, 2 * s4:3 * s4] = trasparenza_fili(c.get("riccio", False))
-    Image.fromarray(np.dstack([colore, alfa])).save(f"{cartella}/c.webp", quality=86, alpha_quality=90, method=6,
+    Image.fromarray(np.dstack([colore, alfa])).save(f"{cartella}/c.webp", quality=80 if avatar else 86, alpha_quality=90, method=6,
                                                   exact=True)
+    if avatar:  # l'avatar porta più movimenti e cinque pettinature: il rilievo pesa meno
+        Image.fromarray(normale).resize((768, 768), Image.LANCZOS).save(f"{cartella}/n.webp", quality=72, method=6)
     Image.fromarray(ruvidita).resize((ATLANTE // 2, ATLANTE // 2), Image.LANCZOS).save(f"{cartella}/r.webp", quality=80,
                                                                                     method=6)
     aggiungi_texture(percorso, [("colore", open(f"{cartella}/c.webp", "rb").read()),
                                 ("rilievo", open(f"{cartella}/n.webp", "rb").read()),
                                 ("ruvidita", open(f"{cartella}/r.webp", "rb").read())])
-    print(f"FATTO {c['id']}: triangoli {sum(m.quanti() for m in maglie)}, KB {os.path.getsize(percorso) // 1024}, "
+    print("  nodi", {n: sum(p[1].quanti() for p in parti) for n, parti in gruppi_.items()}, flush=True)
+    print(f"FATTO {c['id']}: triangoli {totale}, KB {os.path.getsize(percorso) // 1024}, "
           f"clip {fatte}", flush=True)
 
 
 def costruisci(c, kaykit_glb, uscita):
     global DETTAGLIO
     # nella versione leggera l'avatar porta nel file cinque pettinature: ciascun pezzo deve costare meno
-    DETTAGLIO = RICHIESTO * (0.6 if c["abito"] == "avatar" and RICHIESTO < 0.8 else 1.0)
+    DETTAGLIO = RICHIESTO * (0.82 if c["abito"] == "avatar" else 1.0)
     azzera()
     kk = None if c.get("fuso") else leggi_kaykit(kaykit_glb)
     F = Figura(c)

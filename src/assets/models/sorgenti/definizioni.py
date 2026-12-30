@@ -44,10 +44,9 @@ for f in sorted((REPO / "src/assets/models").glob("*.glb")):
     mascotte = ident in ("byte", "pixel")
     persona = ident.startswith(("avatar-", "npc-"))
     tipo = "mascot" if mascotte else "character" if persona else "prop"
-    nuovo = ident == "npc-ada"  # corpo MakeHuman e movimenti Mesh2Motion
     credito = (("{ author: 'Kay Lousberg (animazioni KayKit), modello originale', license: 'CC0-1.0',\n"
                 f"    source: '{KAYKIT}' }}") if persona else "{ author: 'original', license: 'original' }")
-    if ident == "npc-ada":  # corpo MakeHuman e movimenti Mesh2Motion
+    if ident == "npc-ada" or ident.startswith("avatar-"):  # corpo MakeHuman e movimenti Mesh2Motion
         credito = ("{ author: 'Corpo MakeHuman e movimenti Mesh2Motion (CC0), vestiti e capelli originali', license: 'CC0-1.0',\n"
                    f"    source: '{MESH2MOTION}' }}")
     nodi = [n["name"] for n in j["nodes"] if "mesh" in n and n["name"].startswith(("hair-", "backpack"))]
@@ -61,7 +60,7 @@ for f in sorted((REPO / "src/assets/models").glob("*.glb")):
         "  url,",
         f"  kind: '{tipo}',",
         f"  credit: {credito},",
-        f"  budget: {{ triangles: {math.ceil(tri / 500) * 500}, kilobytes: {math.ceil(kb * 1.1 / 50) * 50}, textureSize: {lato} }},",
+        f"  budget: {{ triangles: {math.ceil(tri / 500) * 500}, kilobytes: {min(900 if persona else 10**6, math.ceil(kb * 1.1 / 50) * 50)}, textureSize: {lato} }},",
     ]
     if nodi:
         righe.append("  nodes: [" + ", ".join(f"'{n}'" for n in nodi) + "],")
