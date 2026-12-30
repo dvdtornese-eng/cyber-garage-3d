@@ -18,6 +18,8 @@ const CEILING = 4.4;
 const BEHIND = 5.5;
 /** Secondi che la camera aspetta dopo che la si è spostata a mano. */
 const HAND = 1.5;
+/** Con «riduci movimento» la camera non ruota: dopo una svolta netta fa uno stacco solo. */
+const CUT = { after: 0.5, beyond: 0.5 };
 /** Contro un muro la camera sale invece di incollarsi alla testa. */
 const NEAR = 2.4;
 
@@ -64,6 +66,8 @@ const createPlayer: SystemFactory = (game) => {
   /** La camera sta tornando alle spalle, e a che velocità gira. */
   let returning = false;
   let turning = 0;
+  /** Da quanto la camera non è alle spalle, per lo stacco. */
+  let astray = 0;
   let drag: number | null = null;
   const overview = createOverview(camera);
   let navigator: Navigator | null = null;
@@ -336,6 +340,12 @@ const createPlayer: SystemFactory = (game) => {
         [yaw, turning] = swing(yaw, turning, heading, BEHIND, delta);
         returning = length > 0 || route !== null || Math.abs(angleDiff(heading, yaw)) > 0.01;
       } else turning = 0;
+      const behindIsFar = Math.abs(angleDiff(heading, yaw)) > CUT.beyond;
+      astray = game.reducedMotion && returning && sinceDrag > HAND && behindIsFar ? astray + delta : 0;
+      if (astray >= CUT.after) {
+        yaw = heading;
+        astray = 0;
+      }
 
       sinceSave += delta;
       if (game.mode === 'world' && (moving ? sinceSave >= 2 : velocity.x === 0 && velocity.z === 0))

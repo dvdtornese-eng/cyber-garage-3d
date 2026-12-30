@@ -160,11 +160,33 @@ describe('la camera alle spalle', () => {
     expect(angleDiff(game.view(), -2)).toBeCloseTo(0, 1);
   });
 
-  it('con «riduci movimento» non gira da sola', async () => {
+  it.each([
+    ['KeyS', Math.PI],
+    ['KeyD', -Math.PI / 2],
+  ])('con «riduci movimento» torna alle spalle con %s in un solo stacco', async (code, turned) => {
+    const game = await start(true);
+    game.key('keydown', code);
+    let last = game.view();
+    const jumps: number[] = [];
+    for (let i = 0; i < 180; i++) {
+      game.run(1 / 60);
+      const step = Math.abs(angleDiff(game.view(), last));
+      if (step > 0.05) jumps.push(i / 60);
+      last = game.view();
+    }
+    expect(jumps).toHaveLength(1);
+    expect(jumps[0]).toBeGreaterThan(0.4);
+    expect(jumps[0]).toBeLessThan(1);
+    expect(Math.abs(angleDiff(last, turned))).toBeLessThan(0.1);
+  });
+
+  it('con «riduci movimento» anche un colpetto porta la camera dietro, da fermi', async () => {
     const game = await start(true);
     game.key('keydown', 'KeyS');
-    game.run(2);
-    expect(Math.abs(angleDiff(game.view(), 0))).toBeLessThan(0.05);
+    game.run(0.25);
+    game.key('keyup', 'KeyS');
+    game.run(1);
+    expect(Math.abs(angleDiff(game.view(), Math.PI))).toBeLessThan(0.2);
   });
 
   it('la molla non rimbalza e non dipende dai fotogrammi', () => {
