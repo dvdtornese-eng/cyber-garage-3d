@@ -136,5 +136,5 @@ export default {
       actions: [{ labelKey: 'action.enter', kind: 'travel', areaId: 'garage', spawnId: 'default' }],
     },
   ],
-  npcIds: [],
+  npcIds: ['pixel', 'nives', 'tullio', 'miro', 'amal'],
 } satisfies AreaDefinition;

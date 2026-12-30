@@ -99,5 +99,5 @@ export default {
     bench('printing'),
     bench('robotics'),
   ],
-  npcIds: [],
+  npcIds: ['byte', 'ada', 'rocco'],
 } satisfies AreaDefinition;

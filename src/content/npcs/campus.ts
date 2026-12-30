@@ -41,8 +41,11 @@ export default [
   // Si riposa sulla panchina accanto al viale.
   npc('tullio', [6, 0, -8], WEST, [
     stay(45, 'sit', WEST),
-    walk([6, 0, -11]),
+    // Si alza verso il viale: la panchina gli sta alle spalle.
+    walk([5, 0, -8]),
+    walk([5, 0, -10.5]),
     stay(6, 'idle', WEST),
+    walk([5, 0, -8]),
     walk([6, 0, -8]),
   ]),
   // Amal disegna al suo posto; quando Miro le passa accanto si mettono a chiacchierare.
