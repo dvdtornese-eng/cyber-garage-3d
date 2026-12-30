@@ -109,6 +109,30 @@ export function createViewer(
     }),
   );
 
+  // Un filo tratteggiato riporta ogni parte sollevata al suo posto sulla scheda.
+  const lifted = parts.filter((part) => part.explode.lengthSq() > 0);
+  const ends = new Float32Array(lifted.length * 6);
+  const guides = new THREE.LineSegments(
+    new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(ends, 3)),
+    new THREE.LineDashedMaterial({ color: 0xc8ff4d, transparent: true, opacity: 0.65 }),
+  );
+  guides.frustumCulled = false;
+  guides.visible = false;
+
+  function drawGuides(amount: number): void {
+    guides.visible = amount > 0;
+    if (!guides.visible) return;
+    lifted.forEach((part, i) => {
+      partCenter(part.id, point);
+      const home = point.clone().sub(part.node.position).add(part.home);
+      home.toArray(ends, i * 6);
+      point.toArray(ends, i * 6 + 3);
+    });
+    guides.geometry.getAttribute('position').needsUpdate = true;
+    guides.computeLineDistances();
+    Object.assign(guides.material, { dashSize: size * 0.018, gapSize: size * 0.012 });
+  }
+
   function place(amount: number): void {
     for (const part of parts) {
       const raw = THREE.MathUtils.clamp((amount - part.delay) / 0.7, 0, 1);
@@ -118,6 +142,7 @@ export function createViewer(
         piece.node.position.copy(piece.home).addScaledVector(piece.explode, eased);
     }
     model.updateMatrixWorld(true);
+    drawGuides(amount);
   }
 
   function partCenter(id: Id, out = new THREE.Vector3()): THREE.Vector3 | null {
@@ -129,6 +154,7 @@ export function createViewer(
   // Percorso: un tubo per tratto, ad arco sopra la scheda, con pallini che scorrono.
   const flowGroup = new THREE.Group();
   group.add(flowGroup);
+  group.add(guides);
   let curves: THREE.QuadraticBezierCurve3[] = [];
   let pulses: THREE.InstancedMesh | null = null;
   const matrix = new THREE.Matrix4();

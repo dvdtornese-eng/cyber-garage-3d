@@ -34,6 +34,7 @@
 .cg-activity-plate span {
   color: var(--on-case-soft);
   font-family: var(--font-readout);
+  white-space: nowrap;
 }
 
 /* Avanzamento: tre spie incassate, verdi se fatte, arancione quella in corso. */
