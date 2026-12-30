@@ -30,7 +30,7 @@ export function buildMounts({ glow, body, fine, shade }: Sinks): void {
     const frame = frameAt(x, 0, z, totemYaw(x));
     body.use(frame);
     fine.use(frame);
-    body.add(rbox(0.56, 0.11, 0.34, 0.02).translate(0, 0.055, 0.06), STEEL, 'metal');
+    fine.add(rbox(0.56, 0.11, 0.34, 0.02).translate(0, 0.055, 0.06), STEEL, 'metal');
     body.add(rbox(0.74, 2.04, 0.075, 0.026).translate(0, 1.18, 0.11), STEEL, 'metal');
     // Cornice di alluminio su tutte e due le facce.
     for (const [face, out] of [
@@ -38,9 +38,9 @@ export function buildMounts({ glow, body, fine, shade }: Sinks): void {
       [0.068, -1],
     ] as const) {
       for (const sx of [-0.35, 0.35])
-        body.add(rbox(0.04, 2.02, 0.016, 0.006).translate(sx, 1.18, face), ALU, 'metal');
+        fine.add(rbox(0.04, 2.02, 0.016, 0.006).translate(sx, 1.18, face), ALU, 'metal');
       for (const y of [0.18, 2.18])
-        body.add(rbox(0.68, 0.04, 0.016, 0.006).translate(0, y, face), ALU, 'metal');
+        fine.add(rbox(0.68, 0.04, 0.016, 0.006).translate(0, y, face), ALU, 'metal');
       for (const sx of [-0.35, 0.35])
         for (const y of [0.21, 2.15])
           fine.add(
@@ -79,7 +79,7 @@ export function buildMounts({ glow, body, fine, shade }: Sinks): void {
       // Anelli che tengono la tela al braccio.
       for (const u of [0.2, 0.54, 0.88])
         fine.add(
-          new TorusGeometry(0.032, 0.006, 3, 8).rotateY(Math.PI / 2).translate(x + out * u, y - 0.022, z),
+          new TorusGeometry(0.032, 0.006, 3, 6).rotateY(Math.PI / 2).translate(x + out * u, y - 0.022, z),
           ALU,
           'metal',
         );
@@ -96,8 +96,8 @@ function noticeBoard({ body, fine }: Pick<Sinks, 'body' | 'fine'>): void {
   body.use(frame);
   fine.use(frame);
   body.add(rbox(0.66, 0.86, 0.04, 0.012), '#a2774d', 'wood');
-  for (const sx of [-0.335, 0.335]) body.add(rbox(0.03, 0.9, 0.055, 0.008).translate(sx, 0, 0), ALU, 'metal');
-  for (const y of [-0.44, 0.44]) body.add(rbox(0.7, 0.03, 0.055, 0.008).translate(0, y, 0), ALU, 'metal');
+  for (const sx of [-0.335, 0.335]) fine.add(rbox(0.03, 0.9, 0.055, 0.008).translate(sx, 0, 0), ALU, 'metal');
+  for (const y of [-0.44, 0.44]) fine.add(rbox(0.7, 0.03, 0.055, 0.008).translate(0, y, 0), ALU, 'metal');
   body.use();
   for (const dy of [-0.3, 0.3])
     body.add(rod([4.95, BOARD.y + dy, -3], [BOARD.x + 0.2, BOARD.y + dy, -3.04], 0.016), STEEL, 'metal');
