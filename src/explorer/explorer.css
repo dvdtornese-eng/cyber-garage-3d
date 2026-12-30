@@ -1,0 +1,38 @@
+.explorer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.explorer p,
+.explorer h3 {
+  margin: 0;
+}
+.explorer-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.explorer-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 9em;
+}
+.explorer-curiosity,
+.explorer-related,
+.explorer-keys {
+  opacity: 0.8;
+  font-size: 0.85em;
+}
+.explorer-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #10233fee;
+  color: #f4f8ff;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
