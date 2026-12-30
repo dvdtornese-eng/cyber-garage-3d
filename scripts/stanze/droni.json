@@ -1,0 +1,8 @@
+{
+  "modelli": {
+    "metal_stool_02": { "triangoli": 760, "foto": 256 },
+    "plastic_crate_02": { "triangoli": 1100, "foto": 256 },
+    "potted_plant_02": { "triangoli": 2200, "foto": 512 }
+  },
+  "cieli": []
+}
