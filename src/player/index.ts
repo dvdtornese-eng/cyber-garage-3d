@@ -1,7 +1,7 @@
 import { meetsAll, roomAt, type AreaDefinition, type GameSystem, type SystemFactory } from '../contracts';
 import { createNavigator, follow as walk, type Mover, type Navigator, type Travel } from '../navigation';
 import { createAvatar, type Avatar } from './avatar';
-import { angleDiff, clearance, damp } from './logic/camera';
+import { angleDiff, clearance, damp, swing } from './logic/camera';
 import { resolve } from './logic/collision';
 import { occluders } from './occluders';
 import { createOverview } from './overview';
@@ -14,6 +14,10 @@ const HEAD = 1.45;
 const ZOOM = { min: 2.5, max: 8, start: 4.2 };
 const PITCH = { min: 0.05, max: 1.2, start: 0.28 };
 const CEILING = 4.4;
+/** Quanto è decisa la camera a tornare alle spalle: in circa un secondo è arrivata. */
+const BEHIND = 5.5;
+/** Secondi che la camera aspetta dopo che la si è spostata a mano. */
+const HAND = 1.5;
 /** Contro un muro la camera sale invece di incollarsi alla testa. */
 const NEAR = 2.4;
 
@@ -51,6 +55,15 @@ const createPlayer: SystemFactory = (game) => {
   let stride = 0;
   let sinceSave = 0;
   let sinceDrag = 10;
+  /**
+   * La visuale di riferimento dei tasti: resta quella di quando li si è premuti. La camera può così girare
+   * alle spalle mentre si tiene «indietro» o «di lato» senza far cambiare strada.
+   */
+  let basis = 0;
+  let pressed = '';
+  /** La camera sta tornando alle spalle, e a che velocità gira. */
+  let returning = false;
+  let turning = 0;
   let drag: number | null = null;
   const overview = createOverview(camera);
   let navigator: Navigator | null = null;
@@ -138,7 +151,10 @@ const createPlayer: SystemFactory = (game) => {
       if (!press) overview.pan(event.movementX, event.movementY, canvas.clientHeight);
       return;
     }
+    // A mano comanda chi guarda: la visuale porta con sé anche la direzione dei tasti.
     yaw -= event.movementX * 0.005;
+    basis -= event.movementX * 0.005;
+    returning = false;
     pitch = Math.min(PITCH.max, Math.max(PITCH.min, pitch + event.movementY * 0.004));
     sinceDrag = 0;
   });
@@ -209,6 +225,8 @@ const createPlayer: SystemFactory = (game) => {
       navigator = definition.rooms ? createNavigator(definition) : null;
       route = null;
       roomId = null;
+      pressed = '';
+      returning = false;
       overview.enter(definition, instance.cutaway);
       updateGates();
       point.x = arrival.position[0];
@@ -258,9 +276,14 @@ const createPlayer: SystemFactory = (game) => {
         route = null;
         setOverview(false);
       }
-      // Avanti è dove guarda la camera; la destra dello schermo è (-cos, sin).
-      let wx = Math.sin(yaw) * forward - Math.cos(yaw) * side;
-      let wz = Math.cos(yaw) * forward + Math.sin(yaw) * side;
+      const keys = `${forward},${side}`;
+      if (keys !== pressed) {
+        pressed = keys;
+        basis = yaw;
+      }
+      // Avanti è dove guardava la camera; la destra dello schermo è (-cos, sin).
+      let wx = Math.sin(basis) * forward - Math.cos(basis) * side;
+      let wz = Math.cos(basis) * forward + Math.sin(basis) * side;
       const length = Math.hypot(wx, wz);
       const max = run ? RUN : WALK;
       if (length > 0) {
@@ -301,17 +324,18 @@ const createPlayer: SystemFactory = (game) => {
         game.events.emit('sound', { cue: 'footstep' });
       }
 
-      // Camera dietro le spalle, piano: solo camminando in avanti e senza trascinamenti recenti.
       sinceDrag = drag === null ? sinceDrag + delta : 0;
       const room = roomAt(area.rooms, point.x, point.z);
       if (room && room.id !== roomId) {
         roomId = room.id;
         game.events.emit('room:entered', { areaId: area.id, roomId });
       }
-      if (moving && sinceDrag > 2 && !game.reducedMotion) {
-        const diff = angleDiff(heading, yaw);
-        yaw += diff * Math.max(0, Math.cos(diff)) * damp(0.8, delta);
-      }
+      // Camera alle spalle dopo ogni svolta, anche a tasto lasciato, ma non subito dopo il mouse.
+      if (length > 0 || route) returning = true;
+      if (returning && sinceDrag > HAND && !game.reducedMotion) {
+        [yaw, turning] = swing(yaw, turning, heading, BEHIND, delta);
+        returning = length > 0 || route !== null || Math.abs(angleDiff(heading, yaw)) > 0.01;
+      } else turning = 0;
 
       sinceSave += delta;
       if (game.mode === 'world' && (moving ? sinceSave >= 2 : velocity.x === 0 && velocity.z === 0))

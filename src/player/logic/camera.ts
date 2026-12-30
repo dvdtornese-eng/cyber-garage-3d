@@ -6,6 +6,23 @@ export const damp = (rate: number, delta: number) => 1 - Math.exp(-rate * delta)
 /** Differenza fra due angoli per la via più breve, in (-π, π]. */
 export const angleDiff = (to: number, from: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
+/**
+ * Molla senza rimbalzo verso un angolo: parte piano, arriva piano ed è uguale a ogni numero di fotogrammi.
+ * Restituisce il nuovo angolo e la sua velocità.
+ */
+export function swing(
+  angle: number,
+  speed: number,
+  to: number,
+  rate: number,
+  delta: number,
+): [number, number] {
+  const offset = angleDiff(angle, to);
+  const push = speed + rate * offset;
+  const decay = Math.exp(-rate * delta);
+  return [to + (offset + push * delta) * decay, (speed - rate * push * delta) * decay];
+}
+
 /** Quanto prima dell'ostacolo si ferma la camera: porte e vetri sporgono dalla pianta. */
 const MARGIN = 0.45;
 /** Le pareti delle stanze stanno poco oltre i confini. */

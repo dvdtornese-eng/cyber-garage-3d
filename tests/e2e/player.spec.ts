@@ -76,6 +76,22 @@ async function settled(page: Page) {
     .toBe(true);
 }
 
+/** Aspetta che la camera abbia finito di girare. */
+async function steady(page: Page) {
+  let last = '';
+  await expect
+    .poll(
+      async () => {
+        const now = (await camera(page)).map((v) => v.toFixed(2)).join();
+        const same = now === last;
+        last = now;
+        return same;
+      },
+      { intervals: [400], timeout: 30_000 },
+    )
+    .toBe(true);
+}
+
 test('W sposta giocatore e camera; il menu aperto ferma tutto', async ({ page }) => {
   await start(page);
   const from = await player(page);
@@ -112,7 +128,10 @@ test('dalla piazza si entra nel garage con E, i muri tengono e la posizione rest
   expect(z).toBeLessThanOrEqual(8.06);
   expect(y).toBeLessThanOrEqual(4.41);
   // Poi di lato fino alla parete accanto, passando nel varco fra gli scaffali.
-  await hold(page, ['KeyW'], (at) => at[2]! < 3);
+  // La camera è tornata alle spalle di chi indietreggiava: «indietro» ora riporta verso il centro.
+  await steady(page);
+  await hold(page, ['KeyS'], (at) => at[2]! < 3);
+  await steady(page);
   await page.keyboard.down('ArrowRight');
   await expect.poll(async () => (await player(page))[0], { timeout: 30_000 }).toBeCloseTo(9.65, 2);
   await page.keyboard.up('ArrowRight');
