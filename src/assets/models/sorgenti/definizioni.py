@@ -7,6 +7,7 @@ from pathlib import Path
 
 REPO = Path(sys.argv[1])
 KAYKIT = "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0"
+MESH2MOTION = "https://github.com/Mesh2Motion/mesh2motion-app"
 
 
 def lato_texture(j, b):
@@ -43,8 +44,12 @@ for f in sorted((REPO / "src/assets/models").glob("*.glb")):
     mascotte = ident in ("byte", "pixel")
     persona = ident.startswith(("avatar-", "npc-"))
     tipo = "mascot" if mascotte else "character" if persona else "prop"
-    credito = ("{ author: 'Kay Lousberg (animazioni KayKit), modello originale', license: 'CC0-1.0',\n"
-               f"    source: '{KAYKIT}' }}") if persona else "{ author: 'original', license: 'original' }"
+    nuovo = ident == "npc-ada"  # corpo MakeHuman e movimenti Mesh2Motion
+    credito = (("{ author: 'Kay Lousberg (animazioni KayKit), modello originale', license: 'CC0-1.0',\n"
+                f"    source: '{KAYKIT}' }}") if persona else "{ author: 'original', license: 'original' }")
+    if ident == "npc-ada":  # corpo MakeHuman e movimenti Mesh2Motion
+        credito = ("{ author: 'Corpo MakeHuman e movimenti Mesh2Motion (CC0), vestiti e capelli originali', license: 'CC0-1.0',\n"
+                   f"    source: '{MESH2MOTION}' }}")
     nodi = [n["name"] for n in j["nodes"] if "mesh" in n and n["name"].startswith(("hair-", "backpack"))]
     clip = [a["name"] for a in j.get("animations", [])]
     righe = [
