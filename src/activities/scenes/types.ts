@@ -8,12 +8,19 @@ export interface BenchState {
   breadboard: boolean;
   led: { anode: Hole; cathode: Hole } | null;
   resistor: { a: Hole; b: Hole; ohms: number } | null;
-  redWire: readonly [Terminal, Terminal] | null;
-  blackWire: readonly [Terminal, Terminal] | null;
+  redWire: readonly Terminal[] | null;
+  blackWire: readonly Terminal[] | null;
   powered: boolean;
 }
 
 export type Brightness = 'off' | 'dim' | 'on';
+
+/** Che cosa si sta posando: lo decide il pannello. */
+export interface Picking {
+  tool: Tool;
+  ohms: number;
+  first: Terminal | null;
+}
 
 export interface BenchIntents {
   pickTerminal(terminal: Terminal): void;

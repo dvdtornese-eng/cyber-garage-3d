@@ -67,16 +67,16 @@ export function moveCursor(at: Terminal, key: string): Terminal {
 export function currentPath(state: {
   led: { anode: string; cathode: string } | null;
   resistor: { a: string; b: string } | null;
-  redWire: readonly [string, string] | null;
-  blackWire: readonly [string, string] | null;
+  redWire: readonly string[] | null;
+  blackWire: readonly string[] | null;
 }): Terminal[] | null {
   if (!state.led) return null;
   type Link = { from: Terminal; to: Terminal; led: boolean };
   const links: Link[] = [];
   const join = (a: string, b: string) =>
     links.push({ from: a, to: b, led: false }, { from: b, to: a, led: false });
-  if (state.redWire) join(...state.redWire);
-  if (state.blackWire) join(...state.blackWire);
+  if (state.redWire) join(state.redWire[0]!, state.redWire[1]!);
+  if (state.blackWire) join(state.blackWire[0]!, state.blackWire[1]!);
   if (state.resistor) join(state.resistor.a, state.resistor.b);
   links.push({ from: state.led.anode, to: state.led.cathode, led: true });
 

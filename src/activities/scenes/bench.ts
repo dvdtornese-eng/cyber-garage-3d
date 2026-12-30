@@ -25,7 +25,7 @@ import {
   wireCurve,
   type LedPiece,
 } from './pieces';
-import type { BenchIntents, BenchState, Brightness, Terminal, Tool } from './types';
+import type { BenchIntents, BenchState, Brightness, Picking, Terminal, Tool } from './types';
 
 const GLOW: Record<Brightness, number> = { off: 0, dim: 0.3, on: 1 };
 const DROP = 0.55;
@@ -33,12 +33,12 @@ const DOTS = 28;
 
 /** Pezzi sul vassoio, davanti alla breadboard. */
 const TRAY: readonly { tool: Tool; ohms?: number; x: number; labelKey: string }[] = [
-  { tool: 'led', x: -2.7, labelKey: 'tool.led' },
-  { tool: 'resistor', ohms: 10, x: -1.35, labelKey: 'ohms.10' },
-  { tool: 'resistor', ohms: 330, x: 0, labelKey: 'ohms.330' },
-  { tool: 'resistor', ohms: 10000, x: 1.35, labelKey: 'ohms.10000' },
-  { tool: 'red', x: 2.7, labelKey: 'tool.red' },
-  { tool: 'black', x: 4.05, labelKey: 'tool.black' },
+  { tool: 'led', x: -2.7, labelKey: 'led.tool.led' },
+  { tool: 'resistor', ohms: 10, x: -1.35, labelKey: 'led.ohms.10' },
+  { tool: 'resistor', ohms: 330, x: 0, labelKey: 'led.ohms.330' },
+  { tool: 'resistor', ohms: 10000, x: 1.35, labelKey: 'led.ohms.10000' },
+  { tool: 'red', x: 2.7, labelKey: 'led.tool.red' },
+  { tool: 'black', x: 4.05, labelKey: 'led.tool.black' },
 ];
 const TRAY_Z = 3.75;
 
@@ -48,13 +48,7 @@ export interface BenchView {
   group: THREE.Group;
   /** Sfera da inquadrare. */
   bounds: THREE.Sphere;
-  setState(
-    state: BenchState,
-    brightness: Brightness,
-    highlights: readonly string[],
-    tool: Tool,
-    ohms: number,
-  ): void;
+  setState(state: BenchState, brightness: Brightness, highlights: readonly string[], picking: Picking): void;
   /** false quando il banco è nascosto: non risponde a mouse e tastiera. */
   setActive(on: boolean): void;
   update(delta: number): void;
@@ -358,11 +352,9 @@ export function createBench(options: BenchOptions): BenchView {
     if (hit.type === 'switch') intents.switchPower();
     else if (hit.type === 'tray') {
       const item = TRAY[hit.index]!;
-      tool = item.tool;
-      if (item.ohms !== undefined) ohms = item.ohms;
-      first = null;
       intents.chooseTool(item.tool, item.ohms);
-      drag = { from: 'tray' };
+      // Il pannello offre solo il pezzo del passo: se rifiuta, non si trascina nulla.
+      if (tool === item.tool && (item.ohms === undefined || ohms === item.ohms)) drag = { from: 'tray' };
     } else drag = { from: hit.terminal };
   }
 
@@ -417,8 +409,8 @@ export function createBench(options: BenchOptions): BenchView {
       element.setAttribute(
         'aria-label',
         cursor.startsWith('pin-')
-          ? options.text(`panel.${cursor}`)
-          : `${options.text('panel.hole')} ${cursor.toUpperCase()}`,
+          ? options.text(`led.panel.${cursor}`)
+          : `${options.text('led.panel.hole')} ${cursor.toUpperCase()}`,
       );
     } else if (event.key === 'Enter' || event.key === ' ') {
       setGhost(null, null);
@@ -453,12 +445,12 @@ export function createBench(options: BenchOptions): BenchView {
   return {
     group,
     bounds: new THREE.Sphere(new THREE.Vector3(-0.45, 0.3, 0.75), 5),
-    setState(next, brightness, highlights, nextTool, nextOhms) {
+    setState(next, brightness, highlights, picking) {
       const animate = state !== null;
       if (next.breadboard && !state?.breadboard) boardAge = animate && !reducedMotion ? 0 : DROP;
       state = next;
-      tool = nextTool;
-      ohms = nextOhms;
+      tool = picking.tool;
+      ohms = picking.ohms;
       breadboard.visible = next.breadboard;
       if (
         set(
@@ -480,19 +472,28 @@ export function createBench(options: BenchOptions): BenchView {
         () => createResistor(next.resistor!.a, next.resistor!.b, next.resistor!.ohms),
         animate,
       );
-      set('red', next.redWire, () => createWire(...next.redWire!, WIRE_COLORS.red), animate);
-      set('black', next.blackWire, () => createWire(...next.blackWire!, WIRE_COLORS.black), animate);
+      set(
+        'red',
+        next.redWire,
+        () => createWire(next.redWire![0]!, next.redWire![1]!, WIRE_COLORS.red),
+        animate,
+      );
+      set(
+        'black',
+        next.blackWire,
+        () => createWire(next.blackWire![0]!, next.blackWire![1]!, WIRE_COLORS.black),
+        animate,
+      );
       glowTarget = GLOW[brightness];
       led?.glow(reducedMotion ? glowTarget : glowNow);
       if (reducedMotion) glowNow = glowTarget;
       if (brightness === 'off') flow = null;
       else buildFlow(next);
       dots.visible = flow !== null && !reducedMotion;
-      // Il primo capo già scelto arriva insieme ai punti da guardare.
-      first = highlights.length === 1 && TERMINALS.includes(highlights[0]!) ? highlights[0]! : null;
+      first = picking.first;
       if (first) place(firstRing, first);
       else firstRing.visible = false;
-      mark(first ? [] : highlights);
+      mark(highlights.filter((id) => id !== first));
       trayItems.forEach((item, index) => {
         const entry = TRAY[index]!;
         const chosen = entry.tool === tool && (entry.ohms === undefined || entry.ohms === ohms);
