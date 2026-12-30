@@ -15,12 +15,12 @@ const STUDIO = {
   'network-safety': createSafety,
 } as const;
 
-const studio: ExperienceFactory = async ({ game, targetId, panel }) => {
+const studio: ExperienceFactory = async ({ game, targetId, panel, models }) => {
   const activity = game.content.activities.get(targetId);
   const create = activity && STUDIO[activity.simulationId as keyof typeof STUDIO];
   if (!create) throw new Error(`Manca lo studio per «${targetId}»`);
   panel.setTitle(game.text(activity.titleKey));
-  return create(panel.body, game, targetId);
+  return create(panel.body, game, targetId, models);
 };
 
 export default studio;

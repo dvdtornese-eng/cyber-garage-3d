@@ -15,6 +15,7 @@ import {
 import { button, group, make } from '../logic/dom';
 import { createGuide, type Guide } from '../logic/guide';
 import { createBoard, type Card, type Spot } from './board';
+import { createMirror } from './mirror';
 
 /** Dove si appende ogni foglietto: le coppie da collegare stanno affiancate, il filo non copre le parole. */
 const SPOTS: Record<string, Spot> = {
@@ -179,9 +180,13 @@ export function createBrain(body: HTMLElement, game: GameContext, activityId: Id
     },
   );
   guide.start();
+  const mirror = createMirror(game, board.collect);
 
   return {
+    view: mirror.view,
+    update: () => mirror.update(),
     dispose() {
+      mirror.dispose();
       guide.dispose();
       board.dispose();
       space.dispose();
