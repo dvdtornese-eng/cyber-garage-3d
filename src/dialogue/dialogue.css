@@ -1,0 +1,179 @@
+/* Conversazione in stile chat. Ha il suo fondo blu notte: si legge dentro qualsiasi pannello. */
+.cg-dialogue {
+  --cg-back: #0d2142;
+  --cg-raised: #1c3a69;
+  --cg-line: #5b8fdc;
+  --cg-text: #f4f8ff;
+  --cg-soft: #bccfee;
+  --cg-mine: #1c63cf;
+  --cg-paper: #ffffff;
+  --cg-ink: #0d2142;
+  --cg-focus: #ffc14d;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8em;
+  min-height: 0;
+  max-height: min(100%, calc(100vh - 140px));
+  padding: 1em;
+  border-radius: 0.9em;
+  background: var(--cg-back);
+  color: var(--cg-text);
+  font:
+    500 calc(16px * var(--cg-scale, 1)) / 1.45 system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  text-align: left;
+}
+.cg-dialogue.cg-contrast {
+  --cg-back: #000000;
+  --cg-raised: #000000;
+  --cg-line: #ffffff;
+  --cg-text: #ffffff;
+  --cg-soft: #ffffff;
+  --cg-mine: #000000;
+  --cg-ink: #000000;
+}
+.cg-dialogue *,
+.cg-dialogue *::before {
+  box-sizing: border-box;
+}
+.cg-dialogue [hidden] {
+  display: none;
+}
+.cg-dialogue p {
+  margin: 0;
+}
+.cg-dialogue .cg-log {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75em;
+  flex: 1 1 auto;
+  min-height: 6.5em;
+  overflow-y: auto;
+  padding: 0.2em 0.4em 0.2em 0.2em;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--cg-line) transparent;
+}
+.cg-dialogue .cg-line {
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25em;
+  max-width: min(34em, 85%);
+  animation: cg-say 0.2s ease-out;
+}
+.cg-dialogue .cg-mine {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+.cg-dialogue .cg-who {
+  display: flex;
+  flex-direction: column;
+  padding: 0 0.3em;
+  font-size: 0.85em;
+  line-height: 1.3;
+}
+.cg-dialogue .cg-mine .cg-who {
+  align-items: flex-end;
+}
+.cg-dialogue .cg-who span {
+  color: var(--cg-soft);
+  font-size: 0.9em;
+}
+.cg-dialogue .cg-say {
+  padding: 0.65em 0.95em;
+  border: 1px solid transparent;
+  border-radius: 0.3em 1.1em 1.1em 1.1em;
+  background: var(--cg-paper);
+  color: var(--cg-ink);
+  overflow-wrap: anywhere;
+}
+.cg-dialogue .cg-mine .cg-say {
+  border-color: var(--cg-line);
+  border-radius: 1.1em 0.3em 1.1em 1.1em;
+  background: var(--cg-mine);
+  color: #ffffff;
+}
+.cg-dialogue .cg-choices {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 0 1 auto;
+  gap: 0.6em;
+  min-height: 3.4em;
+  overflow-y: auto;
+  padding: 4px;
+  margin: -4px;
+}
+.cg-dialogue button {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  min-height: 2.75em;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.5em 1em;
+  border: 1px solid var(--cg-line);
+  border-radius: 0.7em;
+  background: var(--cg-raised);
+  color: var(--cg-text);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.cg-dialogue button:hover {
+  border-color: #cfe0ff;
+}
+.cg-dialogue button:focus-visible,
+.cg-dialogue .cg-log:focus-visible {
+  outline: 3px solid var(--cg-focus);
+  outline-offset: 1px;
+}
+.cg-dialogue .cg-number {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 1.6em;
+  height: 1.6em;
+  border-radius: 0.4em;
+  background: var(--cg-paper);
+  color: var(--cg-ink);
+  font-size: 0.85em;
+  font-weight: 800;
+}
+.cg-dialogue .cg-tip {
+  color: var(--cg-soft);
+  font-size: 0.8em;
+}
+/* Finestre basse: meno aria, così restano in vista la battuta e le risposte. */
+@media (max-height: 600px) {
+  .cg-dialogue {
+    gap: 0.5em;
+    padding: 0.6em;
+  }
+  .cg-dialogue .cg-choices {
+    gap: 0.4em;
+  }
+  .cg-dialogue button {
+    min-height: 2.2em;
+    padding: 0.25em 0.75em;
+  }
+  .cg-dialogue .cg-tip {
+    display: none;
+  }
+}
+@keyframes cg-say {
+  from {
+    opacity: 0;
+    translate: 0 0.4em;
+  }
+}
+.cg-dialogue.cg-still * {
+  animation: none !important;
+  transition: none !important;
+}

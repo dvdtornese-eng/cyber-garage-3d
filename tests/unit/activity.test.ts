@@ -1,0 +1,160 @@
+import { describe, expect, test } from 'vitest';
+import { content } from '../../src/content';
+import { demoView } from '../../src/activities/logic/demo';
+import { pickTerminal, toolFor, type Picking } from '../../src/activities/logic/pick';
+import {
+  currentPosition,
+  openModule,
+  perform,
+  positions,
+  solve,
+  startSession,
+  stateBefore,
+  type Session,
+} from '../../src/activities/logic/session';
+import { demoActions, type SimAction } from '../../src/contracts';
+import { simulateState, type ElectronicsState } from '../../src/simulation/electronics';
+
+const activity = content.activities.get('led-circuit')!;
+const simulation = content.simulations.get('electronics')!;
+const all = positions(activity);
+
+const step = (s: Session) => currentPosition(activity, s)!.step;
+const bySelf = (s: Session) =>
+  demoActions(step(s).demo).reduce((now, action) => perform(activity, simulation, now, action).session, s);
+const helped = (mode: 'demo' | 'assisted') => (s: Session) =>
+  solve(activity, simulation, s, step(s).id, mode).session;
+const playAll = (play: (s: Session) => Session) =>
+  all.reduce((s) => play(s), startSession(activity, simulation));
+const advanceTo = (stepId: string) => {
+  let s = startSession(activity, simulation);
+  while (step(s).id !== stepId) s = helped('assisted')(s);
+  return s;
+};
+const lit = (s: Session) => simulateState(s.state as ElectronicsState).brightness;
+
+describe('le tre modalità', () => {
+  test.each([
+    ['self', bySelf],
+    ['demo', helped('demo')],
+    ['assisted', helped('assisted')],
+  ] as const)('%s arriva in fondo con il LED acceso', (mode, play) => {
+    const s = playAll(play);
+    expect(s.progress.current).toBeNull();
+    expect(s.progress.completed).toBe(true);
+    expect(s.progress.completedModules).toEqual(activity.modules.map((m) => m.id));
+    expect(Object.values(s.progress.completionMode)).toEqual(all.map(() => mode));
+    expect(lit(s)).toBe('on');
+  });
+
+  test('l’aiuto riparte dallo stato di inizio passo anche dopo un pasticcio', () => {
+    let s = advanceTo('filo-nero');
+    s = perform(activity, simulation, s, {
+      type: 'connect-wire',
+      wire: 'black',
+      from: 'pin-uscita',
+      to: 'pin-massa',
+    }).session;
+    s = helped('assisted')(s);
+    expect(s.state).toEqual(stateBefore(activity, simulation, 8));
+  });
+
+  test('ripetere la stessa conclusione non salta passi', () => {
+    const once = helped('demo')(startSession(activity, simulation));
+    expect(solve(activity, simulation, once, 'processore', 'demo').session).toBe(once);
+  });
+
+  test('un tocco sbagliato non completa i passi successivi', () => {
+    let s = startSession(activity, simulation);
+    for (const part of ['power', 'pins', 'processor']) {
+      s = perform(activity, simulation, s, { type: 'select-part', part }).session;
+    }
+    expect(step(s).id).toBe('piedini');
+    s = perform(activity, simulation, s, { type: 'select-part', part: 'memory' }).session;
+    expect(step(s).id).toBe('piedini');
+  });
+
+  test('un’azione non offerta dal passo non cambia il banco', () => {
+    const s = advanceTo('led');
+    const outcome = perform(activity, simulation, s, { type: 'set-power', on: true });
+    expect(outcome.session).toBe(s);
+    expect(outcome.feedbackKey).toBe('electronics.hint.not-yet');
+  });
+
+  test('a attività finita si sperimenta liberamente', () => {
+    const s = playAll(helped('assisted'));
+    const off: SimAction = { type: 'set-power', on: false };
+    expect(lit(perform(activity, simulation, s, off).session)).toBe('off');
+  });
+});
+
+describe('moduli, uscita e ripresa', () => {
+  test('non si salta avanti; il modulo aperto non si azzera', () => {
+    const s = advanceTo('resistenza');
+    expect(openModule(activity, simulation, s, 'collegare')).toBe(s);
+    expect(openModule(activity, simulation, s, 'posizionare')).toBe(s);
+  });
+
+  test('tornare indietro e poi avanti riporta al punto raggiunto, senza perdere nulla', () => {
+    const before = advanceTo('resistenza');
+    const back = openModule(activity, simulation, before, 'conoscere');
+    expect(step(back).id).toBe('processore');
+    const again = openModule(activity, simulation, back, 'posizionare');
+    expect(step(again).id).toBe('resistenza');
+    expect(again.state).toEqual(before.state);
+    expect(again.progress.completionMode).toEqual(before.progress.completionMode);
+  });
+
+  test('riprende dall’inizio del passo salvato', () => {
+    const s = advanceTo('filo-rosso');
+    const messy = perform(activity, simulation, s, {
+      type: 'connect-wire',
+      wire: 'red',
+      from: 'a9',
+      to: 'a10',
+    }).session;
+    const saved = JSON.parse(JSON.stringify(messy.progress));
+    expect(startSession(activity, simulation, saved)).toEqual(s);
+  });
+
+  test('versione cambiata: si riparte dal modulo corrente', () => {
+    const s = advanceTo('resistenza');
+    const resumed = startSession(activity, simulation, { ...s.progress, simulationVersion: 0 });
+    expect(step(resumed).id).toBe('breadboard');
+    expect(resumed.progress.completedModules).toEqual(['conoscere']);
+  });
+});
+
+describe('dimostrazione e tocchi', () => {
+  test('l’anteprima mostra il gesto solo quando avviene', () => {
+    const s = advanceTo('led');
+    const demo = step(s).demo;
+    const first = demoView(simulation, s.progress.checkpoint, demo, 0);
+    expect((first.state as ElectronicsState).led).toBeNull();
+    expect(first.highlights).toEqual(['c5', 'c6']);
+    const last = demoView(simulation, s.progress.checkpoint, demo, demo.length - 1);
+    expect((last.state as ElectronicsState).led).not.toBeNull();
+    expect(s.state).toBe(s.progress.checkpoint);
+  });
+
+  test('due punti fanno un pezzo; lo stesso punto due volte annulla', () => {
+    const start: Picking = { tool: 'led', ohms: 330, first: null };
+    const one = pickTerminal(start, 'c5');
+    expect(pickTerminal(one.picking, 'c6').action).toEqual({ type: 'place-led', anode: 'c5', cathode: 'c6' });
+    expect(pickTerminal(one.picking, 'c5')).toEqual({ picking: start, action: null });
+  });
+
+  test('lo strumento segue il passo', () => {
+    expect(all.map((p) => toolFor(p.step))).toEqual([
+      null,
+      null,
+      null,
+      null,
+      'led',
+      'resistor',
+      'red',
+      'black',
+      null,
+    ]);
+  });
+});
