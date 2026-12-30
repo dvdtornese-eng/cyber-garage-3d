@@ -1677,7 +1677,7 @@ def capelli_corti(F, nome="hair-short", seme=1, radi=False):
                     * gradino(1.0 - np.abs(fi), 0.0, 0.3))
 
         ch.linea = linea
-        ch.calotta(0.0125, 900, solchi=0.0030, giri=10, tono=1.0)
+        ch.calotta(0.0165, 900, solchi=0.0030, giri=10, tono=1.0)
         radici = ch.radici(quante(20), margine=0.36)
     corona = F.CT + np.array((0.02, F.RT[1] * 0.55, F.RT[2] * 0.9))
     for u in radici:
@@ -1692,7 +1692,7 @@ def capelli_corti(F, nome="hair-short", seme=1, radi=False):
             return d + np.array((0.30 if cima else 0.0, 0, -0.55))
 
         lung = ch.rng.uniform(0.060, 0.085) * (0.62 if radi else 1.0)
-        passi = (0.0036, 0.0103, 0.0084, 0.0021) if radi else (0.007, 0.0150, 0.0150, 0.009)
+        passi = (0.0036, 0.0103, 0.0084, 0.0021) if radi else (0.010, 0.0180, 0.0170, 0.0090) if not F.c.get("carte") else (0.011, 0.0185, 0.0165, 0.0075)
         punti, norm = ch.cammina(u, verso, lung, 4, passi,
                                  ferma=lambda q: ch.unitarie(q)[1] < -0.55 and ch.unitarie(q)[2] < 0.50)
         if len(punti) > 2:
@@ -1703,8 +1703,8 @@ def capelli_corti(F, nome="hair-short", seme=1, radi=False):
             zz = float(ch.linea(np.array((math.sin(fi), -math.cos(fi), 0.0)))) + 0.035
             q = math.sqrt(max(0, 1 - zz * zz))
             u = np.array((math.sin(fi) * q, -math.cos(fi) * q, zz))
-            punti, norm = ch.cammina(u, lambda p: np.array((0.55, 0.45, 0.60)), ch.rng.uniform(0.060, 0.085), 4,
-                                     (0.004, 0.021, 0.021, 0.010))
+            punti, norm = ch.cammina(u, lambda p: np.array((0.55, 0.60, 0.35)), ch.rng.uniform(0.050, 0.070), 4,
+                                     (0.006, 0.022, 0.020, 0.008))
             ch.ciocca(punti, norm, ch.rng.uniform(0.022, 0.030), 0.0065, ch.rng.uniform(0.92, 1.0),
                       profilo=(0.12, 1.0, 0.75, 0.05))
     return ch.fine(nome)
@@ -2140,13 +2140,13 @@ def zaino(F, camicia):
     osso = {"chest": 1}
 
     def aggiungi(m, mat):
+        m.rigido = True  # sta tutto sulla schiena: non si deforma e il dettaglio non buca il tessuto
         F.metti("backpack", m.pesi(osso), mat, "varie")
 
     aggiungi(scatola_tonda((0.262, 0.125, 0.335), (0, cy, zc), 0.055, 2 if DETTAGLIO >= 0.8 else 1), "zaino")
     aggiungi(scatola_tonda((0.198, 0.062, 0.165), (0, cy + 0.072, zc - 0.066), 0.028, 1), "zaino")
-    cerniera = [(x, cy + 0.107 - 0.012 * abs(x / 0.09) ** 2, zc - 0.018) for x in np.linspace(-0.088, 0.088, 6)]
+    cerniera = [(x, cy + 0.105 - 0.012 * abs(x / 0.09) ** 2, zc - 0.022) for x in np.linspace(-0.072, 0.072, 6)]
     aggiungi(tubo_lungo(cerniera, 0.0045, lati=4), "zaino_dettaglio")
-    aggiungi(ellissoide((0, cy + 0.066, zc + 0.075), (0.030, 0.008, 0.030), 6, 4), "zaino_dettaglio")
     aggiungi(tubo_lungo([(0.038 * math.cos(a), cy + 0.01, zc + 0.165 + 0.030 * math.sin(a))
                          for a in np.linspace(0, math.pi, 7)], 0.008, lati=5), "zaino")
     for s in (1, -1):
@@ -2168,7 +2168,7 @@ def zaino(F, camicia):
         guida.append(np.array((s * 0.10, cy - 0.040, zc - 0.135)))
         nn = [np.array((0, 0, 1.0)) for _ in guida]
         nastro(F, guida, nn, 0.036, camicia, "backpack", "zaino", 0.30,
-               pesi=lambda v: np.tile(np.eye(len(OSSO))[IO["chest"]], (len(v), 1)), aderisci=(albero, lambda q: 0.014 if q[2] > z["petto"] - 0.08 else 0.0065))
+               aderisci=(albero, lambda q: 0.007 if q[2] > z["petto"] - 0.08 else 0.0045))
 
 
 def occhiali(F, sulla_fronte=False):
@@ -2303,7 +2303,8 @@ def vesti(F):
     if abito == "avatar":
         orlo = z["anca"] + 0.035
         m = capo_alto(F, 0.0125, orlo, corta, scollo(F.corpo, 0.020, 0.016, 0.080), T(1150),
-                      raggio_manica=(0.052, 0.046, 0.04), fondo_largo=0.075)
+                      raggio_manica=(0.052, 0.046, 0.04), fondo_largo=0.075,
+                      pieghe_amp=1.8, drappeggio=0.75)
         cam = rifinisci(F, "shirt", m, "shirt", [(bordo_collo(F), 0.0075, 0.002), (bordo_polso(F, 1), 0.0035, 0.001),
                                                 (bordo_polso(F, -1), 0.0035, 0.001)])
         p = pantaloni(F, 0.006, T(1150), tieni_sotto=orlo + 0.030)
@@ -2717,7 +2718,7 @@ def dipingi_pelle(F, P, N):
     d2 = ((P - F.punta_naso) ** 2).sum(1)
     rosso += np.exp(-d2 / (2 * 0.010 ** 2)) * 0.9
     orecchie = gradino(np.abs(x), F.RT[0] * 0.90, F.RT[0] * 1.02) * bande(zz, occhio[2] - 0.012, 0.05) * (zz > z["collo"])
-    rosso += orecchie * 0.9
+    rosso += orecchie * 0.3
     mano = gradino(np.abs(x), F.x_polso + 0.055, F.x_polso + 0.12) * (zz > z["petto"])
     rosso += mano * 0.55
     scurisci(col, rosso * 0.30, (0.04, 0.55, 0.52))
@@ -2851,11 +2852,13 @@ def dipingi_tessuto(F, mat, P, N):
     if mat == "shirt":
         ang = np.arctan2(zz - F.z_braccio, y)
         maglia_ = np.sin(np.where(braccio, ang * 60, x * 700))  # costine del cotone
-        col *= (1 + 0.035 * maglia_)[:, None]
+        col *= (1 + 0.014 * maglia_)[:, None]
         h = h + 0.00045 * maglia_
-        piega(bande(ax, xg - 0.01, 0.085) * braccio, ax * 250 + ang * 2.2 + spigolo, 0.0022)
-        piega(bande(ax, xs + 0.035, 0.07) * gradino(F.z_braccio + 0.01 - zz, 0, 0.05), ax * 170 - zz * 120 + spigolo, 0.0022)
-        piega(bande(zz, z["pancia"] - 0.01, 0.10) * ~braccio * bande(ax, 0.1, 0.11), zz * 150 + theta * 2.5 + spigolo, 0.0018)
+        piega(bande(ax, xg - 0.01, 0.085) * braccio, ax * 250 + ang * 2.2 + spigolo, 0.0030, 0.20)
+        piega(bande(ax, xs + 0.035, 0.07) * gradino(F.z_braccio + 0.01 - zz, 0, 0.05), ax * 170 - zz * 120 + spigolo, 0.0032, 0.24)
+        piega(bande(zz, z["pancia"] - 0.01, 0.10) * ~braccio * bande(ax, 0.1, 0.11), zz * 150 + theta * 2.5 + spigolo, 0.0042, 0.34)
+        piega(bande(zz, z["pancia"] + 0.07, 0.09) * ~braccio, (zz - ax * 0.9) * 75 + rumore(P, 14, 43) * 2.5, 0.0045, 0.28)
+        piega(bande(zz, z["petto"] + 0.02, 0.10) * ~braccio * bande(ax, 0.13, 0.08), (zz + ax * 0.7) * 85 + rumore(P, 11, 44) * 2, 0.0038, 0.24)
         cuci(solo((ax > 0.08) & ~braccio & (zz < z["petto"] + 0.02), np.abs(y - F.cy)))
         cuci(solo((zz > z["spalle"] - 0.01) & (ax > 0.075) & (ax < xs), np.abs(y - F.cy - 0.012)))
         cuci(solo(zz > z["petto"] + 0.015, np.abs(ax - (xs - 0.004 - 0.16 * np.clip(z["spalle"] - zz, 0, 1)))), 0.8)
@@ -3155,7 +3158,7 @@ MATERIALI = dict(
     button=("#D9C9A3", 0.42), coat=("#E3DED2", 0.72), jacket=("#4C5B45", 0.78), belt=("#3A2A1E", 0.45),
     metal=("#AEB4BC", 0.34), cord=("#EDEAF5", 0.7), montatura=("#2A2E36", 0.32), lente=("#A8D8EE", 0.06),
     berretto=("#D9483B", 0.85), propeller=("#E0563F", 0.5), propeller_hub=("#FFC23D", 0.45),
-    zaino=("#2B3038", 0.78), zaino_dettaglio=("#35C6E8", 0.4), mouth=("#4A1F1C", 0.8),
+    zaino=("#2B3038", 0.78), zaino_dettaglio=("#8B93A0", 0.35), mouth=("#4A1F1C", 0.8),
 )
 COME_BASE = dict(skin=0.58, hair=0.66, shirt=0.86, trousers=0.9, shoes=0.55)
 DOPPI = {"coat", "jacket", "vest", "lente", "straw"}
@@ -3732,6 +3735,9 @@ def unico(F, nodi, colore, normale, cartella, uscita):
         me.color_attributes.active_color = att
 
         w53 = scheletro53.converti(tutto.w, trasferisci(F.corpo.kd53, F.corpo.p53, tutto.v), OSSO)
+        rigidi = np.concatenate([np.full(len(p[1].v), getattr(p[1], "rigido", False)) for p in parti])
+        w53[rigidi] = 0
+        w53[rigidi, scheletro53.NOMI.index("spine_03")] = 1
         palpebre = np.concatenate([np.full(len(p[1].v), p[2] in ("skin", "lashes")) for p in parti])
         scheletro53.gruppi(o, scheletro53.con_palpebre(w53, tutto.v, F.corpo.occhi, palpebre))
         o.parent = arm
