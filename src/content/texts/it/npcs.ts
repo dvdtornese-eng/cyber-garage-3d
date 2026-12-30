@@ -184,4 +184,8 @@ export default {
   'dlg.teo.ask-print': 'Che cosa stai stampando?',
   'dlg.teo.print': 'Un supporto per il cellulare. È il terzo tentativo: i primi due sembravano funghi.',
   'dlg.teo.stuck': 'Sbagliare non costa niente. E c’è sempre «Completalo per me», se vuoi andare avanti.',
+  'room.garage.break.sign': 'PAUSA',
+  'room.garage.break.drinks': 'FRIZZO',
+  'room.garage.break.snacks': 'SGRANOCCHI',
+  'room.garage.break.menu': 'CAFFÈ · TÈ · CACAO',
 };

@@ -14,15 +14,15 @@ export const STOOLS = [
 ] as const;
 export const STOOL_RADIUS = 0.25;
 export const TABLES = [
-  [-1.8, -1.2],
-  [1.6, 1.4],
+  [0.2, 0.7],
+  [-2.4, -2.1],
 ] as const;
 export const TABLE_RADIUS = 0.55;
 /** Due sedie per tavolino, una di fronte all'altra. */
-export const CHAIRS = TABLES.flatMap(([x, z]) => [[x - 0.95, z] as const, [x + 0.95, z] as const]);
+export const CHAIRS = TABLES.flatMap(([x, z]) => [[x - 1.1, z] as const, [x + 1.1, z] as const]);
 export const CHAIR_RADIUS = 0.25;
-export const SOFA = { x: 0.5, z: 5.35, w: 2.8, d: 0.9 };
-export const COFFEE_TABLE = { x: 0.5, z: 3.7, radius: 0.45 };
+export const SOFA = { x: 2.6, z: 5.35, w: 2.8, d: 0.9 };
+export const COFFEE_TABLE = { x: 2.6, z: 3.95, radius: 0.45 };
 export const PLANTS = [
   [-4.5, -5.5],
   [4.5, -5.5],
@@ -30,6 +30,8 @@ export const PLANTS = [
   [-4.5, 5.5],
 ] as const;
 export const PLANT_RADIUS = 0.35;
+/** Mensola dei cappotti con la panchetta sotto, sulla parete ovest. */
+export const COAT_RACK = { x: -4.88, z: -2.9, w: 0.45, d: 2.1 };
 
 /**
  * Nella posa seduta il bacino sta circa 0,7 m dietro l'origine del modello: chi si siede mette
@@ -47,7 +49,10 @@ const seat = (x: number, z: number, heading: number): Pose => ({
 
 const EAST = Math.PI / 2;
 const [firstLeft, firstRight] = [seat(...CHAIRS[0]!, EAST), seat(...CHAIRS[1]!, -EAST)];
-const [sofaLeft, sofaRight] = [seat(-0.2, SOFA.z - 0.1, Math.PI), seat(1.2, SOFA.z - 0.1, Math.PI)];
+const [sofaLeft, sofaRight] = [
+  seat(SOFA.x - 0.7, SOFA.z - 0.1, Math.PI),
+  seat(SOFA.x + 0.7, SOFA.z - 0.1, Math.PI),
+];
 
 /** Chi si siede in `host` ha accanto il posto `guest`, per chi vuole fare due chiacchiere. */
 export const SEATS = [
@@ -70,7 +75,7 @@ export default {
   size: [10, 12],
   doors: [{ to: 'hangar', side: 'west', at: 3, width: 2.2 }],
   colliders: [
-    ...[...MACHINES, COUNTER, SOFA].map(({ x, z, w, d }) => ({
+    ...[...MACHINES, COUNTER, SOFA, COAT_RACK].map(({ x, z, w, d }) => ({
       kind: 'box' as const,
       center: [x, z] as const,
       size: [w, d] as const,
