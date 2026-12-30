@@ -88,3 +88,36 @@ test('la mappa concettuale: domanda, concetti, fili scritti e correzione', async
   await page.screenshot({ path: info.outputPath('mappa.png') });
   expect(problems).toEqual([]);
 });
+
+test('vibe coding: il cartello sbaglia, si corregge la richiesta e cambia davvero', async ({
+  page,
+}, info) => {
+  const problems = await open(page, 'vibe-coding');
+  const card = (id: string) => page.locator(`[data-key="card-${id}"]`);
+  const seat = (i: number) => page.locator(`[data-key="seat-${i}"]`);
+  const free = page.locator('.vibe-free.vibe-on');
+  const busy = page.locator('.vibe-busy.vibe-on');
+
+  await card('vaga').click();
+  await expect(page.getByText('Non si capisce che cosa fare')).toBeVisible();
+  await card('chiara').click();
+  await card('conta').dragTo(page.locator('.vibe-screen'));
+  await card('togli').click();
+  await card('decidi').press('Enter');
+
+  for (const i of [0, 1, 2]) await seat(i).click();
+  // Il quarto posto: vuoto, persona, zaino.
+  await seat(3).click();
+  await seat(3).press('Enter');
+  await expect(free).toHaveCount(1);
+  await page.screenshot({ path: info.outputPath('errore.png') });
+  await card('zaino').click();
+  await card('zaini').click();
+  await expect(busy).toHaveCount(1);
+  await seat(3).click();
+  await expect(free).toHaveCount(1);
+  await expect(page.getByText('Attività completata')).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: info.outputPath('cartello.png') });
+  expect(problems).toEqual([]);
+});

@@ -3,8 +3,13 @@
 import type { ExperienceFactory } from '../../contracts';
 import { createBrain } from './brain';
 import { createMap } from './map';
+import { createVibe } from './vibe';
 
-const STUDIO = { 'second-brain': createBrain, 'concept-map': createMap } as const;
+const STUDIO = {
+  'second-brain': createBrain,
+  'concept-map': createMap,
+  'vibe-coding': createVibe,
+} as const;
 
 const studio: ExperienceFactory = async ({ game, targetId, panel }) => {
   const activity = game.content.activities.get(targetId);

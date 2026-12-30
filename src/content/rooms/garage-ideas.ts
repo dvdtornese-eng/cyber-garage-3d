@@ -67,7 +67,11 @@ export default {
       availability: 'ready',
       actions: [{ labelKey: 'cmap.open', kind: 'activity', activityId: 'concept-map' }],
     },
-    soon('code-desk', [-2.2, 0, -5.1], 2, 1.7),
+    {
+      ...soon('code-desk', [-2.2, 0, -5.1], 2, 1.7),
+      availability: 'ready',
+      actions: [{ labelKey: 'vibe.open', kind: 'activity', activityId: 'vibe-coding' }],
+    },
   ],
   npcIds: [],
 } satisfies RoomDefinition;
