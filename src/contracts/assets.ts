@@ -10,7 +10,7 @@ import type { Id } from './common';
 export interface ModelDefinition {
   id: Id;
   url: string;
-  kind: 'character' | 'mascot' | 'prop' | 'building' | 'object';
+  kind: 'character' | 'mascot' | 'prop' | 'building' | 'object' | 'room';
   credit: AssetCredit;
   /** Limiti controllati dai test sul file vero. */
   budget: { triangles: number; kilobytes: number; textureSize: number };
@@ -34,4 +34,6 @@ export const MODEL_LIMITS: Record<ModelDefinition['kind'], ModelDefinition['budg
   prop: { triangles: 3000, kilobytes: 300, textureSize: 512 },
   building: { triangles: 20000, kilobytes: 1500, textureSize: 1024 },
   object: { triangles: 20000, kilobytes: 1500, textureSize: 1024 },
+  /** Stanza intera con gli arredi, luce cotta a parte: vedi scripts/stanze/. */
+  room: { triangles: 90_000, kilobytes: 2800, textureSize: 512 },
 };

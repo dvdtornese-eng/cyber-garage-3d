@@ -25,7 +25,7 @@ import { createEvents } from '../core/events';
 import { disposeTree } from '../rendering/dispose';
 import { createModelCache } from '../rendering/models';
 import { createAutoQuality, profileFor, startingLevel, type QualityLevel } from '../rendering/quality';
-import { createEnvironments } from '../rendering/environment';
+import { createEnvironments, createPhotographer } from '../rendering/environment';
 import { createFinish, type Finish } from '../rendering/finish';
 import { loadSurfaces } from '../rendering/surfaces';
 import { button, el, openDialog } from './dom';
@@ -59,6 +59,7 @@ export class Game implements GameContext {
   readonly camera = new PerspectiveCamera(55, 1, 0.1, 200);
   readonly renderer: WebGLRenderer;
   readonly environment: GameContext['environment'];
+  readonly photograph: GameContext['photograph'];
   quality: QualityProfile;
   mode: GameContext['mode'] = 'menu';
 
@@ -93,6 +94,7 @@ export class Game implements GameContext {
     // Serve al taglio delle stanze visto dall'alto.
     this.renderer.localClippingEnabled = true;
     this.environment = createEnvironments(this.renderer);
+    this.photograph = createPhotographer(this.renderer);
     // Si preparano mentre si legge il menu; un eventuale errore lo mostra chi entra in un'area.
     loadSurfaces().catch(() => {});
     this.models = createModelCache(content.models);
@@ -106,8 +108,15 @@ export class Game implements GameContext {
       return item ? [item.position[0], item.position[1] + (item.labelHeight ?? 1.5), item.position[2]] : null;
     });
     this.provideAnchor('room', (id) => {
-      const room = this.area?.definition.rooms?.find((candidate) => candidate.id === id);
-      return room ? [(room.min[0] + room.max[0]) / 2, CUT_HEIGHT, room.min[1]] : null;
+      const rooms = this.area?.definition.rooms ?? [];
+      const room = rooms.find((candidate) => candidate.id === id);
+      if (!room) return null;
+      const x = (room.min[0] + room.max[0]) / 2;
+      // Se dietro il muro c'è un'altra stanza, il nome resta dentro la sua.
+      const behind = rooms.some(
+        (r) => r !== room && r.max[1] <= room.min[1] + 0.5 && r.min[0] - 1 < x && r.max[0] + 1 > x,
+      );
+      return behind ? [x, 0, room.min[1] + 1.6] : [x, CUT_HEIGHT, room.min[1]];
     });
     canvas.addEventListener('webglcontextlost', (event) => {
       event.preventDefault();

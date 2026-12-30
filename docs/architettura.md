@@ -61,6 +61,11 @@ Per aggiungerne una bastano due file, senza registrarla altrove:
 Il motore unisce le stanze in una sola area (`join-rooms.ts`): muri, collisioni, mappa e percorsi nascono dai dati.
 `npm test` controlla sovrapposizioni, varchi troppo stretti e postazioni che non si raggiungono a piedi.
 
+Una stanza può arrivare intera da Blender con la luce già calcolata: `scripts/stanze/officina.py` ha gli attrezzi comuni,
+`elettronica.py` la stanza. La sequenza è `scarica.py`, `riduci.mjs`, `elettronica.py`, `finisci.mjs`. Nel gioco
+`withBakedLight` (`src/rendering/baked.ts`) legge quella luce e lascia ai personaggi le ombre; `photograph` del contesto
+dà i riflessi della stanza.
+
 **Vista dall'alto** (`src/player/overview.ts`): con M tutto ciò che supera `CUT_HEIGHT` sparisce, si clicca un punto e il
 personaggio ci va da solo. Ciò che deve riconoscersi dall'alto sta sotto quella quota; ciò che sta sopra non fa ombra.
 Eventi: `overview:toggle`, `overview:changed`, `room:entered`.

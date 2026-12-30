@@ -108,7 +108,6 @@ function posterTexture(): CanvasTexture {
 }
 
 const POSTERS: [wall: RoomSide, u: number, y: number, which: number][] = [
-  ['north', -4.3, 2.15, 0],
   ['north', 4.3, 2.15, 2],
   ['south', -4.3, 2.1, 1],
   ['south', 4.3, 2.1, 3],
@@ -196,9 +195,7 @@ function cables(solid: Batch): void {
   run('#2b303c', [
     [-8.4, 0.02, -7.9],
     [-7.2, 0.02, -7.45],
-    [-6.4, 0.02, -7.9],
-    [-4.6, 0.02, -7.75],
-    [-3.2, 0.02, -8.05],
+    [-6.4, 0.02, -8.05],
   ]);
   run('#c9604a', [
     [3.2, 0.02, -8.05],

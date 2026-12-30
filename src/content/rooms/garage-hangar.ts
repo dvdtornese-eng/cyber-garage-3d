@@ -1,7 +1,7 @@
 import type { Collider, InteractableDefinition, RoomDefinition } from '../../contracts';
 
 // Pianta in metri, usata sia dagli ostacoli sia dalla scena: così non possono divergere.
-export const BENCH_X = { electronics: -6, drone: -2, printing: 2, robotics: 6 } as const;
+export const BENCH_X = { drone: -2, printing: 2, robotics: 6 } as const;
 export const BENCH_Z = -4;
 export const BENCH_SIZE = [2.4, 1.1] as const;
 export const ISLAND = { x: 0, z: 1, w: 3, d: 1.4 };
@@ -25,17 +25,13 @@ export const PLANTS = [
 ] as const;
 export const PLANT_RADIUS = 0.35;
 export const STOOLS = [
-  [-7.55, -4],
   [7.55, -4],
   [-1.9, 1],
   [1.9, 1],
 ] as const;
 export const STOOL_RADIUS = 0.25;
 /** Carrello attrezzi e cassone, contro la parete nord. */
-export const CARTS = [
-  { x: -5.6, z: -7.55, w: 1.4, d: 0.7 },
-  { x: 5.6, z: -7.55, w: 1.4, d: 0.7 },
-] as const;
+export const CARTS = [{ x: 5.6, z: -7.55, w: 1.4, d: 0.7 }] as const;
 
 const box = (x: number, z: number, w: number, d: number): Collider => ({
   kind: 'box',
@@ -48,19 +44,16 @@ const circle = (x: number, z: number, radius: number): Collider => ({
   radius,
 });
 
-/** Un banco senza azioni è ancora «Presto». */
-const bench = (
-  name: keyof typeof BENCH_X,
-  actions: InteractableDefinition['actions'] = [],
-): InteractableDefinition => ({
+/** Banchi ancora da aprire. */
+const bench = (name: keyof typeof BENCH_X): InteractableDefinition => ({
   id: `${name}-bench`,
   labelKey: `station.${name}-bench`,
   position: [BENCH_X[name], 0, BENCH_Z],
   radius: 2.2,
   labelHeight: 1.6,
   highlightNode: `${name}-bench`,
-  availability: actions.length ? 'ready' : 'soon',
-  actions,
+  availability: 'soon',
+  actions: [],
 });
 
 export default {
@@ -92,13 +85,9 @@ export default {
       availability: 'ready',
       actions: [{ labelKey: 'action.leave', kind: 'travel', areaId: 'campus', spawnId: 'from-garage' }],
     },
-    bench('electronics', [
-      { labelKey: 'action.explore-board', kind: 'explore', objectId: 'electronics-board' },
-      { labelKey: 'action.build-circuit', kind: 'activity', activityId: 'led-circuit' },
-    ]),
     bench('drone'),
     bench('printing'),
     bench('robotics'),
   ],
-  npcIds: ['byte', 'ada', 'rocco'],
+  npcIds: ['byte', 'rocco'],
 } satisfies RoomDefinition;
