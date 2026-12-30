@@ -109,6 +109,29 @@ class Cantiere:
             bmesh.ops.bevel(bm, geom=bordi, offset=min(r, altezza / 3), segments=1, profile=0.5, affect="EDGES")
         self._unisci(bm, tinta, tipo, dove, **come)
 
+    def solido(self, dove, altezza, raggio, tinta, tipo="paint", lati=24, anelli=12, cavo=True, **come):
+        """Solido di rotazione chiuso, in piedi su `dove`. `raggio(h, a)`: metri, con h da 0 a 1 e a in radianti. `cavo`: con il bordo e il dentro."""
+        bm = bmesh.new()
+        giri = []
+        for i in range(anelli + 1):
+            h = i / anelli
+            punti = [(raggio(h, j / lati * math.tau), j / lati * math.tau) for j in range(lati)]
+            giri.append([bm.verts.new((r * math.cos(a), r * math.sin(a), h * altezza)) for r, a in punti])
+        for a, b in zip(giri, giri[1:]):
+            for j in range(lati):
+                bm.faces.new((a[j], a[(j + 1) % lati], b[(j + 1) % lati], b[j]))
+        bm.faces.new(giri[0][::-1])
+        cima = giri[-1]
+        if cavo:
+            # In cima un bordo e l'interno, che si vede dall'alto.
+            for largo, basso in ((0.86, 0), (0.7, altezza * 0.12)):
+                dentro = [bm.verts.new((v.co.x * largo, v.co.y * largo, altezza - basso)) for v in giri[-1]]
+                for j in range(lati):
+                    bm.faces.new((cima[j], cima[(j + 1) % lati], dentro[(j + 1) % lati], dentro[j]))
+                cima = dentro
+        bm.faces.new(cima)
+        self._unisci(bm, tinta, tipo, dove, **come)
+
     def tubo(self, punti, raggio, tinta, tipo="paint", lati=10, curva=0.0, **come):
         """Tubo lungo una spezzata, con gomiti arrotondati di raggio `curva`."""
         giro = [Vector((x, -z, y)) for x, y, z in punti]
