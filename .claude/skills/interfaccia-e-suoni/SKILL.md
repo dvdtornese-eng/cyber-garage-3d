@@ -24,7 +24,7 @@ description: Regole per etichette, fumetti, dialoghi, pannelli, musica ed effett
 
 - Solo creazioni originali o CC0. Autore e licenza nel campo `credit`.
 - Si parte solo dopo un gesto. Pausa a scheda nascosta. Muto e tre volumi separati dalle impostazioni.
-- Musica intorno a -18 LUFS, MP3 a 96 kbps, sotto la voce e i dialoghi. Effetti mono.
+- Musica intorno a -18 LUFS, MP3 a 128 kbps, sotto la voce e i dialoghi. Effetti mono.
 - I brani lunghi si riproducono con `<audio>`: decodificarli in memoria blocca il gioco.
 - Per i cicli senza scatto, una breve ripetizione della testa in coda e una dissolvenza.
 - Limita i suoni uguali sovrapposti e alterna varianti per passi e clic.

@@ -21,14 +21,14 @@ describe('file audio', () => {
     for (const cue of SOUND_CUES) expect(cueVariants(sounds, cue).length, cue).toBeGreaterThan(0);
   });
 
-  it("i tre brani ci sono, in ripetizione, con il loro giro dentro l'MP3 e sotto i 500 KB", () => {
+  it("i tre brani ci sono, in ripetizione, con il loro giro dentro l'MP3 e sotto 1,2 MB", () => {
     for (const id of MUSIC) {
       const sound = sounds.get(id)!;
       expect(sound).toMatchObject({ channel: 'music', loop: true });
-      expect(statSync(file(sound)).size).toBeLessThan(500 * 1024);
+      expect(statSync(file(sound)).size).toBeLessThan(1.2 * 1024 * 1024);
       const { start, length } = LOOPS[id]!;
-      // 80 kbit/s: il file contiene il giro più i due margini.
-      expect(statSync(file(sound)).size / 10_000).toBeGreaterThan(start + length);
+      // 128 kbit/s: il file contiene il giro più i due margini.
+      expect(statSync(file(sound)).size / 16_000).toBeGreaterThan(start + length);
     }
   });
 

@@ -1370,10 +1370,33 @@ def occhi_e_viso(F, sopracciglia_mat):
         punti[1:-1] = (punti[:-2] + 2 * punti[1:-1] + punti[2:]) / 4
         norm = np.stack([np.interp(t_, np.arange(len(p)), np.array(norm)[:, i]) for i in range(3)], axis=1)
         raggi = spess * np.interp(np.linspace(0, 1, len(punti)), [0, 0.18, 0.55, 0.85, 1], [0.0013, 0.0027, 0.0025, 0.0016, 0.0004])
-        t = tubo_lungo(punti, raggi, lati=4, schiaccia=0.40, su=norm)
-        t.uv = None
-        F.metti("face", t.osso("head"), sopracciglia_mat, "varie")
         F.__dict__.setdefault("arcate", []).append(np.array(punti))
+        if not F.c.get("peli"):
+            t = tubo_lungo(punti, raggi, lati=4, schiaccia=0.40, su=norm)
+            t.uv = None
+            F.metti("face", t.osso("head"), sopracciglia_mat, "varie")
+            continue
+        rng = np.random.default_rng(7 if s > 0 else 8)
+        ls = np.linspace(0, 1, len(punti))
+        for i in range(34):
+            q = (i + rng.uniform(0.1, 0.9)) / 34
+            qui = np.array([np.interp(q, ls, punti[:, k]) for k in range(3)])
+            nq = np.array([np.interp(q, ls, norm[:, k]) for k in range(3)])
+            lungo = np.array([np.interp(min(1, q + 0.1), ls, punti[:, k]) - np.interp(max(0, q - 0.1), ls, punti[:, k])
+                              for k in range(3)])
+            lungo /= np.linalg.norm(lungo) + 1e-9
+            su = np.array((0.0, 0.0, 1.0))
+            # all'attacco i peli salgono, poi si coricano verso la tempia
+            verso = lungo * (0.25 + q) + su * (1.0 - 1.15 * q) + rng.normal(0, 0.12, 3)
+            verso -= nq * np.dot(verso, nq)
+            verso /= np.linalg.norm(verso) + 1e-9
+            largo = 0.0034 * np.interp(q, [0, 0.2, 0.7, 1], [0.8, 1.0, 0.85, 0.3])
+            base = qui + su * rng.uniform(-largo, largo * 0.6) + nq * 0.0002
+            lung = rng.uniform(0.0055, 0.0080) * (1 - 0.35 * q)
+            h = tubo_lungo(np.array([base, base + verso * lung * 0.55 + nq * 0.0006, base + verso * lung]),
+                           np.array([0.00080, 0.00062, 0.00010]) * spess, lati=3)
+            h.uv = None
+            F.metti("face", h.osso("head"), sopracciglia_mat, "varie")
 
 
 # ====================================================================== capelli
@@ -1677,7 +1700,7 @@ def capelli_corti(F, nome="hair-short", seme=1, radi=False):
                     * gradino(1.0 - np.abs(fi), 0.0, 0.3))
 
         ch.linea = linea
-        ch.calotta(0.0125, 900, solchi=0.0030, giri=10, tono=1.0)
+        ch.calotta(0.0165, 900, solchi=0.0030, giri=10, tono=1.0)
         radici = ch.radici(quante(20), margine=0.36)
     corona = F.CT + np.array((0.02, F.RT[1] * 0.55, F.RT[2] * 0.9))
     for u in radici:
@@ -1692,7 +1715,7 @@ def capelli_corti(F, nome="hair-short", seme=1, radi=False):
             return d + np.array((0.30 if cima else 0.0, 0, -0.55))
 
         lung = ch.rng.uniform(0.060, 0.085) * (0.62 if radi else 1.0)
-        passi = (0.0036, 0.0103, 0.0084, 0.0021) if radi else (0.007, 0.0150, 0.0150, 0.009)
+        passi = (0.0036, 0.0103, 0.0084, 0.0021) if radi else (0.010, 0.0180, 0.0170, 0.0090) if not F.c.get("carte") else (0.011, 0.0185, 0.0165, 0.0075)
         punti, norm = ch.cammina(u, verso, lung, 4, passi,
                                  ferma=lambda q: ch.unitarie(q)[1] < -0.55 and ch.unitarie(q)[2] < 0.50)
         if len(punti) > 2:
@@ -1703,8 +1726,8 @@ def capelli_corti(F, nome="hair-short", seme=1, radi=False):
             zz = float(ch.linea(np.array((math.sin(fi), -math.cos(fi), 0.0)))) + 0.035
             q = math.sqrt(max(0, 1 - zz * zz))
             u = np.array((math.sin(fi) * q, -math.cos(fi) * q, zz))
-            punti, norm = ch.cammina(u, lambda p: np.array((0.55, 0.45, 0.60)), ch.rng.uniform(0.060, 0.085), 4,
-                                     (0.004, 0.021, 0.021, 0.010))
+            punti, norm = ch.cammina(u, lambda p: np.array((0.55, 0.60, 0.35)), ch.rng.uniform(0.050, 0.070), 4,
+                                     (0.006, 0.022, 0.020, 0.008))
             ch.ciocca(punti, norm, ch.rng.uniform(0.022, 0.030), 0.0065, ch.rng.uniform(0.92, 1.0),
                       profilo=(0.12, 1.0, 0.75, 0.05))
     return ch.fine(nome)
@@ -1799,24 +1822,14 @@ def capelli_puff(F, nome="hair-puff", seme=33):
     ch.calotta(0.0080, 700, asse=(0.0, 0.55, 0.83), solchi=0.0026, giri=16)
     base, nn = ch.sul_cranio(np.array((0.0, 0.62, 0.78)), 0.010)
     c = base + nn * 0.052
-    cuore = ellissoide(c, (0.070, 0.068, 0.062), 20, 14)
-    cuore.v = cuore.v + (cuore.v - c) / 0.066 * rumore(cuore.v, 95, 51)[:, None] * 0.010  # superficie a grumi, da ricci
-    cuore.uv = np.stack([0.51 + 0.22 * np.abs(((cuore.v[:, 0] - c[0]) * 11 % 2) - 1),
-                         0.76 + 0.22 * np.abs(((cuore.v[:, 2] - c[2]) * 11 % 2) - 1)], axis=1)
-    cuore.col = 0.9 + 0.35 * rumore(cuore.v, 120, 52)
+    cuore = ellissoide(c, (0.078, 0.075, 0.068), 30, 22)
+    fuori = (cuore.v - c) / 0.074
+    grumi = np.abs(rumore(cuore.v, 75, 51)) * 0.012 + rumore(cuore.v, 150, 53) * 0.006  # ricci stretti
+    cuore.v = cuore.v + fuori * (grumi - 0.004)[:, None]
+    cuore.uv = np.stack([0.52 + 0.20 * np.abs((cuore.v[:, 0] - c[0]) * 9 % 2 - 1),
+                         0.7525 + 0.018 * np.abs((cuore.v[:, 2] - c[2]) * 9 % 2 - 1)], axis=1)
+    cuore.col = 1.5 + 1.3 * rumore(cuore.v, 75, 51) + 0.6 * rumore(cuore.v, 150, 52)
     ch.parti.append(cuore.osso("head"))
-    quanti_ = 240
-    for i in range(quanti_):
-        zz = 1 - 2 * (i + 0.5) / quanti_
-        a = i * 2.39996
-        d = np.array((math.sqrt(1 - zz * zz) * math.cos(a), math.sqrt(1 - zz * zz) * math.sin(a), zz))
-        if d @ nn < -0.5:
-            continue
-        lato = np.cross(d, ch.rng.normal(0, 1, 3))
-        lato /= np.linalg.norm(lato) + 1e-9
-        punta = np.cross(d, lato) * ch.rng.uniform(-0.016, 0.016)
-        punti = [c + d * 0.056, c + d * 0.072 + punta * 0.6, c + d * ch.rng.uniform(0.076, 0.084) + punta]
-        ch.scheda(np.array(punti), [lato] * 3, 0.019, ch.rng.uniform(0.9, 1.15))
     ch.attacco(28, 1.45)
     for u in ch.radici(quante(56), margine=0.05):
         p0, _ = ch.sul_cranio(u, 0.004)
@@ -1922,6 +1935,24 @@ def baffi(F, seme=7):
 
 
 # ====================================================================== capi e oggetti
+def pinzetta(F):
+    """Pinzetta tenuta fra pollice e indice della mano che lavora: al banco la mano ha che cosa fare."""
+    J = F.corpo.J
+    presa = (np.array(J["l-finger-1-3"]) + np.array(J["l-finger-2-3"])) / 2
+    verso = np.array(J["l-finger-2-3"]) - np.array(J["l-finger-2-1"])
+    verso /= np.linalg.norm(verso)
+    lato = np.array(J["l-finger-1-3"]) - np.array(J["l-finger-2-3"])
+    lato -= verso * np.dot(lato, verso)
+    lato /= np.linalg.norm(lato) + 1e-9
+    presa = presa - np.array((0, 0, 0.010))  # sotto il palmo, dove si chiudono le dita
+    coda, punta = presa - verso * 0.035, presa + verso * 0.115
+    for s in (1, -1):
+        t = tubo_lungo(np.array([coda, presa + verso * 0.03 + lato * s * 0.011, punta + lato * s * 0.0018]),
+                       np.array([0.0034, 0.0042, 0.0014]), lati=4)
+        t.uv = None
+        F.metti("coat", t.osso("hand.l"), "metal", "varie")
+
+
 def bordo_collo(F):
     return lambda v: v[:, 2].mean() > F.z["spalle"] - 0.02 and np.abs(v[:, 0]).max() < F.x_spalla
 
@@ -2140,13 +2171,13 @@ def zaino(F, camicia):
     osso = {"chest": 1}
 
     def aggiungi(m, mat):
+        m.rigido = True  # sta tutto sulla schiena: non si deforma e il dettaglio non buca il tessuto
         F.metti("backpack", m.pesi(osso), mat, "varie")
 
     aggiungi(scatola_tonda((0.262, 0.125, 0.335), (0, cy, zc), 0.055, 2 if DETTAGLIO >= 0.8 else 1), "zaino")
     aggiungi(scatola_tonda((0.198, 0.062, 0.165), (0, cy + 0.072, zc - 0.066), 0.028, 1), "zaino")
-    cerniera = [(x, cy + 0.107 - 0.012 * abs(x / 0.09) ** 2, zc - 0.018) for x in np.linspace(-0.088, 0.088, 6)]
+    cerniera = [(x, cy + 0.105 - 0.012 * abs(x / 0.09) ** 2, zc - 0.022) for x in np.linspace(-0.072, 0.072, 6)]
     aggiungi(tubo_lungo(cerniera, 0.0045, lati=4), "zaino_dettaglio")
-    aggiungi(ellissoide((0, cy + 0.066, zc + 0.075), (0.030, 0.008, 0.030), 6, 4), "zaino_dettaglio")
     aggiungi(tubo_lungo([(0.038 * math.cos(a), cy + 0.01, zc + 0.165 + 0.030 * math.sin(a))
                          for a in np.linspace(0, math.pi, 7)], 0.008, lati=5), "zaino")
     for s in (1, -1):
@@ -2168,7 +2199,7 @@ def zaino(F, camicia):
         guida.append(np.array((s * 0.10, cy - 0.040, zc - 0.135)))
         nn = [np.array((0, 0, 1.0)) for _ in guida]
         nastro(F, guida, nn, 0.036, camicia, "backpack", "zaino", 0.30,
-               pesi=lambda v: np.tile(np.eye(len(OSSO))[IO["chest"]], (len(v), 1)), aderisci=(albero, lambda q: 0.014 if q[2] > z["petto"] - 0.08 else 0.0065))
+               aderisci=(albero, lambda q: 0.007 if q[2] > z["petto"] - 0.08 else 0.0045))
 
 
 def occhiali(F, sulla_fronte=False):
@@ -2303,7 +2334,8 @@ def vesti(F):
     if abito == "avatar":
         orlo = z["anca"] + 0.035
         m = capo_alto(F, 0.0125, orlo, corta, scollo(F.corpo, 0.020, 0.016, 0.080), T(1150),
-                      raggio_manica=(0.052, 0.046, 0.04), fondo_largo=0.075)
+                      raggio_manica=(0.052, 0.046, 0.04), fondo_largo=0.075,
+                      pieghe_amp=1.8, drappeggio=0.75)
         cam = rifinisci(F, "shirt", m, "shirt", [(bordo_collo(F), 0.0075, 0.002), (bordo_polso(F, 1), 0.0035, 0.001),
                                                 (bordo_polso(F, -1), 0.0035, 0.001)])
         p = pantaloni(F, 0.006, T(1150), tieni_sotto=orlo + 0.030)
@@ -2486,12 +2518,12 @@ def vesti(F):
         p = pantaloni(F, 0.009, T(1000), vita_z=z["pancia"] + 0.04, raggi=(0.085, 0.064, 0.056))
         rifinisci(F, "trousers", p, "trousers", spessore=0.008)
         togli = lambda v: np.minimum.reduce([v[:, 2] - (z["pancia"] - 0.015), spalle - 0.045 - v[:, 2],
-                                             np.maximum(v[:, 1] - F.cy, np.abs(v[:, 0]) - 0.105)])
-        m = capo_alto(F, 0.008, z["pancia"] - 0.03, 0.092, scollo(F.corpo, 0.032, 0.012, 0.078), T(750), drappeggio=0.6,
+                                             np.maximum(v[:, 1] - F.cy, np.abs(v[:, 0]) - 0.088)])
+        m = capo_alto(F, 0.0055, z["pancia"] - 0.03, 0.092, scollo(F.corpo, 0.032, 0.012, 0.078), T(750), drappeggio=0.6,
                       togli=togli)
         cam = rifinisci(F, "shirt", m, "shirt", [(bordo_collo(F), 0.006, 0.002)])
-        m = capo_alto(F, 0.018, orlo, lunga, scollo(F.corpo, 0.035, 0.022, 0.088), T(1500), drappeggio=0.45,
-                      raggio_manica=(0.056, 0.048, 0.040), liscio=16, pieghe_amp=0.8)
+        m = capo_alto(F, 0.0155, orlo, lunga, scollo(F.corpo, 0.035, 0.022, 0.088), T(1500), drappeggio=0.45,
+                      raggio_manica=(0.050, 0.045, 0.039), liscio=16, pieghe_amp=0.8)
         estendi_in_basso(F, m, z["anca"] - 0.20, 4, 0.030)
         m = infittisci(m, lambda v: (v[:, 1] < F.cy) & (np.abs(v[:, 0]) < 0.13), 0.028)
         m.taglia(davanti_ap)
@@ -2499,28 +2531,33 @@ def vesti(F):
         cappa = rifinisci(F, "coat", m, "coat", [(bordo_polso(F, 1), 0.006, 0.001), (bordo_polso(F, -1), 0.006, 0.001)],
                           spessore=0.008)
         coperti(p, cappa, z["anca"] - 0.20, lambda v: (np.abs(v[:, 0]) > 0.028) | (v[:, 1] > F.cy), 0.012)
-        for s in (1, -1):  # risvolti
-            angoli = [(s * 0.034, z["petto"] - 0.035), (s * 0.072, z["petto"] + 0.075), (s * 0.092, spalle - 0.015),
-                      (s * 0.050, spalle + 0.010)]
-            if s < 0:
-                angoli = [angoli[1], angoli[0], angoli[3], angoli[2]]
-            toppa_su(F, cappa, angoli, 2, 5, 0.008, "coat", "coat")
+        for s in (1, -1):  # risvolto in basso, intaglio, colletto in alto
+            for angoli, d in (([(s * 0.030, z["petto"] - 0.045), (s * 0.084, z["petto"] + 0.085),
+                                (s * 0.100, spalle - 0.050), (s * 0.052, spalle - 0.022)], 0.012),
+                              ([(s * 0.054, spalle - 0.016), (s * 0.104, spalle - 0.030),
+                                (s * 0.082, spalle + 0.036), (s * 0.048, spalle + 0.024)], 0.015)):
+                if s < 0:
+                    angoli = [angoli[1], angoli[0], angoli[3], angoli[2]]
+                toppa_su(F, cappa, angoli, 3, 4, d, "coat", "coat", spessore=0.006)
             a, b = sorted((s * 0.062, s * 0.150))
             toppa_su(F, cappa, [(a, z["anca"] - 0.100), (b, z["anca"] - 0.100), (b, z["anca"] - 0.005), (a, z["anca"] - 0.005)],
                      4, 3, 0.008, "coat", "coat")
-        toppa_su(F, cappa, [(0.052, z["petto"] - 0.015), (0.118, z["petto"] - 0.015), (0.118, z["petto"] + 0.042),
-                            (0.052, z["petto"] + 0.042)], 3, 2, 0.007, "coat", "coat")
+        basso, alto = spalle - 0.175, spalle - 0.112  # taschino al petto
+        toppa_su(F, cappa, [(0.050, basso), (0.114, basso), (0.114, alto), (0.050, alto)], 3, 2, 0.007, "coat", "coat")
+        toppa_su(F, cappa, [(0.048, alto - 0.010), (0.116, alto - 0.010), (0.116, alto + 0.002), (0.048, alto + 0.002)],
+                 3, 1, 0.013, "coat", "coat", spessore=0.004)
         al = cappa.bvh()
-        for x, mat in ((0.070, "propeller"), (0.084, "cord")):
-            a, _ = raggio_davanti(al, x, z["petto"] + 0.025)
-            b, _ = raggio_davanti(al, x, z["petto"] + 0.068)
+        for x, mat in ((0.068, "propeller"), (0.082, "cord")):
+            a, _ = raggio_davanti(al, x, alto - 0.012)
+            b, _ = raggio_davanti(al, x, alto + 0.028)
             if a is not None and b is not None:
-                t = tubo_lungo([np.array(a) + (0, -0.012, 0), np.array(b) + (0, -0.012, 0)], 0.0045, lati=6)
+                t = tubo_lungo([np.array(a) + (0, -0.012, 0), np.array(b) + (0, -0.012, 0)], 0.0042, lati=6)
                 t.uv = None
                 F.metti("coat", t.osso("chest"), mat, "varie")
         bottoni_su(F, cappa, "coat", "button", 0.052, (z["pancia"] - 0.02, z["pancia"] + 0.06), 0.008)
         mani(F, T(620), lunga)
         scarpe(F, "scarpa")
+        pinzetta(F)
         if not F.c.get("fuso"):
             occhiali(F, sulla_fronte=True)
     elif abito == "rocco":
@@ -2621,7 +2658,9 @@ PERSONE = [
          rossetto=0.4, testa=1.06, fuso=True, carte=True, riccio=True, arco=1.12, sopracciglia=0.9, brows="#241610", accosta=3, gambe=6.5,
          tratti={"eyes/*-eye-scale-incr": 0.35, "eyes/*-eye-height2-incr": 0.35, "mouth/mouth-angles-up": 0.75, "mouth/mouth-dimples-in": 0.35,
                  "eyebrows/eyebrows-trans-up": 0.2, "cheek/*-cheek-bones-incr": 0.4, "chin/chin-width-incr": -0.3,
-                 "nose/nose-scale-horiz-incr": -0.15, "head/head-oval": 0.4, "torso/measure-shoulder-dist-decr": 0.6}),
+                 "expression/units/african/mouth-corner-puller": 0.28, "ears/*-ear-shape-round": 0.9, "ears/*-ear-scale-decr": 0.25,
+                 "nose/nose-scale-horiz-incr": -0.15, "head/head-oval": 0.4, "torso/measure-shoulder-dist-decr": 1.0},
+         palpebra=5.0, peli=True, sfuma=True),
     dict(id="npc-rocco", abito="rocco", sesso=1.0, eta=0.62, peso=0.74, muscoli=0.78, altezza=1.80,
          origine=dict(caucasian=0.8, african=0.2), capelli="corti", clip=BASE + ["work"], iride="#3F2A18",
          colori=dict(skin="#C08058", hair="#3A2618", shirt="#B8BCC2", trousers="#6B5F48", shoes="#4A3526"),
@@ -2717,7 +2756,7 @@ def dipingi_pelle(F, P, N):
     d2 = ((P - F.punta_naso) ** 2).sum(1)
     rosso += np.exp(-d2 / (2 * 0.010 ** 2)) * 0.9
     orecchie = gradino(np.abs(x), F.RT[0] * 0.90, F.RT[0] * 1.02) * bande(zz, occhio[2] - 0.012, 0.05) * (zz > z["collo"])
-    rosso += orecchie * 0.9
+    rosso += orecchie * 0.3
     mano = gradino(np.abs(x), F.x_polso + 0.055, F.x_polso + 0.12) * (zz > z["petto"])
     rosso += mano * 0.55
     scurisci(col, rosso * 0.30, (0.04, 0.55, 0.52))
@@ -2745,6 +2784,11 @@ def dipingi_pelle(F, P, N):
         scurisci(col, buio * 0.62, (0.75, 1.0, 1.0))
         h += lab * 0.0004 - buio * 0.0007
 
+    if c.get("sfuma"):
+        u = (P - F.CT) / F.RT
+        quota = u[:, 2] - attaccatura(u) + rumore(P, 260, 61) * 0.045 + rumore(P, 700, 62) * 0.035
+        testa = (np.linalg.norm(u, axis=1) < 1.35)
+        scurisci(col, gradino(quota, -0.09, 0.03) * testa * 0.55, (0.8, 1.0, 1.0))
     # palpebre: bordo scuro delle ciglia in alto, piega sopra, ombra sotto
     for s in ("l", "r"):
         cc, r = k.occhi[s]
@@ -2762,7 +2806,11 @@ def dipingi_pelle(F, P, N):
         for a, b in zip(punti, punti[1:]):
             dd, _ = dist_seg(x, zz, a[[0, 2]], b[[0, 2]])
             d = np.minimum(d, dd)
-        scurisci(col, gradino(-d, -0.0065, -0.001) * 0.13 * viso, (0.8, 1.0, 1.0))
+        if c.get("peli"):  # fondo pieno sotto i peli, a tratti obliqui
+            tratti_ = 0.75 + 0.25 * np.sin((x * np.sign(x) * 0.55 + zz) * 2400 + rumore(P, 300, 63) * 2)
+            scurisci(col, gradino(-d, -0.0042, -0.0012) * 0.80 * tratti_ * viso, (0.85, 1.0, 1.0))
+        else:
+            scurisci(col, gradino(-d, -0.0065, -0.001) * 0.13 * viso, (0.8, 1.0, 1.0))
 
     barba = c.get("barba", 0)
     if barba:
@@ -2851,11 +2899,13 @@ def dipingi_tessuto(F, mat, P, N):
     if mat == "shirt":
         ang = np.arctan2(zz - F.z_braccio, y)
         maglia_ = np.sin(np.where(braccio, ang * 60, x * 700))  # costine del cotone
-        col *= (1 + 0.035 * maglia_)[:, None]
+        col *= (1 + 0.014 * maglia_)[:, None]
         h = h + 0.00045 * maglia_
-        piega(bande(ax, xg - 0.01, 0.085) * braccio, ax * 250 + ang * 2.2 + spigolo, 0.0022)
-        piega(bande(ax, xs + 0.035, 0.07) * gradino(F.z_braccio + 0.01 - zz, 0, 0.05), ax * 170 - zz * 120 + spigolo, 0.0022)
-        piega(bande(zz, z["pancia"] - 0.01, 0.10) * ~braccio * bande(ax, 0.1, 0.11), zz * 150 + theta * 2.5 + spigolo, 0.0018)
+        piega(bande(ax, xg - 0.01, 0.085) * braccio, ax * 250 + ang * 2.2 + spigolo, 0.0030, 0.20)
+        piega(bande(ax, xs + 0.035, 0.07) * gradino(F.z_braccio + 0.01 - zz, 0, 0.05), ax * 170 - zz * 120 + spigolo, 0.0032, 0.24)
+        piega(bande(zz, z["pancia"] - 0.01, 0.10) * ~braccio * bande(ax, 0.1, 0.11), zz * 150 + theta * 2.5 + spigolo, 0.0042, 0.34)
+        piega(bande(zz, z["pancia"] + 0.07, 0.09) * ~braccio, (zz - ax * 0.9) * 75 + rumore(P, 14, 43) * 2.5, 0.0045, 0.28)
+        piega(bande(zz, z["petto"] + 0.02, 0.10) * ~braccio * bande(ax, 0.13, 0.08), (zz + ax * 0.7) * 85 + rumore(P, 11, 44) * 2, 0.0038, 0.24)
         cuci(solo((ax > 0.08) & ~braccio & (zz < z["petto"] + 0.02), np.abs(y - F.cy)))
         cuci(solo((zz > z["spalle"] - 0.01) & (ax > 0.075) & (ax < xs), np.abs(y - F.cy - 0.012)))
         cuci(solo(zz > z["petto"] + 0.015, np.abs(ax - (xs - 0.004 - 0.16 * np.clip(z["spalle"] - zz, 0, 1)))), 0.8)
@@ -2930,9 +2980,7 @@ def dipingi_tessuto(F, mat, P, N):
         ang = np.arctan2(zz - F.z_braccio, y)
         piega(bande(ax, xg, 0.09) * braccio, ax * 210 + ang * 2.2 + spigolo, 0.0022, 0.07)
         piega(bande(zz, z["anca"] - 0.08, 0.14) * ~braccio, theta * 17 + zz * 20 + spigolo, 0.0022, 0.06)
-        trama = np.sin((x - zz) * 560) * np.sin((x + zz) * 560)
-        col *= (1 + 0.030 * trama + 0.04 * rumore(P, 70, 41))[:, None]
-        h = h + 0.00035 * trama
+        col *= (1 + 0.02 * rumore(P, 70, 41))[:, None]
         cuci(solo(~davanti & (zz < z["spalle"]), ax), 0.6)
         cuci(solo((ax > 0.07) & ~braccio & (zz < z["petto"]), np.abs(y - F.cy)), 0.6)
         punti(solo(braccio, np.abs(ax - (F.x_polso - 0.042))), ang * 0.05)
@@ -3155,7 +3203,7 @@ MATERIALI = dict(
     button=("#D9C9A3", 0.42), coat=("#E3DED2", 0.72), jacket=("#4C5B45", 0.78), belt=("#3A2A1E", 0.45),
     metal=("#AEB4BC", 0.34), cord=("#EDEAF5", 0.7), montatura=("#2A2E36", 0.32), lente=("#A8D8EE", 0.06),
     berretto=("#D9483B", 0.85), propeller=("#E0563F", 0.5), propeller_hub=("#FFC23D", 0.45),
-    zaino=("#2B3038", 0.78), zaino_dettaglio=("#35C6E8", 0.4), mouth=("#4A1F1C", 0.8),
+    zaino=("#2B3038", 0.78), zaino_dettaglio=("#8B93A0", 0.35), mouth=("#4A1F1C", 0.8),
 )
 COME_BASE = dict(skin=0.58, hair=0.66, shirt=0.86, trousers=0.9, shoes=0.55)
 DOPPI = {"coat", "jacket", "vest", "lente", "straw"}
@@ -3732,8 +3780,21 @@ def unico(F, nodi, colore, normale, cartella, uscita):
         me.color_attributes.active_color = att
 
         w53 = scheletro53.converti(tutto.w, trasferisci(F.corpo.kd53, F.corpo.p53, tutto.v), OSSO)
+        rigidi = np.concatenate([np.full(len(p[1].v), getattr(p[1], "rigido", False)) for p in parti])
+        w53[rigidi] = 0
+        w53[rigidi, scheletro53.NOMI.index("spine_03")] = 1
         palpebre = np.concatenate([np.full(len(p[1].v), p[2] in ("skin", "lashes")) for p in parti])
-        scheletro53.gruppi(o, scheletro53.con_palpebre(w53, tutto.v, F.corpo.occhi, palpebre))
+        con_lid = scheletro53.con_palpebre(w53, tutto.v, F.corpo.occhi, palpebre)
+        if c.get("palpebra"):
+            for k, lato_ in enumerate("lr"):
+                centro = F.corpo.occhi[lato_][0]
+                quota = con_lid[:, len(scheletro53.NOMI) + k]
+                for i in np.nonzero(quota > 0.01)[0]:
+                    a = math.radians(c["palpebra"]) * quota[i]
+                    d = tutto.v[i] - centro
+                    me.vertices[i].co = (centro[0] + d[0], centro[1] + d[1] * math.cos(a) - d[2] * math.sin(a),
+                                         centro[2] + d[1] * math.sin(a) + d[2] * math.cos(a))
+        scheletro53.gruppi(o, con_lid)
         o.parent = arm
         mod = o.modifiers.new("scheletro", "ARMATURE")
         mod.object = arm
