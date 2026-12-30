@@ -13,10 +13,12 @@ Scritte di `?debug` nascoste prima dello scatto.
 4. la vista dall'alto con M;
 5. per i personaggi: fronte, tre quarti, spalle, volto da vicino, e dieci fotogrammi in fila di partenza, cammino, arresto e gesto.
 
-Serie incompleta: si può bocciare, mai promuovere.
+Serie incompleta: si può bocciare, mai promuovere. Prima di promuovere, chi giudica rifà almeno l'arrivo e gira gli angoli che le immagini
+non mostrano. La qualità si sceglie prima di entrare nella zona, altrimenti le ombre possono mancare.
 
 Mettile accanto a `riferimenti/banco-promosso.webp` e a `riferimenti/garage-bocciato.webp`. Il banco misura materiali, smussi, appoggio e luce;
-per composizione e volti non basta: la prima stanza, il primo esterno e il primo personaggio promossi si aggiungono a `riferimenti/`.
+per composizione e volti non basta. Per gli esterni c'è `riferimenti/esterno-promosso.webp`; la prima stanza e il primo personaggio promossi si
+aggiungono a `riferimenti/`.
 
 ## Bocciatura immediata
 
