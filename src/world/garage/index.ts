@@ -1,12 +1,14 @@
 import { BoxGeometry, Color, Group, Mesh, MeshStandardMaterial, Plane, Scene, Vector3 } from 'three';
 import { CUT_HEIGHT, meetsAll, roomAt, type AreaFactory } from '../../contracts';
 import { createSight } from './sight';
-import { createMaterials, type RoomFactory } from './kit';
+import { createMaterials, type RoomFactory, type View } from './kit';
 import { buildLights } from './lights';
 
 const files = import.meta.glob<RoomFactory>('./rooms/*/index.ts', { import: 'default' });
 /** Sopra ogni soffitto: non taglia niente. */
 const WHOLE = 20;
+/** Dall'alto, sotto questa quota si distinguono i dettagli più piccoli. */
+const CLOSE = 16;
 
 const createGarage: AreaFactory = async ({ game, definition, models }) => {
   const scene = new Scene();
@@ -52,7 +54,7 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
 
   const sight = createSight(places);
   let time = 0;
-  let wasCut = false;
+  let view: View = 'inside';
   return {
     scene,
     cutaway,
@@ -64,8 +66,9 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
       lights.update(delta);
       const cut = cutaway.constant <= CUT_HEIGHT + 0.05;
       const seen = cut ? null : sight(game.camera);
-      if (cut !== wasCut) for (const room of rooms) room.trim?.(cut);
-      wasCut = cut;
+      const next = !cut ? 'inside' : game.camera.position.y < CLOSE ? 'near' : 'far';
+      if (next !== view) for (const room of rooms) room.trim?.(next);
+      view = next;
       for (const room of rooms) {
         room.rim.visible = cut;
         room.group.visible = !seen || seen.has(room.id);

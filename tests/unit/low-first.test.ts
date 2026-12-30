@@ -14,14 +14,20 @@ describe('triangoli da disegnare dall’alto', () => {
     geometry.setIndex([0, 1, 2, 3, 4, 5, 6, 7, 8]);
     const mesh = new Mesh(geometry);
     mesh.scale.y = 2;
-    expect(lowFirst(mesh, 2)).toBe(6);
+    expect(lowFirst(mesh, 2)).toEqual({ far: 6, near: 6 });
     expect([...geometry.index!.array]).toEqual([3, 4, 5, 6, 7, 8, 0, 1, 2]);
   });
 
   it('di una scatola lascia fuori solo la faccia di sotto, senza perdere triangoli', () => {
     const mesh = new Mesh(new BoxGeometry(1, 1, 1, 4, 4, 4));
     const before = [...mesh.geometry.index!.array].sort();
-    expect(lowFirst(mesh, 2)).toBe((before.length * 5) / 6);
+    expect(lowFirst(mesh, 2).near).toBe((before.length * 5) / 6);
     expect([...mesh.geometry.index!.array].sort()).toEqual(before);
+  });
+
+  it('tiene in fondo i dettagli che da lontano non si vedono', () => {
+    const mesh = new Mesh(new BoxGeometry(0.02, 1, 0.02));
+    // Da lontano restano le quattro pareti; da vicino anche il coperchio.
+    expect(lowFirst(mesh, 2)).toEqual({ far: 24, near: 30 });
   });
 });
