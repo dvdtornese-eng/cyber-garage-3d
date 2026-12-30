@@ -161,6 +161,8 @@ export default {
   'dlg.rocco.ask-bench': 'Si può provare il banco droni?',
   'dlg.rocco.bench': 'Non ancora, si sta preparando. Intanto io cerco la mia vite.',
   'room.garage.break': 'Area pausa',
+  'room.garage.break.free': 'LIBERA',
+  'room.garage.break.busy': 'OCCUPATA',
   'npc.lina.name': 'Lina',
   'npc.lina.role': 'Studentessa di informatica',
   'npc.lina.hello.1': 'Ciao! Qui accanto c’è posto, se vuoi sederti.',
