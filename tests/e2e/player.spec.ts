@@ -139,7 +139,13 @@ test('dalla piazza si entra nel garage con E, i muri tengono e la posizione rest
       page.evaluate(() => (window as unknown as Saving).cyberGarage.save.state.location.position[0]),
     )
     .toBeCloseTo(saved[0]!, 1);
-  await page.evaluate(() => (window as unknown as Saving).cyberGarage.save.flush());
+  await page.evaluate(async () => {
+    type Save = { update(change: () => void): void; flush(): Promise<void> };
+    const { save } = (window as unknown as { cyberGarage: { save: Save } }).cyberGarage;
+    // Una scrittura nuova, da aspettare: quella automatica su una macchina lenta può non essere partita.
+    save.update(() => {});
+    await save.flush();
+  });
   await page.reload();
   await page.getByRole('button', { name: 'Continua' }).click();
   await inArea(page, 'garage');
