@@ -46,3 +46,14 @@ Web app statica: TypeScript, Three.js, Vite. Nessun server, nessuna richiesta fu
 - **Audio** (`audio.ts`): tre canali separati. I moduli chiedono un effetto con l'evento `sound`; parte solo dopo un gesto.
 - **Salvataggio** (`save.ts`): versione 1. Le attività riprendono sempre dall'inizio del passo corrente.
 - **Modelli** (`assets.ts`): metri, Y in alto, fronte +Z, origine a terra, nomi stabili, limiti di peso. I test aprono i GLB veri.
+
+## Resa
+
+- **Superfici**: `surfaced(geometria, tipo)` prima di ruotare o spostare, e `withSurfaces(materiale)` sul materiale. I tipi
+  (`paint`, `plaster`, `concrete`, `paving`, `stone`, `wood`, `metal`, `fabric`, `grass`, `bark`, `brick`) convivono nella
+  stessa mesh: il colore resta nei vertici, la chiamata di disegno è una sola.
+- **Riflessi**: `scene.environment = game.environment('day' | 'workshop' | 'studio')`. Dà anche la luce diffusa: bastano una
+  luce principale con ombra e pochissimo riempimento. Non si libera.
+- **Luce che lascia un alone**: colore oltre 1 su `MeshBasicMaterial`.
+- **Qualità alta**: ombre di contatto, alone e bordi puliti (`src/rendering/finish.ts`). Chi mostra una propria scena indica
+  in `view.contact` il raggio delle ombre di contatto. Media e bassa disegnano direttamente.

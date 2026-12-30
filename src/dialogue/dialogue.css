@@ -9,15 +9,17 @@
   --cg-paper: #ffffff;
   --cg-ink: #0d2142;
   --cg-focus: #ffc14d;
+  /* A destra: chi parla resta in vista al centro. */
+  position: absolute;
+  inset: auto 1.2rem 1.2rem auto;
+  width: min(27rem, calc(100% - 2.4rem));
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 0.8em;
   min-height: 0;
-  max-height: min(100%, calc(100vh - 140px));
+  max-height: calc(100% - 2.4rem);
   padding: 1em;
-  border-radius: 0.9em;
-  background: var(--cg-back);
   color: var(--cg-text);
   font:
     500 calc(16px * var(--cg-scale, 1)) / 1.45 system-ui,
@@ -35,6 +37,8 @@
   --cg-soft: #ffffff;
   --cg-mine: #000000;
   --cg-ink: #000000;
+  border: 2px solid #fff;
+  background: #000;
 }
 .cg-dialogue *,
 .cg-dialogue *::before {
@@ -67,6 +71,19 @@
   max-width: min(34em, 85%);
   animation: cg-say 0.2s ease-out;
 }
+.cg-dialogue .cg-faced {
+  position: relative;
+  padding-left: 4.4rem;
+}
+.cg-dialogue .cg-faced .cg-mascot {
+  width: 3.8rem;
+  height: 3.8rem;
+}
+.cg-dialogue .cg-faced .cg-mascot {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
 .cg-dialogue .cg-mine {
   align-self: flex-end;
   align-items: flex-end;
@@ -91,6 +108,7 @@
   border-radius: 0.3em 1.1em 1.1em 1.1em;
   background: var(--cg-paper);
   color: var(--cg-ink);
+  box-shadow: 0 5px 12px rgb(0 0 0 / 0.35);
   overflow-wrap: anywhere;
 }
 .cg-dialogue .cg-mine .cg-say {
@@ -110,24 +128,12 @@
   margin: -4px;
 }
 .cg-dialogue button {
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-  min-height: 2.75em;
+  justify-content: flex-start;
   max-width: 100%;
   margin: 0;
   padding: 0.5em 1em;
-  border: 1px solid var(--cg-line);
-  border-radius: 0.7em;
-  background: var(--cg-raised);
-  color: var(--cg-text);
-  font: inherit;
   text-align: left;
   overflow-wrap: anywhere;
-  cursor: pointer;
-}
-.cg-dialogue button:hover {
-  border-color: #cfe0ff;
 }
 .cg-dialogue button:focus-visible,
 .cg-dialogue .cg-log:focus-visible {
@@ -141,8 +147,8 @@
   min-width: 1.6em;
   height: 1.6em;
   border-radius: 0.4em;
-  background: var(--cg-paper);
-  color: var(--cg-ink);
+  background: #1762c4;
+  color: #fff;
   font-size: 0.85em;
   font-weight: 800;
 }

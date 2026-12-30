@@ -1,5 +1,7 @@
 import { pathToFileURL } from 'node:url';
 import { expect, test as base, type FrameLocator, type Page } from '@playwright/test';
+import type { Object3D } from 'three';
+import type { GameContext } from '../../src/contracts';
 
 const APP = '/apps/cyber-garage-3d/';
 const PORTABLE = pathToFileURL('dist-portable/index.html').href;
@@ -41,10 +43,20 @@ const stats = (page: Page) => page.evaluate(() => (window as unknown as Handle).
 const travel = (page: Page, area: string) =>
   page.evaluate((id) => (window as unknown as Handle).cyberGarage.travel(id), area);
 
+/** Disegna anche ciò che è fuori inquadratura: il conto delle risorse non dipende da dove si trovano i personaggi. */
+const drawAll = (page: Page) =>
+  page.evaluate(async () => {
+    const { area } = (window as unknown as { cyberGarage: { area: { instance: { scene: Object3D } } } })
+      .cyberGarage;
+    area.instance.scene.traverse((node) => (node.frustumCulled = false));
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+  });
+
 const start = async (page: Page | FrameLocator) => {
   await page.getByRole('button', { name: 'Nuova partita' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByText('Preparo l’ambiente…')).toBeHidden();
+  // Il pulsante della mappa compare solo ad area pronta.
+  await expect(page.locator('.cg-minimap')).toBeVisible({ timeout: 20_000 });
 };
 
 for (const [name, url] of [
@@ -72,8 +84,9 @@ for (const [name, url] of [
       await start(page);
       const tour = async () => {
         await travel(page, 'garage');
+        await drawAll(page);
         await travel(page, 'campus');
-        await page.waitForTimeout(100);
+        await drawAll(page);
         const { geometries, textures, models } = await stats(page);
         return { geometries, textures, models };
       };
@@ -99,6 +112,23 @@ for (const [name, url] of [
     });
   });
 }
+
+test('la qualità alta disegna piazza e Garage senza errori', async ({ page }) => {
+  await page.goto(`${APP}?debug`);
+  await start(page);
+  await page.evaluate(() => {
+    const { save, events } = (window as unknown as { cyberGarage: GameContext }).cyberGarage;
+    save.update((draft) => {
+      draft.settings.quality = 'high';
+    });
+    events.emit('settings:changed', {});
+  });
+  for (const area of ['garage', 'campus']) {
+    await travel(page, area);
+    await drawAll(page);
+    expect((await stats(page)).calls).toBeGreaterThan(20);
+  }
+});
 
 test('funziona nel riquadro del sito e salva', async ({ page }) => {
   await page.goto('/');

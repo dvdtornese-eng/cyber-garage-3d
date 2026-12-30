@@ -21,7 +21,7 @@ test('il campus si apre senza errori e sta nei tetti di disegno', async ({ page 
   const { area, calls, triangles } = await stats();
   console.log(`campus: ${calls} chiamate, ${triangles} triangoli`);
   expect(area).toBe('campus');
-  expect(calls).toBeLessThanOrEqual(90);
-  expect(triangles).toBeLessThanOrEqual(120_000);
+  expect(calls).toBeLessThanOrEqual(150);
+  expect(triangles).toBeLessThanOrEqual(300_000);
   expect(problems).toEqual([]);
 });

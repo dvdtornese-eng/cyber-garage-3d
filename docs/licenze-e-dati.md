@@ -5,9 +5,19 @@
 | Libreria | Versione | Licenza |
 | -------- | -------- | ------- |
 | three    | 0.188.0  | MIT     |
+| n8ao     | 2.1.2    | CC0     |
+
+Nel gioco c'è anche una parte delle icone [Tabler](https://tabler.io/icons) 3.64.0 (MIT, © Paweł Kuna), come SVG in
+`src/ui/theme.css`, con il testo della licenza.
 
 Le altre dipendenze servono solo allo sviluppo: Vite, Vitest, ESLint, typescript-eslint, Prettier (MIT);
 TypeScript, Playwright, fake-indexeddb (Apache-2.0).
+
+## Superfici
+
+`src/assets/textures/superfici.webp` nasce da `scripts/superfici.mjs` con texture di [Poly Haven](https://polyhaven.com)
+(CC0): concrete_floor_worn_001, painted_plaster_wall, garage_floor, rectangular_paving, granular_concrete,
+oak_veneer_01, poly_wool_herringbone, leafy_grass, bark_willow, painted_brick. Il metallo spazzolato è generato.
 
 ## Modelli e suoni
 

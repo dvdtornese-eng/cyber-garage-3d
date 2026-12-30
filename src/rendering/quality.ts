@@ -12,13 +12,27 @@ const PROFILES: Record<QualityLevel, QualityProfile> = {
     maxNpcs: 9,
     drawDistance: 110,
   },
-  high: { level: 'high', pixelRatio: 2, shadows: true, shadowMapSize: 2048, maxNpcs: 14, drawDistance: 160 },
+  high: {
+    level: 'high',
+    pixelRatio: 1.5,
+    shadows: true,
+    shadowMapSize: 2048,
+    maxNpcs: 14,
+    drawDistance: 160,
+  },
 };
 
 export const profileFor = (level: QualityLevel, devicePixelRatio: number): QualityProfile => ({
   ...PROFILES[level],
   pixelRatio: Math.min(PROFILES[level].pixelRatio, devicePixelRatio),
 });
+
+/** Da dove parte la qualità automatica: alta, tranne dove la scheda grafica è lenta o manca. */
+export function startingLevel(gpu: string, cores: number): QualityLevel {
+  if (/swiftshader|llvmpipe|software|basic render/i.test(gpu)) return 'low';
+  if (cores <= 4 || /intel.*\b(u?hd|gma)\b/i.test(gpu)) return 'medium';
+  return 'high';
+}
 
 const LOWER: Record<QualityLevel, QualityLevel | null> = { high: 'medium', medium: 'low', low: null };
 const WINDOW = 90;

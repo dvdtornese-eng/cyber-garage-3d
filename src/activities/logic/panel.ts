@@ -45,17 +45,27 @@ export function createActivityPanel(host: HTMLElement, { game, activityId, onSce
   let picking: Picking = { tool: 'led', ohms: 330, first: null };
   let demo: { beat: number; paused: boolean; slow: boolean } | null = null;
   let feedback: string[] = [];
+  let cheer = false;
+  let advised = '';
+  const opened = new Set<string>();
   let hole = 'pin-uscita';
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  const root = make('div', 'cg-activity');
+  const root = make('div', game.reducedMotion ? 'cg-activity cg-still' : 'cg-activity');
   const controls = make('div', 'cg-activity-controls');
   // Sempre lo stesso nodo, così i lettori di schermo annunciano ciò che cambia.
   const status = make('div', 'cg-activity-status');
   status.setAttribute('role', 'status');
   root.append(controls, status);
   if (activity.safetyKeys) {
-    root.append(...activity.safetyKeys.map((key) => make('p', 'cg-activity-note', t(key))));
+    const notes = activity.safetyKeys.map((key) => make('p', 'cg-activity-note', t(key)));
+    // Finché l'attività non è completata l'avviso sta in cima: si legge sempre, senza aprire niente.
+    if (session.progress.completed) root.append(more('real', t('led.panel.real'), ...notes));
+    else {
+      const sign = make('span', 'cg-ico');
+      sign.dataset.icon = 'warning';
+      root.prepend(group('cg-activity-safety', sign, group('', ...notes)));
+    }
   }
   host.append(root);
 
@@ -76,6 +86,7 @@ export function createActivityPanel(host: HTMLElement, { game, activityId, onSce
 
   /** Applica il risultato di un gesto o di un aiuto: salvataggio, eventi, suoni. */
   function commit(outcome: Outcome, cue?: SoundCue): void {
+    cheer = false;
     const wasLit = simulateState(state()).brightness !== 'off';
     session = outcome.session;
     const lit = simulateState(state()).brightness !== 'off';
@@ -90,6 +101,7 @@ export function createActivityPanel(host: HTMLElement, { game, activityId, onSce
       if (outcome.moduleCompleted) game.events.emit('module:completed', { activityId, moduleId });
       if (outcome.activityCompleted) game.events.emit('activity:completed', { activityId });
       feedback = [...feedback, t(completed.step.successKey)];
+      cheer = true;
     }
     if (lit && !wasLit) sound('led-on');
     else if (completed) sound('success');
@@ -126,8 +138,10 @@ export function createActivityPanel(host: HTMLElement, { game, activityId, onSce
     const current = step();
     const wanted = current && toolFor(current);
     if (demo) return;
-    if (wanted && tool !== wanted) feedback = [t('electronics.hint.not-yet')];
-    else picking = { tool, ohms: ohms ?? picking.ohms, first: null };
+    if (wanted && tool !== wanted) {
+      feedback = [t('electronics.hint.not-yet')];
+      cheer = false;
+    } else picking = { tool, ohms: ohms ?? picking.ohms, first: null };
     render();
   }
 
@@ -148,6 +162,7 @@ export function createActivityPanel(host: HTMLElement, { game, activityId, onSce
   function startDemo(): void {
     demo = { beat: 0, paused: false, slow: demo?.slow ?? false };
     feedback = [];
+    cheer = false;
     render();
     schedule();
   }
@@ -167,7 +182,7 @@ export function createActivityPanel(host: HTMLElement, { game, activityId, onSce
     render();
   }
 
-  function key(label: string, id: string, onClick: () => void, className = 'cg-button'): HTMLButtonElement {
+  function key(label: string, id: string, onClick: () => void, className = 'cg-btn'): HTMLButtonElement {
     const node = make('button', className, label);
     node.type = 'button';
     node.dataset.key = id;
@@ -181,54 +196,144 @@ export function createActivityPanel(host: HTMLElement, { game, activityId, onSce
     return node;
   }
 
+  /** Un comando secondario: solo l'icona, il nome resta per chi non vede e al passaggio del mouse. */
+  function tool(icon: string, label: string, id: string, onClick: () => void): HTMLButtonElement {
+    const node = key('', id, onClick, 'cg-btn cg-tool');
+    node.dataset.icon = icon;
+    node.title = label;
+    node.setAttribute('aria-label', label);
+    return node;
+  }
+
+  /** Ciò che si apre a richiesta resta com'era anche dopo un nuovo disegno. */
+  function more(id: string, summary: string, ...children: Node[]): HTMLDetailsElement {
+    const node = make('details', 'cg-more');
+    node.open = opened.has(id);
+    const head = make('summary', '', summary);
+    head.dataset.key = id;
+    node.append(head, ...children);
+    node.addEventListener('toggle', () => (node.open ? opened.add(id) : opened.delete(id)));
+    return node;
+  }
+
+  function mascot(who: 'byte' | 'pixel'): HTMLElement {
+    const node = make('span', 'cg-mascot');
+    node.dataset.who = who;
+    node.setAttribute('role', 'img');
+    node.setAttribute('aria-label', t(`led.panel.${who}`));
+    return node;
+  }
+
   function modules(): HTMLElement {
     const list = make('ol', 'cg-activity-modules');
+    list.setAttribute('aria-label', t('led.panel.modules'));
     activity.modules.forEach((module, i) => {
       const done = session.progress.completedModules.includes(module.id);
-      const node = key(`${done ? '✓' : i + 1} ${t(module.titleKey)}`, `module-${module.id}`, () => {
-        stopDemo();
-        feedback = [];
-        session = openModule(activity, simulation, session, module.id);
-        save();
-        followStep();
-        render();
-      });
+      const node = key(
+        '',
+        `module-${module.id}`,
+        () => {
+          stopDemo();
+          feedback = [];
+          session = openModule(activity, simulation, session, module.id);
+          save();
+          followStep();
+          render();
+        },
+        'cg-activity-module',
+      );
+      node.append(
+        make('span', 'cg-activity-dot', done ? '✓' : String(i + 1)),
+        make('span', '', t(module.titleKey)),
+      );
       node.disabled = !moduleEntry(activity, session.progress, module.id);
       if (session.progress.current?.moduleId === module.id) node.setAttribute('aria-current', 'step');
-      const item = make('li');
+      const item = make('li', done ? 'cg-done' : '');
       item.append(node);
       list.append(item);
     });
     return list;
   }
 
+  /** Il compito, detto da BYTE. */
+  function task(): HTMLElement {
+    const position = currentPosition(activity, session);
+    const words = make('div', 'cg-activity-words');
+    if (position) {
+      const n = position.module.steps.indexOf(position.step) + 1;
+      words.append(
+        make(
+          'p',
+          'cg-activity-count',
+          game.text('led.panel.step', { n, total: position.module.steps.length }),
+        ),
+      );
+    }
+    words.append(
+      make('p', 'cg-activity-task', t(position ? position.step.instructionKey : 'led.panel.done')),
+    );
+    return group('cg-activity-card', mascot('byte'), words);
+  }
+
+  function modeCard(mode: 'self' | 'demo' | 'assisted', icon: string, onClick?: () => void): HTMLElement {
+    const title = t(`led.mode.${mode}`);
+    const symbol = make('span', 'cg-ico');
+    symbol.dataset.icon = icon;
+    const hint = make('small', '', t(`led.mode.${mode}.hint`));
+    hint.id = `cg-mode-${mode}`;
+    const content = [symbol, make('span', '', title), hint];
+    // «Provo da solo» è il modo in cui si è già: si vede scelto, non si preme.
+    if (!onClick) {
+      const card = group('cg-card cg-lit', ...content);
+      card.setAttribute('aria-current', 'true');
+      return card;
+    }
+    const card = key('', `mode-${mode}`, onClick, 'cg-btn cg-light cg-card');
+    card.setAttribute('aria-label', title);
+    card.setAttribute('aria-describedby', hint.id);
+    card.append(...content);
+    return card;
+  }
+
   function demoControls(textKey: TextKey | null): HTMLElement {
     const current = step()!;
     const atEnd = demo!.beat >= current.demo.length - 1;
+    const main = atEnd
+      ? key(t('led.panel.understood'), 'demo-main', () => helpWith('demo'), 'cg-btn cg-btn-primary')
+      : key(
+          t(demo!.paused ? 'led.panel.resume' : 'led.panel.pause'),
+          'demo-main',
+          () => {
+            demo!.paused = !demo!.paused;
+            render();
+            schedule();
+          },
+          'cg-btn cg-btn-primary',
+        );
     return group(
       'cg-activity-demo',
       make('p', 'cg-activity-explain', textKey ? t(textKey) : ''),
       group(
         'cg-activity-row',
-        atEnd
-          ? key(t('led.panel.understood'), 'demo-main', () => helpWith('demo'), 'cg-button cg-primary')
-          : key(t(demo!.paused ? 'led.panel.resume' : 'led.panel.pause'), 'demo-main', () => {
-              demo!.paused = !demo!.paused;
-              render();
-              schedule();
-            }),
-        key(t('led.panel.repeat'), 'demo-repeat', startDemo),
-        key(t(demo!.slow ? 'led.panel.fast' : 'led.panel.slow'), 'demo-slow', () => {
+        main,
+        tool('repeat', t('led.panel.repeat'), 'demo-repeat', startDemo),
+        toggleTool('slow', t('led.panel.slow'), 'demo-slow', demo!.slow, () => {
           demo!.slow = !demo!.slow;
           render();
           schedule();
         }),
-        key(t('common.close'), 'demo-close', () => {
+        tool('close', t('common.close'), 'demo-close', () => {
           stopDemo();
           render();
         }),
       ),
     );
+  }
+
+  function toggleTool(icon: string, label: string, id: string, pressed: boolean, onClick: () => void) {
+    const node = tool(icon, label, id, onClick);
+    node.setAttribute('aria-pressed', String(pressed));
+    return node;
   }
 
   function selfControls(): HTMLElement | null {
@@ -246,16 +351,25 @@ export function createActivityPanel(host: HTMLElement, { game, activityId, onSce
       );
       list.setAttribute('role', 'group');
       list.setAttribute('aria-label', t('led.panel.board'));
-      return list;
+      return group(
+        'cg-activity-self',
+        make('p', 'cg-activity-touch', t('led.panel.touch-board')),
+        more('parts', t('led.panel.list-parts'), list),
+      );
     }
     if (current && offers('place-breadboard')) {
       return group(
-        'cg-activity-row',
-        key(t('led.panel.put-breadboard'), 'breadboard', () => doAction({ type: 'place-breadboard' })),
+        'cg-activity-self',
+        key(
+          t('led.panel.put-breadboard'),
+          'breadboard',
+          () => doAction({ type: 'place-breadboard' }),
+          'cg-btn cg-btn-primary',
+        ),
       );
     }
     const parts: HTMLElement[] = [];
-    const tool = current ? toolFor(current) : picking.tool;
+    const chosen = current ? toolFor(current) : picking.tool;
     if (!current) {
       parts.push(
         group(
@@ -266,7 +380,7 @@ export function createActivityPanel(host: HTMLElement, { game, activityId, onSce
         ),
       );
     }
-    if (tool === 'resistor') {
+    if (chosen === 'resistor') {
       parts.push(
         group(
           'cg-activity-row',
@@ -278,17 +392,19 @@ export function createActivityPanel(host: HTMLElement, { game, activityId, onSce
         ),
       );
     }
-    if (tool)
+    if (chosen)
       parts.push(
-        make('p', 'cg-activity-note', t(picking.first ? 'led.panel.first-picked' : 'led.panel.pick-two')),
-        chooser(),
+        make('p', 'cg-activity-touch', t(picking.first ? 'led.panel.first-picked' : 'led.panel.pick-two')),
+        more('holes', t('led.panel.list-holes'), chooser()),
       );
     if (offers('set-power')) {
       const on = state().powered;
       parts.push(
-        group(
-          'cg-activity-row',
-          key(t(on ? 'led.panel.switch-off' : 'led.panel.switch-on'), 'power', switchPower),
+        key(
+          t(on ? 'led.panel.switch-off' : 'led.panel.switch-on'),
+          'power',
+          switchPower,
+          current ? 'cg-btn cg-btn-primary' : 'cg-btn',
         ),
       );
     }
@@ -321,6 +437,28 @@ export function createActivityPanel(host: HTMLElement, { game, activityId, onSce
     );
   }
 
+  /** Il suggerimento in vista è uno; il resto si apre. Quando il passo riesce, festeggia PIXEL. */
+  function advice(): Node[] {
+    if (feedback.length === 0) {
+      advised = '';
+      return [];
+    }
+    const main = cheer ? feedback.at(-1)! : feedback[0]!;
+    const rest = cheer ? feedback.slice(0, -1) : feedback.slice(1);
+    const words = make('div', main === advised ? 'cg-activity-words' : 'cg-activity-words cg-new');
+    advised = main;
+    if (cheer) {
+      words.classList.add('cg-win');
+      const tick = make('span', 'cg-ico');
+      tick.dataset.icon = 'check';
+      words.append(tick);
+    }
+    words.append(make('p', '', main));
+    if (rest.length > 0)
+      words.append(more('advice', t('led.panel.more'), ...rest.map((text) => make('p', '', text))));
+    return [mascot(cheer ? 'pixel' : 'byte'), words];
+  }
+
   function switchPower(): void {
     doAction({ type: 'set-power', on: !state().powered });
   }
@@ -333,30 +471,26 @@ export function createActivityPanel(host: HTMLElement, { game, activityId, onSce
     const view =
       demo && current ? demoView(simulation, session.progress.checkpoint, current.demo, demo.beat) : null;
 
-    const content: (HTMLElement | null)[] = [modules()];
-    if (!current) {
-      content.push(make('p', 'cg-activity-task', t('led.panel.done')), selfControls());
-    } else {
-      content.push(make('p', 'cg-activity-task', t(current.instructionKey)));
-      if (view) content.push(demoControls(view.textKey));
-      else {
-        content.push(
-          group(
-            'cg-activity-modes',
-            make('span', 'cg-activity-self-label', t('led.mode.self')),
-            key(t('led.mode.demo'), 'mode-demo', startDemo),
-            key(t('led.mode.assisted'), 'mode-assisted', () => helpWith('assisted')),
-          ),
-          selfControls(),
-        );
-      }
+    const content: (HTMLElement | null)[] = [modules(), task()];
+    if (!current) content.push(selfControls());
+    else if (view) content.push(demoControls(view.textKey));
+    else {
+      content.push(
+        group(
+          'cg-activity-modes',
+          modeCard('self', 'hand'),
+          modeCard('demo', 'eye', startDemo),
+          modeCard('assisted', 'spark', () => helpWith('assisted')),
+        ),
+        selfControls(),
+      );
     }
     controls.replaceChildren(...content.filter((node) => node !== null));
-    status.replaceChildren(...feedback.map((text) => make('p', '', text)));
+    status.replaceChildren(...advice());
 
     // Il fuoco resta dov'era; se quel comando non c'è più, va al primo del passo.
     if (focused !== undefined) {
-      const same = controls.querySelector<HTMLElement>(`[data-key="${focused}"]:not(:disabled)`);
+      const same = root.querySelector<HTMLElement>(`[data-key="${focused}"]:not(:disabled)`);
       (
         same ?? controls.querySelector<HTMLElement>('button:not(:disabled):not([data-key^="module-"])')
       )?.focus();

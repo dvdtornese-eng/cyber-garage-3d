@@ -88,6 +88,10 @@ input {
   right: 1rem;
   background: var(--panel);
 }
+/* Con un'esperienza aperta l'intestazione ha già «Chiudi»: il menu non deve trasparire sotto. */
+body:has(.experience[open]) .menu-button {
+  visibility: hidden;
+}
 dialog {
   color: inherit;
 }

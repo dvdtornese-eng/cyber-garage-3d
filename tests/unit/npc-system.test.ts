@@ -1,0 +1,154 @@
+import { AnimationClip, BoxGeometry, Group, Mesh, Scene } from 'three';
+import { describe, expect, it } from 'vitest';
+import {
+  CHARACTER_ANIMATIONS,
+  newSave,
+  type GameContext,
+  type GameEvents,
+  type ModelScope,
+  type Vec3,
+} from '../../src/contracts';
+import { content } from '../../src/content';
+import campus from '../../src/content/areas/campus';
+import system from '../../src/npc';
+
+const models: ModelScope = {
+  load: async () => {
+    const root = new Group();
+    root.add(new Mesh(new BoxGeometry(0.5, 1.7, 0.4).translate(0, 0.85, 0)));
+    const animations = CHARACTER_ANIMATIONS.map((name) => new AnimationClip(name, 1, []));
+    return { root, animations, placeholder: true };
+  },
+  dispose() {},
+};
+
+function fakeGame(maxNpcs = 8) {
+  const listeners = new Map<string, ((event: never) => void)[]>();
+  const emitted: [string, unknown][] = [];
+  const save = newSave();
+  let anchor: (id: string) => Vec3 | null = () => null;
+  const game = {
+    content,
+    quality: { maxNpcs },
+    mode: 'world',
+    events: {
+      on(type: string, listener: (event: never) => void) {
+        listeners.set(type, [...(listeners.get(type) ?? []), listener]);
+        return () => {};
+      },
+      emit(type: string, event: unknown) {
+        emitted.push([type, event]);
+        for (const listener of listeners.get(type) ?? []) listener(event as never);
+      },
+    },
+    save: { state: save, update: (change: (draft: typeof save) => void) => change(save) },
+    provideAnchor(_kind: string, locate: typeof anchor) {
+      anchor = locate;
+      return () => {};
+    },
+    player: [0, 0, 25] as Vec3,
+    locate(): Vec3 | null {
+      return this.player;
+    },
+  };
+  const npcSystem = system(game as unknown as GameContext);
+  const scene = new Scene();
+  const enter = () =>
+    npcSystem.areaEntered!(
+      { scene },
+      { ...campus, npcIds: ['pixel', 'nives', 'tullio', 'miro', 'amal'] },
+      campus.spawns.default,
+      models,
+    );
+  const run = (seconds: number) => {
+    for (let t = 0; t < seconds; t += 0.05) npcSystem.update!(0.05);
+  };
+  const barks = () =>
+    emitted.filter(([type]) => type === 'npc:bark').map(([, e]) => e as GameEvents['npc:bark']);
+  return { game, save, scene, npcSystem, enter, run, barks, at: (id: string) => anchor(id) };
+}
+
+describe('il sistema dei personaggi', () => {
+  it('mette in scena chi sta nell’area, entro il limite della qualità', async () => {
+    const full = fakeGame();
+    await full.enter();
+    expect(full.scene.children).toHaveLength(5);
+    expect(full.save.world.flags['campus-project-lantern']).toBe(true);
+    const low = fakeGame(2);
+    await low.enter();
+    expect(low.scene.children.map((c) => c.name).sort()).toEqual(['npc-nives', 'npc-pixel']);
+    expect(low.at('tullio')).toBeNull();
+  });
+
+  it('fa camminare, saluta una volta sola chi arriva e libera tutto all’uscita', async () => {
+    const t = fakeGame();
+    await t.enter();
+    const before = t.at('nives');
+    t.run(30);
+    expect(t.at('nives')).not.toEqual(before);
+    expect(t.barks().filter((b) => b.textKey.includes('.hello.'))).toEqual([]);
+
+    const [x, , z] = t.at('pixel')!;
+    t.game.player = [x + 1.5, 0, z];
+    t.run(20);
+    expect(t.barks().filter((b) => b.textKey.startsWith('npc.pixel.hello'))).toHaveLength(1);
+
+    t.npcSystem.areaLeaving!();
+    expect(t.scene.children).toHaveLength(0);
+    expect(t.at('pixel')).toBeNull();
+  });
+
+  it('si ferma a parlare e poi riprende', async () => {
+    const t = fakeGame();
+    await t.enter();
+    t.game.events.emit('experience:opened', { target: { kind: 'talk', npcId: 'nives' } });
+    const still = t.at('nives');
+    t.run(20);
+    expect(t.at('nives')).toEqual(still);
+    t.game.events.emit('experience:closed', { target: { kind: 'talk', npcId: 'nives' } });
+    t.run(20);
+    expect(t.at('nives')).not.toEqual(still);
+  });
+
+  it('chi chiacchiera si fa sentire da chi è vicino, senza affollare lo schermo', async () => {
+    const t = fakeGame();
+    await t.enter();
+    t.game.player = [9.5, 0, 12];
+    t.run(120);
+    const chats = t.barks().filter((b) => b.textKey.includes('.chat.'));
+    expect(new Set(chats.map((b) => b.npcId))).toEqual(new Set(['miro', 'amal']));
+    expect(chats.length).toBeLessThanOrEqual(10);
+  });
+
+  it('fa i complimenti anche a chi si incontra dopo, in un’altra area', async () => {
+    const t = fakeGame();
+    await t.enter();
+    t.game.events.emit('activity:completed', { activityId: 'led-circuit' });
+    t.npcSystem.areaLeaving!();
+    await t.enter();
+    const [x, , z] = t.at('pixel')!;
+    t.game.player = [x + 1.5, 0, z];
+    t.run(2);
+    expect(t.barks().map((b) => b.textKey)).toContain('npc.pixel.cheer');
+  });
+
+  it('segna le novità solo a una nuova visita', async () => {
+    const t = fakeGame();
+    await t.enter();
+    expect(t.save.world.flags['campus-news']).toBeUndefined();
+    const state = t.save.world.npcs['campus-life'] as { visits: number; steps: number; seen: number };
+    t.save.world.npcs['campus-life'] = { ...state, seen: state.seen - 3_600_000 };
+    await t.enter();
+    expect(t.save.world.flags['campus-news']).toBe(true);
+    expect(t.save.world.flags['campus-stage-1']).toBe(true);
+  });
+
+  it('dietro il menu il campus sta fermo', async () => {
+    const t = fakeGame();
+    await t.enter();
+    t.game.mode = 'menu';
+    const still = t.at('nives');
+    t.run(20);
+    expect(t.at('nives')).toEqual(still);
+  });
+});

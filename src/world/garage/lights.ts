@@ -3,9 +3,9 @@ import { BENCH_X, BENCH_Z } from '../../content/areas/garage';
 
 /** Luce calda da officina con accenti ciano: una sola proietta ombre. */
 export function buildLights(shadowMapSize: number): Object3D[] {
-  const sky = new HemisphereLight('#dbe8ff', '#9a7c60', 1.75);
+  const sky = new HemisphereLight('#dbe8ff', '#9a7c60', 0.25);
 
-  const sun = new DirectionalLight('#ffe2b8', 1.35);
+  const sun = new DirectionalLight('#ffdcae', 2.2);
   sun.position.set(3.5, 11, 5);
   if (shadowMapSize > 0) {
     sun.castShadow = true;
@@ -16,6 +16,7 @@ export function buildLights(shadowMapSize: number): Object3D[] {
     camera.far = 30;
     sun.shadow.bias = -0.0005;
     sun.shadow.normalBias = 0.03;
+    sun.shadow.radius = 5;
   }
 
   const bench = new PointLight('#ffd08a', 9, 6, 1.6);

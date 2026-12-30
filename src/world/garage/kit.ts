@@ -20,6 +20,7 @@ import {
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { surfaced, withSurfaces, type SurfaceKind } from '../../rendering/surfaces';
 
 export type Triple = readonly [x: number, y: number, z: number];
 
@@ -39,6 +40,30 @@ export function canvasTexture(
   return texture;
 }
 
+const of = (kind: SurfaceKind, ...colors: string[]) => colors.map((tint) => [tint, kind] as const);
+/** Di che cosa è fatto ogni colore; il resto è vernice o plastica. */
+const MADE_OF = new Map<string, SurfaceKind>([
+  ...of('metal', '#3b4356', '#333a48', '#3a4254', '#7b8494', '#9aa5b8', '#8fa3b8', '#54657c', '#d7b35a'),
+  ...of(
+    'wood',
+    '#a9774a',
+    '#c6935c',
+    '#b9834f',
+    '#8a6242',
+    '#d8b584',
+    '#a9633a',
+    '#6b4a30',
+    '#eda04c',
+    '#c4752f',
+  ),
+  ...of('plaster', '#cfc2ad', '#6d6257', '#c4704a'),
+  ...of('brick', '#4a5a73'),
+  ...of('fabric', '#3f7f8f', '#2f5f6c', '#4d94a3', '#c9804a', '#d6905a', '#e0a447'),
+  ...of('grass', '#3e8a55', '#55a065', '#2f7350'),
+  ...of('bark', '#4a3426'),
+  ...of('stone', '#d8cbb4', '#ece7da'),
+]);
+
 /** Pochi materiali per tutta l'area: il colore sta nei vertici. */
 export function createMaterials() {
   const halo = canvasTexture(64, 64, (c) => {
@@ -49,9 +74,9 @@ export function createMaterials() {
     c.fillRect(0, 0, 64, 64);
   });
   return {
-    matte: new MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }),
+    matte: withSurfaces(new MeshStandardMaterial({ vertexColors: true })),
     /** Ciò che «emette luce»: non riceve ombre né illuminazione. */
-    glow: new MeshBasicMaterial({ vertexColors: true }),
+    glow: new MeshBasicMaterial({ vertexColors: true, color: new Color().setScalar(1.7) }),
     halo: new MeshBasicMaterial({
       vertexColors: true,
       map: halo,
@@ -77,10 +102,16 @@ export class Batch {
   /** Con `keepUv` le coordinate della texture restano quelle del pezzo. */
   constructor(private readonly keepUv = false) {}
 
-  add(source: BufferGeometry, tint: string, at: Triple = [0, 0, 0], rotation: Triple = [0, 0, 0]): this {
+  add(
+    source: BufferGeometry,
+    tint: string,
+    at: Triple = [0, 0, 0],
+    rotation: Triple = [0, 0, 0],
+    kind: SurfaceKind = MADE_OF.get(tint) ?? 'paint',
+  ): this {
     const geometry = source.index ? source.toNonIndexed() : source;
     if (geometry !== source) source.dispose();
-    if (!this.keepUv) geometry.deleteAttribute('uv');
+    if (!this.keepUv) surfaced(geometry, kind);
     quaternion.setFromEuler(euler.set(...rotation));
     geometry.applyMatrix4(matrix.compose(position.set(...at), quaternion, one));
     color.set(tint);
@@ -122,8 +153,15 @@ export class Batch {
   }
 
   /** Rettangolo a una sola faccia, rivolto verso +Z prima della rotazione. */
-  plane(width: number, height: number, tint: string, at: Triple, rotation?: Triple): this {
-    return this.add(new PlaneGeometry(width, height), tint, at, rotation);
+  plane(
+    width: number,
+    height: number,
+    tint: string,
+    at: Triple,
+    rotation?: Triple,
+    kind?: SurfaceKind,
+  ): this {
+    return this.add(new PlaneGeometry(width, height), tint, at, rotation, kind);
   }
 
   /** Aggiunge pezzi già colorati e posizionati. */

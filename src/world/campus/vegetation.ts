@@ -9,6 +9,7 @@ import {
   type Group,
 } from 'three';
 import { layout } from '../../content/areas/campus';
+import { withSurfaces } from '../../rendering/surfaces';
 import { C, merge, paint, random } from './kit';
 
 /** x, z, scala, quota. */
@@ -45,7 +46,7 @@ function instances(
 }
 
 export function buildVegetation(world: Group): void {
-  const material = new MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true });
+  const material = withSurfaces(new MeshStandardMaterial({ vertexColors: true, flatShading: true }));
   const rand = random(11);
 
   const round = merge([

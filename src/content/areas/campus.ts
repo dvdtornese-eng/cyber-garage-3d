@@ -129,12 +129,13 @@ export default {
       id: 'garage-door',
       labelKey: 'station.garage-door',
       position: [0, 0, -17],
-      radius: 3,
+      // Chi esce dal garage arriva appena fuori dal raggio: niente etichetta addosso.
+      radius: 2.6,
       labelHeight: 2.6,
       highlightNode: 'garage-door',
       availability: 'ready',
       actions: [{ labelKey: 'action.enter', kind: 'travel', areaId: 'garage', spawnId: 'default' }],
     },
   ],
-  npcIds: [],
+  npcIds: ['pixel', 'nives', 'tullio', 'miro', 'amal'],
 } satisfies AreaDefinition;

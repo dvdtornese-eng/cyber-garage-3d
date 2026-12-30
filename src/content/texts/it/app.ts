@@ -14,6 +14,8 @@ export default {
   'common.close': 'Chiudi',
   'common.soon': 'Presto',
   'credits.engine': 'Grafica 3D: three.js, licenza MIT, © three.js authors',
+  'credits.icons': 'Icone: Tabler Icons, licenza MIT, © Paweł Kuna',
+  'credits.surfaces': 'Superfici: Poly Haven, CC0. Ombre di contatto: N8AO, CC0',
   'credits.empty': 'Per ora tutto ciò che vedi è disegnato dal gioco.',
   'loading.area': 'Preparo l’ambiente…',
   'settings.quality': 'Qualità grafica',

@@ -1,4 +1,4 @@
-import { Mesh, PerspectiveCamera, Vector3, WebGLRenderer, type Scene } from 'three';
+import { ACESFilmicToneMapping, Mesh, PerspectiveCamera, Vector3, WebGLRenderer, type Scene } from 'three';
 import type {
   AnchorTarget,
   AreaDefinition,
@@ -23,7 +23,10 @@ import type {
 import { createEvents } from '../core/events';
 import { disposeTree } from '../rendering/dispose';
 import { createModelCache } from '../rendering/models';
-import { createAutoQuality, profileFor, type QualityLevel } from '../rendering/quality';
+import { createAutoQuality, profileFor, startingLevel, type QualityLevel } from '../rendering/quality';
+import { createEnvironments } from '../rendering/environment';
+import { createFinish, type Finish } from '../rendering/finish';
+import { loadSurfaces } from '../rendering/surfaces';
 import { button, el, openDialog } from './dom';
 
 const areaFiles = import.meta.glob<AreaFactory>('../world/*/index.ts', { import: 'default' });
@@ -44,10 +47,17 @@ interface CurrentArea {
 
 const MAX_DELTA = 0.05;
 
+function gpuName(renderer: WebGLRenderer): string {
+  const context = renderer.getContext();
+  const info = context.getExtension('WEBGL_debug_renderer_info');
+  return String(context.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : context.RENDERER));
+}
+
 export class Game implements GameContext {
   readonly events = createEvents();
   readonly camera = new PerspectiveCamera(55, 1, 0.1, 200);
   readonly renderer: WebGLRenderer;
+  readonly environment: GameContext['environment'];
   quality: QualityProfile;
   mode: GameContext['mode'] = 'menu';
 
@@ -60,6 +70,7 @@ export class Game implements GameContext {
   private readonly autoQuality = createAutoQuality();
   private area: CurrentArea | null = null;
   private experience: ExperienceInstance | null = null;
+  private finish: Finish | null = null;
   private travelling = false;
   private opening = false;
   private lastTime = 0;
@@ -70,13 +81,17 @@ export class Game implements GameContext {
     readonly content: GameContent,
     readonly save: SaveSession,
   ) {
+    this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     const { quality } = save.state.settings;
-    this.quality = profileFor(quality === 'auto' ? 'medium' : quality, devicePixelRatio);
-    this.renderer = new WebGLRenderer({
-      canvas,
-      antialias: this.quality.level !== 'low',
-      powerPreference: 'high-performance',
-    });
+    this.quality = profileFor(
+      quality === 'auto' ? startingLevel(gpuName(this.renderer), navigator.hardwareConcurrency) : quality,
+      devicePixelRatio,
+    );
+    this.renderer.toneMapping = ACESFilmicToneMapping;
+    this.renderer.info.autoReset = false;
+    this.environment = createEnvironments(this.renderer);
+    // Si preparano mentre si legge il menu; un eventuale errore lo mostra chi entra in un'area.
+    loadSurfaces().catch(() => {});
     this.models = createModelCache(content.models);
     this.loading = el('div', { class: 'loading', role: 'status' }, this.text('loading.area'));
     this.loading.hidden = true;
@@ -165,7 +180,7 @@ export class Game implements GameContext {
     try {
       const load = areaFiles[`../world/${definition.id}/index.ts`];
       if (!load) throw new Error(`Manca src/world/${definition.id}/index.ts`);
-      const create = await load();
+      const [create] = await Promise.all([load(), loadSurfaces()]);
       instance = await create({ game: this, definition, models });
       this.placeCamera(arrival);
       await this.renderer.compileAsync(instance.scene, this.camera);
@@ -296,7 +311,7 @@ export class Game implements GameContext {
     };
   }
 
-  private get view(): { scene: Scene; camera: PerspectiveCamera } | null {
+  private get view(): { scene: Scene; camera: PerspectiveCamera; contact?: number } | null {
     return this.experience?.view ?? (this.area && { scene: this.area.instance.scene, camera: this.camera });
   }
 
@@ -314,7 +329,15 @@ export class Game implements GameContext {
       }
     }
     const view = this.view;
-    if (view) this.renderer.render(view.scene, view.camera);
+    if (!view) return;
+    // Con più passaggi i conti si sommano: si azzerano una volta per fotogramma.
+    this.renderer.info.reset();
+    if (this.quality.level !== 'high') return this.renderer.render(view.scene, view.camera);
+    if (!this.finish) {
+      this.finish = createFinish(this.renderer, view.scene, view.camera);
+      this.resize();
+    }
+    this.finish.render(view.scene, view.camera, view.contact ?? 0.7);
   }
 
   /** Inquadratura di partenza; poi la camera la muove src/player. */
@@ -335,6 +358,10 @@ export class Game implements GameContext {
   private setQuality(level: QualityLevel): void {
     this.quality = profileFor(level, devicePixelRatio);
     this.camera.far = this.quality.drawDistance;
+    if (level !== 'high') {
+      this.finish?.dispose();
+      this.finish = null;
+    }
     if (this.renderer.shadowMap.enabled !== this.quality.shadows) {
       this.renderer.shadowMap.enabled = this.quality.shadows;
       this.view?.scene.traverse((node) => {
@@ -349,6 +376,7 @@ export class Game implements GameContext {
     if (width === 0 || height === 0) return;
     this.renderer.setPixelRatio(Math.min(this.quality.pixelRatio, devicePixelRatio));
     this.renderer.setSize(width, height, false);
+    this.finish?.resize(width, height, this.renderer.getPixelRatio());
     for (const camera of [this.camera, this.experience?.view?.camera]) {
       if (!camera) continue;
       camera.aspect = width / height;

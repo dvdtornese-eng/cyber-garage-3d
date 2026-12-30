@@ -74,7 +74,8 @@ const createPlayer: SystemFactory = (game) => {
   addEventListener('keydown', (event) => {
     const action = KEYS[event.code];
     if (event.ctrlKey || event.metaKey || event.altKey) return release();
-    if (!action || !active()) return;
+    // Durante un caricamento il tasto si ricorda: chi lo tiene premuto riparte appena l'area è pronta.
+    if (!action || document.querySelector('dialog[open]')) return;
     const target = event.target;
     if (target instanceof HTMLElement && target.closest('input, select, textarea, [contenteditable]')) return;
     held.add(event.code);
@@ -149,7 +150,7 @@ const createPlayer: SystemFactory = (game) => {
 
   const system: GameSystem = {
     async areaEntered(instance, definition, arrival, models) {
-      release();
+      drag = null;
       const created = await createAvatar(game, models);
       sight = { bounds: definition.bounds, colliders: occluders(instance.scene, definition.colliders) };
       area = definition;
@@ -170,7 +171,7 @@ const createPlayer: SystemFactory = (game) => {
     },
 
     areaLeaving() {
-      release();
+      drag = null;
       avatar?.dispose();
       avatar = null;
       area = null;

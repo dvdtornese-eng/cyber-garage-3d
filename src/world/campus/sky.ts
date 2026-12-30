@@ -44,7 +44,7 @@ export function buildSky(scene: Scene, quality: () => QualityProfile): () => voi
   scene.fog = fog;
   scene.background = horizon;
 
-  const sun = new DirectionalLight('#ffe9c4', 2.3);
+  const sun = new DirectionalLight('#ffe2b4', 3.4);
   sun.position.set(20, 30, 24);
   sun.target.position.set(0, 0, -4);
   const { shadowMapSize } = quality();
@@ -54,8 +54,9 @@ export function buildSky(scene: Scene, quality: () => QualityProfile): () => voi
     Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 24, bottom: -24, near: 5, far: 85 });
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.03;
+    sun.shadow.radius = 3;
   }
-  scene.add(sky, new HemisphereLight('#dcefff', '#a89a78', 1.35), sun, sun.target);
+  scene.add(sky, new HemisphereLight('#dcefff', '#a89a78', 0.25), sun, sun.target);
 
   // La qualità può cambiare durante il gioco: nebbia e cielo seguono la distanza di disegno.
   const follow = () => {

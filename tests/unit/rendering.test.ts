@@ -1,9 +1,9 @@
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from 'three';
+import { Bone, BoxGeometry, Group, Mesh, MeshBasicMaterial, Skeleton, SkinnedMesh } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import type { ModelDefinition } from '../../src/contracts';
 import { disposeTree } from '../../src/rendering/dispose';
 import { createModelCache } from '../../src/rendering/models';
-import { createAutoQuality } from '../../src/rendering/quality';
+import { createAutoQuality, startingLevel } from '../../src/rendering/quality';
 
 const setup = () => {
   const geometry = new BoxGeometry();
@@ -33,6 +33,25 @@ describe('modelli condivisi', () => {
     expect(cache.size).toBe(0);
   });
 
+  it('le parti di un personaggio hanno un solo scheletro, liberato anche se il modello è già fuori scena', async () => {
+    const { cache, load } = setup();
+    const bone = new Bone();
+    const skeleton = new Skeleton([bone]);
+    const parts = [0, 1].map(() => new SkinnedMesh(new BoxGeometry(), new MeshBasicMaterial()));
+    const scene = new Group().add(bone, ...parts);
+    parts.forEach((part) => part.bind(skeleton));
+    load.mockResolvedValue({ scene: scene as never, animations: [] });
+    const scope = cache.scope();
+    const { root } = await scope.load('tree');
+    const [, a, b] = root.children as [Bone, SkinnedMesh, SkinnedMesh];
+    expect(a.skeleton).toBe(b.skeleton);
+    expect(a.skeleton).not.toBe(skeleton);
+    const freed = vi.spyOn(a.skeleton, 'dispose');
+    root.removeFromParent();
+    scope.dispose();
+    expect(freed).toHaveBeenCalledOnce();
+  });
+
   it('se un file manca mette un segnaposto e lo segnala', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const scope = setup().cache.scope();
@@ -53,4 +72,13 @@ describe('qualità automatica', () => {
   it('scende un gradino dopo due finestre lente', () => expect(run(1 / 25, 180)).toBe('medium'));
   it('si ferma al minimo', () => expect(run(1 / 15, 5000)).toBe('low'));
   it('ignora le pause lunghe', () => expect(run(1, 5000)).toBe('high'));
+});
+
+describe('qualità di partenza', () => {
+  it('è alta sui computer capaci e scende su quelli lenti', () => {
+    expect(startingLevel('ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro)', 12)).toBe('high');
+    expect(startingLevel('ANGLE (NVIDIA GeForce GTX 1650 Direct3D11)', 8)).toBe('high');
+    expect(startingLevel('ANGLE (Intel(R) UHD Graphics 620 Direct3D11)', 8)).toBe('medium');
+    expect(startingLevel('ANGLE (Google, Vulkan (SwiftShader Device))', 8)).toBe('low');
+  });
 });

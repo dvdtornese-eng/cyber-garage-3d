@@ -13,6 +13,7 @@ import { el, icon } from './dom';
 import { drawLegend, drawPlan, type Plan } from './minimap';
 import { avoid, placeAbove, type Box } from './place';
 import { createQueue, readingSeconds, type Notice } from './queue';
+import './theme.css';
 import './ui.css';
 
 /** Fumetti visibili insieme. */
@@ -56,7 +57,7 @@ function createHud(game: GameContext) {
   mapButton.title = t('ui.map.open');
   mapButton.setAttribute('aria-label', t('ui.map.open'));
 
-  const bigMap = el('div', 'cg-bigmap');
+  const bigMap = el('div', 'cg-bigmap cg-frame');
   bigMap.setAttribute('role', 'dialog');
   bigMap.hidden = true;
   const bigTitle = el('h2');

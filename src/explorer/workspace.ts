@@ -18,7 +18,7 @@ export function createWorkspace(body: HTMLElement, label: string): Workspace {
   surface.setAttribute('role', 'application');
   surface.setAttribute('aria-label', label);
   const side = document.createElement('div');
-  side.className = 'workspace-side';
+  side.className = 'workspace-side cg-frame';
   root.append(surface, side);
   body.append(root);
   return { surface, side, dispose: () => root.remove() };

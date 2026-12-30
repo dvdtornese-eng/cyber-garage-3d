@@ -18,6 +18,7 @@
     "verify": "npm run lint && npm run test && npm run build && npm run test:e2e"
   },
   "dependencies": {
+    "n8ao": "2.1.2",
     "three": "0.188.0"
   },
   "devDependencies": {
@@ -32,5 +33,10 @@
     "vite": "8.4.6",
     "vite-plugin-singlefile": "2.3.4",
     "vitest": "5.1.2"
+  },
+  "overrides": {
+    "postprocessing": {
+      "three": "$three"
+    }
   }
 }
