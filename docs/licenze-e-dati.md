@@ -25,7 +25,8 @@ oak_veneer_01, poly_wool_herringbone, leafy_grass, bark_willow, painted_brick. I
 ## Stanze
 
 `src/assets/models/room-*.glb` e `src/assets/rooms/` nascono da `scripts/stanze/`: arredi e cielo di
-[Poly Haven](https://polyhaven.com) (CC0), elencati in `scripts/stanze/elettronica.json` e `centrale.json`; il resto è originale.
+[Poly Haven](https://polyhaven.com) (CC0), elencati in `scripts/stanze/elettronica.json` e `centrale.json`; il resto è
+originale. `room-break.glb` è tutto originale (`scripts/stanze/pausa.py`).
 
 ## Modelli e suoni
 
