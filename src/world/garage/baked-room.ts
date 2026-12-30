@@ -14,7 +14,8 @@ import { CUT_HEIGHT, type PlacedRoom } from '../../contracts';
 import { wallSpans } from '../../content/join-rooms';
 import { withBakedLight } from '../../rendering/baked';
 import { withSurfaces } from '../../rendering/surfaces';
-import { Batch, type Materials, type RoomTools, type Triple } from './kit';
+import { lowFirst, type Shares } from './low-first';
+import { Batch, type Materials, type RoomTools, type Trim, type Triple } from './kit';
 import { wallsOf } from './shell';
 
 /** Bordo dei muri tagliati nella vista dall'alto. */
@@ -64,7 +65,7 @@ export async function bakedRoom(
   { model, light, scale, view, eye }: BakedRoomFiles,
   /** Altri oggetti da vedere nei riflessi. */
   extra: readonly Object3D[] = [],
-): Promise<{ objects: Object3D[]; rim: Mesh }> {
+): Promise<{ objects: Object3D[]; rim: Mesh; trim: Trim }> {
   const loader = new TextureLoader();
   const [{ root }, sheet, outside] = await Promise.all([
     models.load(model),
@@ -77,8 +78,10 @@ export async function bakedRoom(
   sheet.colorSpace = SRGBColorSpace;
 
   const baked: MeshStandardMaterial[] = [];
+  const lows: { mesh: Mesh; shares: Shares }[] = [];
   root.traverse((node) => {
     if (!(node instanceof Mesh)) return;
+    lows.push({ mesh: node, shares: lowFirst(node, CUT_HEIGHT) });
     if (node.name === 'luci') {
       node.material = materials.glow;
       return;
@@ -113,5 +116,15 @@ export async function bakedRoom(
   const reflections = game.photograph([...objects, ...extra], [...eye]);
   for (const material of baked) material.envMap = reflections;
   const rim = rimOf(room, materials);
-  return { objects: [...objects, rim], rim };
+  return {
+    objects: [...objects, rim],
+    rim,
+    trim(view) {
+      for (const { mesh, shares } of lows) {
+        const count = view === 'inside' ? Infinity : shares[view];
+        mesh.visible = count > 0;
+        mesh.geometry.setDrawRange(0, count);
+      }
+    },
+  };
 }
