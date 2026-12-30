@@ -172,6 +172,9 @@ const createPlayer: SystemFactory = (game) => {
     heading = facing;
     yaw = view;
     pitch = PITCH.start;
+    // La visuale scelta per la seduta non va riportata alle spalle.
+    returning = false;
+    turning = 0;
     route = null;
     velocity.x = velocity.z = blend = 0;
     body.y = body.vy = 0;

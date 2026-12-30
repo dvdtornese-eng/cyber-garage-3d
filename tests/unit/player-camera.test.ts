@@ -50,7 +50,10 @@ describe('la camera alle spalle', () => {
       reducedMotion,
       quality: { shadows: false },
       content: { models: new Map() },
-      events: { on: () => () => {}, emit: () => {} },
+      events: {
+        on: (type: string, listener: Listener) => listen(`game:${type}`, listener),
+        emit: () => {},
+      },
       save: {
         state: {
           avatar: { body: 'male', hair: 'short', colors: {} },
@@ -92,8 +95,19 @@ describe('la camera alle spalle', () => {
       });
       fire('pointerup', {});
     };
-    return { feet, view, run, key, drag };
+    const sit = (seat: object) => fire('game:player:sit', seat);
+    return { feet, view, run, key, drag, sit };
   }
+
+  it('seduti la camera resta sulla visuale scelta, anche se stava ancora girando', async () => {
+    const game = await start();
+    game.key('keydown', 'KeyD');
+    game.run(0.2);
+    game.key('keyup', 'KeyD');
+    game.sit({ position: [1, 0, 1], heading: 0, view: 2 });
+    game.run(2);
+    expect(Math.abs(angleDiff(game.view(), 2))).toBeLessThan(0.05);
+  });
 
   it.each([
     ['KeyD', -Math.PI / 2],
