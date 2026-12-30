@@ -43,14 +43,16 @@ const step = ([x, , z]: Vec3) => to(x, z);
 const DESK_SEAT: Pose = { position: inRoom(ideas, ...CHAIRS[0]), heading: NORTH };
 
 // Davanti ai banchi e agli oggetti delle stanze, dove si sta in piedi.
-const ARM_BENCH = inRoom(robotics, TEST_BENCH.x + 0.6, TEST_BENCH.z + 1.1);
+/** Dal bordo del banco a chi ci lavora: abbastanza vicino da arrivarci con le mani. */
+const REACH = 0.38;
+const ARM_BENCH = inRoom(robotics, TEST_BENCH.x + 0.6, TEST_BENCH.z + TEST_BENCH.d / 2 + REACH);
 const ARM_CELL = inRoom(robotics, CELL.x + 0.8, CELL.z + CELL.d / 2 + 0.7);
 /** Davanti alla porta di Robotica, dall'hangar. */
 const ARM_DOOR = at(6.9, -6.7);
 const NET_TABLE = inRoom(network, NET_BENCH.x - 1.05, NET_BENCH.z);
 const LOCK = inRoom(network, PEDESTAL.x - 1.5, PEDESTAL.z);
-const TEST_PRINTS = inRoom(printing, PRINT_BENCH.x, PRINT_BENCH.z - 1.2);
-const DRONE_BENCH = inRoom(drones, BUILD_BENCH.x + 0.8, BUILD_BENCH.z + 1.1);
+const TEST_PRINTS = inRoom(printing, PRINT_BENCH.x, PRINT_BENCH.z - PRINT_BENCH.d / 2 - REACH);
+const DRONE_BENCH = inRoom(drones, BUILD_BENCH.x + 0.8, BUILD_BENCH.z + BUILD_BENCH.d / 2 + REACH);
 const PILOT = inRoom(drones, CONSOLE.x - 1.1, CONSOLE.z);
 /** Accanto alla porta dei Droni, dalla Stampa 3D, e a quella della Stampa 3D, dallo Studio. */
 const DRONE_DOOR = at(-16.6, -15.6);
