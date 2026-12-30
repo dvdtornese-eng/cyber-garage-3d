@@ -1,7 +1,9 @@
 import type { NpcDefinition, Pose, RoomDefinition, RoutineStep, Vec3 } from '../../contracts';
 import { SEATS } from '../rooms/garage-break';
+import drones, { BUILD_BENCH, CONSOLE } from '../rooms/garage-drones';
 import ideas, { CHAIRS, TABLE } from '../rooms/garage-ideas';
 import network, { NET_BENCH, PEDESTAL } from '../rooms/garage-network';
+import printing, { TEST_BENCH as PRINT_BENCH } from '../rooms/garage-printing';
 import robotics, { CELL, TEST_BENCH } from '../rooms/garage-robotics';
 
 const EAST = Math.PI / 2;
@@ -47,6 +49,12 @@ const ARM_CELL = inRoom(robotics, CELL.x + 0.8, CELL.z + CELL.d / 2 + 0.7);
 const ARM_DOOR = at(6.9, -6.7);
 const NET_TABLE = inRoom(network, NET_BENCH.x - 1.05, NET_BENCH.z);
 const LOCK = inRoom(network, PEDESTAL.x - 1.5, PEDESTAL.z);
+const TEST_PRINTS = inRoom(printing, PRINT_BENCH.x, PRINT_BENCH.z - 1.2);
+const DRONE_BENCH = inRoom(drones, BUILD_BENCH.x + 0.8, BUILD_BENCH.z + 1.1);
+const PILOT = inRoom(drones, CONSOLE.x - 1.1, CONSOLE.z);
+/** Accanto alla porta dei Droni, dalla Stampa 3D, e a quella della Stampa 3D, dallo Studio. */
+const DRONE_DOOR = at(-16.6, -15.6);
+const PRINT_DOOR = at(-19.4, -5);
 /** Davanti alla porta di Sicurezza e reti, da Robotica. */
 const NET_DOOR = at(9.7, -11.2);
 const WALL_MAP = at(-19.1, -0.6);
@@ -174,16 +182,35 @@ export default [
     roleKey: 'npc.teo.role',
     modelId: 'npc-teo',
     colors: { skin: '#e3b391', hair: '#8a4b25', shirt: '#4f7d52', trousers: '#2b303c', shoes: '#22262f' },
-    start: SOFA_SEAT,
+    // Fa le sue prove in Stampa 3D e si riposa sul divano; finché è chiusa resta nell'area pausa.
+    start: { position: TEST_PRINTS, heading: 0 },
     routine: [
-      sit(55, SOFA_SEAT),
-      // Controlla la sua stampa nell'hangar.
-      to(2, -2.7),
-      work(18, NORTH),
+      work(45, 0),
+      go(SOFA_SEAT),
+      sit(40, SOFA_SEAT),
       to(14.3, -4.4),
       work(4, NORTH),
-      go(SOFA_SEAT),
+      step(TEST_PRINTS),
     ],
     dialogueId: 'teo',
+  },
+  {
+    id: 'tullio-droni',
+    nameKey: 'npc.tullio.name',
+    roleKey: 'npc.tullio.role',
+    modelId: 'npc-tullio',
+    // Al banco dei droni e al pulpito di volo; a porta chiusa aspetta fuori e dice come si apre.
+    start: { position: DRONE_BENCH, heading: NORTH },
+    routine: [
+      wait(36, NORTH),
+      step(PILOT),
+      wait(14, EAST),
+      step(DRONE_DOOR),
+      wait(8, NORTH),
+      step(PRINT_DOOR),
+      wait(8, NORTH),
+      step(DRONE_BENCH),
+    ],
+    dialogueId: 'tullio-droni',
   },
 ] satisfies NpcDefinition[];

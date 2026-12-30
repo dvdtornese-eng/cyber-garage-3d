@@ -20,7 +20,8 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
   scene.environment = game.environment('workshop');
   scene.environmentIntensity = 0.55;
   const materials = createMaterials();
-  const lights = buildLights(definition, game.quality.shadowMapSize);
+  const lights = buildLights(definition);
+  lights.shadows(game.quality.shadowMapSize);
   scene.add(...lights.objects);
 
   const places = definition.rooms ?? [];
@@ -70,6 +71,7 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
       const here = player && roomAt(places, player[0], player[2]);
       const current = here ? rooms.find((room) => room.id === here.id) : undefined;
       if (current) lights.show(current.lights, current.center);
+      lights.shadows(game.quality.shadowMapSize);
       lights.update(delta);
       const cut = cutaway.constant <= CUT_HEIGHT + 0.05;
       const seen = cut ? null : sight(game.camera);

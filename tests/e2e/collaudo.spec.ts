@@ -33,6 +33,8 @@ const open = async (page: Page, activityId: string, assisted: number) => {
 const close = async (page: Page) => {
   await page.keyboard.press('Escape');
   await expect(page.locator('dialog[open]')).toHaveCount(0);
+  // La finestra sparisce un attimo prima che il gioco riparta: prima di allora non apre altro.
+  await expect.poll(() => page.evaluate(() => (window as unknown as Handle).cyberGarage.mode)).toBe('world');
 };
 
 /** Coppie che si coprono oltre pochi pixel. Di ciò che sta sotto conta la scritta, non il bordo. */

@@ -15,26 +15,23 @@ const POOL = 3;
 const FADE = 0.25;
 
 /** Luce calda da officina: una sola proietta ombre e copre tutta la pianta. */
-export function buildLights({ bounds: { min, max } }: AreaDefinition, shadowMapSize: number) {
+export function buildLights({ bounds: { min, max } }: AreaDefinition) {
   const sky = new HemisphereLight('#dbe8ff', '#9a7c60', 0.25);
   const x = (min[0] + max[0]) / 2;
   const z = (min[1] + max[1]) / 2;
   const sun = new DirectionalLight('#ffdcae', 2.2);
   sun.position.set(x + 3.5, 11, z + 5);
   sun.target.position.set(x, 0, z);
-  if (shadowMapSize > 0) {
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(shadowMapSize, shadowMapSize);
-    const camera = sun.shadow.camera;
-    camera.right = (max[0] - min[0]) / 2 + 2;
-    camera.top = (max[1] - min[1]) / 2 + 3;
-    camera.left = -camera.right;
-    camera.bottom = -camera.top;
-    camera.far = 40;
-    sun.shadow.bias = -0.0005;
-    sun.shadow.normalBias = 0.03;
-    sun.shadow.radius = 5;
-  }
+  const { camera } = sun.shadow;
+  camera.right = (max[0] - min[0]) / 2 + 2;
+  camera.top = (max[1] - min[1]) / 2 + 3;
+  camera.left = -camera.right;
+  camera.bottom = -camera.top;
+  camera.far = 40;
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.03;
+  sun.shadow.radius = 5;
+  let shadowSize = 0;
   const pool = Array.from({ length: POOL }, () => new PointLight('#ffffff', 0, 1, 1.6));
   type Spot = { lights: readonly RoomLight[]; center: readonly [number, number] };
   let wanted: Spot | null = null;
@@ -54,6 +51,16 @@ export function buildLights({ bounds: { min, max } }: AreaDefinition, shadowMapS
 
   return {
     objects: [sky, sun, sun.target, ...pool] as Object3D[],
+    /** Segue la qualità, che può cambiare anche mentre si gioca. 0: niente ombre. */
+    shadows(size: number) {
+      if (size === shadowSize) return;
+      shadowSize = size;
+      sun.castShadow = size > 0;
+      if (size > 0) sun.shadow.mapSize.set(size, size);
+      // three.js rifà la mappa delle ombre, della misura giusta, solo se non ne trova una.
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+    },
     /** Luci della stanza in cui si entra. */
     show(lights: readonly RoomLight[], center: readonly [number, number]) {
       if (wanted?.lights === lights) return;
