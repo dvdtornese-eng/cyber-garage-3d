@@ -1,0 +1,22 @@
+{
+  "modelli": {
+    "steel_frame_shelves_01": { "triangoli": 1200, "foto": 512 },
+    "metal_stool_02": { "triangoli": 760, "foto": 256 },
+    "modern_arm_chair_01": { "triangoli": 3200, "foto": 512 },
+    "modern_coffee_table_01": { "triangoli": 500, "foto": 512 },
+    "desk_lamp_arm_01": { "triangoli": 1900, "foto": 256 },
+    "circuit_board": { "triangoli": 1600, "foto": 256 },
+    "screwdrivers_02": { "triangoli": 400, "foto": 256 },
+    "pliers": { "triangoli": 400, "foto": 256 },
+    "potted_plant_02": { "triangoli": 3000, "foto": 512 },
+    "plastic_crate_02": { "triangoli": 700, "foto": 256 },
+    "cardboard_box_01": { "triangoli": 320, "foto": 512 },
+    "metal_tool_chest": { "triangoli": 1800, "foto": 512 },
+    "tool_cart": { "triangoli": 2000, "foto": 512 },
+    "drill_press_01": { "triangoli": 3500, "foto": 512 },
+    "bench_vice_01": { "triangoli": 1500, "foto": 256 },
+    "power_box_01": { "triangoli": 1000, "foto": 256 },
+    "prop-monitor": { "da": "src/assets/models/prop-monitor.glb", "foto": 512 }
+  },
+  "cieli": []
+}

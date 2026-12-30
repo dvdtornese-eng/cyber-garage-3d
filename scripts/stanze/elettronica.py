@@ -402,26 +402,8 @@ for i in range(13):
     k.cilindro((X - 0.054, min(max(y, 1.24 + h / 2), 2.12 - h / 2) + h / 2 - 0.02, z), 0.007, 0.007, 0.012, "#c23b22", lati=8, r=0, rz=math.pi / 2)
 
 # ---------------------------------------------------------------- unione
-colori = materiale_colori()
-grande, minuti = k.oggetti(colori)
-accese = luci.oggetto(materiale_luce("luci", 6))
-
-for mat in bpy.data.materials:
-    # Il vetro delle lampade e dei quadranti copierebbe la luce che ci sta dietro.
-    if mat.name.endswith("_glass"):
-        base = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-        base.inputs["Alpha"].default_value = 0.12
 # Facce grandi e pochi vertici: a questi arredi la luce nei vertici non basta.
-A_FOGLIO = ("steel_frame_shelves", "drawer_cabinet", "tool_cart")
-larghi = [ob for ob in posati if ob.name.startswith(A_FOGLIO)]
-attiva(minuti, *[ob for ob in posati if ob not in larghi])
-bpy.ops.object.join()
-conto = {}
-for ob in (grande, minuti, *larghi):
-    for p in ob.data.polygons:
-        chiave = f"{ob.data.materials[p.material_index].name}{'' if ob is minuti else '*'}"
-        conto[chiave] = conto.get(chiave, 0) + len(p.vertices) - 2
-print("## triangoli", sum(conto.values()), sorted(conto.items(), key=lambda v: -v[1]))
+pezzi = unisci(k, luci, posati, ("steel_frame_shelves", "drawer_cabinet", "tool_cart"))
 if MODO == "conta":
     sys.exit()
 
@@ -444,75 +426,10 @@ for s in (-1, 1):
 fuori.oggetto(materiale_luce("hangar", 0.7))
 
 if MODO == "prova":
-    scena = bpy.context.scene
-    scena.cycles.use_denoising = True
-    scena.view_settings.view_transform = "AgX"
-    scena.view_settings.exposure = 0.3
-    scena.render.resolution_x, scena.render.resolution_y = 1280, 720
-    for nome, occhio, meta, lente in (
-        ("porta", (0.6, 2.0, 5.6 - 1.7), (-0.2, 1.25, -3), 20), ("banco", (0.5, 1.75, -1.6), (-0.1, 1.25, -4), 24),
+    fotografa(USCITA, (
+        ("porta", (0.6, 2.0, 3.9), (-0.2, 1.25, -3), 20), ("banco", (0.5, 1.75, -1.6), (-0.1, 1.25, -4), 24),
         ("ovest", (1.2, 1.9, 1.2), (-5, 1.1, 0.4), 22), ("est", (-1.8, 1.9, -1.4), (4.6, 0.9, 1.2), 22),
-    ):
-        cam = bpy.data.objects.new(nome, bpy.data.cameras.new(nome))
-        cam.data.lens = lente
-        cam.location = P(*occhio)
-        cam.rotation_euler = (P(*meta) - P(*occhio)).to_track_quat("-Z", "Y").to_euler()
-        scena.collection.objects.link(cam)
-        scena.camera = cam
-        scena.render.filepath = str(USCITA / f"prova-{nome}.png")
-        bpy.ops.render.render(write_still=True)
+    ))
     sys.exit()
 
-stendi(grande, larghi, 0.0012 if LATO > 1024 else 0.002)
-senza_metallo(grande)
-senza_metallo(minuti)
-grezza = cuoci(grande, LATO, USCITA / "grezza.exr")
-bpy.context.scene.cycles.samples = CAMPIONI * 4
-sparsa = cuoci_vertici(minuti)
-massimo = salva_luce(pulisci(grezza, USCITA / "pulita.exr"), USCITA / "luce.png")
-strato = minuti.data.attributes.new("_LUCE", "FLOAT_VECTOR", "POINT")
-strato.data.foreach_set("vector", curva(sparsa, massimo).ravel())
-
-
-# ---------------------------------------------------------------- uscita
-def spoglia(ob, *tieni):
-    for nome in [a.name for a in ob.data.attributes]:
-        if nome in ("peso", "Color", "_SURFACE", "_LUCE") and nome not in tieni:
-            ob.data.attributes.remove(ob.data.attributes[nome])
-
-
-for mat in grande.data.materials:
-    for n in [n for n in mat.node_tree.nodes if n.type == "TEX_IMAGE" and n.image == grezza]:
-        mat.node_tree.nodes.remove(n)
-# Il metallo era spento solo per la cottura: torna dalle foto.
-for mat in {*grande.data.materials, *minuti.data.materials}:
-    nodi = mat.node_tree.nodes
-    base = next((n for n in nodi if n.type == "BSDF_PRINCIPLED"), None)
-    canali = next((n for n in nodi if n.type == "SEPARATE_COLOR"), None)
-    if base and mat.name.startswith("potted_plant_02"):
-        # La sua foto della ruvidità non si esporta: basta un valore.
-        for filo in list(base.inputs["Roughness"].links):
-            mat.node_tree.links.remove(filo)
-        base.inputs["Roughness"].default_value = 0.5 if "leaves" in mat.name else 0.85
-    elif base and canali:
-        mat.node_tree.links.new(canali.outputs[2], base.inputs["Metallic"])
-pezzi = []
-for ob, segno in ((grande, "foglio"), (minuti, "vertici")):
-    attiva(ob)
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.separate(type="MATERIAL")
-    bpy.ops.object.mode_set(mode="OBJECT")
-    for parte in list(bpy.context.selected_objects):
-        mat = parte.data.materials[0].name
-        parte.name = parte.data.name = f"{segno}-{mat}"
-        spoglia(parte, *(("Color", "_SURFACE") if mat == "colori" else ()), *(("_LUCE",) if segno == "vertici" else ()))
-        pezzi.append(parte)
-spoglia(accese, "Color")
-for ob in (*pezzi, accese):
-    if "Color" in ob.data.color_attributes:
-        ob.data.color_attributes.active_color_name = "Color"
-        ob.data.color_attributes.render_color_index = ob.data.color_attributes.active_color_index
-attiva(*pezzi, accese)
-esporta(USCITA / "stanza.glb")
-(USCITA / "luce.json").write_text(json.dumps({"scala": round(massimo * math.pi, 3)}))
-print("## fatto")
+cuoci_stanza(*pezzi, USCITA, LATO, CAMPIONI)

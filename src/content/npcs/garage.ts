@@ -29,7 +29,7 @@ const go = ({ position: [x, , z] }: Pose) => to(x, z);
 const TABLE_SEAT = SEATS[0].host;
 const SOFA_SEAT = SEATS[1].host;
 /** Sedia alla scrivania dello studio, rivolta verso il muro nord. */
-const DESK_SEAT: Pose = { position: [-17.6, 0, -5], heading: NORTH };
+const DESK_SEAT: Pose = { position: [-17.6, 0, -4.6], heading: NORTH };
 const at = (x: number, z: number): Vec3 => [x, 0, z];
 
 /** Aspetto di chi usa il modello degli avatar: capelli e colori dei materiali. */

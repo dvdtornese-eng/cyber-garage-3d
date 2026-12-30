@@ -48,6 +48,7 @@ FINESTRE = {"sud": [(-2.5, 2.2), (2.5, 2.2)], "est": [(3.9, 1.9)]}  # centro (x 
 TAVOLI = [(0.2, 0.7), (-2.4, -2.1)]
 DIVANO = (2.6, 5.35)
 TAVOLINO = (2.6, 3.95)
+BALILLA = (2.9, 0.95)
 
 
 # ------------------------------------------------------------------ pezzi
@@ -170,9 +171,12 @@ def distributore(x, z, bevande):
                     cil("metal", t, px, pz, h + 0.072, 0.04, 0.125, 8)
                     cil("metal", "cromo", px, pz, h + 0.138, 0.034, 0.008, 8)
                 else:  # buste e barrette nella spirale
-                    box("paint", t, px, pz, h + 0.11, 0.12, 0.05, 0.17 - 0.03 * (ripiano % 2), 0.022,
-                        caso.uniform(-0.12, 0.12))
-                    box("paint", "crema", px, pz + 0.027, h + 0.11, 0.07, 0.004, 0.05, 0)
+                    alto = 0.085 - 0.012 * (ripiano % 2)
+                    palla("paint", t, px, pz, h + 0.03 + alto, alto, (0.72, 0.36, 1.0), 10, 7,
+                          (0, 0, caso.uniform(-0.12, 0.12)))
+                    for dy in (-1, 1):  # le saldature del sacchetto
+                        box("paint", t, px, pz, h + 0.03 + alto + dy * alto, 0.085, 0.008, 0.016, 0)
+                    box("paint", "crema", px, pz + alto * 0.36, h + 0.03 + alto, 0.06, 0.004, 0.045, 0)
                     anello("metal", "cromo", px, pz, h + 0.045, 0.04, 0.004, (math.pi / 2, 0, 0), 10, 3)
     # Sportello di ritiro e zoccolo.
     box("paint", "nero", cx, fronte + 0.004, 0.3, 0.62, 0.012, 0.16, 0.01)
@@ -285,6 +289,16 @@ def sedia(x, z, verso, tinta):
             giro * verso)
 
 
+def seduta(x, z, tinta):
+    """Sgabello basso, da tavolo."""
+    cil("wood", "legno", x, z, 0.46, 0.22, 0.035, 24)
+    cil("fabric", tinta, x, z, 0.495, 0.2, 0.04, 24, 0.17)
+    for i in range(4):
+        a = math.pi / 4 + i * math.pi / 2
+        barra("wood", "legno", (x + math.cos(a) * 0.12, z + math.sin(a) * 0.12, 0.45),
+              (x + math.cos(a) * 0.21, z + math.sin(a) * 0.21, 0.0), 0.022)
+
+
 def sul_primo_tavolo(x, z):
     """Due tazze, un portatile senza marchio con il codice a metà, il cavo."""
     tazza(x - 0.3, z + 0.12, 0.765, "crema")
@@ -389,13 +403,13 @@ def pianta(x, z, alta):
               rot=(caso.uniform(-0.3, 0.3), caso.uniform(0.25, 0.6), -a))
 
 
-def lampada(x, z, tinta="lime"):
+def lampada(x, z, tinta="crema"):
     """Piccola e alta: non deve coprire la vista di chi cammina."""
     barra("metal", "nero", (x, z, ALTO), (x, z, 3.16), 0.006, 6)
     cil("paint", tinta, x, z, 3.08, 0.2, 0.15, 24, 0.06)
     cil("metal", "cromo", x, z, 3.17, 0.035, 0.035)
     cil("glow", "#FFF0D4", x, z, 3.0, 0.16, 0.008, 24)
-    luce((x, 2.98, z), (0.3, 0.3), 14, "#FFE6C4")
+    luce((x, 2.95, z), (0.3, 0.3), 34, "#FFC98C").data.spread = math.radians(75)
 
 
 def attaccapanni():
@@ -526,7 +540,7 @@ def soffitto():
         for z in (-3.0, 3.0):
             box("metal", "nero", x, z, ALTO - 0.03, 1.5, 0.5, 0.06, 0.01)
             box("glow", "#FFF3E0", x, z, ALTO - 0.065, 1.38, 0.38, 0.008, 0)
-            luce((x, ALTO - 0.1, z), (1.38, 0.38), 34, "#FFEEDD")
+            luce((x, ALTO - 0.1, z), (1.38, 0.38), 13, "#FFE8D0")
 
 
 def esagono(lato, u, y, tinta, spesso=0.06):
@@ -571,23 +585,88 @@ def schermo():
 
 
 def supporti_neon():
-    """Binari e cavo dietro le insegne: i tubi con le lettere li mette il gioco, dai testi."""
-    for z0, y0, larga, tinta, forza in ((1.1, 3.33, 2.1, "#4FD8F0", 7), (-2.2, 2.5, 2.4, "#B8F050", 4)):
-        for dy in (-0.09, 0.09):
-            su_muro("est", "metal", "nero", z0, y0 + dy, larga, 0.022, 0.02, 0.04, 0)
-        for dz in (-larga / 2 + 0.06, larga / 2 - 0.06):
-            su_muro("est", "metal", "acciaio", z0 + dz, y0, 0.04, 0.3, 0.03, 0.02, 0)
-        barra("paint", "nero", (X - 0.03, z0 + larga / 2 - 0.06, y0 - 0.12), (X - 0.03, z0 + larga / 2 + 0.05, y0 - 0.34), 0.009, 5)
-        luce((X - 0.28, y0, z0), (larga - 0.3, 0.2), forza, tinta, (1, 0, 0))
+    """Una tavola scura dietro ogni insegna: i tubi con le lettere li mette il gioco, dai testi."""
+    for z0, y0, larga, alta, tinta, forza in ((1.1, 3.33, 2.2, 0.6, "#4FD8F0", 4), (-2.2, 2.5, 3.35, 0.4, "#B8F050", 3)):
+        su_muro("est", "paint", "nero", z0, y0, larga, alta, 0.03, 0.02, 0.012)
+        barra("paint", "nero", (X - 0.02, z0 + larga / 2 - 0.1, y0 - alta / 2),
+              (X - 0.02, z0 + larga / 2 + 0.04, y0 - alta / 2 - 0.22), 0.009, 5)
+        luce((X - 0.3, y0 - alta / 2 - 0.05, z0), (larga - 0.3, 0.1), forza, tinta, (1, 0, 0))
 
 
 def tappeti():
     for r, h, t in ((1.75, 0.004, "petrolio"), (1.55, 0.006, "crema"), (1.47, 0.008, "petrolio")):
         cil("fabric", t, TAVOLI[0][0], TAVOLI[0][1], h, r, 0.004, 48)
-    anello("glow", "lime", TAVOLI[0][0], TAVOLI[0][1], 0.011, 1.12, 0.006, lati=64, sezione=4)
-    x, z = TAVOLINO
-    for sx, sz, h, t in ((3.8, 2.7, 0.004, "mattone"), (3.5, 2.4, 0.006, "crema"), (3.36, 2.26, 0.008, "petrolio_chiaro")):
-        box("fabric", t, x, z + 0.3, h, sx, sz, 0.004, 0)
+    anello("fabric", "crema", TAVOLI[0][0], TAVOLI[0][1], 0.011, 1.12, 0.008, lati=64, sezione=4)
+    # Il tappeto del salotto: spesso, con la bordura, le losanghe e le frange.
+    x, z = TAVOLINO[0], TAVOLINO[1] + 0.3
+    for sx, sz, h, t in ((3.8, 2.7, 0.01, "mattone"), (3.5, 2.4, 0.016, "crema"), (3.3, 2.2, 0.02, "petrolio")):
+        box("fabric", t, x, z, h, sx, sz, 0.012, 0.004)
+    for i in range(7):
+        for j in range(4):
+            px, pz = x - 1.38 + i * 0.46, z - 0.78 + j * 0.52
+            tinta = ["petrolio_chiaro", "senape", "petrolio_chiaro", "crema"][(i + j * 2) % 4]
+            box("fabric", tinta, px, pz, 0.028, 0.2, 0.2, 0.004, 0, math.pi / 4)
+            box("fabric", "antracite", px, pz, 0.031, 0.08, 0.08, 0.003, 0, math.pi / 4)
+    for lato in (-1, 1):
+        for i in range(34):
+            box("fabric", "crema", x + lato * 1.96, z - 1.3 + i * 0.079, 0.008, 0.12, 0.022, 0.008, 0)
+
+
+def piste():
+    """Due cavi luminosi in un profilo di metallo: da una presa a muro al piede di un tavolo."""
+    for presa, punti in (
+        ((-2.0, -Z + 0.02, 0.0), ((-2.0, -6.05), (-2.0, -3.4), (-2.4, -3.0), (-2.4, -2.42))),
+        ((X - 0.02, -0.2, math.pi / 2), ((5.05, -0.2), (0.7, -0.2), (0.2, 0.3), (0.2, 0.38))),
+    ):
+        px, pz, giro = presa
+        box("metal", "nero", px, pz, 0.22, 0.16, 0.04, 0.12, 0.008, giro)
+        for (xa, za), (xb, zb) in zip(punti, punti[1:]):
+            lungo, rot = math.hypot(xb - xa, zb - za), -math.atan2(zb - za, xb - xa)
+            box("metal", "acciaio", (xa + xb) / 2, (za + zb) / 2, 0.005, lungo + 0.03, 0.07, 0.01, 0, rot)
+            box("glow", "ciano", (xa + xb) / 2, (za + zb) / 2, 0.012, lungo, 0.018, 0.004, 0, rot)
+
+
+def zaino_a_terra(x, z):
+    box("fabric", "mattone", x, z, 0.21, 0.19, 0.3, 0.42, 0.08, 0.5, 3)
+    box("fabric", "antracite", x + 0.09, z - 0.05, 0.16, 0.05, 0.22, 0.22, 0.022, 0.5)
+    anello("fabric", "antracite", x, z, 0.43, 0.055, 0.012, (math.pi / 2, 0, 0.5), 14)
+
+
+def calcio_balilla():
+    """Una partita ferma sul tre a due."""
+    (x, z), w, d = BALILLA, 1.3, 0.72
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            barra("metal", "nero", (x + sx * 0.52, z + sz * 0.27, 0.62), (x + sx * 0.6, z + sz * 0.33, 0.0), 0.032)
+    box("wood", "legno_scuro", x, z, 0.64, w, d, 0.06)
+    box("fabric", "#2F7A4B", x, z, 0.675, w - 0.12, d - 0.12, 0.012, 0)
+    box("paint", "crema", x, z, 0.682, 0.016, d - 0.12, 0.003, 0)
+    anello("paint", "crema", x, z, 0.682, 0.11, 0.006, lati=28)
+    for sz in (-1, 1):
+        box("wood", "legno", x, z + sz * (d / 2 - 0.03), 0.77, w, 0.06, 0.22, 0.012)
+    for sx in (-1, 1):
+        box("wood", "legno", x + sx * (w / 2 - 0.03), z, 0.77, 0.06, d, 0.22, 0.012)
+        box("paint", "nero", x + sx * (w / 2 + 0.002), z, 0.73, 0.012, 0.2, 0.09, 0)
+    for n, (dx, squadra, quanti) in enumerate((
+        (-0.46, "petrolio_chiaro", 1), (-0.31, "petrolio_chiaro", 2), (-0.16, "mattone", 3), (-0.02, "petrolio_chiaro", 5),
+        (0.12, "mattone", 5), (0.26, "petrolio_chiaro", 3), (0.37, "mattone", 2), (0.48, "mattone", 1),
+    )):
+        barra("metal", "cromo", (x + dx, z - d / 2 - 0.16, 0.83), (x + dx, z + d / 2 + 0.16, 0.83), 0.01, 6)
+        fuori = 1 if squadra == "petrolio_chiaro" else -1
+        barra("paint", "nero", (x + dx, z + fuori * (d / 2 + 0.14), 0.83), (x + dx, z + fuori * (d / 2 + 0.25), 0.83), 0.024, 8)
+        for i in range(quanti):
+            pz = z + (i - (quanti - 1) / 2) * min(0.19, 0.46 / max(1, quanti - 1))
+            box("paint", squadra, x + dx, pz, 0.77, 0.045, 0.05, 0.13, 0.012)
+            box("paint", squadra, x + dx, pz, 0.815, 0.04, 0.085, 0.035, 0.012)
+            box("paint", "nero", x + dx, pz, 0.71, 0.065, 0.055, 0.025, 0.008)
+            palla("paint", "crema", x + dx, pz, 0.86, 0.028, lati=10, anelli=6)
+    palla("paint", "#F2EFE6", x + 0.05, z + 0.12, 0.7, 0.022, lati=10, anelli=6)
+    for sx, punti, tinta in ((-1, 3, "petrolio_chiaro"), (1, 2, "mattone")):  # il segnapunti
+        barra("metal", "cromo", (x + sx * 0.6, z - 0.22, 0.92), (x + sx * 0.6, z + 0.22, 0.92), 0.006, 5)
+        for i in range(punti):
+            palla("paint", tinta, x + sx * 0.6, z - 0.2 + i * 0.045, 0.92, 0.022, lati=8, anelli=6)
+        for sz in (-0.22, 0.22):
+            barra("metal", "cromo", (x + sx * 0.6, z + sz, 0.88), (x + sx * 0.6, z + sz, 0.93), 0.008, 5)
 
 
 def costruisci():
@@ -597,24 +676,30 @@ def costruisci():
     schermo()
     supporti_neon()
     tappeti()
+    piste()
+    calcio_balilla()
     distributore(-1.1, -5.5, True)
     distributore(0.5, -5.5, False)
     bancone()
-    luce((X - 0.45, 1.56, -2.2), (0.2, 2.0), 7, "#FFE2BC")
+    luce((X - 0.45, 1.56, -2.2), (0.2, 2.0), 18, "#FFCF96")
     for x, z in ((3.7, -3), (3.7, -1.4)):
         sgabello(x, z)
     for n, (x, z) in enumerate(TAVOLI):
         tavolino(x, z)
-        sedia(x - 1.1, z, -1, "petrolio" if n == 0 else "senape")
-        sedia(x + 1.1, z, 1, "senape" if n == 0 else "petrolio")
+        for verso, tinta in ((-1, "petrolio" if n == 0 else "senape"), (1, "senape" if n == 0 else "petrolio")):
+            if n == 0:  # al tavolo del portatile ci si siede con lo zaino in spalla: niente schienale
+                seduta(x + verso * 1.1, z, tinta)
+            else:
+                sedia(x + verso * 1.1, z, verso, tinta)
     sul_primo_tavolo(*TAVOLI[0])
     sul_secondo_tavolo(*TAVOLI[1])
+    zaino_a_terra(TAVOLI[0][0] - 1.55, TAVOLI[0][1] + 0.32)
     giacca(TAVOLI[1][0] + 1.37, TAVOLI[1][1], 0.86, "blu", math.pi / 2)
     divano()
     tavolo_basso()
     for x, z, alta in ((-4.5, -5.5, True), (4.5, -5.5, True), (4.5, 5.5, True), (-4.5, 5.5, False)):
         pianta(x, z, alta)
-    for (x, z), tinta in zip((*TAVOLI, TAVOLINO), ("lime", "crema", "crema")):
+    for (x, z), tinta in zip((*TAVOLI, TAVOLINO), ("petrolio_chiaro", "crema", "crema")):
         lampada(x, z, tinta)
     attaccapanni()
     quadri()
@@ -638,7 +723,7 @@ mondo.use_nodes = True
 fondo = next(n for n in mondo.node_tree.nodes if n.type == "BACKGROUND")
 fondo.inputs[0].default_value = (*lineare("#bcd4ee"), 1)
 fondo.inputs[1].default_value = 3.6
-sole((-0.3, -0.62, -0.72), 5, "#ffe6cc")
+sole((-0.3, -0.62, -0.72), 4, "#ffe6cc")
 for centri, lato, verso in ((FINESTRE["sud"], "sud", (0, 0, -1)), (FINESTRE["est"], "est", (-1, 0, 0))):
     for c, w in centri:
         u = -c if lato == "sud" else c

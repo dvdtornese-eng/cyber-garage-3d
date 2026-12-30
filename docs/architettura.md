@@ -62,9 +62,12 @@ Il motore unisce le stanze in una sola area (`join-rooms.ts`): muri, collisioni,
 `npm test` controlla sovrapposizioni, varchi troppo stretti e postazioni che non si raggiungono a piedi.
 
 Una stanza può arrivare intera da Blender con la luce già calcolata: `scripts/stanze/officina.py` ha gli attrezzi comuni,
-`elettronica.py` la stanza. La sequenza è `scarica.py`, `riduci.mjs`, `elettronica.py`, `finisci.mjs`. Nel gioco
+`elettronica.py` e `centrale.py` le stanze, `vista.py` il fuori delle finestre. La sequenza è `scarica.py`, `riduci.mjs`,
+la stanza, `finisci.mjs`. Nel gioco `bakedRoom` (`src/world/garage/baked-room.ts`) la monta:
 `withBakedLight` (`src/rendering/baked.ts`) legge quella luce e lascia ai personaggi le ombre; `photograph` del contesto
 dà i riflessi della stanza.
+
+Camminando si disegnano solo la stanza della camera e quelle dietro i varchi inquadrati (`src/world/garage/sight.ts`).
 
 **Vista dall'alto** (`src/player/overview.ts`): con M tutto ciò che supera `CUT_HEIGHT` sparisce, si clicca un punto e il
 personaggio ci va da solo. Ciò che deve riconoscersi dall'alto sta sotto quella quota; ciò che sta sopra non fa ombra.
