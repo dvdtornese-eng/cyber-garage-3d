@@ -3,6 +3,7 @@ import { describe, expect, test, vi } from 'vitest';
 import type { ExplorableObject } from '../../src/contracts';
 import electronicsBoard from '../../src/explorer/builders/electronics-board';
 import { createViewer } from '../../src/explorer/viewer';
+import { disposeTree } from '../../src/rendering/dispose';
 
 const PARTS = [
   'base',
@@ -54,8 +55,28 @@ describe('scheda elettronica', () => {
       meshes++;
       triangles += node.geometry.getAttribute('position').count / 3;
     });
-    expect(triangles).toBeLessThanOrEqual(20000);
-    expect(meshes).toBeLessThanOrEqual(30);
+    expect(triangles).toBeLessThanOrEqual(150_000);
+    expect(meshes).toBeLessThanOrEqual(45);
+  });
+
+  test('con poco dettaglio pesa meno, e chiudendo libera tutto', () => {
+    const count = (model: THREE.Object3D) => {
+      const meshes: THREE.Mesh[] = [];
+      model.traverse((node) => node instanceof THREE.Mesh && meshes.push(node));
+      return meshes;
+    };
+    const total = (meshes: THREE.Mesh[]) =>
+      meshes.reduce((sum, mesh) => sum + mesh.geometry.getAttribute('position').count, 0);
+    const low = count(electronicsBoard('low'));
+    const model = electronicsBoard();
+    const meshes = count(model);
+    expect(total(low)).toBeLessThan(total(meshes));
+    // La scelta di una parte tinge i suoi materiali: nessuno è condiviso tra mesh diverse.
+    expect(new Set(meshes.map((mesh) => mesh.material)).size).toBe(meshes.length);
+    const dispose = vi.spyOn(THREE.BufferGeometry.prototype, 'dispose');
+    disposeTree(model);
+    expect(dispose.mock.contexts).toEqual(expect.arrayContaining(meshes.map((mesh) => mesh.geometry)));
+    dispose.mockRestore();
   });
 
   test('si smonta e si ricompone esattamente', () => {

@@ -9,14 +9,15 @@ import {
 } from 'three';
 import type { MeshStandardMaterial } from 'three';
 
-const ACCENT = new Color('#35c4ff');
+/** Lo stesso arancione dei cartellini (`--case` in ui/tema.css). */
+const ACCENT = new Color('#fa9f0b');
 const NEUTRAL = new Color('#e8eef8');
 
 /** Anello a terra e, se la scena ha il nodo, un leggero bagliore su copie dei suoi materiali. */
 export function createHighlight(scene: Scene) {
   // Due anelli sovrapposti: bordo netto e alone. La geometria la libera il motore con la scena.
   const material = (opacity: number) =>
-    new MeshBasicMaterial({ transparent: true, opacity, depthWrite: false });
+    new MeshBasicMaterial({ transparent: true, opacity, depthWrite: false, toneMapped: false });
   const ring = new Mesh(new RingGeometry(0.9, 1, 48).rotateX(-Math.PI / 2), material(0.9));
   const halo = new Mesh(new RingGeometry(0.72, 1.18, 48).rotateX(-Math.PI / 2), material(0.22));
   ring.add(halo);

@@ -1,4 +1,15 @@
+import * as THREE from 'three';
 import { describe, expect, test } from 'vitest';
+import {
+  createBreadboard,
+  createLed,
+  createResistor,
+  createSource,
+  createWire,
+  WIRE_COLORS,
+  wireCurve,
+} from '../../src/activities/scenes/pieces';
+import { createTray } from '../../src/activities/scenes/tray';
 import {
   currentPath,
   halfRow,
@@ -65,5 +76,72 @@ describe('banco di lavoro', () => {
     expect(picksFor('a2', 'b5', 'red', 'a2')).toEqual(['b5']);
     expect(picksFor('a2', 'b5', 'red', 'c9')).toEqual(['c9', 'a2', 'b5']);
     expect(picksFor('tray', 'c5', 'led', null)).toEqual(['c5', 'c6']);
+  });
+});
+
+/** Triangoli disegnati, contando le copie delle geometrie istanziate. */
+function triangles(root: THREE.Object3D): number {
+  let total = 0;
+  root.traverse((node) => {
+    const mesh = node as THREE.Mesh;
+    if (!(node as THREE.Mesh).isMesh || (mesh.material as THREE.Material).visible === false) return;
+    const { index, attributes } = mesh.geometry;
+    const copies = (node as THREE.InstancedMesh).isInstancedMesh ? (node as THREE.InstancedMesh).count : 1;
+    total += ((index ? index.count : attributes.position!.count) / 3) * copies;
+  });
+  return total;
+}
+
+describe('modelli del banco', () => {
+  const entries = [
+    { tool: 'led' as const, x: -2.7, label: 'LED' },
+    { tool: 'resistor' as const, ohms: 10, x: -1.35, label: '10' },
+    { tool: 'resistor' as const, ohms: 330, x: 0, label: '330' },
+    { tool: 'resistor' as const, ohms: 10000, x: 1.35, label: '10 000' },
+    { tool: 'red' as const, x: 2.7, label: 'rosso' },
+    { tool: 'black' as const, x: 4.05, label: 'nero' },
+  ];
+
+  test('banco montato entro 180 mila triangoli, senza luci che fanno ombra', () => {
+    const bench = new THREE.Group();
+    bench.add(
+      createBreadboard(),
+      createSource().group,
+      createTray(entries, 3.75).group,
+      createLed('c5', 'c6').group,
+      createResistor('b2', 'b5', 330),
+      createWire('pin-uscita', 'a2', WIRE_COLORS.red),
+      createWire('a6', 'pin-massa', WIRE_COLORS.black),
+    );
+    expect(triangles(bench)).toBeLessThan(180_000);
+    bench.traverse((node) => expect((node as THREE.Light).isLight).toBeFalsy());
+  });
+
+  test('dal punto di trascinamento del vassoio si tocca il pezzo giusto', () => {
+    const tray = createTray(entries, 3.75).group;
+    tray.updateMatrixWorld(true);
+    const eye = new THREE.Vector3(-0.45, 8, 10);
+    entries.forEach((entry, index) => {
+      const aim = new THREE.Vector3(entry.x, 0.2, 3.75).sub(eye).normalize();
+      const hit = new THREE.Raycaster(eye, aim).intersectObject(tray, true)[0];
+      expect(hit?.object.userData.tray).toBe(index);
+    });
+  });
+
+  test('il filo ha la guaina che si disegna e i due connettori, fino ai punti scelti', () => {
+    const wire = createWire('pin-uscita', 'a2', WIRE_COLORS.red);
+    expect(wire.children).toHaveLength(3);
+    expect(wire.children[0]!.userData.grow).toBe(true);
+    const path = wireCurve('pin-uscita', 'a2');
+    expect(path.getPoint(0).toArray()).toEqual([...terminalPoint('pin-uscita')]);
+    expect(path.getPoint(1).distanceTo(new THREE.Vector3(...terminalPoint('a2')))).toBeLessThan(1e-6);
+  });
+
+  test('il LED si accende e si spegne', () => {
+    const led = createLed('c5', 'c6');
+    const sprites = () => led.group.children.filter((child) => (child as THREE.Sprite).isSprite);
+    expect(sprites().every((sprite) => !sprite.visible)).toBe(true);
+    led.glow(1);
+    expect(sprites().every((sprite) => sprite.visible)).toBe(true);
   });
 });

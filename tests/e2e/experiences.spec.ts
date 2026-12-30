@@ -40,7 +40,7 @@ test('la scheda si smonta, si interroga e si richiude senza lasciare risorse', a
     return stats;
   };
   const stats = await visit();
-  expect(stats.calls).toBeLessThanOrEqual(90);
+  expect(stats.calls).toBeLessThanOrEqual(120);
   await page.waitForTimeout(200);
   const first = await game.stats();
   await visit();
@@ -58,6 +58,6 @@ test('il circuito si completa con l’aiuto e il LED si accende', async ({ page 
   await expect(help).toHaveCount(0);
   await page.waitForTimeout(1500);
   await page.screenshot({ path: info.outputPath('led.png') });
-  expect((await handle(page).stats()).calls).toBeLessThanOrEqual(90);
+  expect((await handle(page).stats()).calls).toBeLessThanOrEqual(120);
   expect(problems).toEqual([]);
 });

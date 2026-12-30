@@ -65,7 +65,7 @@ export async function bakedRoom(
   { model, light, scale, view, eye }: BakedRoomFiles,
   /** Altri oggetti da vedere nei riflessi. */
   extra: readonly Object3D[] = [],
-): Promise<{ objects: Object3D[]; rim: Mesh; trim: Trim }> {
+): Promise<{ objects: Object3D[]; rim: Mesh; trim: Trim; moving: ReadonlyMap<string, Mesh> }> {
   const loader = new TextureLoader();
   const [{ root }, sheet, outside] = await Promise.all([
     models.load(model),
@@ -78,10 +78,15 @@ export async function bakedRoom(
   sheet.colorSpace = SRGBColorSpace;
 
   const baked: MeshStandardMaterial[] = [];
+  /** Pezzi che la stanza muove da sé, con il nome dato in Blender. */
+  const moving = new Map<string, Mesh>();
   const lows: { mesh: Mesh; shares: Shares }[] = [];
   root.traverse((node) => {
     if (!(node instanceof Mesh)) return;
-    lows.push({ mesh: node, shares: lowFirst(node, CUT_HEIGHT) });
+    // Ciò che si muove non ha facce nascoste per sempre: si disegna sempre intero.
+    const part = /^vertici-mobile-(.+)-colori$/.exec(node.name)?.[1];
+    if (part) moving.set(part, node);
+    else lows.push({ mesh: node, shares: lowFirst(node, CUT_HEIGHT) });
     if (node.name === 'luci') {
       node.material = materials.glow;
       return;
@@ -113,17 +118,43 @@ export async function bakedRoom(
     }
   }
 
-  const reflections = game.photograph([...objects, ...extra], [...eye]);
+  const finished = new Map<Mesh, MeshStandardMaterial>();
+  const reflections = game.photograph(model, eye, () => {
+    // Nei riflessi bastano colore e luce: con i materiali veri ogni stanza farebbe compilare una seconda serie di shader.
+    root.traverse((node) => {
+      if (!(node instanceof Mesh) || node.name === 'luci') return;
+      const material = node.material as MeshStandardMaterial;
+      finished.set(node, material);
+      const plain = new MeshBasicMaterial({
+        map: material.map,
+        vertexColors: material.vertexColors,
+        lightMap: material.lightMap,
+        lightMapIntensity: scale,
+        side: material.side,
+        alphaTest: material.alphaTest,
+      });
+      plain.color.copy(material.color);
+      // Senza foglio, la luce media delle stanze.
+      if (!material.lightMap) plain.color.multiplyScalar(0.6);
+      node.material = plain;
+    });
+    return [...objects, ...extra];
+  });
+  for (const [mesh, material] of finished) {
+    (mesh.material as Material).dispose();
+    mesh.material = material;
+  }
   for (const material of baked) material.envMap = reflections;
   const rim = rimOf(room, materials);
   return {
     objects: [...objects, rim],
     rim,
+    moving,
     trim(view) {
       for (const { mesh, shares } of lows) {
-        const count = view === 'inside' ? Infinity : shares[view];
+        const [start, count] = shares[view];
         mesh.visible = count > 0;
-        mesh.geometry.setDrawRange(0, count);
+        mesh.geometry.setDrawRange(start, count);
       }
     },
   };
