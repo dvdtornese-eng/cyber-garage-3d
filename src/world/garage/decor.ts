@@ -195,9 +195,9 @@ function exitDoor(materials: Materials): Object3D {
   }
   // Insegna di uscita: una freccia, senza scritte.
   onWall(solid, wall, 0, 3.2, 0.9, 0.42, '#1f6b4a', 0.05);
-  onWall(glow, wall, -0.08, 3.2, 0.34, 0.09, '#d9ffe9', 0.065);
-  const [x, y, z] = WALLS[wall].at(0.17, 3.2, 0.065);
-  glow.add(new CircleGeometry(0.14, 3), '#d9ffe9', [x, y, z], [0, PI, 0]);
+  onWall(glow, wall, 0, 3.29, 0.09, 0.16, '#d9ffe9', 0.065);
+  const [x, y, z] = WALLS[wall].at(0, 3.16, 0.065);
+  glow.add(new CircleGeometry(0.14, 3).rotateZ(-PI / 2), '#d9ffe9', [x, y, z], [0, PI, 0]);
 
   const door = solid.mesh(materials.matte, 'receive');
   door.name = 'campus-door';

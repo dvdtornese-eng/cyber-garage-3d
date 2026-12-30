@@ -3,7 +3,7 @@ import { BENCH_X, BENCH_Z } from '../../content/areas/garage';
 
 /** Luce calda da officina con accenti ciano: una sola proietta ombre. */
 export function buildLights(shadowMapSize: number): Object3D[] {
-  const sky = new HemisphereLight('#dbe8ff', '#8a6a4e', 1.35);
+  const sky = new HemisphereLight('#dbe8ff', '#9a7c60', 1.75);
 
   const sun = new DirectionalLight('#ffe2b8', 1.35);
   sun.position.set(3.5, 11, 5);

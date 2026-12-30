@@ -76,7 +76,7 @@ export function buildRoom(materials: Materials): Object3D[] {
     onWall(shell, wall, 0, 0.09, length, 0.18, '#2b303c', 0);
     onWall(shell, wall, 0, 0.74, length, 1.12, '#46566e', 0);
     onWall(glow, wall, 0, 1.325, length, 0.05, '#2fb8cc', 0);
-    onWall(shell, wall, 0, (1.35 + HEIGHT) / 2, length, HEIGHT - 1.35, '#b9ab97', 0);
+    onWall(shell, wall, 0, (1.35 + HEIGHT) / 2, length, HEIGHT - 1.35, '#cfc2ad', 0);
     // Pilastri in acciaio.
     const bays = Math.round(length / 4);
     for (let i = 0; i <= bays; i++) {
@@ -95,13 +95,13 @@ export function buildRoom(materials: Materials): Object3D[] {
   for (const [wall, spots] of windows) {
     for (const u of spots) {
       onWall(shell, wall, u, 3.75, 2.5, 1.45, '#323a4c', 0.04);
-      onWall(glow, wall, u, 3.45, 2.3, 0.65, '#f3b877', 0.06);
-      onWall(glow, wall, u, 4.1, 2.3, 0.65, '#8fb8dc', 0.06);
+      onWall(glow, wall, u, 3.45, 2.3, 0.65, '#d6ebf2', 0.06);
+      onWall(glow, wall, u, 4.1, 2.3, 0.65, '#a4d0ee', 0.06);
       for (const offset of [-0.57, 0, 0.57])
         onWall(shell, wall, u + offset, 3.775, 0.06, 1.31, '#323a4c', 0.08);
       // Sagome di tetti lontani.
       [0.34, 0.2, 0.42, 0.14, 0.28].forEach((h, i) =>
-        onWall(glow, wall, u - 0.92 + i * 0.46, 3.125 + h / 2, 0.46, h, i % 2 ? '#8a6a72' : '#77607a', 0.07),
+        onWall(glow, wall, u - 0.92 + i * 0.46, 3.125 + h / 2, 0.46, h, i % 2 ? '#93b0c4' : '#a5bfce', 0.07),
       );
       onWall(shell, wall, u, 2.99, 2.6, 0.08, '#d8cbb4', 0.08);
     }
