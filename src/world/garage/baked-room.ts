@@ -150,9 +150,9 @@ export async function bakedRoom(
     moving,
     trim(view) {
       for (const { mesh, shares } of lows) {
-        const count = view === 'inside' ? Infinity : shares[view];
+        const [start, count] = shares[view];
         mesh.visible = count > 0;
-        mesh.geometry.setDrawRange(0, count);
+        mesh.geometry.setDrawRange(start, count);
       }
     },
   };

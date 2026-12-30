@@ -33,6 +33,13 @@ describe('stanze in vista', () => {
     expect(seen).not.toContain('electronics');
   });
 
+  it('attraverso due porte si vede solo ciò che sta in fila', () => {
+    const seen = from([17, 2.6, 5], [10, 1.5, 3]);
+    expect(seen).toContain('hangar');
+    expect(seen).toContain('ideas');
+    expect(seen).not.toContain('robotics');
+  });
+
   it('dietro una saracinesca chiusa non si disegna niente', () => {
     const look = () => from([5.5, 2, -2], [5.5, 1.5, -12]);
     expect(look()).toContain('robotics');

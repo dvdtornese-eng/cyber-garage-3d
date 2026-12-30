@@ -10,7 +10,9 @@ import {
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { GameContent, ModelInstance, ModelScope } from '../contracts';
+import picturesUrl from '../assets/models/foto-comuni.bin?url';
 import { disposeTree, resourcesOf, shared } from './dispose';
+import { unpack } from './unpack';
 
 interface Loaded {
   scene: Group;
@@ -24,18 +26,21 @@ interface Entry {
 export type LoadGlb = (url: string) => Promise<Loaded>;
 
 const loader = new GLTFLoader();
-/** Le stanze intere sono GLB compressi con gzip: si riconoscono dai primi byte. */
-const loadGlb: LoadGlb = async (url) => {
+const download = async (url: string) => {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${response.status} ${url}`);
-  let data = await response.arrayBuffer();
-  const [first, second] = new Uint8Array(data, 0, 2);
-  if (first === 0x1f && second === 0x8b)
-    data = await new Response(
-      new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip')),
-    ).arrayBuffer();
-  return loader.parseAsync(data, '');
+  return response.arrayBuffer();
 };
+/** Le foto che tornano in più stanze: si scaricano una volta, con la prima stanza. */
+let pictures: Promise<Uint8Array> | undefined;
+const sharedPictures = () => {
+  pictures ??= download(picturesUrl).then((data) => new Uint8Array(data));
+  // Un download fallito si può ritentare entrando di nuovo.
+  pictures.catch(() => (pictures = undefined));
+  return pictures;
+};
+const loadGlb: LoadGlb = async (url) =>
+  loader.parseAsync(await unpack(await download(url), sharedPictures), '');
 
 /**
  * Copia un modello con lo scheletro in comune fra le sue parti: `clone` ne farebbe uno per parte,

@@ -1,6 +1,7 @@
-// Quali stanze si vedono: quella della camera e quelle dietro i varchi che entrano nell'inquadratura.
+// Quali stanze si vedono: quella della camera e quelle dietro i varchi inquadrati. Attraverso un varco si vede
+// solo ciò che cade nel suo riquadro sullo schermo: le stanze in fila restringono la vista a ogni porta.
 
-import { Box3, Frustum, Matrix4, Vector3, type PerspectiveCamera } from 'three';
+import { Box2, Box3, Frustum, Matrix4, Vector2, Vector3, Vector4, type PerspectiveCamera } from 'three';
 import { DOOR_HEIGHT, type PlacedRoom } from '../../contracts';
 
 /** Oltre i bordi del varco: la camera si muove dopo questo controllo. */
@@ -26,20 +27,43 @@ export function createSight(rooms: readonly PlacedRoom[], open: (id: string) => 
       }),
     ]),
   );
-  const frustum = new Frustum();
   const matrix = new Matrix4();
+  const frustum = new Frustum();
+  const corner = new Vector4();
+  const point = new Vector2();
+  const SCREEN = new Box2(new Vector2(-1, -1), new Vector2(1, 1));
+  // Un riquadro per ogni porta attraversata.
+  const windows = rooms.map(() => new Box2());
   const seen = new Set<string>();
-  const reach = (id: string, camera: Vector3, first: boolean): void => {
+
+  /** La parte di schermo che il varco lascia vedere, dentro quella già ristretta dai varchi prima. */
+  const narrow = ({ min, max }: Box3, before: Box2, out: Box2): boolean => {
+    out.makeEmpty();
+    for (let i = 0; i < 8; i++) {
+      corner.set(i & 1 ? min.x : max.x, i & 2 ? min.y : max.y, i & 4 ? min.z : max.z, 1).applyMatrix4(matrix);
+      // Un angolo dietro la camera: il varco è vicinissimo e non restringe niente.
+      if (corner.w < 0.05) {
+        out.copy(before);
+        return true;
+      }
+      out.expandByPoint(point.set(corner.x / corner.w, corner.y / corner.w));
+    }
+    return !out.intersect(before).isEmpty();
+  };
+  // Le stanze formano un albero: a ognuna si arriva da una porta sola.
+  const reach = (id: string, camera: Vector3, view: Box2, depth: number): void => {
     seen.add(id);
+    const window = windows[depth]!;
     for (const link of links.get(id)!)
       // Un varco visto da dietro il suo muro è coperto dal muro.
       if (
         !seen.has(link.to) &&
         open(link.to) &&
-        (first || link.faces(camera)) &&
-        frustum.intersectsBox(link.box)
+        (depth === 0 || link.faces(camera)) &&
+        frustum.intersectsBox(link.box) &&
+        narrow(link.box, view, window)
       )
-        reach(link.to, camera, false);
+        reach(link.to, camera, window, depth + 1);
   };
 
   /** `null`: la camera è fuori da ogni stanza, quindi si mostrano tutte. */
@@ -50,11 +74,10 @@ export function createSight(rooms: readonly PlacedRoom[], open: (id: string) => 
     );
     if (!here) return null;
     camera.updateMatrixWorld();
-    frustum.setFromProjectionMatrix(
-      matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
-    );
+    matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(matrix);
     seen.clear();
-    reach(here.id, camera.position, true);
+    reach(here.id, camera.position, SCREEN, 0);
     return seen;
   };
 }

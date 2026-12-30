@@ -8,7 +8,7 @@ import { createShutter } from './shutter';
 const files = import.meta.glob<RoomFactory>('./rooms/*/index.ts', { import: 'default' });
 /** Sopra ogni soffitto: non taglia niente. */
 const WHOLE = 20;
-/** Dall'alto, entro questa distanza dalla camera si distinguono i dettagli più piccoli. */
+/** Oltre questa distanza dalla camera i dettagli più piccoli di una stanza non si distinguono, in metri. */
 const CLOSE = 11;
 
 const createGarage: AreaFactory = async ({ game, definition, models }) => {
@@ -71,11 +71,8 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
       const cut = cutaway.constant <= CUT_HEIGHT + 0.05;
       const seen = cut ? null : sight(game.camera);
       for (const room of rooms) {
-        const view = !cut
-          ? 'inside'
-          : room.box.distanceToPoint(game.camera.position) < CLOSE
-            ? 'near'
-            : 'far';
+        const away = room.box.distanceToPoint(game.camera.position) >= CLOSE;
+        const view = cut ? (away ? 'far' : 'near') : away ? 'across' : 'inside';
         if (view !== room.view) room.trim?.(view);
         room.view = view;
         room.rim.visible = cut;
