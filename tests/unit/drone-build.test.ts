@@ -49,4 +49,10 @@ describe('drone', () => {
     expect(execute(['up', 'forward', 'forward'])).toMatchObject({ failedAt: 2, problem: 'pylon' });
     expect(execute(['forward'])).toMatchObject({ failedAt: 0, problem: 'ground' });
   });
+
+  it('si apre dal banco della sua stanza', () => {
+    const bench = content.areas.get('garage')!.interactables.find((item) => item.id === 'drone-bench');
+    expect(bench?.availability).toBe('ready');
+    expect(bench?.actions).toContainEqual(expect.objectContaining({ activityId: 'drone-build' }));
+  });
 });

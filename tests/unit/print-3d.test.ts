@@ -33,4 +33,10 @@ describe('stampa 3D', () => {
     expect(print.apply(flat, fix('cooler')).feedbackKey).toBe('print.hint.spot-first');
     expect(run([{ type: 'spot', where: 'gap' }, fix('cooler')], flat).strings).toBe(true);
   });
+
+  it('si apre dal banco della sua stanza', () => {
+    const bench = content.areas.get('garage')!.interactables.find((item) => item.id === 'printing-bench');
+    expect(bench?.availability).toBe('ready');
+    expect(bench?.actions).toContainEqual(expect.objectContaining({ activityId: 'print-3d' }));
+  });
 });
