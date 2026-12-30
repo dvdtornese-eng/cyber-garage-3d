@@ -12,7 +12,7 @@ import {
 import { isKnown, lockedPlaces, missing, placeKey, zoneAt, ZONES } from './discovery';
 import { el, icon } from './dom';
 import { drawLegend, drawPlan, type Plan } from './minimap';
-import { avoid, placeAbove, type Box } from './place';
+import { avoid, placeAbove, showsBubble, type Box } from './place';
 import { createQueue, readingSeconds, type Notice } from './queue';
 import './tema.css';
 import './theme.css';
@@ -501,7 +501,13 @@ function createHud(game: GameContext) {
         continue;
       }
       const anchor = game.anchor(bubble.target);
-      const visible = anchor?.visible === true;
+      const at = game.locate(bubble.target);
+      const visible = showsBubble({
+        inView: anchor?.visible === true,
+        distance: at ? Math.hypot(at[0] - player.x, at[2] - player.z) : Infinity,
+        above,
+        prompted,
+      });
       if (visible !== bubble.shown) {
         bubble.shown = visible;
         bubble.element.style.visibility = visible ? '' : 'hidden';

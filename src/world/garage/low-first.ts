@@ -1,4 +1,5 @@
 import { DoubleSide, Vector3, type Material, type Mesh } from 'three';
+import type { View } from './kit';
 
 /** Verso la camera della vista dall'alto (`src/player/overview.ts`): sta sempre a sud, inclinata di 1,02 radianti. */
 const TOWARDS = new Vector3(0, Math.sin(1.02), Math.cos(1.02));
@@ -7,41 +8,54 @@ const AWAY = -0.75;
 /** Lato più lungo di un dettaglio che con tutto il Garage in vista sta in meno di un pixel, in metri. */
 const DETAIL = 0.03;
 
-export interface Shares {
-  /** Indici che bastano con tutta la pianta in vista. */
-  far: number;
-  /** Indici che servono avvicinandosi: anche i dettagli. */
-  near: number;
-}
+/** Lo stesso per una stanza lontana vista attraverso le porte, in metri. */
+const SPECK = 0.015;
+
+type Range = readonly [start: number, count: number];
+/** Gli indici da disegnare per ogni modo di guardare la stanza. */
+export type Shares = Record<View, Range>;
+
+const ALL: Range = [0, Infinity];
 
 /**
- * Riordina i triangoli: prima quelli che dall'alto si possono vedere, con i dettagli in fondo; poi quelli tutti sopra
- * `height`, che lì sono tagliati, e quelli girati verso il pavimento.
+ * Riordina i triangoli in modo che ogni vista ne disegni un tratto solo. In fila: nascosti dall'alto (tutti sopra `height`,
+ * che lì è tagliato, o girati verso il pavimento), visibili, dettagli, puntini, puntini nascosti dall'alto.
  */
 export function lowFirst(mesh: Mesh, height: number): Shares {
   const { index, attributes } = mesh.geometry;
-  if (!index) return { far: Infinity, near: Infinity };
+  if (!index) return { inside: ALL, across: ALL, near: ALL, far: ALL };
   mesh.updateWorldMatrix(true, false);
   const twoSided = (mesh.material as Material).side === DoubleSide;
   const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()];
   const source = index.array.slice();
   const position = attributes.position!;
-  /** 0 visibile, 1 dettaglio visibile, 2 mai visibile dall'alto. */
-  const rank = (i: number): 0 | 1 | 2 => {
+  const rank = (i: number): 0 | 1 | 2 | 3 | 4 => {
     a.fromBufferAttribute(position, source[i]!).applyMatrix4(mesh.matrixWorld);
     b.fromBufferAttribute(position, source[i + 1]!).applyMatrix4(mesh.matrixWorld);
     c.fromBufferAttribute(position, source[i + 2]!).applyMatrix4(mesh.matrixWorld);
-    if (Math.min(a.y, b.y, c.y) >= height) return 2;
-    const detail = Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) < DETAIL;
-    const seen = twoSided || c.sub(b).cross(a.sub(b)).normalize().dot(TOWARDS) > AWAY;
-    return seen ? (detail ? 1 : 0) : 2;
+    const side = Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a));
+    const above =
+      Math.min(a.y, b.y, c.y) < height &&
+      (twoSided || c.sub(b).cross(a.sub(b)).normalize().dot(TOWARDS) > AWAY);
+    if (side < SPECK) return above ? 3 : 4;
+    return above ? (side < DETAIL ? 2 : 1) : 0;
   };
-  const groups: [number[], number[], number[]] = [[], [], []];
-  for (let i = 0; i < source.length; i += 3) groups[rank(i)].push(source[i]!, source[i + 1]!, source[i + 2]!);
-  const [large, small, never] = groups;
-  index.array.set(large);
-  index.array.set(small, large.length);
-  index.array.set(never, large.length + small.length);
+  const groups: number[][] = [[], [], [], [], []];
+  for (let i = 0; i < source.length; i += 3)
+    groups[rank(i)]!.push(source[i]!, source[i + 1]!, source[i + 2]!);
+  const starts: number[] = [];
+  let at = 0;
+  for (const group of groups) {
+    starts.push(at);
+    index.array.set(group, at);
+    at += group.length;
+  }
   index.needsUpdate = true;
-  return { far: large.length, near: large.length + small.length };
+  const [, visible, details, specks, hidden] = starts as [number, number, number, number, number];
+  return {
+    inside: ALL,
+    across: [0, specks],
+    near: [visible, hidden - visible],
+    far: [visible, details - visible],
+  };
 }

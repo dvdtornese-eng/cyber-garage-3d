@@ -3,6 +3,7 @@
 
 import './board.css';
 import { button, make } from '../logic/dom';
+import type { Collect, Item } from './mirror';
 
 export interface Spot {
   /** Centro del foglietto, in percentuale della bacheca. */
@@ -66,7 +67,7 @@ const SVG = 'http://www.w3.org/2000/svg';
 const DRAG = 6;
 
 export function createBoard(host: HTMLElement, texts: BoardTexts, intents: BoardIntents) {
-  const root = make('div', 'studio');
+  const root = make('div', 'studio mirrored');
   const board = make('div', 'studio-board');
   board.setAttribute('role', 'group');
   board.setAttribute('aria-label', texts.board);
@@ -359,8 +360,57 @@ export function createBoard(host: HTMLElement, texts: BoardTexts, intents: Board
   const resize = new ResizeObserver(draw);
   resize.observe(board);
 
+  /** Che cosa c'è in bacheca, per il suo doppio in 3D. */
+  const collect: Collect = (measure) => {
+    const items: Item[] = [{ ...measure(board), kind: 'cork' }];
+    if (!tray.hidden) items.push({ ...measure(tray), kind: 'tray' });
+    for (const node of nodes.values()) {
+      const state = node.classList.contains('studio-marked')
+        ? 'marked'
+        : node.classList.contains('studio-question')
+          ? 'question'
+          : '';
+      items.push({
+        ...measure(node),
+        kind: 'paper',
+        w: node.offsetWidth,
+        h: node.offsetHeight,
+        tilt: parseFloat(node.style.getPropertyValue('--tilt')) || 0,
+        state,
+      });
+      const pin = node.querySelector('.studio-pin');
+      // Anche senza filo da tirare il foglietto appeso ha la sua puntina.
+      if (node.parentElement === board)
+        items.push(
+          pin
+            ? { ...measure(pin), kind: 'pin', state }
+            : { ...measure(node), y: measure(node).y - node.offsetHeight / 2 + 12, kind: 'pin', state },
+        );
+    }
+    const area = measure(threads);
+    const origin = [area.x - area.w / 2, area.y - area.h / 2];
+    for (const path of threads.querySelectorAll('.studio-yarn, .studio-arrow')) {
+      const points = path
+        .getAttribute('d')!
+        .match(/-?[\d.]+/g)!
+        .map(Number);
+      const moved = points.map((value, i) => value + origin[i % 2]!).join(' ');
+      const arrow = path.classList.contains('studio-arrow');
+      items.push({
+        kind: arrow ? 'arrow' : 'yarn',
+        x: 0,
+        y: 0,
+        w: path.classList.contains('studio-followed') ? 1 : 0,
+        h: 0,
+        state: moved,
+      });
+    }
+    return items;
+  };
+
   return {
     render,
+    collect,
     dispose(): void {
       resize.disconnect();
       root.remove();

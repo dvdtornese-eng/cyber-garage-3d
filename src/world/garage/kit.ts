@@ -217,8 +217,8 @@ export function codeTexture(): CanvasTexture {
   return texture;
 }
 
-/** Quanto si disegna di una stanza: da dentro, dall'alto da vicino, dall'alto con tutta la pianta in vista. */
-export type View = 'inside' | 'near' | 'far';
+/** Come si guarda una stanza: da dentro, da lontano attraverso le porte, dall'alto da vicino o con tutta la pianta. */
+export type View = 'inside' | 'across' | 'near' | 'far';
 export type Trim = (view: View) => void;
 
 /** Ciò che una stanza mette nella scena, in metri dal centro del suo pavimento. */
@@ -226,7 +226,7 @@ export interface RoomInstance {
   objects: Object3D[];
   /** Bordo dei muri tagliati, da `buildShell`. */
   rim: Object3D;
-  /** Toglie dal disegno ciò che dall'alto non si vedrebbe comunque. */
+  /** Toglie dal disegno ciò che da lì non si vedrebbe comunque. */
   trim?: Trim;
   /** Al massimo tre. */
   lights: readonly RoomLight[];

@@ -3,7 +3,7 @@ import texts from '../../src/content/texts/it/ui';
 import campus from '../../src/content/areas/campus';
 import worldTexts from '../../src/content/texts/it/world';
 import { arrowDegrees, createProjection, footprint, placeNames } from '../../src/ui/map';
-import { avoid, placeAbove, type Box } from '../../src/ui/place';
+import { avoid, BUBBLE_RANGE, placeAbove, showsBubble, type Box } from '../../src/ui/place';
 import { createQueue, readingSeconds, type Notice } from '../../src/ui/queue';
 
 /** Orologio finto: le attese si fanno scattare a mano. */
@@ -81,6 +81,24 @@ describe('posizione di etichette e fumetti', () => {
     const second = { x: 150, y: 12, width: 200, height: 80 };
     avoid(second, [first], 1);
     expect(second.y).toBe(100);
+  });
+});
+
+describe('quando si vede un fumetto', () => {
+  const near = { inView: true, distance: 3, above: false, prompted: false };
+
+  it('chi è inquadrato e vicino si legge', () => {
+    expect(showsBubble(near)).toBe(true);
+  });
+
+  it('non copre la scena se chi parla è fuori campo, lontano o si guarda dall’alto', () => {
+    expect(showsBubble({ ...near, inView: false })).toBe(false);
+    expect(showsBubble({ ...near, distance: BUBBLE_RANGE + 0.1 })).toBe(false);
+    expect(showsBubble({ ...near, above: true })).toBe(false);
+  });
+
+  it('con il cartellino «Premi E» resta solo il cartellino', () => {
+    expect(showsBubble({ ...near, prompted: true })).toBe(false);
   });
 });
 
