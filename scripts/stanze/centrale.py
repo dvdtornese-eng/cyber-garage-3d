@@ -711,7 +711,7 @@ mondo.use_nodes = True
 sfondo = next(n for n in mondo.node_tree.nodes if n.type == "BACKGROUND")
 sfondo.inputs[0].default_value = (*lineare("#c4d8ee"), 1)
 sfondo.inputs[1].default_value = 3.2
-sole((0.5, -0.62, -0.72), 8, "#ffe0bc")
+sole((0.5, -0.62, -0.72), 8, "#ffbd74")
 for u, w, sotto, sopra in VANI["sud"]:
     ingresso = luce(LATI["sud"][0](u, (sotto + sopra) / 2, -0.32), (w, sopra - sotto), 1, "#ffffff", (0, 0, -1))
     ingresso.data.cycles.is_portal = True
