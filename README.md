@@ -18,8 +18,12 @@ Gratuito, senza account, senza pubblicità e senza tracciamento. I progressi res
 | `npm run test:e2e` | prove nel browser sulla build (serve Google Chrome)                                                             |
 | `npm run verify`   | tutto quanto sopra, in ordine                                                                                   |
 
+## Pubblicazione
+
+È una web app autonoma: l'azione «Pubblica su Aruba», lanciata a mano da `main`, carica via FTP la sola cartella del gioco.
+
 ## Documenti
 
 - [Architettura e moduli](docs/architettura.md)
-- [Integrazione in Tornil](docs/tornil.md)
+- [Pubblicazione autonoma e Tornil](docs/tornil.md)
 - [Licenze e dati](docs/licenze-e-dati.md)
