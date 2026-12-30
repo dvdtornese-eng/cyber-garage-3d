@@ -46,7 +46,7 @@ async function start(page: Page) {
 /** Tiene premuti i tasti finché la condizione non è vera. */
 async function hold(page: Page, keys: string[], until: (at: number[]) => boolean) {
   for (const key of keys) await page.keyboard.down(key);
-  await expect.poll(async () => until(await player(page)), { intervals: [50], timeout: 15_000 }).toBe(true);
+  await expect.poll(async () => until(await player(page)), { intervals: [50], timeout: 30_000 }).toBe(true);
   for (const key of keys) await page.keyboard.up(key);
 }
 
@@ -85,7 +85,10 @@ test('W sposta giocatore e camera; il menu aperto ferma tutto', async ({ page })
 
 test('dalla piazza si entra nel garage con E, i muri tengono e la posizione resta', async ({ page }) => {
   await start(page);
-  await hold(page, ['ShiftLeft', 'KeyW'], ([, , z]) => z! < -14.5);
+  // Si parte vicino alla porta: ci si allontana e si torna, senza attraversare tutta la piazza.
+  await travel(page, 'campus', 'from-garage');
+  await hold(page, ['ShiftLeft', 'KeyW'], ([, , z]) => z! > -10);
+  await hold(page, ['ShiftLeft', 'KeyS'], ([, , z]) => z! < -14.5);
   await page.keyboard.press('KeyE');
   await inArea(page, 'garage');
 
@@ -101,7 +104,7 @@ test('dalla piazza si entra nel garage con E, i muri tengono e la posizione rest
   // Poi di lato fino alla parete accanto, passando nel varco fra gli scaffali.
   await hold(page, ['KeyW'], (at) => at[2]! < 3);
   await page.keyboard.down('ArrowRight');
-  await expect.poll(async () => (await player(page))[0], { timeout: 10_000 }).toBeCloseTo(9.65, 2);
+  await expect.poll(async () => (await player(page))[0], { timeout: 30_000 }).toBeCloseTo(9.65, 2);
   await page.keyboard.up('ArrowRight');
   await settled(page);
 

@@ -49,15 +49,19 @@ const circle = (x: number, z: number, radius: number): Collider => ({
   radius,
 });
 
-const bench = (name: keyof typeof BENCH_X, availability: 'ready' | 'soon'): InteractableDefinition => ({
+/** Un banco senza azioni è ancora «Presto». */
+const bench = (
+  name: keyof typeof BENCH_X,
+  actions: InteractableDefinition['actions'] = [],
+): InteractableDefinition => ({
   id: `${name}-bench`,
   labelKey: `station.${name}-bench`,
   position: [BENCH_X[name], 0, BENCH_Z],
   radius: 2.2,
   labelHeight: 1.6,
   highlightNode: `${name}-bench`,
-  availability,
-  actions: [],
+  availability: actions.length ? 'ready' : 'soon',
+  actions,
 });
 
 export default {
@@ -87,10 +91,13 @@ export default {
       availability: 'ready',
       actions: [{ labelKey: 'action.leave', kind: 'travel', areaId: 'campus', spawnId: 'from-garage' }],
     },
-    bench('electronics', 'soon'),
-    bench('drone', 'soon'),
-    bench('printing', 'soon'),
-    bench('robotics', 'soon'),
+    bench('electronics', [
+      { labelKey: 'action.explore-board', kind: 'explore', objectId: 'electronics-board' },
+      { labelKey: 'action.build-circuit', kind: 'activity', activityId: 'led-circuit' },
+    ]),
+    bench('drone'),
+    bench('printing'),
+    bench('robotics'),
   ],
   npcIds: [],
 } satisfies AreaDefinition;

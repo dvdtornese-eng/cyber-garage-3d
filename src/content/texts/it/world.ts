@@ -9,4 +9,6 @@ export default {
   'station.robotics-bench': 'Banco robotica',
   'action.enter': 'Entra',
   'action.leave': 'Esci',
+  'action.explore-board': 'Esplora la scheda elettronica',
+  'action.build-circuit': 'Costruisci un circuito',
 };
