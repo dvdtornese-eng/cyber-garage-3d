@@ -1,0 +1,428 @@
+// Il sistema delle scritte a schermo: area, etichetta della postazione, fumetti, notifiche e mappa.
+// Menu, impostazioni e cornici dei pannelli non stanno qui.
+
+import {
+  meetsAll,
+  type AreaDefinition,
+  type GameContext,
+  type Id,
+  type Pose,
+  type SystemFactory,
+} from '../contracts';
+import { el, icon } from './dom';
+import { drawLegend, drawPlan, type Plan } from './minimap';
+import { avoid, placeAbove, type Box } from './place';
+import { createQueue, readingSeconds, type Notice } from './queue';
+import './ui.css';
+
+/** Fumetti visibili insieme. */
+const BUBBLES = 3;
+
+interface Bubble {
+  element: HTMLParagraphElement;
+  /** Riusato a ogni fotogramma per chiedere la posizione del personaggio. */
+  target: { kind: 'npc'; id: Id };
+  box: Box;
+  /** Secondi che restano; 0 = libero. */
+  left: number;
+  shown: boolean;
+  tail: number;
+}
+
+/** Scrive la posizione solo quando cambia. */
+function moveTo(element: HTMLElement, box: Box, last: { x: number; y: number }): void {
+  if (box.x === last.x && box.y === last.y) return;
+  last.x = box.x;
+  last.y = box.y;
+  element.style.transform = `translate(${box.x}px, ${box.y}px)`;
+}
+
+function createHud(game: GameContext) {
+  const t = game.text.bind(game);
+  const layer = el('div', 'cg-hud');
+  layer.setAttribute('aria-label', t('ui.hud.label'));
+  layer.setAttribute('role', 'region');
+
+  // Nome dell'area, in alto a sinistra.
+  const badge = el('div', 'cg-badge');
+  const badgeName = el('span');
+  badge.append(icon('pin'), badgeName);
+  badge.hidden = true;
+
+  // Mini-mappa, in alto a destra, e mappa grande.
+  const mapButton = el('button', 'cg-minimap');
+  mapButton.type = 'button';
+  mapButton.hidden = true;
+  mapButton.title = t('ui.map.open');
+  mapButton.setAttribute('aria-label', t('ui.map.open'));
+
+  const bigMap = el('div', 'cg-bigmap');
+  bigMap.setAttribute('role', 'dialog');
+  bigMap.hidden = true;
+  const bigTitle = el('h2');
+  const bigClose = el('button', 'cg-button', t('ui.map.close'));
+  bigClose.type = 'button';
+  const bigHead = el('header');
+  bigHead.append(bigTitle, bigClose);
+  const bigBody = el('div', 'cg-bigmap-body');
+  bigMap.append(bigHead, bigBody);
+
+  // Etichetta della postazione vicina.
+  const promptRegion = el('div', 'cg-prompt-region');
+  promptRegion.setAttribute('role', 'status');
+  const prompt = el('div', 'cg-prompt');
+  const promptIcon = el('span', 'cg-prompt-icon');
+  promptIcon.append(icon('gear'));
+  const promptName = el('strong');
+  const promptHint = el('span', 'cg-prompt-hint');
+  const promptText = el('span', 'cg-prompt-text');
+  promptText.append(promptName, promptHint);
+  prompt.append(promptIcon, promptText);
+  prompt.hidden = true;
+  promptRegion.append(prompt);
+
+  // Fumetti: un numero fisso di elementi, riusati.
+  const bubbleLayer = el('div', 'cg-bubbles');
+  const bubbles: Bubble[] = Array.from({ length: BUBBLES }, () => {
+    const element = el('p', 'cg-bubble');
+    element.hidden = true;
+    bubbleLayer.append(element);
+    return {
+      element,
+      target: { kind: 'npc', id: '' },
+      box: { x: 0, y: 0, width: 0, height: 0 },
+      left: 0,
+      shown: false,
+      tail: 0,
+    };
+  });
+  const bubbleAt = bubbles.map(() => ({ x: NaN, y: NaN }));
+
+  // Notifiche annunciate con calma. Gli avvisi urgenti (tone 'alert') li mostra già il motore.
+  const toasts = el('div', 'cg-toasts');
+  const calm = el('div');
+  calm.setAttribute('role', 'status');
+  toasts.append(calm);
+  const notify = createQueue((notice: Notice | null) => {
+    calm.replaceChildren();
+    if (!notice) return;
+    const toast = el('div', 'cg-toast');
+    toast.dataset.tone = notice.tone;
+    toast.append(icon(notice.tone === 'success' ? 'check' : 'info'), el('span', '', notice.text));
+    calm.append(toast);
+  });
+
+  layer.append(bubbleLayer, promptRegion, badge, mapButton, bigMap, toasts);
+  game.overlay.append(layer);
+
+  let area: AreaDefinition | null = null;
+  let prompted = false;
+  // Ciò che l'etichetta indica: una postazione oppure un personaggio.
+  const promptTarget: { kind: 'interactable' | 'npc'; id: Id } = { kind: 'interactable', id: '' };
+  const promptBox: Box = { x: 0, y: 0, width: 0, height: 0 };
+  const promptAt = { x: NaN, y: NaN };
+  let viewWidth = 0;
+  let viewHeight = 0;
+  // Riquadri già occupati, che etichetta e fumetti non devono coprire: nome dell'area, mini-mappa,
+  // poi l'etichetta della postazione e i fumetti man mano che si sistemano.
+  const badgeBox: Box = { x: 0, y: 0, width: 0, height: 0 };
+  const miniBox: Box = { x: 0, y: 0, width: 0, height: 0 };
+  const placed: Box[] = [badgeBox, miniBox, promptBox, ...bubbles.map((bubble) => bubble.box)];
+  let taken = 0;
+
+  const measure = (box: Box, element: HTMLElement) => {
+    box.x = element.offsetLeft;
+    box.y = element.offsetTop;
+    box.width = element.offsetWidth;
+    box.height = element.offsetHeight;
+  };
+
+  let mini: Plan | null = null;
+  let big: Plan | null = null;
+  let mapReturn: HTMLElement | null = null;
+  const player = { x: 0, z: 0, heading: 0 };
+
+  let mode: GameContext['mode'] | null = null;
+  let still = false;
+  let contrast = false;
+  let scale = 0;
+
+  /** Le misure si rileggono al prossimo fotogramma. */
+  const forgetSizes = () => {
+    viewWidth = 0;
+    promptBox.width = 0;
+    promptAt.x = NaN;
+    for (let i = 0; i < bubbles.length; i++) {
+      bubbles[i]!.box.width = 0;
+      bubbleAt[i]!.x = NaN;
+    }
+  };
+  window.addEventListener('resize', forgetSizes);
+
+  const closeMap = () => {
+    if (bigMap.hidden) return;
+    bigMap.hidden = true;
+    big = null;
+    bigBody.replaceChildren();
+    layer.classList.remove('cg-mapping');
+    mapReturn?.focus();
+    mapReturn = null;
+  };
+
+  const openMap = (returnTo: HTMLElement | null) => {
+    if (!area || game.mode !== 'world') return;
+    big = drawPlan(game, area, false);
+    big.player(player.x, player.z, player.heading);
+    const title = `${t('ui.map.title')} · ${t(area.nameKey)}`;
+    bigTitle.textContent = title;
+    bigMap.setAttribute('aria-label', title);
+    bigBody.replaceChildren(big.element, drawLegend(game, area));
+    bigMap.hidden = false;
+    layer.classList.add('cg-mapping');
+    mapReturn = returnTo;
+    bigClose.focus({ preventScroll: true });
+  };
+
+  mapButton.addEventListener('click', (event) => {
+    // Dopo un clic con il mouse il fuoco non resta sulla mini-mappa: Spazio non deve riaprirla.
+    const byKeyboard = event.detail === 0;
+    if (!byKeyboard) mapButton.blur();
+    if (bigMap.hidden) openMap(byKeyboard ? mapButton : null);
+    else closeMap();
+  });
+  bigClose.addEventListener('click', closeMap);
+
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key === 'Escape' && !bigMap.hidden) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        closeMap();
+        return;
+      }
+      if (event.key !== 'm' && event.key !== 'M') return;
+      const from = event.target;
+      if (from instanceof HTMLElement && (from.isContentEditable || from.matches('input, select, textarea')))
+        return;
+      if (game.mode !== 'world' || !area) return;
+      event.preventDefault();
+      if (bigMap.hidden) openMap(null);
+      else closeMap();
+    },
+    { capture: true },
+  );
+
+  const clearBubble = (bubble: Bubble) => {
+    bubble.left = 0;
+    bubble.element.hidden = true;
+  };
+
+  const focus = (interactableId: Id | null, npcId: Id | null) => {
+    const station = area?.interactables.find((item) => item.id === interactableId) ?? null;
+    const npc = npcId === null ? null : (game.content.npcs.get(npcId) ?? null);
+    prompted = station !== null || npc !== null;
+    prompt.hidden = !prompted;
+    if (!prompted) return;
+    const open =
+      !station || (station.availability === 'ready' && meetsAll(station.requires, game.save.state));
+    promptTarget.kind = station ? 'interactable' : 'npc';
+    promptTarget.id = station ? station.id : npc!.id;
+    prompt.classList.toggle('cg-off', !open);
+    promptName.textContent = t(station ? station.labelKey : npc!.nameKey);
+    promptHint.textContent = t(
+      !station
+        ? 'ui.prompt.talk'
+        : open
+          ? 'ui.prompt.hint'
+          : station.availability === 'soon'
+            ? 'common.soon'
+            : 'ui.prompt.locked',
+    );
+    promptBox.width = 0;
+    promptAt.x = NaN;
+  };
+
+  const enterArea = (definition: AreaDefinition) => {
+    if (area === definition) return;
+    leaveArea();
+    area = definition;
+    badgeName.textContent = t(definition.nameKey);
+    badge.hidden = false;
+    const spawn = definition.spawns.default;
+    player.x = spawn.position[0];
+    player.z = spawn.position[2];
+    player.heading = spawn.heading;
+    mini = drawPlan(game, definition, true);
+    mini.player(player.x, player.z, player.heading);
+    mapButton.replaceChildren(mini.element, el('span', 'cg-minimap-key', 'M'));
+    mapButton.hidden = false;
+    forgetSizes();
+  };
+
+  function leaveArea(): void {
+    closeMap();
+    focus(null, null);
+    bubbles.forEach(clearBubble);
+    area = null;
+    mini = null;
+    badge.hidden = true;
+    mapButton.hidden = true;
+  }
+
+  game.events.on('area:entered', ({ areaId }) => {
+    const definition = game.content.areas.get(areaId);
+    if (definition) enterArea(definition);
+  });
+  game.events.on('area:left', ({ areaId }) => {
+    if (area?.id === areaId) leaveArea();
+  });
+  game.events.on('interaction:focus', ({ interactableId, npcId }) => focus(interactableId, npcId));
+  game.events.on('experience:opened', () => bubbles.forEach(clearBubble));
+
+  game.events.on('npc:bark', ({ npcId, textKey }) => {
+    if (game.mode !== 'world') return;
+    // Lo stesso personaggio riusa il suo fumetto; altrimenti uno libero o quello che sta per sparire.
+    const bubble =
+      bubbles.find((item) => item.left > 0 && item.target.id === npcId) ??
+      bubbles.reduce((best, item) => (item.left < best.left ? item : best));
+    const text = t(textKey);
+    bubble.target.id = npcId;
+    bubble.left = readingSeconds(text, 3, 8);
+    bubble.element.textContent = text;
+    bubble.element.hidden = false;
+    bubble.element.style.visibility = 'hidden';
+    bubble.shown = false;
+    bubble.box.width = 0;
+    bubbleAt[bubbles.indexOf(bubble)]!.x = NaN;
+  });
+
+  game.events.on('notify', ({ textKey, tone, seconds }) => {
+    if (tone === 'alert') return;
+    notify(seconds === undefined ? { text: t(textKey), tone } : { text: t(textKey), tone, seconds });
+  });
+  game.events.on('module:completed', ({ activityId, moduleId }) => {
+    const module = game.content.activities.get(activityId)?.modules.find((item) => item.id === moduleId);
+    if (module) notify({ text: t('ui.toast.module-done', { title: t(module.titleKey) }), tone: 'success' });
+  });
+  game.events.on('activity:completed', ({ activityId }) => {
+    const activity = game.content.activities.get(activityId);
+    if (activity)
+      notify({ text: t('ui.toast.activity-done', { title: t(activity.titleKey) }), tone: 'success' });
+  });
+
+  /** Modo di gioco e preferenze. */
+  function refresh(): void {
+    if (game.mode !== mode) {
+      mode = game.mode;
+      layer.dataset.mode = mode;
+      if (mode !== 'world') closeMap();
+    }
+    if (game.reducedMotion !== still) {
+      still = game.reducedMotion;
+      layer.classList.toggle('cg-still', still);
+    }
+    const settings = game.save.state.settings;
+    if (settings.highContrast !== contrast) {
+      contrast = settings.highContrast;
+      layer.classList.toggle('cg-contrast', contrast);
+      forgetSizes();
+    }
+    if (settings.uiScale !== scale) {
+      scale = settings.uiScale;
+      layer.style.setProperty('--cg-scale', String(scale));
+      forgetSizes();
+    }
+  }
+  game.events.on('settings:changed', refresh);
+  refresh();
+
+  function updatePlayer(): void {
+    const location = game.save.state.location;
+    if (!area || !location || location.areaId !== area.id) return;
+    const x = location.position[0];
+    const z = location.position[2];
+    if (x === player.x && z === player.z && location.heading === player.heading) return;
+    player.x = x;
+    player.z = z;
+    player.heading = location.heading;
+    mini?.player(x, z, location.heading);
+    big?.player(x, z, location.heading);
+  }
+
+  function updatePrompt(): void {
+    taken = 2;
+    if (!prompted) return;
+    if (promptBox.width === 0) {
+      promptBox.width = prompt.offsetWidth;
+      promptBox.height = prompt.offsetHeight;
+    }
+    const anchor = game.anchor(promptTarget);
+    if (anchor?.visible) {
+      placeAbove(promptBox, anchor.x, anchor.y, viewWidth, viewHeight);
+      avoid(promptBox, placed, taken);
+    } // Postazione fuori vista o senza posizione: l'etichetta resta leggibile in basso al centro.
+    else placeAbove(promptBox, viewWidth / 2, viewHeight - 10, viewWidth, viewHeight);
+    moveTo(prompt, promptBox, promptAt);
+    placed[taken++] = promptBox;
+  }
+
+  function updateBubbles(delta: number): void {
+    for (let i = 0; i < bubbles.length; i++) {
+      const bubble = bubbles[i]!;
+      if (bubble.left <= 0) continue;
+      bubble.left -= delta;
+      if (bubble.left <= 0) {
+        clearBubble(bubble);
+        continue;
+      }
+      const anchor = game.anchor(bubble.target);
+      const visible = anchor?.visible === true;
+      if (visible !== bubble.shown) {
+        bubble.shown = visible;
+        bubble.element.style.visibility = visible ? '' : 'hidden';
+      }
+      if (!anchor || !visible) continue;
+      if (bubble.box.width === 0) {
+        bubble.box.width = bubble.element.offsetWidth;
+        bubble.box.height = bubble.element.offsetHeight;
+      }
+      placeAbove(bubble.box, anchor.x, anchor.y, viewWidth, viewHeight);
+      avoid(bubble.box, placed, taken);
+      placed[taken++] = bubble.box;
+      moveTo(bubble.element, bubble.box, bubbleAt[i]!);
+      const tail = Math.round(Math.max(18, Math.min(anchor.x - bubble.box.x, bubble.box.width - 18)));
+      if (tail !== bubble.tail) {
+        bubble.tail = tail;
+        bubble.element.style.setProperty('--cg-tail', `${tail}px`);
+      }
+    }
+  }
+
+  return {
+    areaEntered(_instance: unknown, definition: AreaDefinition, arrival: Pose): void {
+      enterArea(definition);
+      player.x = arrival.position[0];
+      player.z = arrival.position[2];
+      player.heading = arrival.heading;
+      mini?.player(player.x, player.z, player.heading);
+    },
+    areaLeaving: leaveArea,
+    update(delta: number): void {
+      refresh();
+      if (mode !== 'world') return;
+      if (viewWidth === 0) {
+        viewWidth = layer.clientWidth;
+        viewHeight = layer.clientHeight;
+        measure(badgeBox, badge);
+        measure(miniBox, mapButton);
+      }
+      updatePlayer();
+      updatePrompt();
+      updateBubbles(delta);
+    },
+  };
+}
+
+export default createHud satisfies SystemFactory;
