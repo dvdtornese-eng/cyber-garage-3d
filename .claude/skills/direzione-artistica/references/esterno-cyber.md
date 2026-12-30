@@ -1,6 +1,7 @@
 # Esterno: villaggio cyber credibile
 
 Facciata, viale e piazza. I numeri sono quelli di `../riferimenti/piazza-da-superare.webp` (l'interfaccia in quell'immagine è vecchia).
+Il livello raggiunto e promosso è `../riferimenti/esterno-promosso.webp`: un esterno nuovo gli sta accanto senza stonare.
 
 ## L'idea
 
