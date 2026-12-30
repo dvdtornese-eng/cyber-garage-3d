@@ -8,6 +8,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   Vector3,
+  type Camera,
   type Scene,
 } from 'three';
 import type { QualityProfile } from '../../contracts';
@@ -16,6 +17,11 @@ import { degreesOf, haze, paintSky } from './surroundings-skyart';
 const RADIUS = 60;
 /** Direzione del sole: circa 23 gradi sull'orizzonte, di fianco. */
 export const SUN = new Vector3(34, 17, 18).normalize();
+/** Mezza misura dell'area ombreggiata, di traverso e lungo il sole (che, basso, a terra si allunga). */
+const SHADE = { across: 20, along: 12, ahead: 12 };
+/** Gli assi della mappa delle ombre, per spostarla a passi di un punto e non farla tremolare. */
+const RIGHT = new Vector3(0, 1, 0).cross(SUN).normalize();
+const UP = SUN.clone().cross(RIGHT);
 
 /** Cupola con la tela stesa sopra: colonne per l'azimut, righe per la quota. */
 function dome(columns: number, rows: number): BufferGeometry {
@@ -48,7 +54,7 @@ function dome(columns: number, rows: number): BufferGeometry {
 }
 
 /** Cielo dipinto che segue la camera, nebbia del colore della foschia, sole basso di lato. */
-export function buildSky(scene: Scene, quality: () => QualityProfile): () => void {
+export function buildSky(scene: Scene, quality: () => QualityProfile, camera: Camera): () => void {
   const art = paintSky(quality().shadowMapSize > 0 ? 4096 : 2048);
   art.generateMipmaps = false;
   art.minFilter = LinearFilter;
@@ -73,21 +79,43 @@ export function buildSky(scene: Scene, quality: () => QualityProfile): () => voi
   // Basso e di fianco: scolpisce giunti e montanti. Lontano quanto basta perché il palazzo alto a est
   // stia dentro la mappa delle ombre e lasci una fascia di sole davanti all'ingresso.
   const sun = new DirectionalLight('#ffbd74', 4.6);
-  sun.target.position.set(0, 0, -4);
-  sun.position.copy(SUN).multiplyScalar(70).add(sun.target.position);
+  const centre = new Vector3();
+  const forward = new Vector3();
+  // La mappa delle ombre è piccola: copre solo ciò che sta intorno a chi gioca, e lo segue.
+  const aim = () => {
+    camera.getWorldDirection(forward).setY(0).normalize();
+    centre.copy(camera.position).setY(0).addScaledVector(forward, SHADE.ahead);
+    const step = (SHADE.across * 2) / (shadowMapSize || 1024);
+    for (const axis of [RIGHT, UP]) {
+      const at = centre.dot(axis);
+      centre.addScaledVector(axis, Math.round(at / step) * step - at);
+    }
+    sun.target.position.copy(centre);
+    sun.position.copy(SUN).multiplyScalar(70).add(centre);
+  };
   const { shadowMapSize } = quality();
   if (shadowMapSize > 0) {
     sun.castShadow = true;
     sun.shadow.mapSize.set(shadowMapSize, shadowMapSize);
-    Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 22, bottom: -22, near: 5, far: 115 });
+    const { across, along } = SHADE;
+    Object.assign(sun.shadow.camera, {
+      left: -across,
+      right: across,
+      top: along,
+      bottom: -along,
+      near: 5,
+      far: 115,
+    });
     sun.shadow.bias = -0.0003;
     sun.shadow.normalBias = 0.03;
-    sun.shadow.radius = 3;
+    // Oltre 1,5 i pochi campioni di three diventano grana.
+    sun.shadow.radius = 1.2;
   }
   scene.add(sky, new HemisphereLight('#94b4ff', '#7d6256', 0.65), sun, sun.target);
 
   // La qualità può cambiare durante il gioco: nebbia e cielo seguono la distanza di disegno.
   const follow = () => {
+    aim();
     const { drawDistance: distance, level } = quality();
     // Nella qualità alta la tonalità da pellicola schiarisce il cielo: si compensa.
     sky.material.color.setScalar(level === 'high' ? 0.8 : 1);

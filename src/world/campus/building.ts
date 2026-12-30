@@ -33,7 +33,8 @@ import {
   roomTexture,
   type FacadeBatches,
 } from './facade-kit';
-import { Batch, C, canvasTexture, random } from './kit';
+import { buildRear, type Pool } from './building-rear';
+import { Batch, C, canvasTexture, merge, random } from './kit';
 
 export interface Garage {
   /** I materiali che specchiano la piazza: ricevono la sua fotografia. */
@@ -179,8 +180,11 @@ function entrance(
   for (let z = -19.38; z < -18.4; z += 0.14) solid.box(2.66, 0.016, 0.06, '#47433d', 0, 0.06, z);
 }
 
-/** La luce calda che esce dalla porta e dalle vetrine e si posa sulle lastre. */
-function spill(world: Group): void {
+/**
+ * La luce calda che esce dalla porta e dalle vetrine e si posa sulle lastre; le lampade sui fianchi e sul
+ * retro riusano la macchia centrale dello stesso disegno.
+ */
+function spill(world: Group, pools: readonly Pool[]): void {
   const map = canvasTexture(512, 64, (ctx) => {
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, 512, 64);
@@ -201,12 +205,23 @@ function spill(world: Group): void {
       ctx.restore();
     }
   });
-  const light = new Mesh(
-    new PlaneGeometry(26, 3.2).rotateX(-Math.PI / 2),
-    new MeshBasicMaterial({ map, transparent: true, blending: AdditiveBlending, depthWrite: false }),
+  const front = new PlaneGeometry(26, 3.2).rotateX(-Math.PI / 2).translate(0, 0.075, FRONT + 1.6);
+  const walls = pools.map(({ x, z, turn, w, d }) => {
+    const plane = new PlaneGeometry(w, d);
+    const uv = plane.getAttribute('uv');
+    for (let i = 0; i < uv.count; i++) uv.setX(i, 0.5 + (uv.getX(i) - 0.5) * (6.8 / 26));
+    return plane
+      .rotateX(-Math.PI / 2)
+      .translate(0, 0, d / 2)
+      .rotateY(turn)
+      .translate(x, 0.03, z);
+  });
+  world.add(
+    new Mesh(
+      merge([front, ...walls]),
+      new MeshBasicMaterial({ map, transparent: true, blending: AdditiveBlending, depthWrite: false }),
+    ),
   );
-  light.position.set(0, 0.075, FRONT + 1.6);
-  world.add(light);
 }
 
 /** Lettere scatolate: strati ritagliati uno davanti all'altro, con l'alone ciano dietro. */
@@ -439,7 +454,9 @@ export function buildGarage(world: Group, solid: Batch, glow: Batch, title: stri
     batches.metal.box(0.16, 0.22, 0.12, NAVY, x, 7.55, -20.55);
   }
 
-  spill(world);
+  const rear = buildRear(solid, glow, batches, materials.rooms);
+  world.add(rear.rooms);
+  spill(world, rear.pools);
 
   // Coronamento del piano terra e piani alti a facciata continua.
   solid.slab(26.8, 10.4, 1.4, 0.42, CONCRETE[2], 0, 4.6, -24.2);
