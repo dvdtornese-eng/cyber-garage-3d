@@ -1,17 +1,19 @@
 // Ciò che si muove da solo nella piazza: un drone in ronda, un robot delle consegne e le foglie che cadono.
 
 import {
+  BufferGeometry,
   CircleGeometry,
+  Color,
   CylinderGeometry,
   DoubleSide,
   DynamicDrawUsage,
+  Float32BufferAttribute,
   Group,
   InstancedMesh,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
   Object3D,
-  PlaneGeometry,
   TorusGeometry,
   type Vector3,
 } from 'three';
@@ -87,6 +89,33 @@ function robot(): Group {
   return group;
 }
 
+const LEAF_TINTS = ['#d8ad3c', '#a9ad3e', '#c4742e'];
+
+/** Sagoma di foglia: punta, picciolo e due lembi un poco piegati lungo la nervatura. */
+function leafGeometry(): BufferGeometry {
+  const stem = [-0.07, 0, 0];
+  const middle = [-0.012, 0, 0];
+  const tip = [0.072, 0, 0];
+  const points: number[] = [];
+  for (const s of [-1, 1]) {
+    const low = [-0.045, 0.012, s * 0.028];
+    const wide = [-0.002, 0.016, s * 0.04];
+    const high = [0.036, 0.011, s * 0.024];
+    for (const tri of [
+      [stem, low, middle],
+      [low, wide, middle],
+      [middle, wide, high],
+      [middle, high, tip],
+    ])
+      points.push(...tri.flat());
+  }
+  points.push(-0.095, 0, 0.002, -0.068, 0, -0.004, -0.068, 0, 0.004);
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(points, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 /** Foglie che scendono dalle chiome, ognuna col suo tempo. */
 function fallingLeaves(): { mesh: InstancedMesh; move: (time: number) => void } {
   const trees = layout.trees;
@@ -102,10 +131,12 @@ function fallingLeaves(): { mesh: InstancedMesh; move: (time: number) => void } 
     };
   });
   const mesh = new InstancedMesh(
-    new PlaneGeometry(0.11, 0.075),
-    new MeshBasicMaterial({ color: '#b9a63c', side: DoubleSide }),
+    leafGeometry(),
+    new MeshStandardMaterial({ roughness: 0.75, emissive: '#1d1704', side: DoubleSide }),
     leaves.length,
   );
+  const tint = new Color();
+  leaves.forEach((_, i) => mesh.setColorAt(i, tint.set(LEAF_TINTS[i % LEAF_TINTS.length]!)));
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
   const dummy = new Object3D();
   const move = (time: number) => {
@@ -113,7 +144,13 @@ function fallingLeaves(): { mesh: InstancedMesh; move: (time: number) => void } 
       const t = (leaf.phase + time * leaf.speed) % 1;
       const sway = Math.sin(time * 1.7 + leaf.phase * 20) * 0.35;
       dummy.position.set(leaf.x + sway, leaf.top * (1 - t) + 0.03, leaf.z + sway * 0.6);
-      dummy.rotation.set(time * 2 + i, i, sway * 3);
+      // Dondola mentre scende e si posa di piatto.
+      const air = Math.min(1, (1 - t) * 8);
+      dummy.rotation.set(
+        Math.sin(time * 2.3 + i) * 1.1 * air,
+        i + time * 0.8 * air,
+        Math.cos(time * 1.6 + i) * 0.7 * air,
+      );
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
     });
