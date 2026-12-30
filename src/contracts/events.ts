@@ -30,6 +30,8 @@ export interface GameEvents {
   'experience:closed': { target: InteractionTarget };
   'dialogue:line': { npcId: Id; dialogueId: Id; nodeId: Id };
   'dialogue:ended': { npcId: Id; dialogueId: Id };
+  /** Dove sta la testa di chi parla e dove guarda: la camera lo inquadra fino a `dialogue:ended`. */
+  'dialogue:framing': { head: Vec3; heading: number };
   /** Fa sedere il giocatore in un posto, inquadrato da `view`; si rialza al primo tasto di movimento. */
   'player:sit': { position: Vec3; heading: number; view: number };
   /** Frase breve detta passando, senza aprire un dialogo. */

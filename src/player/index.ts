@@ -3,6 +3,7 @@ import { createNavigator, follow as walk, type Mover, type Navigator, type Trave
 import { createAvatar, type Avatar } from './avatar';
 import { angleDiff, clearance, damp } from './logic/camera';
 import { resolve } from './logic/collision';
+import { frameSpeaker, type Framing } from './framing';
 import { occluders } from './occluders';
 import { createOverview } from './overview';
 
@@ -63,6 +64,30 @@ const createPlayer: SystemFactory = (game) => {
   let solid: Pick<AreaDefinition, 'bounds' | 'colliders'> | null = null;
   /** Da seduti: dove si era in piedi, per rialzarsi (e da salvare al posto della sedia). */
   let stood: { x: number; z: number } | null = null;
+
+  /** L'obiettivo di quando si cammina. */
+  const wide = camera.fov;
+  let framing: Framing | null = null;
+  let talking = false;
+  /** 0 camera alle spalle, 1 su chi parla. */
+  let close = 0;
+  game.events.on('dialogue:framing', ({ head, heading: facing }) => {
+    if (!area || !sight) return;
+    const walls = area.rooms !== undefined;
+    framing = frameSpeaker(
+      head,
+      facing,
+      (dx, dz) => clearance(head[0], head[2], dx, dz, sight!, walls),
+      wide,
+    );
+    talking = true;
+  });
+  game.events.on('dialogue:ended', () => (talking = false));
+  const lens = (fov: number) => {
+    if (camera.fov === fov) return;
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+  };
 
   const standUp = () => {
     if (!stood) return;
@@ -215,9 +240,29 @@ const createPlayer: SystemFactory = (game) => {
     const y = feet[1] + HEAD;
     camera.position.set(focus.x + dx * reach, y + lift, focus.z + dz * reach);
     // Guardare un poco sopra la testa lascia il giocatore in basso e mostra cosa c'è davanti.
-    camera.lookAt(focus.x, y + Math.min(0.2, reach * 0.05), focus.z);
+    const ahead = y + Math.min(0.2, reach * 0.05);
+    camera.lookAt(focus.x, ahead, focus.z);
     overview.apply(delta, instant);
-    avatar.body.visible = overview.amount > 0.2 || Math.hypot(reach, lift) > 0.8;
+
+    const wanted = talking && !overview.open ? 1 : 0;
+    close += (wanted - close) * (instant ? 1 : damp(6, delta));
+    if (close < 0.001) close = 0;
+    if (framing && close > 0) {
+      const { position, target, fov } = framing;
+      camera.position.set(
+        camera.position.x + (position[0] - camera.position.x) * close,
+        camera.position.y + (position[1] - camera.position.y) * close,
+        camera.position.z + (position[2] - camera.position.z) * close,
+      );
+      camera.lookAt(
+        focus.x + (target[0] - focus.x) * close,
+        ahead + (target[1] - ahead) * close,
+        focus.z + (target[2] - focus.z) * close,
+      );
+      lens(wide + (fov - wide) * close);
+    } else lens(wide);
+    // Da vicino l'avatar coprirebbe chi parla.
+    avatar.body.visible = close < 0.3 && (overview.amount > 0.2 || Math.hypot(reach, lift) > 0.8);
   };
 
   const system: GameSystem = {
@@ -230,6 +275,8 @@ const createPlayer: SystemFactory = (game) => {
       navigator = definition.rooms ? createNavigator(definition) : null;
       route = null;
       stood = null;
+      talking = false;
+      close = 0;
       roomId = null;
       overview.enter(definition, instance.cutaway);
       updateGates();
