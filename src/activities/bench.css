@@ -1,0 +1,79 @@
+/* Il banco delle attività in 3D: la scena e, sotto, i comandi. Colori dal tema. */
+.bench {
+  position: absolute;
+  inset: 0.75rem 0 0.75rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  font-family: var(--font-ui);
+  user-select: none;
+}
+.bench-view {
+  flex: 1;
+  min-height: 0;
+  touch-action: none;
+  cursor: grab;
+}
+.bench-controls {
+  align-items: center;
+  margin: 0;
+}
+.bench-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.bench-controls {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem 1.1rem;
+}
+.bench-label {
+  font-weight: 700;
+}
+.bench [aria-pressed='true'] {
+  outline: 3px solid var(--accent-hi);
+  outline-offset: 2px;
+}
+.bench button.bench-hint {
+  outline: 4px dashed var(--accent-hi);
+  outline-offset: 3px;
+}
+.bench button:focus-visible {
+  outline: 4px solid var(--on-key);
+  outline-offset: 3px;
+}
+.bench-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 0.8rem;
+  width: 100%;
+}
+.bench-program {
+  margin: 0;
+  padding: 0.5rem 0.6rem 0.5rem 2rem;
+  max-height: 11rem;
+  overflow: auto;
+  line-height: 1.5;
+}
+.bench-program .bench-empty {
+  list-style: none;
+}
+.bench-program .bench-stopped {
+  color: var(--error);
+}
+.bench-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.bench-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.bench-side .bench-row {
+  justify-content: flex-end;
+}

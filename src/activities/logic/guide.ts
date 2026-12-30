@@ -395,9 +395,13 @@ export function createGuide(host: HTMLElement, { game, activityId }: GuideOption
     // Il fuoco resta dov'era; se quel comando non c'è più, va al primo del passo.
     if (focused !== undefined) {
       const same = root.querySelector<HTMLElement>(`[data-key="${focused}"]:not(:disabled)`);
-      (
-        same ?? controls.querySelector<HTMLElement>('button:not(:disabled):not([data-key^="module-"])')
-      )?.focus();
+      const next =
+        same ??
+        controls.querySelector<HTMLElement>('button:not(:disabled):not([data-key^="module-"])') ??
+        controls.querySelector<HTMLElement>('button:not(:disabled)');
+      // Finiti i comandi il fuoco resta sul pannello, non cade fuori dalla finestra.
+      if (!next) controls.tabIndex = -1;
+      (next ?? controls).focus();
     }
 
     parts.onView({

@@ -252,7 +252,8 @@
   translate: -50% -50%;
   display: flex;
   flex-direction: column;
-  width: min(48em, calc(100% - 32px));
+  /* Ai lati resta posto per il tasto «Menu», che altrimenti coprirebbe «Chiudi». */
+  width: min(48em, calc(100% - 14em));
   max-height: calc(100% - 32px);
   border-radius: 1em;
   pointer-events: auto;
@@ -569,4 +570,18 @@
 }
 .cg-overview[hidden] {
   display: none;
+}
+
+/* Contrasto alto: i segni della mappa non possono essere neri sul nero. */
+:root[data-contrast='high'] .cg-map-unknown,
+:root[data-contrast='high'] .cg-map-exit,
+:root[data-contrast='high'] .cg-map-lock rect {
+  fill: var(--accent-hi);
+}
+:root[data-contrast='high'] .cg-map-lock path {
+  stroke: var(--accent-hi);
+}
+:root[data-contrast='high'] .cg-map-npc {
+  fill: #fff;
+  stroke: #000;
 }

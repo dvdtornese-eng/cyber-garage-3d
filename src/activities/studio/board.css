@@ -5,6 +5,9 @@
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
+  /* Negli schermi piccoli o con i testi grandi si scorre: la bacheca non si schiaccia. */
+  overflow: auto;
+  padding: 4px;
   font-family: var(--font-ui);
   user-select: none;
   /* I foglietti si stringono con la bacheca, sugli schermi più piccoli. */
@@ -12,8 +15,10 @@
 }
 .studio-board {
   position: relative;
-  flex: 1;
-  min-height: 0;
+  flex: 1 0 auto;
+  /* Carte e parole crescono con i testi grandi finché ci stanno sulla bacheca. */
+  font-size: min(1rem, max(13px, 2.6cqw));
+  min-height: 26em;
   border: 10px solid var(--slab);
   border-radius: var(--radius-panel);
   background:
@@ -272,4 +277,59 @@
 :root[data-contrast='high'] .studio-note,
 :root[data-contrast='high'] .studio-board > .studio-long {
   border: 2px solid #fff;
+}
+:root[data-contrast='high'] .studio-yarn {
+  stroke: #fff;
+}
+:root[data-contrast='high'] .studio-yarn.studio-followed {
+  stroke: var(--accent-hi);
+}
+:root[data-contrast='high'] .studio-arrow {
+  fill: #fff;
+}
+:root[data-contrast='high'] .studio-tag {
+  border-color: #fff;
+}
+
+/* Dentro la bacheca le misure seguono la sua scala, non quella di tutta la pagina. */
+.studio-board .studio-card {
+  width: clamp(8.4em, 23cqw, 11.5em);
+}
+.studio-board > .studio-question {
+  width: min(22em, 52%);
+}
+.studio-board > .studio-long {
+  width: min(27em, 66%);
+}
+.studio-board .studio-note {
+  font-size: 0.95em;
+}
+.studio-board .studio-question .studio-note {
+  font-size: 1.15em;
+}
+.studio-map .studio-board .studio-note {
+  font-size: 1.1em;
+}
+.studio-board .studio-piece {
+  font-size: 1em;
+}
+.studio-board .studio-tag {
+  font-size: 0.9em;
+}
+.studio-board .studio-snip {
+  width: 1.6em;
+  height: 1.6em;
+  font-size: 1em;
+}
+/* Bacheca stretta: la parola sta sopra le forbici, così il cartellino entra fra due carte. */
+@container (max-width: 40rem) {
+  .studio-board .studio-card:not(.studio-question, .studio-long) {
+    width: clamp(7em, 20cqw, 11.5em);
+  }
+  .studio-board .studio-tag {
+    flex-direction: column;
+    gap: 0.1em;
+    padding: 0.15em 0.3em;
+    font-size: 0.85em;
+  }
 }

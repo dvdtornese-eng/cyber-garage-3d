@@ -10,6 +10,7 @@ Le voci senza `fuso` sono bozze ancora da convertire: chiedono al posto del trat
 """
 import gzip
 import json
+import heapq
 import math
 import os
 import sys
@@ -2172,11 +2173,18 @@ def zaino(F, camicia):
     dietro = max(albero.ray_cast(Vector((x, 1, zz)), Vector((0, -1, 0)), 2)[0].y
                  for x in (-0.06, 0.06) for zz in (zc - 0.08, zc, zc + 0.10))
     cy = dietro + 0.062
-    osso = {"chest": 1}
+    kd_camicia = albero_punti(camicia.v)
 
     def aggiungi(m, mat):
-        m.rigido = True  # sta tutto sulla schiena: non si deforma e il dettaglio non buca il tessuto
-        F.metti("backpack", m.pesi(osso), mat, "varie")
+        # ogni punto prende i pesi della schiena che ha sotto: lo zaino si curva con lei invece di staccarsi
+        sotto = []
+        for p in m.v:
+            x, zz = float(np.clip(p[0], -0.085, 0.085)), float(np.clip(p[2], zc - 0.165, zc + 0.085))
+            q = albero.ray_cast(Vector((x, 1, zz)), Vector((0, -1, 0)), 2)[0]
+            sotto.append(np.array(q if q is not None else albero.find_nearest(Vector((x, dietro, zz)))[0]))
+        m.dove_pesa = np.array(sotto)
+        m.w = trasferisci(kd_camicia, camicia.w, m.dove_pesa, 4)
+        F.metti("backpack", m, mat, "varie")
 
     aggiungi(scatola_tonda((0.262, 0.125, 0.335), (0, cy, zc), 0.055, 2 if DETTAGLIO >= 0.8 else 1), "zaino")
     aggiungi(scatola_tonda((0.198, 0.062, 0.165), (0, cy + 0.072, zc - 0.066), 0.028, 1), "zaino")
@@ -2203,7 +2211,7 @@ def zaino(F, camicia):
         guida.append(np.array((s * 0.10, cy - 0.040, zc - 0.135)))
         nn = [np.array((0, 0, 1.0)) for _ in guida]
         nastro(F, guida, nn, 0.036, camicia, "backpack", "zaino", 0.30,
-               aderisci=(albero, lambda q: 0.007 if q[2] > z["petto"] - 0.08 else 0.0045))
+               aderisci=(albero, lambda q: 0.008))
 
 
 def occhiali(F, sulla_fronte=False):
@@ -3783,6 +3791,63 @@ def falda_sulle_gambe(F, pezzi):
     return nuovi
 
 
+def forme_viso(F, o, v, muove):
+    """Due forme leggere sul viso: la bocca che si apre («mouth-open») e un accenno di sorriso («smile»)."""
+    fx, fz = F.fessura
+    largo_bocca = float(fx.max())
+    x, y, z = v.T
+    zs = np.interp(x, fx, fz)
+    labbra = muove & (np.abs(x) < 0.012) & (np.abs(z - zs) < 0.006)
+    davanti = np.clip((y[labbra].min() + 0.065 - y) / 0.03, 0, 1) * muove
+    sotto = z < zs - 0.0012
+    # Sulla fessura la quota non basta (le labbra si sfiorano): ogni punto segue il labbro a cui è legato
+    # lungo la maglia, partendo da quelli sicuramente sopra o sotto.
+    lati = np.array([e.vertices[:] for e in o.data.edges])
+    vicini = [[] for _ in v]
+    for a, b in lati:
+        d = float(np.linalg.norm(v[a] - v[b]))
+        vicini[a].append((b, d)), vicini[b].append((a, d))
+    orlo = muove & (np.abs(z - zs) < 0.0045) & (np.abs(x) < largo_bocca + 0.004)
+    lontano = {int(i): 0.0 for i in np.nonzero(muove & ~orlo)[0]}
+    coda = [(0.0, i) for i in lontano]
+    heapq.heapify(coda)
+    while coda:
+        d, a = heapq.heappop(coda)
+        if d > lontano[a]:
+            continue
+        for b, passo in vicini[a]:
+            if orlo[b] and d + passo < lontano.get(int(b), np.inf):
+                lontano[int(b)] = d + passo
+                sotto[b] = sotto[a]
+                heapq.heappush(coda, (d + passo, int(b)))
+
+    fondo = zs - z
+    largo = largo_bocca * (1 + 0.7 * np.clip(fondo / 0.025, 0, 1))  # il mento è più largo delle labbra
+    mascella = (np.clip(1 - (x / largo) ** 2, 0, 1) ** 0.7 * np.clip((0.058 - fondo) / 0.026, 0, 1)
+                * davanti * sotto)
+    sopra = (np.clip(1 - (x / largo_bocca) ** 2, 0, 1) * np.clip(1 - (z - zs) / 0.008, 0, 1)
+             * davanti * ~sotto)
+    aperta = np.zeros_like(v)
+    aperta[:, 2] = -0.0068 * mascella + 0.0012 * sopra
+    aperta[:, 1] = 0.0012 * mascella
+
+    sorriso = np.zeros_like(v)
+    for s in (1, -1):
+        angolo = np.exp(-((x - s * largo_bocca) ** 2 + (z - np.interp(largo_bocca, fx, fz)) ** 2)
+                        / (2 * 0.0085 ** 2)) * davanti
+        gota = np.exp(-((x - s * 0.031) ** 2 + (z - zs - 0.022) ** 2) / (2 * 0.012 ** 2)) * davanti
+        sorriso[:, 0] += s * 0.0018 * angolo
+        sorriso[:, 1] += 0.0010 * angolo - 0.0007 * gota
+        sorriso[:, 2] += 0.0036 * angolo + 0.0013 * gota
+
+    base = np.array([p.co[:] for p in o.data.vertices])
+    o.shape_key_add(name="Basis", from_mix=False)
+    for nome, spinta, riposo in (("mouth-open", aperta, 0.0), ("smile", sorriso, 0.3)):
+        forma = o.shape_key_add(name=nome, from_mix=False)
+        forma.data.foreach_set("co", (base + spinta).astype(np.float32).ravel())
+        forma.value = riposo
+
+
 def unico(F, nodi, colore, normale, cartella, uscita):
     """Una sola maglia sullo scheletro a 53 ossa, due materiali (corpo e ciocche), colore per vertice."""
     c = F.c
@@ -3797,6 +3862,7 @@ def unico(F, nodi, colore, normale, cartella, uscita):
     di_nodo = [n for n, lista in nodi.items() for p in lista if p[1] != "lente"]
     gruppi_ = {}
     for n, (m, mat, uv) in zip(di_nodo, pezzi):
+        m.viso = n in ("skin-head", "mustache")  # le sole parti che la bocca e il sorriso muovono
         if not avatar:
             chiave = (c["id"], "persona-capelli" if mat == "hair-cards" else "persona")
         elif n == "backpack":  # nodo a parte: il gioco lo può nascondere quando si sta seduti
@@ -3861,7 +3927,9 @@ def unico(F, nodi, colore, normale, cartella, uscita):
         att.data.foreach_set("color", rgba.ravel())
         me.color_attributes.active_color = att
 
-        w53 = scheletro53.converti(tutto.w, trasferisci(F.corpo.kd53, F.corpo.p53, tutto.v), OSSO)
+        dove = np.concatenate([p[1].dove_pesa if len(getattr(p[1], "dove_pesa", ())) == len(p[1].v) else p[1].v
+                               for p in parti])
+        w53 = scheletro53.converti(tutto.w, trasferisci(F.corpo.kd53, F.corpo.p53, dove), OSSO)
         rigidi = np.concatenate([np.full(len(p[1].v), getattr(p[1], "rigido", False)) for p in parti])
         w53[rigidi] = 0
         w53[rigidi, scheletro53.NOMI.index("spine_03")] = 1
@@ -3881,6 +3949,9 @@ def unico(F, nodi, colore, normale, cartella, uscita):
         o.parent = arm
         mod = o.modifiers.new("scheletro", "ARMATURE")
         mod.object = arm
+        muove = np.concatenate([np.full(len(p[1].v), getattr(p[1], "viso", False)) for p in parti])
+        if muove.any():
+            forme_viso(F, o, tutto.v, muove)
     fatte = scheletro53.porta(arm, CARTELLA_MOVIMENTI, c["clip"], femmina=c["sesso"] < 0.5, braccia=c.get("accosta", 0), gambe=c.get("gambe", 0), scelte=c.get("movimenti"),
                               passo=None if avatar else {"walk": 1.2})  # i personaggi del gioco camminano a 1,2 m/s
     bpy.context.scene.frame_set(0)
@@ -3891,6 +3962,7 @@ def unico(F, nodi, colore, normale, cartella, uscita):
         filepath=percorso, export_format="GLB", export_yup=True, export_apply=False, export_animations=True,
         export_animation_mode="NLA_TRACKS", export_force_sampling=True, export_optimize_animation_size=True,
         export_def_bones=False, export_extras=False, export_cameras=False, export_lights=False,
+        export_morph=True, export_morph_normal=False, export_morph_animation=False,
         export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_texcoords=True, export_normals=True,
     )
     alfa = np.full(colore.shape[:2], 255, np.uint8)
