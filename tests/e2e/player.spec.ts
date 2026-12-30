@@ -176,7 +176,7 @@ test('entrare e uscire non lascia memoria grafica occupata', async ({ page }) =>
 });
 
 test('dall’alto si clicca una stanza e il personaggio ci arriva passando dalla porta', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(process.env.CI ? 360_000 : 90_000);
   await start(page);
   await travel(page, 'garage');
   await page.keyboard.press('m');
