@@ -118,26 +118,28 @@ export async function bakedRoom(
     }
   }
 
-  // Nei riflessi bastano colore e luce: con i materiali veri ogni stanza farebbe compilare una seconda serie di shader.
   const finished = new Map<Mesh, MeshStandardMaterial>();
-  root.traverse((node) => {
-    if (!(node instanceof Mesh) || node.name === 'luci') return;
-    const material = node.material as MeshStandardMaterial;
-    finished.set(node, material);
-    const plain = new MeshBasicMaterial({
-      map: material.map,
-      vertexColors: material.vertexColors,
-      lightMap: material.lightMap,
-      lightMapIntensity: scale,
-      side: material.side,
-      alphaTest: material.alphaTest,
+  const reflections = game.photograph(model, eye, () => {
+    // Nei riflessi bastano colore e luce: con i materiali veri ogni stanza farebbe compilare una seconda serie di shader.
+    root.traverse((node) => {
+      if (!(node instanceof Mesh) || node.name === 'luci') return;
+      const material = node.material as MeshStandardMaterial;
+      finished.set(node, material);
+      const plain = new MeshBasicMaterial({
+        map: material.map,
+        vertexColors: material.vertexColors,
+        lightMap: material.lightMap,
+        lightMapIntensity: scale,
+        side: material.side,
+        alphaTest: material.alphaTest,
+      });
+      plain.color.copy(material.color);
+      // Senza foglio, la luce media delle stanze.
+      if (!material.lightMap) plain.color.multiplyScalar(0.6);
+      node.material = plain;
     });
-    plain.color.copy(material.color);
-    // Senza foglio, la luce media delle stanze.
-    if (!material.lightMap) plain.color.multiplyScalar(0.6);
-    node.material = plain;
+    return [...objects, ...extra];
   });
-  const reflections = game.photograph([...objects, ...extra], [...eye]);
   for (const [mesh, material] of finished) {
     (mesh.material as Material).dispose();
     mesh.material = material;

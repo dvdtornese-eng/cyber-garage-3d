@@ -1,7 +1,7 @@
 // Quali stanze si vedono: quella della camera e quelle dietro i varchi inquadrati. Attraverso un varco si vede
-// solo ciò che cade nel suo riquadro sullo schermo: le stanze in fila restringono la vista a ogni porta.
+// solo ciò che cade fra i suoi due stipiti: le stanze in fila restringono la vista a ogni porta.
 
-import { Box2, Box3, Frustum, Matrix4, Vector2, Vector3, Vector4, type PerspectiveCamera } from 'three';
+import { Box3, Frustum, Matrix4, Vector3, type PerspectiveCamera } from 'three';
 import { DOOR_HEIGHT, type PlacedRoom } from '../../contracts';
 
 /** Oltre i bordi del varco: la camera si muove dopo questo controllo. */
@@ -29,31 +29,36 @@ export function createSight(rooms: readonly PlacedRoom[], open: (id: string) => 
   );
   const matrix = new Matrix4();
   const frustum = new Frustum();
-  const corner = new Vector4();
-  const point = new Vector2();
-  const SCREEN = new Box2(new Vector2(-1, -1), new Vector2(1, 1));
-  // Un riquadro per ogni porta attraversata.
-  const windows = rooms.map(() => new Box2());
+  const forward = new Vector3();
+  type Wedge = { from: number; to: number };
+  const EVERYWHERE: Wedge = { from: -Infinity, to: Infinity };
+  // Uno spicchio di orizzonte per ogni porta attraversata, in radianti attorno alla direzione della camera.
+  const wedges = rooms.map((): Wedge => ({ from: 0, to: 0 }));
   const seen = new Set<string>();
+  const wrap = (angle: number) => angle - Math.PI * 2 * Math.round(angle / (Math.PI * 2));
 
-  /** La parte di schermo che il varco lascia vedere, dentro quella già ristretta dai varchi prima. */
-  const narrow = ({ min, max }: Box3, before: Box2, out: Box2): boolean => {
-    out.makeEmpty();
-    for (let i = 0; i < 8; i++) {
-      corner.set(i & 1 ? min.x : max.x, i & 2 ? min.y : max.y, i & 4 ? min.z : max.z, 1).applyMatrix4(matrix);
-      // Un angolo dietro la camera: il varco è vicinissimo e non restringe niente.
-      if (corner.w < 0.05) {
-        out.copy(before);
-        return true;
-      }
-      out.expandByPoint(point.set(corner.x / corner.w, corner.y / corner.w));
+  /** Gli angoli che il varco lascia vedere, dentro quelli già ristretti dai varchi prima. */
+  const narrow = ({ min, max }: Box3, { x, z }: Vector3, before: Wedge, out: Wedge): boolean => {
+    out.from = before.from;
+    out.to = before.to;
+    // Dentro il varco non c'è niente che restringa.
+    if (x > min.x && x < max.x && z > min.z && z < max.z) return true;
+    const middle = Math.atan2((min.x + max.x) / 2 - x, (min.z + max.z) / 2 - z);
+    const ahead = wrap(middle - Math.atan2(forward.x, forward.z));
+    let [left, right] = [0, 0];
+    for (let i = 0; i < 4; i++) {
+      const side = wrap(Math.atan2((i & 1 ? min.x : max.x) - x, (i & 2 ? min.z : max.z) - z) - middle);
+      left = Math.min(left, side);
+      right = Math.max(right, side);
     }
-    return !out.intersect(before).isEmpty();
+    out.from = Math.max(out.from, ahead + left);
+    out.to = Math.min(out.to, ahead + right);
+    return out.from < out.to;
   };
   // Le stanze formano un albero: a ognuna si arriva da una porta sola.
-  const reach = (id: string, camera: Vector3, view: Box2, depth: number): void => {
+  const reach = (id: string, camera: Vector3, view: Wedge, depth: number): void => {
     seen.add(id);
-    const window = windows[depth]!;
+    const wedge = wedges[depth]!;
     for (const link of links.get(id)!)
       // Un varco visto da dietro il suo muro è coperto dal muro.
       if (
@@ -61,9 +66,9 @@ export function createSight(rooms: readonly PlacedRoom[], open: (id: string) => 
         open(link.to) &&
         (depth === 0 || link.faces(camera)) &&
         frustum.intersectsBox(link.box) &&
-        narrow(link.box, view, window)
+        narrow(link.box, camera, view, wedge)
       )
-        reach(link.to, camera, window, depth + 1);
+        reach(link.to, camera, wedge, depth + 1);
   };
 
   /** `null`: la camera è fuori da ogni stanza, quindi si mostrano tutte. */
@@ -77,7 +82,8 @@ export function createSight(rooms: readonly PlacedRoom[], open: (id: string) => 
     matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(matrix);
     seen.clear();
-    reach(here.id, camera.position, SCREEN, 0);
+    camera.getWorldDirection(forward);
+    reach(here.id, camera.position, EVERYWHERE, 0);
     return seen;
   };
 }

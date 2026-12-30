@@ -82,7 +82,6 @@ for (const [name, url] of [
 
     test('cambiare area molte volte non lascia memoria grafica occupata', async ({ page }) => {
       // Si contano le risorse, non i pixel: in piccolo, senza scheda grafica, ci vuole molto meno.
-      if (process.env.CI) test.setTimeout(600_000);
       await page.setViewportSize({ width: 640, height: 400 });
       await page.goto(`${url}?debug`);
       await start(page);

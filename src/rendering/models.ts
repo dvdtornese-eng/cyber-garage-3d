@@ -39,8 +39,13 @@ const sharedPictures = () => {
   pictures.catch(() => (pictures = undefined));
   return pictures;
 };
-const loadGlb: LoadGlb = async (url) =>
-  loader.parseAsync(await unpack(await download(url), sharedPictures), '');
+/** File scaricati in anticipo, finché qualcuno non li apre. */
+const ahead = new Map<string, Promise<ArrayBuffer>>();
+const loadGlb: LoadGlb = async (url) => {
+  const early = ahead.get(url);
+  ahead.delete(url);
+  return loader.parseAsync(await unpack(await (early ?? download(url)), sharedPictures), '');
+};
 
 /**
  * Copia un modello con lo scheletro in comune fra le sue parti: `clone` ne farebbe uno per parte,
@@ -97,6 +102,15 @@ export function createModelCache(models: GameContent['models'], load: LoadGlb = 
   return {
     get size() {
       return entries.size;
+    },
+    /** Scarica il file senza aprirlo, così chi arriva dopo non aspetta la rete. */
+    prefetch(id: string): void {
+      const url = models.get(id)?.url;
+      if (!url || entries.has(id) || ahead.has(url)) return;
+      const file = download(url);
+      ahead.set(url, file);
+      // Se non arriva, lo si richiede quando serve.
+      file.catch(() => ahead.delete(url));
     },
     scope(): ModelScope {
       const used = new Map<string, Entry>();

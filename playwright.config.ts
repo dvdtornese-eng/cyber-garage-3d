@@ -8,7 +8,7 @@ export default defineConfig({
   testDir: 'tests/e2e',
   // Senza scheda grafica ogni disegno passa dal processore: un fotogramma con gli shader da
   // compilare dura secondi, contro i 20 ms di un computer normale.
-  timeout: software ? 360_000 : 30_000,
+  timeout: software ? 600_000 : 30_000,
   expect: { timeout: software ? 60_000 : 5_000 },
   fullyParallel: true,
   workers: process.env.CI ? 2 : 4,

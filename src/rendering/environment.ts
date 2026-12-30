@@ -118,7 +118,7 @@ export function createPhotographer(renderer: WebGLRenderer) {
     scene.add(...objects);
     const target = generator.fromScene(scene, 0.02, 0.05, 60, { size: 128, position: new Vector3(...at) });
     objects.forEach((object, i) => (parents[i] ? parents[i].add(object) : object.removeFromParent()));
-    target.texture.addEventListener('dispose', () => target.dispose());
+    shared.add(target.texture);
     return target.texture;
   };
 }
