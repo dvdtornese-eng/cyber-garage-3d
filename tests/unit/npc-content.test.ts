@@ -132,6 +132,21 @@ describe('i dialoghi', () => {
     const explored = newSave();
     explored.exploredObjects.push('electronics-board');
     saves.push(explored, meeting(structuredClone(explored)));
+    // Gli esercizi delle altre stanze, fatti uno dopo l'altro.
+    const inOrder = [
+      'led-circuit',
+      'robot-arm',
+      'network-safety',
+      'second-brain',
+      'concept-map',
+      'vibe-coding',
+    ];
+    for (let done = 1; done <= inOrder.length; done++) {
+      const save = newSave();
+      for (const id of inOrder.slice(0, done))
+        save.activities[id] = { ...progress([], true).activities['led-circuit']! };
+      saves.push(meeting(save));
+    }
     const news = meeting(newSave());
     news.world.flags['campus-news'] = true;
     saves.push(news);

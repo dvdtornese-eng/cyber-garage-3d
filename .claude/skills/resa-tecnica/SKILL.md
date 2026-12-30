@@ -52,6 +52,7 @@ Un effetto a schermo non ripara una forma sbagliata.
 ## Atmosfera
 
 - Nebbia del colore del fondo. Coni di luce additivi e pulviscolo istanziato solo vicino alle lampade.
+  Ogni materiale additivo ha `fog: false`: la nebbia si somma anche dove la texture è nera e da lontano si vede il riquadro.
 - Profondità di campo solo nei primi piani e nei dialoghi, mai mentre si cammina.
 - `game.reducedMotion`: pulviscolo fermo, nessuna oscillazione.
 

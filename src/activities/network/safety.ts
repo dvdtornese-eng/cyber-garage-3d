@@ -85,6 +85,7 @@ export function createSafety(body: HTMLElement, game: GameContext, activityId: I
     const canvas = game.canvas.getBoundingClientRect();
     const area = view.getBoundingClientRect();
     stage.camera.updateMatrixWorld();
+    const placed: { x: number; y: number; w: number; h: number }[] = [];
     for (const spot of scene.spots()) {
       // Sulla scrivania lo schermo si appoggia alla cerniera del portatile vero.
       const hinge = spot.id === 'hinge';
@@ -95,10 +96,25 @@ export function createSafety(body: HTMLElement, game: GameContext, activityId: I
       projected.copy(spot.point).project(stage.camera);
       const x = canvas.left + ((projected.x + 1) / 2) * canvas.width - area.left;
       const y = canvas.top + ((1 - projected.y) / 2) * canvas.height - area.top;
-      const half = tag.offsetWidth / 2;
-      tag.style.left = `${THREE.MathUtils.clamp(x, half, Math.max(half, area.width - half))}px`;
-      const over = hinge ? tag.offsetHeight : tag.offsetHeight / 2;
-      tag.style.top = `${THREE.MathUtils.clamp(y, over, Math.max(over, area.height - (hinge ? 0 : over)))}px`;
+      const [w, h] = [tag.offsetWidth, tag.offsetHeight];
+      const left = THREE.MathUtils.clamp(x, w / 2, Math.max(w / 2, area.width - w / 2));
+      const over = hinge ? h : h / 2;
+      let top = THREE.MathUtils.clamp(y, over, Math.max(over, area.height - (hinge ? 0 : over)));
+      if (!hinge) {
+        // Se due targhette si toccano, la seconda va al posto libero più vicino sopra o sotto.
+        const hits = (at: number) =>
+          placed.some((p) => Math.abs(p.x - left) < (p.w + w) / 2 && Math.abs(p.y - at) < (p.h + h) / 2);
+        if (hits(top)) {
+          const free = placed
+            .flatMap((p) => [p.y + (p.h + h) / 2 + 2, p.y - (p.h + h) / 2 - 2])
+            .filter((at) => at >= h / 2 && at <= area.height - h / 2 && !hits(at))
+            .sort((a, b) => Math.abs(a - top) - Math.abs(b - top))[0];
+          if (free !== undefined) top = free;
+        }
+        placed.push({ x: left, y: top, w, h });
+      }
+      tag.style.left = `${left}px`;
+      tag.style.top = `${top}px`;
     }
   }
 

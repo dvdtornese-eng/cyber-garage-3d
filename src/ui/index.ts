@@ -115,6 +115,8 @@ function createHud(game: GameContext) {
     calm.append(toast);
   });
 
+  const finished: Notice[] = [];
+
   // Vista dall'alto: nomi delle stanze e istruzioni.
   const roomLayer = el('div', 'cg-rooms');
   const overviewBar = el('div', 'cg-overview');
@@ -244,6 +246,8 @@ function createHud(game: GameContext) {
     'keydown',
     (event) => {
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      // Con una finestra aperta, Esc è suo: qui si chiuderebbe la mappa che sta dietro.
+      if (event.key === 'Escape' && document.querySelector('dialog[open]')) return;
       if (event.key === 'Escape' && above) {
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -411,9 +415,16 @@ function createHud(game: GameContext) {
   });
   game.events.on('activity:completed', ({ activityId }) => {
     const activity = game.content.activities.get(activityId);
-    if (activity)
-      notify({ text: t('ui.toast.activity-done', { title: t(activity.titleKey) }), tone: 'success' });
+    if (!activity) return;
+    const notice: Notice = {
+      text: t('ui.toast.activity-done', { title: t(activity.titleKey) }),
+      tone: 'success',
+    };
+    // Sotto la finestra dell'attività l'avviso non si vedrebbe: esce quando si torna nel mondo.
+    if (game.mode === 'experience') finished.push(notice);
+    else notify(notice);
   });
+  game.events.on('experience:closed', () => finished.splice(0).forEach((notice) => notify(notice)));
 
   /** Modo di gioco e preferenze. */
   function refresh(): void {

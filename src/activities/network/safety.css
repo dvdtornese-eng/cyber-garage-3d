@@ -285,6 +285,10 @@
   color: #fff;
   box-shadow: none;
 }
-:root[data-contrast='high'] .net-mail-link small {
+:root[data-contrast='high'] .net-mail-link:not(.net-flagged) small {
   color: #fff;
+}
+:root[data-contrast='high'] .net-part.net-flagged {
+  background: var(--accent-hi);
+  color: #000;
 }

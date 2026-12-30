@@ -4,8 +4,11 @@
   inset: 0.75rem 0 0.75rem 0.75rem;
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  grid-template-rows: minmax(0, 1fr) auto;
+  /* Sotto questa altezza si scorre: i posti non scendono sopra le carte. */
+  grid-template-rows: minmax(27rem, 1fr) auto;
   gap: 0.9rem;
+  overflow: auto;
+  padding: 4px;
   font-family: var(--font-ui);
   user-select: none;
   container-type: inline-size;
@@ -28,10 +31,10 @@
 }
 .vibe-helper {
   color: var(--on-display-soft);
-  font-size: 0.85rem;
+  font-size: 0.85em;
 }
 .vibe-reply {
-  font-size: 1.15rem;
+  font-size: 1.15em;
   line-height: 1.4;
 }
 .vibe-program {
@@ -98,7 +101,7 @@
   background: #2f2b25;
   box-shadow: var(--shadow-well);
   color: #8d8574;
-  font: 800 1.7rem/1 var(--font-title);
+  font: 800 1.7em/1 var(--font-title);
   text-align: center;
 }
 .vibe-free.vibe-on {
@@ -126,7 +129,7 @@
   background: var(--grain), var(--plate);
   box-shadow: var(--shadow-plate);
   color: var(--on-plate);
-  font: 700 0.95rem/1.2 var(--font-title);
+  font: 700 0.95em/1.2 var(--font-title);
   cursor: pointer;
 }
 .vibe-seat:disabled {
@@ -219,4 +222,9 @@
 /* Sul pavimento chiaro della stanza l'anello dei posti è scuro. */
 .vibe .vibe-seat:focus-visible {
   outline-color: var(--accent-outline);
+}
+
+/* La stanza segue la larghezza: con i testi grandi cartello e posti ci stanno ancora. */
+.vibe-room {
+  font-size: min(1rem, max(13px, 2.6cqw));
 }
