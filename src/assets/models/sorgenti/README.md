@@ -17,6 +17,7 @@ Dalla cartella `sorgenti`, con `GREZZI` e `OTTIMI` due cartelle di lavoro fuori 
 ```sh
 python mascotte.py GREZZI                     # byte, pixel
 python strumenti_banco.py GREZZI              # prop-oscilloscope, prop-power-supply, prop-monitor
+python smontabili.py GREZZI                   # object-drone, object-printer
 LIBRERIE=<cartella con @gltf-transform> node ottimizza.mjs GREZZI OTTIMI
 cp OTTIMI/*.glb ..
 python definizioni.py <radice del repository> # src/content/models/*.ts
@@ -36,3 +37,9 @@ Un file nuovo si cambia senza toccare il codice se rispetta:
 
 Oscilloscopio, alimentatore e monitor sono originali: forme, texture, scritte e schermi nascono in `strumenti_banco.py`.
 Due materiali per file (corpo e schermo), al massimo 3.000 triangoli e texture da 512 px.
+
+## Oggetti smontabili
+
+Drone e stampante 3D sono originali (`smontabili.py`): ogni parte è un nodo con il perno nel suo centro, i nodi `hook-<parte>`
+segnano gli agganci e `userData.explode` la vista smontata. Gli strati del pezzo stampato sono `layer-01` … `layer-20`.
+Le definizioni `src/content/models/object-drone.ts` e `object-printer.ts` sono scritte a mano.
