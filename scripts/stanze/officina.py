@@ -1,0 +1,543 @@
+"""Attrezzi comuni per costruire una stanza in Blender, cuocere la luce ed esportarla.
+
+Le misure sono quelle del gioco: metri, Y in alto, nord verso -Z, origine al centro del pavimento.
+"""
+import json
+import math
+from pathlib import Path
+
+import bmesh
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+
+# Stesso ordine e stesse misure di src/rendering/surfaces.ts.
+SUPERFICI = {
+    "paint": (0, 1.4), "plaster": (1, 2.6), "concrete": (2, 3), "paving": (3, 4.8), "stone": (4, 1.6),
+    "wood": (5, 1.1), "metal": (6, 0.8), "fabric": (7, 0.45), "grass": (8, 2.2), "bark": (9, 1.2), "brick": (10, 2.4),
+}
+VENATE = {"wood", "metal", "bark"}
+
+
+def P(x, y, z):
+    return Vector((x, -z, y))
+
+
+def lineare(tinta):
+    valori = [int(tinta[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    return tuple(v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in valori)
+
+
+class Raccolta:
+    def __init__(self):
+        self.bm = bmesh.new()
+        self.uv = self.bm.loops.layers.uv.new("UVMap")
+        self.colore = self.bm.verts.layers.float_color.new("Color")
+        self.superficie = self.bm.verts.layers.float.new("_SURFACE")
+        self.peso = self.bm.faces.layers.float.new("peso")
+
+
+class Cantiere:
+    """Raccoglie i pezzi modellati: colore e superficie stanno nei vertici, quindi un solo disegno.
+
+    I pezzi grandi avranno la luce in un foglio, i `minuti` nei vertici: nel foglio finirebbero in briciole.
+    """
+
+    def __init__(self, nome):
+        self.nome = nome
+        self.grandi, self.minuti = Raccolta(), Raccolta()
+        self.pezzi = 0
+
+    def _unisci(self, bm, tinta, tipo, dove, ry=0.0, rx=0.0, rz=0.0, peso=1.0, liscio=True):
+        indice, passo = SUPERFICI[tipo]
+        bm.normal_update()
+        lati = [max(v.co[i] for v in bm.verts) - min(v.co[i] for v in bm.verts) for i in range(3)]
+        corto, medio, lungo = sorted(lati)
+        meta = self.minuti if lungo < 0.36 or medio < 0.07 and len(bm.faces) > 40 else self.grandi
+        self.pezzi += 1
+        scarto = (self.pezzi * 0.618) % 1 if tipo in VENATE else 0
+        matrice = (
+            Matrix.Translation(P(*dove)) @ Matrix.Rotation(ry, 4, "Z") @ Matrix.Rotation(rx, 4, "X") @ Matrix.Rotation(-rz, 4, "Y")
+        )
+        r, g, b = lineare(tinta)
+        nuovi = {}
+        for v in bm.verts:
+            n = meta.bm.verts.new(matrice @ v.co)
+            n[meta.colore] = (r, g, b, 1)
+            n[meta.superficie] = indice
+            nuovi[v] = n
+        for f in bm.faces:
+            n = f.normal
+            asse = max(range(3), key=lambda i: abs(n[i]))
+            u, w = [(1, 2), (0, 2), (0, 1)][asse]
+            if tipo in VENATE and lati[u] > lati[w]:
+                u, w = w, u
+            faccia = meta.bm.faces.new([nuovi[v] for v in f.verts])
+            faccia.smooth = liscio
+            faccia[meta.peso] = peso
+            for da, a in zip(f.loops, faccia.loops):
+                a[meta.uv].uv = (da.vert.co[u] / passo + scarto, da.vert.co[w] / passo + scarto * 3)
+        bm.free()
+
+    def segna(self):
+        """Segna fin dove è arrivato il lavoro, per poi ritoccare solo ciò che viene dopo."""
+        return len(self.grandi.bm.verts), len(self.minuti.bm.verts)
+
+    def ingrandisci(self, segno, perno, quanto):
+        centro = P(*perno)
+        for raccolta, da in zip((self.grandi, self.minuti), segno):
+            raccolta.bm.verts.ensure_lookup_table()
+            for v in raccolta.bm.verts[da:]:
+                v.co = centro + (v.co - centro) * quanto
+
+    def scatola(self, dove, misure, tinta, tipo="paint", r=0.006, giri=1, **come):
+        w, h, d = misure
+        bm = bmesh.new()
+        bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Diagonal((w, d, h, 1)))
+        # Sotto i cinque centimetri lo smusso non si vede.
+        if r and max(misure) > 0.05:
+            bmesh.ops.bevel(
+                bm, geom=bm.edges[:], offset=min(r, w / 2.1, h / 2.1, d / 2.1), segments=giri, profile=0.5, affect="EDGES"
+            )
+        self._unisci(bm, tinta, tipo, dove, **come)
+
+    def cilindro(self, dove, sotto, sopra, altezza, tinta, tipo="paint", lati=20, r=0.003, **come):
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=lati, radius1=sotto, radius2=sopra, depth=altezza)
+        if r:
+            bordi = [e for e in bm.edges if len(e.link_faces) == 2 and any(len(f.verts) > 4 for f in e.link_faces)]
+            bmesh.ops.bevel(bm, geom=bordi, offset=min(r, altezza / 3), segments=1, profile=0.5, affect="EDGES")
+        self._unisci(bm, tinta, tipo, dove, **come)
+
+    def tubo(self, punti, raggio, tinta, tipo="paint", lati=10, curva=0.0, **come):
+        """Tubo lungo una spezzata, con gomiti arrotondati di raggio `curva`."""
+        giro = [Vector((x, -z, y)) for x, y, z in punti]
+        if curva:
+            morbidi = [giro[0]]
+            for a, b, c in zip(giro, giro[1:], giro[2:]):
+                p, q = b + (a - b).normalized() * curva, b + (c - b).normalized() * curva
+                morbidi += [(1 - t) ** 2 * p + 2 * t * (1 - t) * b + t * t * q for t in (0, 0.2, 0.4, 0.6, 0.8, 1)]
+            giro = morbidi + [giro[-1]]
+        bm = bmesh.new()
+        anelli = []
+        lato = None
+        for i, p in enumerate(giro):
+            verso = (giro[min(i + 1, len(giro) - 1)] - giro[max(i - 1, 0)]).normalized()
+            if lato is None:
+                lato = verso.orthogonal().normalized()
+            lato = (lato - verso * lato.dot(verso)).normalized()
+            altro = verso.cross(lato)
+            anelli.append(
+                [bm.verts.new(p + raggio * (math.cos(k / lati * math.tau) * lato + math.sin(k / lati * math.tau) * altro)) for k in range(lati)]
+            )
+        for a, b in zip(anelli, anelli[1:]):
+            for k in range(lati):
+                bm.faces.new((a[k], a[(k + 1) % lati], b[(k + 1) % lati], b[k]))
+        bm.faces.new(anelli[0][::-1])
+        bm.faces.new(anelli[-1])
+        self._unisci(bm, tinta, tipo, (0, 0, 0), **come)
+
+    def lastra(self, angoli, tinta, tipo="plaster", **come):
+        """Quadrilatero da quattro angoli in senso antiorario, visto dal lato che si vede."""
+        bm = bmesh.new()
+        bm.faces.new([bm.verts.new(P(*a)) for a in angoli])
+        self._unisci(bm, tinta, tipo, (0, 0, 0), liscio=False, **come)
+
+    def prisma(self, profilo, spessore, tinta, tipo, dove, r=0.002, **come):
+        """Profilo (z, y) estruso lungo X."""
+        bm = bmesh.new()
+        base = bm.faces.new([bm.verts.new((-spessore / 2, -z, y)) for z, y in profilo])
+        fuori = bmesh.ops.extrude_face_region(bm, geom=[base])
+        bmesh.ops.translate(bm, verts=[v for v in fuori["geom"] if isinstance(v, bmesh.types.BMVert)], vec=(spessore, 0, 0))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        if r:
+            bmesh.ops.bevel(bm, geom=bm.edges[:], offset=r, segments=1, affect="EDGES")
+        self._unisci(bm, tinta, tipo, dove, **come)
+
+    def _oggetto(self, raccolta, nome, materiale):
+        maglia = bpy.data.meshes.new(nome)
+        raccolta.bm.normal_update()
+        raccolta.bm.to_mesh(maglia)
+        raccolta.bm.free()
+        maglia.materials.append(materiale)
+        maglia.set_sharp_from_angle(angle=math.radians(38))
+        ob = bpy.data.objects.new(nome, maglia)
+        bpy.context.scene.collection.objects.link(ob)
+        ob.modifiers.new("n", "WEIGHTED_NORMAL").keep_sharp = True
+        attiva(ob)
+        bpy.ops.object.modifier_apply(modifier="n")
+        return ob
+
+    def oggetti(self, materiale):
+        """I pezzi grandi e quelli minuti."""
+        return self._oggetto(self.grandi, self.nome, materiale), self._oggetto(self.minuti, f"{self.nome}-minuti", materiale)
+
+    def oggetto(self, materiale):
+        """Tutto insieme."""
+        insieme = self.oggetti(materiale)
+        attiva(*insieme)
+        bpy.ops.object.join()
+        return bpy.context.view_layer.objects.active
+
+
+def attiva(*oggetti):
+    bpy.ops.object.select_all(action="DESELECT")
+    for ob in oggetti:
+        ob.select_set(True)
+    bpy.context.view_layer.objects.active = oggetti[0]
+
+
+class Magazzino:
+    """Arredi CC0 già ridotti da riduci.mjs: ogni file si apre una volta, poi si copia."""
+
+    def __init__(self, cartella, elenco):
+        self.cartella, self.elenco, self.pronti = Path(cartella), elenco, {}
+
+    def _apri(self, nome):
+        prima = set(bpy.data.objects), set(bpy.data.images)
+        bpy.ops.import_scene.gltf(filepath=str(self.cartella / f"{nome}.glb"))
+        lato = self.elenco[nome]["foto"]
+        for foto in set(bpy.data.images) - prima[1]:
+            # La ruvidità è una macchia larga: le basta metà lato.
+            misura = lato // 2 if "rough" in foto.name else lato
+            if foto.size[0] > misura:
+                foto.scale(misura, misura)
+        nuovi = set(bpy.data.objects) - prima[0]
+        parti = {}
+        for ob in nuovi:
+            if ob.type == "MESH":
+                ob.data.transform(ob.matrix_world)
+                parti[ob.name] = ob.data
+        for ob in nuovi:
+            bpy.data.objects.remove(ob)
+        self.pronti[nome] = parti
+        return parti
+
+    def posa(self, nome, dove, ry=0.0, rx=0.0, rz=0.0, scala=1.0, solo=None, senza=(), peso=1.6, centro=None):
+        """`solo` e `senza`: pezzi del nome. `centro`: punto dell'originale, in metri del gioco, che va in `dove`."""
+        parti = self.pronti.get(nome) or self._apri(nome)
+        matrice = (
+            Matrix.Translation(P(*dove)) @ Matrix.Rotation(ry, 4, "Z") @ Matrix.Rotation(rx, 4, "X") @ Matrix.Rotation(-rz, 4, "Y")
+            @ Matrix.Scale(scala, 4) @ Matrix.Translation(-P(*(centro or (0, 0, 0))))
+        )
+        posati = []
+        for pezzo, maglia in parti.items():
+            if (solo and not any(s in pezzo for s in solo)) or any(s in pezzo for s in senza):
+                continue
+            copia = maglia.copy()
+            copia.transform(matrice)
+            ob = bpy.data.objects.new(pezzo, copia)
+            bpy.context.scene.collection.objects.link(ob)
+            strato = copia.attributes.new("peso", "FLOAT", "FACE")
+            strato.data.foreach_set("value", np.full(len(copia.polygons), peso, np.float32))
+            posati.append(ob)
+        assert posati, nome
+        return posati
+
+
+def materiale_colori(nome="colori"):
+    """Per la cottura basta il colore dei vertici: il disegno fine lo mette il gioco."""
+    m = bpy.data.materials.new(nome)
+    m.use_nodes = True
+    nodi = m.node_tree.nodes
+    base = next(n for n in nodi if n.type == "BSDF_PRINCIPLED")
+    colore = nodi.new("ShaderNodeVertexColor")
+    colore.layer_name = "Color"
+    m.node_tree.links.new(colore.outputs[0], base.inputs["Base Color"])
+    base.inputs["Roughness"].default_value = 0.8
+    return m
+
+
+def materiale_luce(nome, forza):
+    m = materiale_colori(nome)
+    base = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    colore = next(n for n in m.node_tree.nodes if n.type == "VERTEX_COLOR")
+    m.node_tree.links.new(colore.outputs[0], base.inputs["Emission Color"])
+    base.inputs["Emission Strength"].default_value = forza
+    return m
+
+
+def luce(dove, misure, potenza, tinta, verso=(0, -1, 0)):
+    dati = bpy.data.lights.new("luce", "AREA")
+    dati.shape = "RECTANGLE"
+    dati.size, dati.size_y = misure
+    dati.energy, dati.color = potenza, lineare(tinta)
+    ob = bpy.data.objects.new("luce", dati)
+    ob.location = P(*dove)
+    ob.rotation_euler = P(*verso).to_track_quat("-Z", "Y").to_euler()
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def sole(verso, forza, tinta, ampiezza=1.2):
+    dati = bpy.data.lights.new("sole", "SUN")
+    dati.energy, dati.color, dati.angle = forza, lineare(tinta), math.radians(ampiezza)
+    ob = bpy.data.objects.new("sole", dati)
+    ob.rotation_euler = P(*verso).to_track_quat("-Z", "Y").to_euler()
+    bpy.context.scene.collection.objects.link(ob)
+
+
+def cicli(campioni):
+    scena = bpy.context.scene
+    scena.render.engine = "CYCLES"
+    scheda = bpy.context.preferences.addons["cycles"].preferences
+    for tipo in ("METAL", "OPTIX", "CUDA"):
+        try:
+            scheda.compute_device_type = tipo
+        except TypeError:
+            continue
+        scheda.get_devices()
+        for d in scheda.devices:
+            d.use = d.type == tipo
+        scena.cycles.device = "GPU"
+        break
+    scena.cycles.samples = campioni
+    scena.cycles.use_adaptive_sampling = False
+    scena.cycles.max_bounces = scena.cycles.diffuse_bounces = 8
+    scena.cycles.sample_clamp_indirect = 8
+
+
+def stendi(officina, arredi, margine):
+    """Seconda serie di coordinate per la luce: ogni punto dei pezzi grandi ha il suo posto nel foglio.
+
+    Gli arredi hanno già coordinate senza sovrapposizioni: si riusano, così non nascono vertici nuovi.
+    """
+    for ob in (officina, *arredi):
+        maglia = ob.data
+        nome = maglia.uv_layers[0].name
+        maglia.uv_layers[0].name = "UVMap" if nome != "UVMap" else nome
+        maglia.uv_layers.active = maglia.uv_layers.new(name="Luce", do_init=True)
+        maglia.uv_layers["UVMap"].active_render = True
+    attiva(officina)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(80), island_margin=0, scale_to_bounds=False)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    attiva(officina, *arredi)
+    bpy.ops.object.join()
+    ob = officina
+    maglia = ob.data
+    maglia.uv_layers.active = maglia.uv_layers["Luce"]
+    maglia.uv_layers["UVMap"].active_render = True
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.average_islands_scale()
+    bpy.ops.object.mode_set(mode="OBJECT")
+    pesi = np.empty(len(maglia.polygons), np.float32)
+    maglia.attributes["peso"].data.foreach_get("value", pesi)
+    quanti = np.empty(len(maglia.polygons), np.int32)
+    maglia.polygons.foreach_get("loop_total", quanti)
+    uv = np.empty(len(maglia.loops) * 2, np.float32)
+    maglia.uv_layers["Luce"].uv.foreach_get("vector", uv)
+    uv = uv.reshape(-1, 2) * np.repeat(pesi, quanti)[:, None]
+    maglia.uv_layers["Luce"].uv.foreach_set("vector", uv.ravel())
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.pack_islands(rotate=True, margin_method="FRACTION", margin=margine, shape_method="CONCAVE")
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def senza_metallo(ob):
+    """La luce che arriva su una superficie non dipende dal metallo: la calcola il gioco."""
+    for m in ob.data.materials:
+        for n in m.node_tree.nodes:
+            if n.type == "BSDF_PRINCIPLED":
+                presa = n.inputs["Metallic"]
+                for filo in list(presa.links):
+                    m.node_tree.links.remove(filo)
+                presa.default_value = 0
+
+
+def cuoci_vertici(ob):
+    """Luce dei pezzi minuti, un valore per vertice: gli spigoli vivi si dividono, così ogni faccia ha la sua."""
+    attiva(ob)
+    taglio = ob.modifiers.new("t", "EDGE_SPLIT")
+    taglio.use_edge_angle, taglio.use_edge_sharp = False, True
+    bpy.ops.object.modifier_apply(modifier="t")
+    ob.data.color_attributes.active_color = ob.data.color_attributes.new("cotta", "FLOAT_COLOR", "POINT")
+    bake = bpy.context.scene.render.bake
+    bake.use_pass_direct = bake.use_pass_indirect = True
+    bake.use_pass_color = False
+    bake.target = "VERTEX_COLORS"
+    bpy.ops.object.bake(type="DIFFUSE")
+    bake.target = "IMAGE_TEXTURES"
+    dati = np.empty(len(ob.data.vertices) * 4, np.float32)
+    ob.data.color_attributes["cotta"].data.foreach_get("color", dati)
+    ob.data.color_attributes.remove(ob.data.color_attributes["cotta"])
+    return np.maximum(dati.reshape(-1, 4)[:, :3], 0)
+
+
+def cuoci(ob, lato, exr):
+    foglio = bpy.data.images.new("luce", lato, lato, alpha=False, float_buffer=True)
+    foglio.colorspace_settings.name = "Non-Color"
+    for m in ob.data.materials:
+        nodi = m.node_tree.nodes
+        n = nodi.new("ShaderNodeTexImage")
+        n.image = foglio
+        n.select = True
+        nodi.active = n
+    attiva(ob)
+    ob.data.uv_layers.active = ob.data.uv_layers["Luce"]
+    bake = bpy.context.scene.render.bake
+    bake.use_pass_direct = bake.use_pass_indirect = True
+    bake.use_pass_color = False
+    bake.margin = 6
+    bpy.ops.object.bake(type="DIFFUSE", use_clear=True)
+    foglio.file_format = "OPEN_EXR"
+    foglio.filepath_raw = str(exr)
+    foglio.save()
+    return foglio
+
+
+def pulisci(foglio, exr):
+    """Toglie la grana con OpenImageDenoise, attraverso il compositore."""
+    scena = bpy.context.scene
+    albero = bpy.data.node_groups.new("pulizia", "CompositorNodeTree")
+    albero.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+    entra, togli, esce = (albero.nodes.new(t) for t in ("CompositorNodeImage", "CompositorNodeDenoise", "NodeGroupOutput"))
+    entra.image = foglio
+    albero.links.new(entra.outputs[0], togli.inputs[0])
+    albero.links.new(togli.outputs[0], esce.inputs[0])
+    scena.compositing_node_group = albero
+    scena.render.use_compositing = True
+    vecchi = scena.render.engine, scena.cycles.samples
+    scena.render.resolution_x, scena.render.resolution_y = foglio.size
+    scena.render.resolution_percentage = 100
+    scena.cycles.samples = 1
+    scena.render.image_settings.file_format = "OPEN_EXR"
+    scena.render.image_settings.color_depth = "32"
+    scena.render.filepath = str(exr)
+    bpy.ops.render.render(write_still=True)
+    scena.compositing_node_group = None
+    scena.render.engine, scena.cycles.samples = vecchi
+    pulito = bpy.data.images.load(str(exr))
+    pulito.colorspace_settings.name = "Non-Color"
+    return pulito
+
+
+def curva(rgb, massimo):
+    x = np.clip(rgb / massimo, 0, 1)
+    return np.where(x <= 0.0031308, x * 12.92, 1.055 * np.power(np.maximum(x, 1e-9), 1 / 2.4) - 0.055).astype(np.float32)
+
+
+def salva_luce(foglio, png):
+    """Otto bit con curva sRGB; il valore restituito riporta alla luce vera."""
+    lato = foglio.size[0]
+    dati = np.empty(lato * lato * 4, np.float32)
+    foglio.pixels.foreach_get(dati)
+    rgb = np.maximum(dati.reshape(-1, 4)[:, :3], 0)
+    accesi = rgb[rgb.max(1) > 0]
+    massimo = float(np.percentile(accesi.max(1), 99.7))
+    fuori = bpy.data.images.new("luce8", lato, lato, alpha=False)
+    fuori.colorspace_settings.name = "Non-Color"
+    dati = np.ones((lato * lato, 4), np.float32)
+    dati[:, :3] = curva(rgb, massimo)
+    fuori.pixels.foreach_set(dati.ravel())
+    fuori.file_format = "PNG"
+    fuori.filepath_raw = str(png)
+    fuori.save()
+    print(f"## luce massima {massimo:.3f}, media {accesi.mean():.3f}, pieno {len(accesi) / len(rgb):.2f}")
+    return massimo
+
+
+def esporta(glb, qualita=78):
+    bpy.ops.export_scene.gltf(
+        filepath=str(glb), export_format="GLB", use_selection=True, export_image_format="WEBP", export_image_quality=qualita,
+        export_attributes=True, export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_tangents=False, export_animations=False,
+        export_yup=True, export_extras=False, export_cameras=False, export_lights=False,
+    )
+
+
+def unisci(k, luci, posati, a_foglio=()):
+    """Mette insieme modellato e arredi. `a_foglio`: inizio del nome degli arredi con la luce nel foglio."""
+    grande, minuti = k.oggetti(materiale_colori())
+    accese = luci.oggetto(materiale_luce("luci", 6))
+    for mat in bpy.data.materials:
+        # Il vetro delle lampade e dei quadranti copierebbe la luce che ci sta dietro.
+        if mat.name.endswith("_glass"):
+            base = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+            base.inputs["Alpha"].default_value = 0.12
+    larghi = [ob for ob in posati if a_foglio and ob.name.startswith(tuple(a_foglio))]
+    attiva(minuti, *[ob for ob in posati if ob not in larghi])
+    bpy.ops.object.join()
+    conto = {}
+    for ob in (grande, minuti, *larghi):
+        for p in ob.data.polygons:
+            chiave = f"{ob.data.materials[p.material_index].name}{'' if ob is minuti else '*'}"
+            conto[chiave] = conto.get(chiave, 0) + len(p.vertices) - 2
+    print("## triangoli", sum(conto.values()), sorted(conto.items(), key=lambda v: -v[1]))
+    return grande, minuti, larghi, accese
+
+
+def fotografa(uscita, viste):
+    """Foto di prova dal Blender. Vista: nome, occhio, meta, lunghezza dell'obiettivo."""
+    scena = bpy.context.scene
+    scena.cycles.use_denoising = True
+    scena.view_settings.view_transform = "AgX"
+    scena.view_settings.exposure = 0.3
+    scena.render.resolution_x, scena.render.resolution_y = 1280, 720
+    for nome, occhio, meta, lente in viste:
+        cam = bpy.data.objects.new(nome, bpy.data.cameras.new(nome))
+        cam.data.lens = lente
+        cam.location = P(*occhio)
+        cam.rotation_euler = (P(*meta) - P(*occhio)).to_track_quat("-Z", "Y").to_euler()
+        scena.collection.objects.link(cam)
+        scena.camera = cam
+        scena.render.filepath = str(uscita / f"prova-{nome}.png")
+        bpy.ops.render.render(write_still=True)
+
+
+def spoglia(ob, *tieni):
+    for nome in [a.name for a in ob.data.attributes]:
+        if nome in ("peso", "Color", "_SURFACE", "_LUCE") and nome not in tieni:
+            ob.data.attributes.remove(ob.data.attributes[nome])
+
+
+def cuoci_stanza(grande, minuti, larghi, accese, uscita, lato, campioni):
+    """Dalla scena illuminata a stanza.glb, luce.png e luce.json."""
+    stendi(grande, larghi, 0.0012 if lato > 1024 else 0.002)
+    senza_metallo(grande)
+    senza_metallo(minuti)
+    grezza = cuoci(grande, lato, uscita / "grezza.exr")
+    bpy.context.scene.cycles.samples = campioni * 4
+    sparsa = cuoci_vertici(minuti)
+    massimo = salva_luce(pulisci(grezza, uscita / "pulita.exr"), uscita / "luce.png")
+    strato = minuti.data.attributes.new("_LUCE", "FLOAT_VECTOR", "POINT")
+    strato.data.foreach_set("vector", curva(sparsa, massimo).ravel())
+
+    for mat in grande.data.materials:
+        for n in [n for n in mat.node_tree.nodes if n.type == "TEX_IMAGE" and n.image == grezza]:
+            mat.node_tree.nodes.remove(n)
+    # Il metallo era spento solo per la cottura: torna dalle foto.
+    for mat in {*grande.data.materials, *minuti.data.materials}:
+        nodi = mat.node_tree.nodes
+        base = next((n for n in nodi if n.type == "BSDF_PRINCIPLED"), None)
+        canali = next((n for n in nodi if n.type == "SEPARATE_COLOR"), None)
+        if base and mat.name.startswith(("potted_plant_02", "modern_coffee_table_01")):
+            # La loro foto della ruvidità non si esporta: basta un valore.
+            for filo in list(base.inputs["Roughness"].links):
+                mat.node_tree.links.remove(filo)
+            base.inputs["Roughness"].default_value = 0.85 if "pot" in mat.name.replace("potted", "") or "dirt" in mat.name else 0.5
+        elif base and canali:
+            mat.node_tree.links.new(canali.outputs[2], base.inputs["Metallic"])
+    pezzi = []
+    for ob, segno in ((grande, "foglio"), (minuti, "vertici")):
+        attiva(ob)
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.separate(type="MATERIAL")
+        bpy.ops.object.mode_set(mode="OBJECT")
+        for parte in list(bpy.context.selected_objects):
+            mat = parte.data.materials[0].name
+            parte.name = parte.data.name = f"{segno}-{mat}"
+            spoglia(parte, *(("Color", "_SURFACE") if mat == "colori" else ()), *(("_LUCE",) if segno == "vertici" else ()))
+            pezzi.append(parte)
+    spoglia(accese, "Color")
+    for ob in (*pezzi, accese):
+        if "Color" in ob.data.color_attributes:
+            ob.data.color_attributes.active_color_name = "Color"
+            ob.data.color_attributes.render_color_index = ob.data.color_attributes.active_color_index
+    attiva(*pezzi, accese)
+    esporta(uscita / "stanza.glb")
+    (uscita / "luce.json").write_text(json.dumps({"scala": round(massimo * math.pi, 3)}))
+    print("## fatto")

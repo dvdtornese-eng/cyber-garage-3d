@@ -1,11 +1,14 @@
 import { BoxGeometry, Color, Group, Mesh, MeshStandardMaterial, Plane, Scene, Vector3 } from 'three';
 import { CUT_HEIGHT, meetsAll, roomAt, type AreaFactory } from '../../contracts';
-import { createMaterials, type RoomFactory } from './kit';
+import { createSight } from './sight';
+import { createMaterials, type RoomFactory, type View } from './kit';
 import { buildLights } from './lights';
 
 const files = import.meta.glob<RoomFactory>('./rooms/*/index.ts', { import: 'default' });
 /** Sopra ogni soffitto: non taglia niente. */
 const WHOLE = 20;
+/** Dall'alto, sotto questa quota si distinguono i dettagli più piccoli. */
+const CLOSE = 16;
 
 const createGarage: AreaFactory = async ({ game, definition, models }) => {
   const scene = new Scene();
@@ -28,7 +31,7 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
       group.name = `room-${room.id}`;
       group.position.set(center[0], 0, center[1]);
       scene.add(group);
-      return { id: room.id, center, ...instance };
+      return { id: room.id, center, group, ...instance };
     }),
   );
 
@@ -49,7 +52,9 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
     for (const material of [node.material].flat()) material.clippingPlanes = [cutaway];
   });
 
+  const sight = createSight(places);
   let time = 0;
+  let view: View = 'inside';
   return {
     scene,
     cutaway,
@@ -60,7 +65,14 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
       if (current) lights.show(current.lights, current.center);
       lights.update(delta);
       const cut = cutaway.constant <= CUT_HEIGHT + 0.05;
-      for (const room of rooms) room.rim.visible = cut;
+      const seen = cut ? null : sight(game.camera);
+      const next = !cut ? 'inside' : game.camera.position.y < CLOSE ? 'near' : 'far';
+      if (next !== view) for (const room of rooms) room.trim?.(next);
+      view = next;
+      for (const room of rooms) {
+        room.rim.visible = cut;
+        room.group.visible = !seen || seen.has(room.id);
+      }
       for (const { mesh, requires } of gates) mesh.visible = !meetsAll(requires, game.save.state);
       if (game.reducedMotion) return;
       time += delta;

@@ -11,6 +11,8 @@ import {
   PMREMGenerator,
   Scene,
   SphereGeometry,
+  Vector3,
+  type Object3D,
   type Texture,
   type WebGLRenderer,
 } from 'three';
@@ -103,5 +105,20 @@ export function createEnvironments(renderer: WebGLRenderer): (name: EnvironmentN
       ready.set(name, texture);
     }
     return texture;
+  };
+}
+
+/** Riflessi di una stanza vera: la guarda da un punto, prima che entri nella scena. */
+export function createPhotographer(renderer: WebGLRenderer) {
+  return (objects: readonly Object3D[], at: Vec): Texture => {
+    const scene = new Scene();
+    const parents = objects.map((object) => object.parent);
+    scene.add(...objects);
+    const generator = new PMREMGenerator(renderer);
+    const target = generator.fromScene(scene, 0.02, 0.05, 60, { size: 128, position: new Vector3(...at) });
+    generator.dispose();
+    objects.forEach((object, i) => (parents[i] ? parents[i].add(object) : object.removeFromParent()));
+    target.texture.addEventListener('dispose', () => target.dispose());
+    return target.texture;
   };
 }

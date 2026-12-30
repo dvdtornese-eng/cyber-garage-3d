@@ -55,8 +55,9 @@ const drawAll = (page: Page) =>
 const start = async (page: Page | FrameLocator) => {
   await page.getByRole('button', { name: 'Nuova partita' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  // Il pulsante della mappa compare solo ad area pronta.
-  await expect(page.locator('.cg-minimap')).toBeVisible({ timeout: 20_000 });
+  // Il pulsante della mappa compare solo ad area pronta: senza scheda grafica ci vuole di più.
+  const software = !!process.env.CI || !!process.env.CHROMIUM_PATH;
+  await expect(page.locator('.cg-minimap')).toBeVisible({ timeout: software ? 90_000 : 20_000 });
 };
 
 for (const [name, url] of [
