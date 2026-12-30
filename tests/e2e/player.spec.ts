@@ -18,7 +18,6 @@ const test = base.extend<{ problems: string[] }>({
 
 interface Handle {
   cyberGarage: {
-    mode: string;
     camera: { position: { x: number; y: number; z: number } };
     stats(): { area: string; geometries: number; textures: number };
     locate(target: { kind: 'player' }): [number, number, number] | null;
@@ -36,16 +35,7 @@ const camera = (page: Page) =>
 const stats = (page: Page) => page.evaluate(() => (window as unknown as Handle).cyberGarage.stats());
 const travel = (page: Page, area: string, spawn?: string) =>
   page.evaluate(([id, at]) => (window as unknown as Handle).cyberGarage.travel(id!, at), [area, spawn]);
-/** Nell'area e con i comandi attivi: finché i personaggi si caricano i tasti non valgono. */
-const inArea = (page: Page, area: string) =>
-  expect
-    .poll(() =>
-      page.evaluate(() => {
-        const { mode, stats } = (window as unknown as Handle).cyberGarage;
-        return mode === 'world' && stats.call((window as unknown as Handle).cyberGarage).area;
-      }),
-    )
-    .toBe(area);
+const inArea = (page: Page, area: string) => expect.poll(async () => (await stats(page)).area).toBe(area);
 
 /** Disegna anche ciò che è fuori inquadratura: il conto delle risorse non dipende da dove si trovano i personaggi. */
 const drawAll = (page: Page) =>
@@ -135,6 +125,14 @@ test('dalla piazza si entra nel garage con E, i muri tengono e la posizione rest
   await inArea(page, 'garage');
   await expect.poll(async () => (await player(page))[0]).toBeCloseTo(saved[0]!, 1);
   expect((await player(page))[2]).toBeCloseTo(saved[2]!, 1);
+});
+
+test('un tasto tenuto premuto durante il caricamento fa ripartire il cammino', async ({ page }) => {
+  await start(page);
+  await page.keyboard.down('KeyS');
+  await travel(page, 'garage');
+  await expect.poll(async () => (await player(page))[2], { timeout: 30_000 }).toBeCloseTo(7.65, 2);
+  await page.keyboard.up('KeyS');
 });
 
 test('entrare e uscire non lascia memoria grafica occupata', async ({ page }) => {
