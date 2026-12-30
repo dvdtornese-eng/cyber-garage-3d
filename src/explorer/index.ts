@@ -216,7 +216,7 @@ const factory: ExperienceFactory = async ({ game, targetId, models, panel }) => 
       if (angles) stage.rotate(...angles);
       else if (event.key === '+') stage.zoom(0.82);
       else if (event.key === '-') stage.zoom(1.22);
-      else if (event.key === 'e') setExploded(!viewer.exploded());
+      else if (event.key === 'e' && !event.repeat) setExploded(!viewer.exploded());
       else return;
       event.preventDefault();
     },
