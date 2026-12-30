@@ -12,7 +12,7 @@ import type { RoomFactory } from '../../kit';
 const PANE = { width: 2.3, height: 2.03, turn: Math.PI / 2 };
 
 const createElectronics: RoomFactory = async (tools) => {
-  const { objects, rim } = await bakedRoom(tools, {
+  const { objects, rim, trim } = await bakedRoom(tools, {
     model: 'room-electronics',
     light: lightUrl,
     scale: light.scala,
@@ -44,6 +44,7 @@ const createElectronics: RoomFactory = async (tools) => {
   return {
     objects: [...objects, bench, glow],
     rim,
+    trim,
     // Illuminano solo i personaggi: dove stanno le lampade vere della stanza.
     lights: [
       { color: '#fff0de', intensity: 5, distance: 7, at: [0, 2.7, -1.9] },
