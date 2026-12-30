@@ -28,6 +28,7 @@ import { allowForPoses } from '../animation/pose-bounds';
 import { STYLES } from '../content/npcs/garage';
 import { SEATS } from '../content/rooms/garage-break';
 import { createNavigator, type Navigator } from '../navigation';
+import { createGaze, type Gaze } from './gaze';
 import { CAMPUS_KEY, NEWS_FLAG, campusFlags, evolve, readCampus } from './logic/campus';
 import {
   WALK_SPEED,
@@ -80,6 +81,8 @@ interface Character {
   mixer: AnimationMixer;
   actions: Map<string, AnimationAction>;
   playing: AnimationAction | null;
+  /** Testa e occhi di chi parla; le mascotte non ne hanno. */
+  gaze: Gaze | null;
   /** Altezza del fumetto sopra i piedi. La vicinanza si misura solo sul piano XZ. */
   height: number;
   memory: Memory;
@@ -162,6 +165,7 @@ export default ((game) => {
     const c = characters.get(id);
     if (!c) return;
     // Chi era fuori vista ha lo scheletro fermo, magari ancora in piedi: si mette in posa subito.
+    c.gaze?.restore();
     c.mixer.update(FADE);
     c.root.updateMatrixWorld(true);
     const bone = c.root.getObjectByName('head');
@@ -324,7 +328,11 @@ export default ((game) => {
     c.root.position.set(c.walker.x, 0, c.walker.z);
     play(c, animation);
     // Fuori vista lo scheletro resta fermo: riprende da dove era quando torna inquadrato.
-    if (seen) c.mixer.update(elapsed);
+    if (!seen) return;
+    c.gaze?.restore();
+    c.mixer.update(elapsed);
+    // Chi ascolta guarda da dove sta la camera del dialogo.
+    c.gaze?.apply(elapsed, talking ? (game.camera?.position ?? null) : null);
   }
 
   /** Due che stanno insieme, a turno, si fanno sentire da chi passa. */
@@ -386,6 +394,7 @@ export default ((game) => {
             mixer,
             actions: new Map(model.animations.map((clip) => [clip.name, mixer.clipAction(clip)])),
             playing: null,
+            gaze: createGaze(root),
             height: (Number.isFinite(height) && height > 0 ? height : 1.7) + 0.25,
             memory: memoryOf(npc.id),
             waveLeft: 0,
