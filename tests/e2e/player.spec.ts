@@ -71,6 +71,10 @@ async function settled(page: Page) {
   await expect
     .poll(
       async () => {
+        // Se un fotogramma dura più dell'intervallo, due letture uguali capitano anche a metà cammino.
+        await page.evaluate(async () => {
+          for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+        });
         const now = (await player(page)).map((v) => v.toFixed(3)).join();
         const same = now === last;
         last = now;
@@ -126,7 +130,16 @@ test('dalla piazza si entra nel garage con E, i muri tengono e la posizione rest
   await settled(page);
 
   const saved = await player(page);
-  await page.waitForTimeout(600);
+  // La posizione si salva quando il passo si è spento del tutto: si aspetta quella, poi la si scrive.
+  type Saving = {
+    cyberGarage: { save: { state: { location: { position: number[] } }; flush(): Promise<void> } };
+  };
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as unknown as Saving).cyberGarage.save.state.location.position[0]),
+    )
+    .toBeCloseTo(saved[0]!, 1);
+  await page.evaluate(() => (window as unknown as Saving).cyberGarage.save.flush());
   await page.reload();
   await page.getByRole('button', { name: 'Continua' }).click();
   await inArea(page, 'garage');
