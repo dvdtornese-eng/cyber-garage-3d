@@ -142,6 +142,8 @@ test('W sposta giocatore e camera; il menu aperto ferma tutto', async ({ page })
 });
 
 test('dalla piazza si entra nel garage con E, i muri tengono e la posizione resta', async ({ page }) => {
+  // Contano le posizioni, non i pixel: senza scheda grafica in piccolo si cammina molto più svelti.
+  await page.setViewportSize({ width: 640, height: 360 });
   await start(page);
   // Si parte vicino alla porta: ci si allontana e si torna, senza attraversare tutta la piazza.
   await travel(page, 'campus', 'from-garage');
@@ -164,11 +166,14 @@ test('dalla piazza si entra nel garage con E, i muri tengono e la posizione rest
   await steady(page);
   await hold(page, ['KeyS'], (at) => at[2]! < 3);
   await steady(page);
+  // Di corsa: è il tratto più lungo, e la parete deve tenere anche a chi corre.
+  await page.keyboard.down('ShiftLeft');
   await page.keyboard.down('ArrowRight');
   await expect
     .poll(async () => (await player(page))[0], { timeout: process.env.CI ? 180_000 : 30_000 })
     .toBeCloseTo(20.05, 2);
   await page.keyboard.up('ArrowRight');
+  await page.keyboard.up('ShiftLeft');
   await settled(page);
 
   const saved = await player(page);
