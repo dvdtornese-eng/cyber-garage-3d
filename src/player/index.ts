@@ -16,8 +16,8 @@ import { profiles, type Profile } from './obstacles';
 import { inside, occluders } from './occluders';
 import { createOverview } from './overview';
 
-const WALK = 3;
-const RUN = 5.5;
+const WALK = 2.2;
+const RUN = 4.8;
 /** Passo svelto di chi segue il percorso scelto dall'alto. */
 const ROUTE = 3.6;
 const HEAD = 1.45;
@@ -125,7 +125,7 @@ const createPlayer: SystemFactory = (game) => {
 
   /** Quota dei piedi sopra il pavimento dell'area. */
   const body: Vertical = { y: 0, vy: 0, grounded: true };
-  const stance: Stance = { crouch: 0, air: 0, dip: 0, height: 0 };
+  const stance: Stance = { crouch: 0, air: 0, dip: 0, takeoff: 0, height: 0 };
   let ground = 0;
   let floor = 0;
   let eye = 0;
@@ -392,7 +392,7 @@ const createPlayer: SystemFactory = (game) => {
       body.y = body.vy = floor = wanted = 0;
       body.grounded = true;
       crouched = false;
-      stance.crouch = stance.air = stance.dip = stance.height = 0;
+      stance.crouch = stance.air = stance.dip = stance.takeoff = stance.height = 0;
       resolve(point, solid!, PLAYER_RADIUS, passable);
       feet[0] = focus.x = point.x;
       feet[1] = ground = arrival.position[1];
@@ -483,7 +483,10 @@ const createPlayer: SystemFactory = (game) => {
       // Salto e caduta.
       if (route) stand();
       wanted = enabled ? Math.max(0, wanted - delta) : 0;
-      if (wanted > 0 && jump(body)) wanted = 0;
+      if (wanted > 0 && jump(body)) {
+        wanted = 0;
+        stance.takeoff = 1;
+      }
       floor = stood ? 0 : support();
       if (fall(body, floor, delta)) {
         stance.dip = 1;
@@ -493,6 +496,7 @@ const createPlayer: SystemFactory = (game) => {
       stance.crouch += ((crouched ? 1 : 0) - stance.crouch) * damp(10, delta);
       stance.air += ((body.grounded ? 0 : 1) - stance.air) * damp(14, delta);
       stance.dip = Math.max(0, stance.dip - delta / 0.25);
+      stance.takeoff = Math.max(0, stance.takeoff - delta / 0.25);
       stance.height = body.y - floor;
 
       if (route) heading += angleDiff(mover.heading, heading) * damp(12, delta);

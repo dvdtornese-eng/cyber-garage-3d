@@ -7,6 +7,7 @@ import {
   Color,
   Euler,
   Group,
+  LoopOnce,
   LoopRepeat,
   Matrix4,
   Mesh,
@@ -57,6 +58,8 @@ export interface Stance {
   crouch: number;
   air: number;
   dip: number;
+  /** Appena staccato con un salto. */
+  takeoff: number;
   /** Metri fra i piedi e l'appoggio sotto, per lasciare l'ombra a terra. */
   height: number;
 }
@@ -238,6 +241,8 @@ function build(look: AvatarAppearance): Pick<Avatar, 'body' | 'animate'> {
 const JOG = { from: 3.2, to: 4.5 };
 /** Secondi per passare da in piedi a seduto e viceversa. */
 const SIT_FADE = 0.25;
+/** Secondi di dissolvenza in entrata e in uscita dei movimenti che si fanno una volta sola. */
+const ONCE = { in: 0.06, out: 0.14 };
 
 /** Modello GLB, se c'è: materiali clonati per ricolorarli, cammino e corsa al passo giusto. */
 async function load(look: AvatarAppearance, models: ModelScope): Promise<Avatar | null> {
@@ -274,6 +279,49 @@ async function load(look: AvatarAppearance, models: ModelScope): Promise<Avatar 
   const crouch = play('crouch-idle')?.setEffectiveWeight(0);
   const sneak = play('crouch-walk')?.setEffectiveWeight(0);
   const air = play('jump-air')?.setEffectiveWeight(0);
+  // Passaggi: stacco, atterraggio, giù e su. Ognuno si fa una volta sola.
+  const single = (name: string) => {
+    const action = play(name)?.setLoop(LoopOnce, 1).setEffectiveWeight(0);
+    if (action) action.clampWhenFinished = true;
+    return action;
+  };
+  const passages = {
+    takeoff: single('jump-start'),
+    land: single('jump-land'),
+    down: single('crouch-down'),
+    rise: single('crouch-up'),
+  };
+  let passage: { name: keyof typeof passages; time: number } | null = null;
+  const before = { crouch: 0, takeoff: 0, dip: 0 };
+  const start = (name: keyof typeof passages) => {
+    if (!passages[name]) return;
+    passages[name].reset().play();
+    passage = { name, time: 0 };
+  };
+  /** Quanto pesa il passaggio in corso, fra 0 e 1. */
+  const passing = (delta: number, blend: number, stance?: Readonly<Stance>): number => {
+    if (stance) {
+      if (stance.takeoff > before.takeoff) start('takeoff');
+      else if (stance.dip > before.dip) start('land');
+      else if (before.crouch < 0.05 && stance.crouch > before.crouch) start('down');
+      else if (before.crouch > 0.95 && stance.crouch < before.crouch) start('rise');
+      Object.assign(before, { crouch: stance.crouch, takeoff: stance.takeoff, dip: stance.dip });
+    }
+    for (const action of Object.values(passages)) action?.setEffectiveWeight(0);
+    if (!passage) return 0;
+    const action = passages[passage.name]!;
+    passage.time += delta;
+    const left = action.getClip().duration - passage.time;
+    if (left <= 0) {
+      passage = null;
+      return 0;
+    }
+    const edge = Math.min(1, passage.time / ONCE.in, left / ONCE.out);
+    // Chi cammina non si ferma per piegarsi: il passaggio si sente poco.
+    const weight = edge * (passage.name === 'takeoff' ? 1 : 1 - 0.8 * blend);
+    action.setEffectiveWeight(weight);
+    return weight;
+  };
   const bend = createBend(root);
   const squat = () => bend.apply(BEND.crouch, 1, LEAN, 0.2);
   const walking = animations.find((candidate) => candidate.name === 'walk');
@@ -283,6 +331,8 @@ async function load(look: AvatarAppearance, models: ModelScope): Promise<Avatar 
       ? gaitSpeed(root, walking, { apply: squat, restore: bend.restore })
       : 0;
   let seat = 0;
+  // Da seduti lo zaino entrerebbe nello schienale.
+  const backpack = root.getObjectByName('backpack');
   return {
     root: new Group(),
     body: root,
@@ -290,12 +340,14 @@ async function load(look: AvatarAppearance, models: ModelScope): Promise<Avatar 
       bend.restore();
       const toward = sitting && sit ? delta : -delta;
       seat = Math.min(1, Math.max(0, seat + toward / SIT_FADE));
+      if (backpack) backpack.visible = seat < 0.5;
       const low = stance?.crouch ?? 0;
       const up = air ? (stance?.air ?? 0) : 0;
-      const upright = (1 - seat) * (1 - up);
+      const once = passing(delta, blend, stance) * (1 - seat);
+      const upright = (1 - seat) * (1 - up) * (1 - once);
       const tall = upright * (crouch && sneak ? 1 - low : 1);
       sit?.setEffectiveWeight(seat);
-      air?.setEffectiveWeight(up);
+      air?.setEffectiveWeight(up * (1 - once));
       crouch?.setEffectiveWeight(upright * low * (1 - blend));
       sneak?.setEffectiveWeight(upright * low * blend).setEffectiveTimeScale(gaitScale(speed, slow));
       idle?.setEffectiveWeight(tall * (1 - blend));
@@ -307,9 +359,11 @@ async function load(look: AvatarAppearance, models: ModelScope): Promise<Avatar 
       if (!stance) return;
       const folded = crouch && sneak ? 0 : low;
       const tuck = air ? 0 : stance.air;
-      const feet = legs(folded, stance.dip);
+      // Il colpo dell'atterraggio lo fa il movimento del modello, se c'è.
+      const dip = passages.land ? 0 : stance.dip;
+      const feet = legs(folded, dip);
       const all = feet + tuck * BEND.air;
-      bend.apply(all, all > 0 ? feet / all : 0, folded * LEAN + stance.dip * 0.15, folded * 0.2 + tuck * 0.7);
+      bend.apply(all, all > 0 ? feet / all : 0, folded * LEAN + dip * 0.15, folded * 0.2 + tuck * 0.7);
     },
     dispose() {
       mixer.stopAllAction();
