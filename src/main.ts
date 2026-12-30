@@ -41,6 +41,8 @@ async function start(): Promise<void> {
   const settings = () => openSettings(game, () => void reset());
 
   const openMenu = () => {
+    // L'arrivo nell'area nuova riaccenderebbe il gioco dietro il menu.
+    if (game.busy) return;
     const started = game.mode === 'world';
     const canContinue = existing && session.state.location !== null;
     // Con il menu aperto il mondo è in pausa.
@@ -89,7 +91,16 @@ async function start(): Promise<void> {
       ),
     );
     // Prima di iniziare il menu è l'unica cosa da usare: Esc non lo chiude.
-    if (!started) dialog.addEventListener('cancel', (event) => event.preventDefault());
+    if (!started) {
+      dialog.addEventListener('cancel', (event) => event.preventDefault());
+      // Al secondo Esc di fila il browser chiude senza chiedere: ci si ferma al tasto, se sopra non c'è altro.
+      const hold = (event: KeyboardEvent) => {
+        if (event.key === 'Escape' && [...document.querySelectorAll('dialog[open]')].at(-1) === dialog)
+          event.preventDefault();
+      };
+      addEventListener('keydown', hold, true);
+      dialog.addEventListener('close', () => removeEventListener('keydown', hold, true));
+    }
     dialog.showModal();
   };
 
