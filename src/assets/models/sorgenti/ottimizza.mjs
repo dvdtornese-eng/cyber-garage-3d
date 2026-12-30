@@ -18,6 +18,7 @@ function asciugaAnimazioni(doc) {
   const fatti = new Set();
   for (const a of doc.getRoot().listAnimations()) {
     for (const c of a.listChannels()) {
+      if (c.getTargetPath() === 'weights') continue;
       const nodo = c.getTargetNode(),
         via = c.getTargetPath(),
         s = c.getSampler(),
@@ -51,6 +52,99 @@ function asciugaAnimazioni(doc) {
       if (s.listParents().every((p) => p.propertyType !== 'AnimationChannel')) s.dispose();
   }
 }
+// La bocca parla e sorride dentro i movimenti: pesi delle forme «mouth-open» e «smile» (dove il modello le ha).
+const VISO = {
+  talk: { parla: 1, sorriso: 0.3 },
+  'sit-talk': { parla: 1, sorriso: 0.3 },
+  wave: { sorriso: 1 },
+  cheer: { parla: 0.6, sorriso: 1 },
+};
+const PASSO = 1 / 24;
+
+// Sillabe di durata e ampiezza diverse, con qualche pausa: sempre uguali per lo stesso nome.
+function voce(durata, seme) {
+  let stato = [...seme].reduce((t, c) => (t * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const caso = () => (stato = (Math.imul(stato, 1664525) + 1013904223) >>> 0) / 2 ** 32;
+  const sillabe = [];
+  for (let t = 0.06, n = 0; t < durata - 0.2; n++) {
+    const lunga = 0.14 + 0.1 * caso();
+    sillabe.push([t, lunga, 0.4 + 0.6 * caso()]);
+    t += lunga + (n % 6 === 5 ? 0.22 : 0);
+  }
+  return (t) => {
+    const s = sillabe.find(([da, lunga]) => t >= da && t < da + lunga);
+    return s ? s[2] * Math.sin((Math.PI * (t - s[0])) / s[1]) : 0;
+  };
+}
+
+// Chi sta seduto e risponde resta seduto: «sit-talk» è «sit» con la bocca che parla (gli stessi dati, senza peso in più).
+function parlaDaSeduto(doc) {
+  const animazioni = doc.getRoot().listAnimations();
+  const seduto = animazioni.find((a) => a.getName() === 'sit');
+  if (!seduto || animazioni.some((a) => a.getName() === 'sit-talk')) return;
+  const copia = doc.createAnimation('sit-talk');
+  for (const c of seduto.listChannels()) {
+    const s = c.getSampler();
+    const campione = doc
+      .createAnimationSampler()
+      .setInput(s.getInput())
+      .setOutput(s.getOutput())
+      .setInterpolation(s.getInterpolation());
+    copia
+      .addSampler(campione)
+      .addChannel(
+        doc
+          .createAnimationChannel()
+          .setTargetNode(c.getTargetNode())
+          .setTargetPath(c.getTargetPath())
+          .setSampler(campione),
+      );
+  }
+}
+
+function animaViso(doc, nome) {
+  const buffer = doc.getRoot().listBuffers()[0];
+  for (const nodo of doc.getRoot().listNodes()) {
+    const forme = nodo.getMesh()?.getExtras().targetNames;
+    if (!forme?.includes('mouth-open')) continue;
+    // il gioco chiama «npc-<id>» il contenitore della persona: nodo e maglia con lo stesso nome non riceverebbero i pesi
+    if (nodo.getName().startsWith('npc-')) {
+      nodo.getMesh().setName(`${nodo.getName()}-maglia`);
+      nodo.setName(`${nodo.getName()}-corpo`);
+    }
+    // Forme sparse (si scrivono i soli punti che si muovono) e in virgola: gltf-transform 4 scrive zeri
+    // nelle sparse a interi normalizzati.
+    for (const p of nodo.getMesh().listPrimitives())
+      for (const t of p.listTargets()) {
+        const dati = t.getAttribute('POSITION');
+        if (dati.getNormalized())
+          dati.setArray(Float32Array.from(dati.getArray(), (x) => x / 32767)).setNormalized(false);
+        dati.setSparse(true);
+      }
+    parlaDaSeduto(doc);
+    for (const a of doc.getRoot().listAnimations()) {
+      const come = VISO[a.getName()];
+      if (!come) continue;
+      const durata = Math.max(...a.listSamplers().map((s) => s.getInput().getMax([])[0]));
+      const quanti = come.parla ? Math.round(durata / PASSO) + 1 : 2;
+      const tempi = Float32Array.from({ length: quanti }, (_, i) => (durata * i) / (quanti - 1));
+      const bocca = come.parla ? voce(durata, nome + a.getName()) : () => 0;
+      const pesi = new Uint8Array(quanti * forme.length);
+      tempi.forEach((t, i) => {
+        pesi[i * forme.length + forme.indexOf('mouth-open')] = Math.round(255 * (come.parla ?? 0) * bocca(t));
+        pesi[i * forme.length + forme.indexOf('smile')] = Math.round(255 * come.sorriso);
+      });
+      const campione = doc
+        .createAnimationSampler()
+        .setInput(doc.createAccessor().setArray(tempi).setBuffer(buffer))
+        .setOutput(doc.createAccessor().setArray(pesi).setNormalized(true).setBuffer(buffer));
+      a.addSampler(campione).addChannel(
+        doc.createAnimationChannel().setTargetNode(nodo).setTargetPath('weights').setSampler(campione),
+      );
+    }
+  }
+}
+
 for (const f of readdirSync(entrata)
   .filter((f) => f.endsWith('.glb'))
   .sort()) {
@@ -63,6 +157,7 @@ for (const f of readdirSync(entrata)
   );
   asciugaAnimazioni(doc);
   await doc.transform(dedup(), prune({ keepLeaves: true, keepAttributes: true }));
+  animaViso(doc, f);
   await io.write(join(uscita, f), doc);
   let tri = 0;
   for (const m of doc.getRoot().listMeshes())
