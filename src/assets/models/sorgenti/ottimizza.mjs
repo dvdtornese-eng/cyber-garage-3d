@@ -57,7 +57,7 @@ for (const f of readdirSync(entrata)
   const doc = await io.read(join(entrata, f));
   await doc.transform(
     dedup(),
-    resample(),
+    resample({ tolerance: 0.001 }),
     weld(),
     quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeColor: 8, quantizeWeight: 8 }),
   );
