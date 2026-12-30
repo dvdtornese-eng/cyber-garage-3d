@@ -134,12 +134,8 @@ describe('i dialoghi', () => {
     saves.push(explored, meeting(structuredClone(explored)));
     // Gli esercizi delle altre stanze, fatti uno dopo l'altro.
     const inOrder = [
-      'led-circuit',
-      'robot-arm',
-      'network-safety',
-      'second-brain',
-      'concept-map',
-      'vibe-coding',
+      ...['led-circuit', 'robot-arm', 'network-safety', 'print-3d', 'drone-build'],
+      ...['second-brain', 'concept-map', 'vibe-coding'],
     ];
     for (let done = 1; done <= inOrder.length; done++) {
       const save = newSave();

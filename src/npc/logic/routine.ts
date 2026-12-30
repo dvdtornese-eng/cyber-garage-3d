@@ -125,10 +125,13 @@ export function openRoutine(
   });
   if (kept.length === routine.length) return { start, routine, locked: false };
   if (isOpen(start.position[0], start.position[2])) return { start, routine: kept, locked: true };
-  const first = kept.find((step) => step.kind === 'walk');
+  // Si parte già arrivati alla prima meta aperta: chi vi si siede non deve prima alzarsi e rifare il giro.
+  const at = kept.findIndex((step) => step.kind === 'walk');
+  const first = kept[at];
+  if (first?.kind !== 'walk') return { start, routine: kept, locked: true };
   return {
-    start: first ? { position: first.to, heading: start.heading } : start,
-    routine: kept,
+    start: { position: first.to, heading: start.heading },
+    routine: [...kept.slice(at + 1), ...kept.slice(0, at + 1)],
     locked: true,
   };
 }
