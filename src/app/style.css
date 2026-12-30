@@ -1,20 +1,16 @@
 :root {
-  --ink: #eef6ff;
-  --ink-soft: #b9cde6;
-  --panel: rgb(12 24 48 / 0.92);
-  --panel-solid: #0f2145;
-  --line: rgb(140 190 255 / 0.28);
-  --accent: #35c4ff;
-  --accent-ink: #04203a;
-  --warm: #ffb43d;
+  --ink: #fff6e2;
+  --ink-soft: #d6c9ab;
+  --panel: rgb(36 33 28 / 0.95);
+  --panel-solid: #24211c;
+  --line: #fa9f0b;
+  --accent: #b6ff3a;
+  --accent-ink: #14210a;
+  --warm: #ffb21c;
   --radius: 14px;
   --ui-scale: 1;
   color-scheme: dark;
-  font:
-    500 calc(16px * var(--ui-scale)) / 1.45 system-ui,
-    -apple-system,
-    'Segoe UI',
-    sans-serif;
+  font: 500 calc(16px * var(--ui-scale)) / 1.45 var(--font-ui);
 }
 :root[data-contrast='high'] {
   --ink: #fff;
@@ -33,7 +29,7 @@ body {
   height: 100%;
   margin: 0;
   overflow: hidden;
-  background: linear-gradient(#123a78, #0b1b3a 65%, #081226);
+  background: linear-gradient(#3a342a, #24211c 60%, #171512);
   color: var(--ink);
 }
 #scene {
@@ -62,31 +58,10 @@ input {
   font: inherit;
   color: inherit;
 }
-.button {
-  padding: 0.6em 1.2em;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: rgb(120 180 255 / 0.12);
-  cursor: pointer;
-}
-.button:hover {
-  background: rgb(120 180 255 / 0.26);
-}
-.button.primary {
-  border-color: transparent;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 700;
-}
-.button:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
 .menu-button {
   position: absolute;
   top: 1rem;
   right: 1rem;
-  background: var(--panel);
 }
 /* Con un'esperienza aperta l'intestazione ha già «Chiudi»: il menu non deve trasparire sotto. */
 body:has(.experience[open]) .menu-button {
@@ -100,16 +75,24 @@ dialog {
   max-height: calc(100vh - 2rem);
   overflow: auto;
   padding: 1.6rem;
-  border: 1px solid var(--line);
-  border-radius: calc(var(--radius) * 1.4);
-  background: var(--panel);
+  /* Corpo nero dentro una cornice di scocca arancione. */
+  border: 12px solid transparent;
+  border-radius: calc(var(--radius-panel) + 8px);
+  background:
+    linear-gradient(180deg, var(--slab), var(--slab-lo)) padding-box,
+    linear-gradient(180deg, var(--case-hi), var(--case) 45%, var(--case-lo)) border-box;
+  box-shadow: var(--shadow-case);
+}
+:root[data-contrast='high'] .sheet {
+  border: 2px solid #fff;
 }
 .sheet::backdrop {
-  background: rgb(4 12 28 / 0.45);
+  background: rgb(12 10 6 / 0.5);
 }
 .sheet h1,
 .sheet h2 {
   margin: 0 0 0.2em;
+  font-family: var(--font-title);
   line-height: 1.15;
 }
 .sheet h1 {
@@ -171,11 +154,12 @@ dialog {
   gap: 1rem;
   padding: 0.7rem 1rem;
   background: var(--panel);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 3px solid var(--line);
 }
 .experience > header h2 {
   margin: 0;
-  font-size: 1.15em;
+  font-family: var(--font-title);
+  font-size: 1.25em;
 }
 .experience > div {
   position: relative;
@@ -187,8 +171,10 @@ dialog {
   inset: 0;
   display: grid;
   place-items: center;
-  background: #0b1b3a;
-  font-size: 1.2em;
+  background: linear-gradient(180deg, var(--slab), var(--slab-lo));
+  color: var(--on-display);
+  font-family: var(--font-readout);
+  font-size: 1.3em;
 }
 .loading[hidden] {
   display: none;

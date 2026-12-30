@@ -451,9 +451,11 @@
   top: 0;
   left: 0;
   padding: 0.3em 0.8em;
-  border-radius: 999px;
-  background: rgb(0 0 0 / 0.72);
-  color: #fff;
+  border: 1px solid var(--case-edge);
+  border-radius: var(--radius-key);
+  background: var(--case);
+  color: var(--on-case);
+  font-family: var(--font-title);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -467,12 +469,16 @@
   width: max-content;
   max-width: calc(100% - 32px);
   padding: 0.5em 0.6em 0.5em 1.1em;
-  border-radius: 0.9em;
-  background: rgb(0 0 0 / 0.78);
-  color: #fff;
+  border: 3px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: linear-gradient(180deg, var(--slab), var(--slab-lo));
+  color: var(--on-slab);
   transform: translateX(-50%);
 }
-.cg-overview .cg-button {
+/* `.cg-hud button` eredita il colore: qui serve quello del tasto. */
+.cg-overview .cg-btn {
+  color: var(--on-accent);
+  flex: none;
   pointer-events: auto;
 }
 .cg-overview p {

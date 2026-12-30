@@ -13,7 +13,8 @@ export function el<K extends keyof HTMLElementTagNameMap>(
 }
 
 export function button(label: string, onClick: () => void, className = 'button'): HTMLButtonElement {
-  const node = el('button', { type: 'button', class: className }, label);
+  const look = className.includes('primary') ? 'cg-btn cg-btn-primary' : 'cg-btn';
+  const node = el('button', { type: 'button', class: `${className} ${look}` }, label);
   node.addEventListener('click', onClick);
   return node;
 }

@@ -9,7 +9,7 @@ const WHOLE = 20;
 
 const createGarage: AreaFactory = async ({ game, definition, models }) => {
   const scene = new Scene();
-  scene.background = new Color('#171c29');
+  scene.background = new Color('#1d1a16');
   scene.environment = game.environment('workshop');
   scene.environmentIntensity = 0.55;
   const materials = createMaterials();

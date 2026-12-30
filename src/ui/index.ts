@@ -117,7 +117,7 @@ function createHud(game: GameContext) {
   // Vista dall'alto: nomi delle stanze e istruzioni.
   const roomLayer = el('div', 'cg-rooms');
   const overviewBar = el('div', 'cg-overview');
-  const overviewBack = el('button', 'cg-button', t('ui.overview.back'));
+  const overviewBack = el('button', 'cg-btn cg-btn-primary', t('ui.overview.back'));
   overviewBack.type = 'button';
   overviewBar.append(el('p', '', t('ui.overview.hint')), overviewBack);
   overviewBar.hidden = roomLayer.hidden = true;
