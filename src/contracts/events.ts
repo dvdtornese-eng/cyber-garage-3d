@@ -1,0 +1,38 @@
+import type { HelpMode } from './activity';
+import type { SoundCue } from './audio';
+import type { Id, TextKey } from './common';
+import type { InteractionTarget } from './world';
+
+/** Posizione a schermo in pixel CSS, dall'angolo in alto a sinistra del gioco. */
+export interface ScreenAnchor {
+  x: number;
+  y: number;
+  /** false se il punto è dietro la camera o fuori dallo schermo. */
+  visible: boolean;
+}
+
+/** Punto del mondo a cui l'interfaccia può agganciare un'etichetta o un fumetto. */
+export type AnchorTarget =
+  { kind: 'npc'; id: Id } | { kind: 'interactable'; id: Id } | { kind: 'part'; id: Id } | { kind: 'player' };
+
+/** Il solo elenco di eventi: chi li emette non conosce chi li ascolta. */
+export interface GameEvents {
+  'area:entered': { areaId: Id };
+  'area:left': { areaId: Id };
+  /** Postazione a portata, o null quando ci si allontana. */
+  'interaction:focus': { interactableId: Id | null };
+  'interaction:chosen': { interactableId: Id; target: InteractionTarget };
+  'experience:opened': { target: InteractionTarget };
+  'experience:closed': { target: InteractionTarget };
+  'dialogue:line': { npcId: Id; dialogueId: Id; nodeId: Id };
+  'dialogue:ended': { npcId: Id; dialogueId: Id };
+  /** Frase breve detta passando, senza aprire un dialogo. */
+  'npc:bark': { npcId: Id; textKey: TextKey };
+  'step:completed': { activityId: Id; moduleId: Id; stepId: Id; mode: HelpMode };
+  'module:completed': { activityId: Id; moduleId: Id };
+  'activity:completed': { activityId: Id };
+  /** Scritta a schermo. 'status' è annunciata con calma, 'alert' subito. */
+  notify: { textKey: TextKey; tone: 'status' | 'alert'; seconds?: number };
+  sound: { cue: SoundCue };
+  'settings:changed': Record<string, never>;
+}

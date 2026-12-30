@@ -1,0 +1,74 @@
+import type {
+  ActivityDefinition,
+  AreaDefinition,
+  DialogueDefinition,
+  ExplorableObject,
+  GameContent,
+  Id,
+  ModelDefinition,
+  NpcDefinition,
+  Simulation,
+  SoundDefinition,
+} from '../contracts';
+
+type Files<T> = Record<string, T | readonly T[]>;
+
+/** Un file per contenuto: aggiungerne uno non richiede di modificare questo elenco. */
+const files = {
+  areas: import.meta.glob('./areas/*.ts', { eager: true, import: 'default' }) as Files<AreaDefinition>,
+  objects: import.meta.glob('./objects/*.ts', { eager: true, import: 'default' }) as Files<ExplorableObject>,
+  activities: import.meta.glob('./activities/*.ts', {
+    eager: true,
+    import: 'default',
+  }) as Files<ActivityDefinition>,
+  simulations: import.meta.glob('../simulation/*/index.ts', {
+    eager: true,
+    import: 'default',
+  }) as Files<Simulation>,
+  npcs: import.meta.glob('./npcs/*.ts', { eager: true, import: 'default' }) as Files<NpcDefinition>,
+  dialogues: import.meta.glob('./dialogues/*.ts', {
+    eager: true,
+    import: 'default',
+  }) as Files<DialogueDefinition>,
+  models: import.meta.glob('./models/*.ts', { eager: true, import: 'default' }) as Files<ModelDefinition>,
+  sounds: import.meta.glob('./sounds/*.ts', { eager: true, import: 'default' }) as Files<SoundDefinition>,
+};
+
+const texts = import.meta.glob('./texts/it/*.ts', { eager: true, import: 'default' }) as Record<
+  string,
+  Record<string, string>
+>;
+
+export function byId<T extends { id: Id }>(source: Files<T>): ReadonlyMap<Id, T> {
+  const result = new Map<Id, T>();
+  for (const [file, value] of Object.entries(source)) {
+    for (const item of [value].flat() as T[]) {
+      if (result.has(item.id)) throw new Error(`Contenuto doppio «${item.id}» in ${file}`);
+      result.set(item.id, item);
+    }
+  }
+  return result;
+}
+
+export function mergeTexts(source: Record<string, Record<string, string>>): ReadonlyMap<string, string> {
+  const result = new Map<string, string>();
+  for (const [file, entries] of Object.entries(source)) {
+    for (const [key, text] of Object.entries(entries)) {
+      if (result.has(key)) throw new Error(`Testo doppio «${key}» in ${file}`);
+      result.set(key, text);
+    }
+  }
+  return result;
+}
+
+export const content: GameContent = {
+  areas: byId(files.areas),
+  objects: byId(files.objects),
+  activities: byId(files.activities),
+  simulations: byId(files.simulations),
+  npcs: byId(files.npcs),
+  dialogues: byId(files.dialogues),
+  models: byId(files.models),
+  sounds: byId(files.sounds),
+  texts: mergeTexts(texts),
+};

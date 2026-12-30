@@ -1,0 +1,129 @@
+import type { Camera, Object3D, Scene, WebGLRenderer } from 'three';
+import type { GameContent } from './content';
+import type { Id, TextKey, Vec3 } from './common';
+import type { AnchorTarget, GameEvents, ScreenAnchor } from './events';
+import type { SaveState } from './save';
+import type { AreaDefinition, InteractionTarget } from './world';
+
+/** Tutto ciò che un modulo può usare. L'unico contratto, con ModelInstance, che conosce Three.js. */
+export interface GameContext {
+  readonly renderer: WebGLRenderer;
+  readonly canvas: HTMLCanvasElement;
+  /** Contenitore HTML sopra la scena, per HUD ed etichette. */
+  readonly overlay: HTMLElement;
+  readonly content: GameContent;
+  readonly events: EventBus;
+  readonly save: SaveSession;
+  readonly quality: QualityProfile;
+  /** Camera del mondo: la muove un solo modulo, src/player. */
+  readonly camera: Camera;
+  readonly reducedMotion: boolean;
+  /** 'experience' quando è aperto un oggetto, un'attività o un dialogo: il mondo si vede ma non riceve comandi. */
+  readonly mode: 'menu' | 'world' | 'experience';
+  text(key: TextKey, values?: Readonly<Record<string, string | number>>): string;
+  travel(areaId: Id, spawnId?: Id): Promise<void>;
+  open(target: InteractionTarget): Promise<void>;
+  /** Registra chi sa dove si trova un personaggio, una postazione o una parte. Restituisce la funzione che annulla. */
+  provideAnchor(kind: AnchorTarget['kind'], locate: (id: Id) => Vec3 | null): () => void;
+  anchor(target: AnchorTarget): ScreenAnchor | null;
+}
+
+export interface EventBus {
+  on<K extends keyof GameEvents>(type: K, listener: (event: GameEvents[K]) => void): () => void;
+  emit<K extends keyof GameEvents>(type: K, event: GameEvents[K]): void;
+}
+
+export interface SaveSession {
+  readonly state: Readonly<SaveState>;
+  /** 'memory': il browser non permette di salvare, si gioca fino alla chiusura della pagina. */
+  readonly persistence: 'device' | 'memory';
+  /** Modifica lo stato e prenota la scrittura. */
+  update(change: (draft: SaveState) => void): void;
+  /** Scrive subito ciò che è in attesa. */
+  flush(): Promise<void>;
+  reset(): Promise<void>;
+}
+
+export interface QualityProfile {
+  readonly level: 'low' | 'medium' | 'high';
+  readonly pixelRatio: number;
+  readonly shadows: boolean;
+  readonly shadowMapSize: number;
+  readonly maxNpcs: number;
+  readonly drawDistance: number;
+}
+
+/** Carica i modelli di un'area o di un'esperienza e li libera tutti insieme. */
+export interface ModelScope {
+  /** Copia pronta da aggiungere alla scena. Se il file manca, un segnaposto visibile e un errore in console. */
+  load(modelId: Id): Promise<ModelInstance>;
+  dispose(): void;
+}
+
+export interface ModelInstance {
+  root: Object3D;
+  animations: readonly import('three').AnimationClip[];
+  placeholder: boolean;
+}
+
+/** src/world/<id area>/index.ts: `export default` di una AreaFactory. Caricato solo quando serve. */
+export type AreaFactory = (setup: {
+  game: GameContext;
+  definition: AreaDefinition;
+  models: ModelScope;
+}) => Promise<AreaInstance>;
+
+export interface AreaInstance {
+  /** Contiene anche luci, sfondo e nebbia. */
+  scene: Scene;
+  update?(delta: number): void;
+  /** Solo ciò che non sta nella scena: geometrie, materiali e texture della scena li libera il motore. */
+  dispose?(): void;
+}
+
+/**
+ * Sistema sempre attivo: src/{player,interaction,npc,ui,audio}/index.ts, `export default` di una SystemFactory.
+ * Il motore trova i file da solo: aggiungere un sistema non richiede modifiche altrove.
+ */
+export type SystemFactory = (game: GameContext) => GameSystem;
+
+export interface GameSystem {
+  areaEntered?(
+    area: AreaInstance,
+    definition: AreaDefinition,
+    spawnId: Id,
+    models: ModelScope,
+  ): void | Promise<void>;
+  areaLeaving?(): void;
+  /** Chiamato a ogni fotogramma, anche con un'esperienza aperta: controllare `game.mode`. */
+  update?(delta: number): void;
+}
+
+/**
+ * Esperienza aperta da una postazione: src/{explorer,activities,dialogue}/index.ts,
+ * `export default` di una ExperienceFactory.
+ */
+export type ExperienceFactory = (setup: {
+  game: GameContext;
+  targetId: Id;
+  models: ModelScope;
+  /** Pannello HTML accessibile già aperto, con titolo, tasto Chiudi, Esc e focus gestiti dal motore. */
+  panel: ExperiencePanel;
+}) => Promise<ExperienceInstance>;
+
+export interface ExperiencePanel {
+  readonly body: HTMLElement;
+  setTitle(title: string): void;
+  close(): void;
+}
+
+export interface ExperienceInstance {
+  /** Scena propria, disegnata al posto del mondo. Assente: il mondo resta visibile dietro il pannello. */
+  view?: { scene: Scene; camera: Camera };
+  update?(delta: number): void;
+  resize?(width: number, height: number): void;
+  dispose?(): void;
+}
+
+/** src/explorer/builders/<id>.ts: `export default` di una funzione che costruisce il modello in codice. */
+export type ObjectBuilder = () => Object3D;

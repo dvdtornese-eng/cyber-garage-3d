@@ -1,0 +1,57 @@
+import type { AreaDefinition } from '../../contracts';
+
+export default {
+  id: 'garage',
+  nameKey: 'area.garage',
+  bounds: { min: [-10, -8], max: [10, 8] },
+  spawns: { default: { position: [0, 0, 6], heading: Math.PI } },
+  colliders: [],
+  interactables: [
+    {
+      id: 'campus-door',
+      labelKey: 'station.campus-door',
+      position: [0, 0, 7.5],
+      radius: 2,
+      labelHeight: 2.4,
+      availability: 'ready',
+      actions: [{ labelKey: 'action.leave', kind: 'travel', areaId: 'campus', spawnId: 'from-garage' }],
+    },
+    {
+      id: 'electronics-bench',
+      labelKey: 'station.electronics-bench',
+      position: [-6, 0, -4],
+      radius: 2.2,
+      labelHeight: 1.6,
+      availability: 'soon',
+      actions: [],
+    },
+    {
+      id: 'drone-bench',
+      labelKey: 'station.drone-bench',
+      position: [-2, 0, -4],
+      radius: 2.2,
+      labelHeight: 1.6,
+      availability: 'soon',
+      actions: [],
+    },
+    {
+      id: 'printing-bench',
+      labelKey: 'station.printing-bench',
+      position: [2, 0, -4],
+      radius: 2.2,
+      labelHeight: 1.6,
+      availability: 'soon',
+      actions: [],
+    },
+    {
+      id: 'robotics-bench',
+      labelKey: 'station.robotics-bench',
+      position: [6, 0, -4],
+      radius: 2.2,
+      labelHeight: 1.6,
+      availability: 'soon',
+      actions: [],
+    },
+  ],
+  npcIds: [],
+} satisfies AreaDefinition;

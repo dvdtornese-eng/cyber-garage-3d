@@ -1,0 +1,41 @@
+# Cyber Garage 3D
+
+Gioco 3D educativo per computer: campus esplorabile, oggetti da smontare, attività guidate. Build statica, mostrata in un iframe.
+
+## Prima di iniziare
+
+1. Leggi `docs/architettura.md` e i soli contratti che ti servono in `src/contracts/`.
+2. Usa le skill in `.claude/skills/` adatte al compito.
+3. Lavora in un tuo clone o worktree, su un ramo, nelle sole cartelle assegnate.
+
+## Regole di prodotto
+
+- Solo computer: mouse e tastiera. Niente lavoro su touch.
+- Gratis: niente account, pubblicità, tracciamento, server o AI durante il gioco.
+- Nessuna richiesta fuori dalla cartella del gioco, nessun WebAssembly, nessuno script nell'HTML.
+- Parole dell'interfaccia: mappa, moduli, sfide, attività. Mai «missioni».
+- Soggetti generici: «scheda elettronica». Nessun marchio o prodotto reale, nei testi e nei modelli.
+- Il nome del gioco sta solo in `app.name` (`src/content/texts/it/app.ts`) e nel titolo di `index.html`.
+- Ogni passo guidato: «Provo da solo», «Mostrami come si fa», «Completalo per me». Nessuna penalità, errori spiegati con gentilezza.
+- Tutto si usa anche da tastiera; movimento ridotto e contrasto rispettati.
+- Stile low-poly curato e leggero, fluido su computer modesti.
+
+## Regole di codice
+
+- I testi stanno in `src/content/texts/it/<modulo>.ts`, mai nel codice.
+- I moduli non si importano fra loro: `GameContext` ed eventi.
+- `src/contracts/`, `src/core/`, `src/app/`, `src/rendering/`, `src/storage/` e i file di configurazione li cambia solo l'integratore.
+- Nessuna dipendenza nuova senza l'integratore.
+- Niente oggetti nuovi dentro `update()`. Ciò che si crea si libera.
+- Un difetto corretto lascia una prova automatica.
+
+## Verifica
+
+`npm run verify` prima di consegnare: lint, prove, build, prove nel browser. Guarda le immagini, non solo gli esiti.
+Mai dichiarare una prova non eseguita.
+
+## Consegna
+
+Una sola pull request per lavoro, pochi commit sensati, un solo integratore che unisce.
+Il repository è pubblico: niente dati personali, percorsi locali, note di lavoro, conversazioni o credenziali.
+Nessuna pubblicazione sul sito senza un'autorizzazione esplicita.
