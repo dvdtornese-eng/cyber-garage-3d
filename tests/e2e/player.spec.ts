@@ -18,6 +18,7 @@ const test = base.extend<{ problems: string[] }>({
 
 interface Handle {
   cyberGarage: {
+    mode: string;
     camera: { position: { x: number; y: number; z: number } };
     stats(): { area: string; geometries: number; textures: number };
     locate(target: { kind: 'player' }): [number, number, number] | null;
@@ -142,7 +143,8 @@ test('W sposta giocatore e camera; il menu aperto ferma tutto', async ({ page })
 
   // Anche con la mappa grande aperta si resta fermi.
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // La finestra sparisce un attimo prima che il gioco riparta.
+  await expect.poll(() => page.evaluate(() => (window as unknown as Handle).cyberGarage.mode)).toBe('world');
   await page.keyboard.press('KeyM');
   await expect(page.locator('.cg-bigmap')).toBeVisible();
   await page.keyboard.down('KeyW');

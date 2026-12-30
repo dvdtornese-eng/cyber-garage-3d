@@ -13,7 +13,7 @@ const DETAIL = 0.03;
 const SPECK = 0.015;
 
 /** Superficie sotto la quale, con tutto il Garage in vista, un oggetto intero non vale il suo disegno, in metri quadri. */
-const FAINT = 0.12;
+const FAINT = 0.2;
 
 /** Gli indici da disegnare per ogni modo di guardare la stanza. */
 export type Shares = Record<View, Range>;

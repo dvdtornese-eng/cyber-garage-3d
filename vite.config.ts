@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
 import { viteSingleFile } from 'vite-plugin-singlefile';
+import { densePage } from './scripts/denso.mjs';
 import { packedModels } from './scripts/impacca.mjs';
 
 /**
@@ -22,7 +23,7 @@ export default defineConfig(({ mode }) => {
   const portable = mode === 'portable';
   return {
     base: './',
-    plugins: [packedModels('src/assets/models'), license, ...(portable ? [viteSingleFile()] : [])],
+    plugins: [packedModels('src/assets/models'), license, ...(portable ? [viteSingleFile(), densePage] : [])],
     // n8ao chiede anche «postprocessing» per una variante che non usiamo: gli basta la stessa classe Pass.
     resolve: { alias: { postprocessing: 'three/examples/jsm/postprocessing/Pass.js' } },
     build: {
