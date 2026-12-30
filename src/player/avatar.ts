@@ -1,0 +1,256 @@
+import {
+  AnimationMixer,
+  Bone,
+  BufferAttribute,
+  CanvasTexture,
+  CapsuleGeometry,
+  Color,
+  Euler,
+  Group,
+  LoopRepeat,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  PlaneGeometry,
+  Quaternion,
+  Skeleton,
+  SkinnedMesh,
+  SphereGeometry,
+  TorusGeometry,
+  Vector3,
+  type BufferGeometry,
+  type Material,
+  type Object3D,
+} from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import {
+  AVATAR_MATERIALS,
+  type AvatarAppearance,
+  type AvatarMaterial,
+  type GameContext,
+  type ModelScope,
+  type Vec3,
+} from '../contracts';
+
+export interface Avatar {
+  root: Group;
+  /** La persona, senza l'ombra: si nasconde quando la camera è troppo vicina. */
+  body: Object3D;
+  /** `blend`: 0 fermo, 1 in cammino; `speed` in m/s. */
+  animate(delta: number, blend: number, speed: number, still: boolean): void;
+  dispose(): void;
+}
+
+/** Ombra morbida sotto i piedi, anche quando le ombre vere sono spente. */
+function blob(): Mesh {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const context = canvas.getContext('2d')!;
+  const gradient = context.createRadialGradient(32, 32, 4, 32, 32, 32);
+  gradient.addColorStop(0, 'rgba(0,0,0,0.45)');
+  gradient.addColorStop(1, 'rgba(0,0,0,0)');
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 64, 64);
+  const mesh = new Mesh(
+    new PlaneGeometry(0.95, 0.95).rotateX(-Math.PI / 2),
+    new MeshBasicMaterial({ map: new CanvasTexture(canvas), transparent: true, depthWrite: false }),
+  );
+  mesh.position.y = 0.015;
+  return mesh;
+}
+
+/** Persona stilizzata costruita in codice, fronte verso +Z, alta circa 1,7 m: una sola maglia con sei ossa. */
+function build(look: AvatarAppearance): Pick<Avatar, 'body' | 'animate'> {
+  const { colors } = look;
+  const { skin, hair, shirt, trousers, shoes } = colors;
+  const dark = '#1d2436';
+  const pack = '#ffb43d';
+  const pocket = '#e08a22';
+
+  const bone = (parent: Bone | null, x = 0, y = 0) => {
+    const node = new Bone();
+    node.position.set(x, y, 0);
+    parent?.add(node);
+    return node;
+  };
+  const root = bone(null);
+  const upper = bone(root);
+  const legs = [bone(root, -0.105, 0.83), bone(root, 0.105, 0.83)];
+  const arms = [bone(upper, -0.225, 1.3), bone(upper, 0.225, 1.3)];
+  const bones = [root, upper, ...legs, ...arms];
+
+  const parts: BufferGeometry[] = [];
+  const colour = new Color();
+  const sphere = new SphereGeometry(1, 20, 14);
+  const capsule = (radius: number, length: number) => new CapsuleGeometry(radius, length, 6, 14);
+  /** Posizione relativa all'osso; scala e rotazione proprie del pezzo. */
+  const add = (
+    owner: Bone,
+    geometry: BufferGeometry,
+    paint: string,
+    position: Vec3,
+    scale: Vec3 | number = 1,
+    rotation: Vec3 = [0, 0, 0],
+  ) => {
+    const size = typeof scale === 'number' ? ([scale, scale, scale] as const) : scale;
+    const part = geometry.clone();
+    part.applyMatrix4(
+      new Matrix4().compose(
+        new Vector3(...position),
+        new Quaternion().setFromEuler(new Euler(...rotation)),
+        new Vector3(...size),
+      ),
+    );
+    // In posa di riposo un osso sta al massimo un livello sotto `upper`, che è nell'origine.
+    part.translate(owner.position.x, owner.position.y, 0);
+    const count = part.getAttribute('position').count;
+    colour.set(paint);
+    const tint = new Float32Array(count * 3);
+    const index = new Uint16Array(count * 4);
+    const weight = new Float32Array(count * 4);
+    for (let i = 0; i < count; i++) {
+      colour.toArray(tint, i * 3);
+      index[i * 4] = bones.indexOf(owner);
+      weight[i * 4] = 1;
+    }
+    part.setAttribute('color', new BufferAttribute(tint, 3));
+    part.setAttribute('skinIndex', new BufferAttribute(index, 4));
+    part.setAttribute('skinWeight', new BufferAttribute(weight, 4));
+    parts.push(part);
+  };
+
+  const leg = capsule(0.085, 0.56);
+  for (const hip of legs) {
+    add(hip, leg, trousers, [0, -0.35, 0]);
+    add(hip, sphere, shoes, [0, -0.755, 0.045], [0.095, 0.075, 0.155]);
+    add(hip, sphere, dark, [0, -0.805, 0.045], [0.098, 0.025, 0.16]);
+  }
+  add(root, sphere, trousers, [0, 0.855, 0], [0.19, 0.105, 0.135]);
+
+  // Felpa con orlo, cappuccio e tasca.
+  const hem = new TorusGeometry(0.19, 0.035, 8, 24).rotateX(Math.PI / 2);
+  add(upper, capsule(0.21, 0.26), shirt, [0, 1.11, 0], [1, 1, 0.74]);
+  add(upper, hem, shirt, [0, 0.91, 0], [1, 1, 0.76]);
+  add(upper, sphere, shirt, [0, 1.36, -0.105], [0.155, 0.085, 0.095]);
+  add(upper, sphere, shirt, [0, 1.02, 0.115], [0.125, 0.075, 0.055]);
+  // Zaino con tasca e spallacci.
+  add(upper, capsule(0.135, 0.12), pack, [0, 1.11, -0.22], [1.05, 1, 0.68]);
+  add(upper, sphere, pocket, [0, 1.055, -0.3], [0.1, 0.08, 0.045]);
+  const strap = new TorusGeometry(0.17, 0.024, 6, 20, Math.PI);
+  for (const side of [-1, 1]) {
+    add(upper, strap, pack, [side * 0.115, 1.17, -0.012], 1, [0, Math.PI / 2, 0]);
+    add(upper, capsule(0.007, 0.1), shoes, [side * 0.042, 1.26, 0.158], 1, [-0.1, 0, 0]);
+  }
+
+  const sleeve = capsule(0.065, 0.36);
+  for (const shoulder of arms) {
+    add(shoulder, sleeve, shirt, [0, -0.21, 0]);
+    add(shoulder, sphere, skin, [0, -0.48, 0], [0.056, 0.064, 0.056]);
+  }
+
+  const HEAD = 1.535;
+  const head = (
+    geometry: BufferGeometry,
+    paint: string,
+    [x, y, z]: Vec3,
+    scale?: Vec3 | number,
+    rotation?: Vec3,
+  ) => add(upper, geometry, paint, [x, y + HEAD, z], scale, rotation);
+  head(capsule(0.06, 0.08), skin, [0, -0.14, 0]);
+  head(sphere, skin, [0, 0.01, 0], [0.165, 0.175, 0.16]);
+  for (const side of [-1, 1]) {
+    head(sphere, dark, [side * 0.056, 0.012, 0.152], [0.019, 0.025, 0.012]);
+    head(sphere, skin, [side * 0.163, -0.005, 0], [0.025, 0.038, 0.025]);
+  }
+  head(sphere, skin, [0, -0.035, 0.16], 0.022);
+  head(new TorusGeometry(0.035, 0.007, 6, 12, Math.PI * 0.7), dark, [0, -0.06, 0.142], 1, [
+    0,
+    0,
+    Math.PI * 1.15,
+  ]);
+  if (look.hair !== 'none') {
+    // Calotta inclinata indietro: fronte libera, nuca coperta.
+    const cap = new SphereGeometry(1, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.56);
+    head(cap, hair, [0, 0.022, -0.006], [0.18, 0.188, 0.177], [-0.42, 0, 0]);
+    head(sphere, hair, [0.04, 0.128, 0.088], [0.115, 0.05, 0.07], [0.55, 0, -0.25]);
+    if (look.body === 'female' || look.hair.includes('long'))
+      head(sphere, hair, [0, -0.055, -0.065], [0.172, 0.17, 0.12]);
+  }
+
+  const body = new SkinnedMesh(
+    mergeGeometries(parts),
+    new MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }),
+  );
+  body.add(root);
+  body.updateMatrixWorld(true);
+  body.bind(new Skeleton(bones));
+  arms[0]!.rotation.z = -0.14;
+  arms[1]!.rotation.z = 0.14;
+
+  let phase = 0;
+  let time = 0;
+  return {
+    body,
+    animate(delta, blend, speed, still) {
+      time += delta;
+      phase += delta * (4 + speed * 1.6) * (blend > 0.01 ? 1 : 0);
+      const swing = Math.sin(phase) * blend * Math.min(0.9, 0.3 + speed * 0.11);
+      legs[0]!.rotation.x = swing;
+      legs[1]!.rotation.x = -swing;
+      arms[0]!.rotation.x = -swing * 0.8;
+      arms[1]!.rotation.x = swing * 0.8;
+      root.position.y = Math.abs(Math.cos(phase)) * 0.035 * blend;
+      upper.rotation.x = Math.max(0, speed - 3) * 0.05;
+      upper.position.y = still ? 0 : Math.sin(time * 2.1) * 0.008 * (1 - blend);
+    },
+  };
+}
+
+/** Modello GLB, se c'è: materiali clonati per ricolorarli, 'idle' e 'walk' in dissolvenza. */
+async function load(look: AvatarAppearance, models: ModelScope): Promise<Avatar | null> {
+  const { root, animations, placeholder } = await models.load(`avatar-${look.body}`);
+  if (placeholder) return null;
+  root.traverse((node) => {
+    if (node.name.startsWith('hair-')) node.visible = node.name === `hair-${look.hair}`;
+    if (!(node instanceof Mesh)) return;
+    const recolour = (material: Material) => {
+      const name = material.name as AvatarMaterial;
+      if (!AVATAR_MATERIALS.includes(name)) return material;
+      const copy = material.clone() as MeshStandardMaterial;
+      copy.color.set(look.colors[name]);
+      return copy;
+    };
+    node.material = Array.isArray(node.material) ? node.material.map(recolour) : recolour(node.material);
+  });
+  const mixer = new AnimationMixer(root);
+  const play = (name: string) => {
+    const clip = animations.find((candidate) => candidate.name === name);
+    return clip && mixer.clipAction(clip).setLoop(LoopRepeat, Infinity).play();
+  };
+  const idle = play('idle');
+  const walk = play('walk');
+  return {
+    root: new Group(),
+    body: root,
+    animate(delta, blend, speed) {
+      idle?.setEffectiveWeight(1 - blend);
+      walk?.setEffectiveWeight(blend).setEffectiveTimeScale(Math.max(0.6, speed / 3));
+      mixer.update(delta);
+    },
+    dispose() {
+      mixer.stopAllAction();
+      mixer.uncacheRoot(root);
+    },
+  };
+}
+
+export async function createAvatar(game: GameContext, models: ModelScope): Promise<Avatar> {
+  const look = game.save.state.avatar;
+  const fromModel = game.content.models.has(`avatar-${look.body}`) ? await load(look, models) : null;
+  const avatar = fromModel ?? { root: new Group(), dispose: () => {}, ...build(look) };
+  if (game.quality.shadows) avatar.body.traverse((node) => (node.castShadow = true));
+  avatar.root.name = 'player';
+  avatar.root.add(avatar.body, blob());
+  return avatar;
+}

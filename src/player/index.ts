@@ -1,0 +1,249 @@
+import type { AreaDefinition, GameSystem, SystemFactory } from '../contracts';
+import { createAvatar, type Avatar } from './avatar';
+import { angleDiff, clearance, damp } from './logic/camera';
+import { resolve } from './logic/collision';
+import { occluders } from './occluders';
+
+const WALK = 3;
+const RUN = 5.5;
+const HEAD = 1.45;
+const ZOOM = { min: 2.5, max: 8, start: 4.2 };
+const PITCH = { min: 0.05, max: 1.2, start: 0.28 };
+const CEILING = 4.4;
+/** Contro un muro la camera sale invece di incollarsi alla testa. */
+const NEAR = 2.4;
+
+const KEYS: Record<string, 'up' | 'down' | 'left' | 'right' | 'run'> = {
+  KeyW: 'up',
+  ArrowUp: 'up',
+  KeyS: 'down',
+  ArrowDown: 'down',
+  KeyA: 'left',
+  ArrowLeft: 'left',
+  KeyD: 'right',
+  ArrowRight: 'right',
+  ShiftLeft: 'run',
+  ShiftRight: 'run',
+};
+
+const createPlayer: SystemFactory = (game) => {
+  const { canvas, camera } = game;
+  const held = new Set<string>();
+  const point = { x: 0, z: 0 };
+  const feet: [number, number, number] = [0, 0, 0];
+  const velocity = { x: 0, z: 0 };
+  const focus = { x: 0, z: 0 };
+  let area: AreaDefinition | null = null;
+  let avatar: Avatar | null = null;
+  /** Confini e soli ostacoli alti: ciò che può fermare la camera. */
+  let sight: Pick<AreaDefinition, 'bounds' | 'colliders'> | null = null;
+  let heading = 0;
+  let yaw = 0;
+  let pitch = PITCH.start;
+  let zoom = ZOOM.start;
+  let reach = 0;
+  let lift = 0;
+  let blend = 0;
+  let stride = 0;
+  let sinceSave = 0;
+  let sinceDrag = 10;
+  let drag: number | null = null;
+
+  const active = () => game.mode === 'world' && !document.querySelector('dialog[open]');
+  const release = () => {
+    held.clear();
+    drag = null;
+  };
+
+  const savePose = () => {
+    sinceSave = 0;
+    if (!area) return;
+    const saved = game.save.state.location;
+    if (
+      saved?.areaId === area.id &&
+      Math.hypot(saved.position[0] - point.x, saved.position[2] - point.z) < 0.05 &&
+      Math.abs(angleDiff(saved.heading, heading)) < 0.05
+    )
+      return;
+    const areaId = area.id;
+    game.save.update((draft) => {
+      draft.location = { areaId, position: [point.x, feet[1], point.z], heading };
+    });
+  };
+
+  addEventListener('keydown', (event) => {
+    const action = KEYS[event.code];
+    if (event.ctrlKey || event.metaKey || event.altKey) return release();
+    if (!action || !active()) return;
+    const target = event.target;
+    if (target instanceof HTMLElement && target.closest('input, select, textarea, [contenteditable]')) return;
+    held.add(event.code);
+    if (event.code.startsWith('Arrow')) event.preventDefault();
+  });
+  addEventListener('keyup', (event) => held.delete(event.code));
+  const leave = () => {
+    release();
+    if (game.mode === 'world') savePose();
+  };
+  addEventListener('blur', leave);
+  addEventListener('pagehide', leave);
+  document.addEventListener('visibilitychange', () => document.hidden && leave());
+
+  canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+  canvas.addEventListener('pointerdown', (event) => {
+    if ((event.button !== 0 && event.button !== 2) || !active()) return;
+    drag = event.pointerId;
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    if (drag !== event.pointerId || !active()) return;
+    if (event.buttons === 0) return void (drag = null);
+    yaw -= event.movementX * 0.005;
+    pitch = Math.min(PITCH.max, Math.max(PITCH.min, pitch + event.movementY * 0.004));
+    sinceDrag = 0;
+  });
+  const endDrag = () => (drag = null);
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener(
+    'wheel',
+    (event) => {
+      if (!active()) return;
+      event.preventDefault();
+      // deltaMode 1: righe invece di pixel.
+      const pixels = event.deltaY * (event.deltaMode === 1 ? 33 : 1);
+      zoom = Math.min(ZOOM.max, Math.max(ZOOM.min, zoom * Math.exp(pixels * 0.001)));
+    },
+    { passive: false },
+  );
+
+  game.provideAnchor('player', () => (area ? feet : null));
+
+  const follow = (delta: number) => {
+    if (!area || !avatar || !sight) return;
+    const instant = game.reducedMotion || delta === 0;
+    const t = instant ? 1 : damp(14, delta);
+    focus.x += (point.x - focus.x) * t;
+    focus.z += (point.z - focus.z) * t;
+
+    const indoors = area.id === 'garage';
+    const dx = -Math.sin(yaw);
+    const dz = -Math.cos(yaw);
+    const free = zoom * Math.cos(pitch);
+    const wantedReach = Math.min(free, clearance(focus.x, focus.z, dx, dz, sight, indoors));
+    let wantedLift = zoom * Math.sin(pitch);
+    if (wantedReach < free)
+      wantedLift = Math.max(wantedLift, Math.sqrt(Math.max(0, Math.min(zoom, NEAR) ** 2 - wantedReach ** 2)));
+    if (indoors) wantedLift = Math.min(wantedLift, CEILING - HEAD);
+    // Ci si avvicina subito (mai dentro un muro), ci si allontana con calma.
+    const slow = instant ? 1 : damp(4, delta);
+    reach = wantedReach < reach || instant ? wantedReach : reach + (wantedReach - reach) * slow;
+    lift += (wantedLift - lift) * (instant ? 1 : damp(8, delta));
+
+    const y = feet[1] + HEAD;
+    camera.position.set(focus.x + dx * reach, y + lift, focus.z + dz * reach);
+    // Guardare un poco sopra la testa lascia il giocatore in basso e mostra cosa c'è davanti.
+    camera.lookAt(focus.x, y + Math.min(0.2, reach * 0.05), focus.z);
+    avatar.body.visible = Math.hypot(reach, lift) > 0.8;
+  };
+
+  const system: GameSystem = {
+    async areaEntered(instance, definition, arrival, models) {
+      release();
+      const created = await createAvatar(game, models);
+      sight = { bounds: definition.bounds, colliders: occluders(instance.scene, definition.colliders) };
+      area = definition;
+      avatar = created;
+      point.x = arrival.position[0];
+      point.z = arrival.position[2];
+      resolve(point, definition);
+      feet[0] = focus.x = point.x;
+      feet[1] = arrival.position[1];
+      feet[2] = focus.z = point.z;
+      heading = yaw = arrival.heading;
+      pitch = PITCH.start;
+      velocity.x = velocity.z = blend = stride = sinceSave = 0;
+      avatar.root.position.set(...feet);
+      avatar.root.rotation.y = heading;
+      instance.scene.add(avatar.root);
+      follow(0);
+    },
+
+    areaLeaving() {
+      release();
+      avatar?.dispose();
+      avatar = null;
+      area = null;
+    },
+
+    update(delta) {
+      if (!area || !avatar) return;
+      const enabled = active();
+      if (!enabled) release();
+
+      let forward = 0;
+      let side = 0;
+      let run = false;
+      for (const code of held) {
+        const action = KEYS[code];
+        if (action === 'up') forward = 1;
+        else if (action === 'down') forward -= 1;
+        else if (action === 'right') side = 1;
+        else if (action === 'left') side -= 1;
+        else run = true;
+      }
+      // Avanti è dove guarda la camera; la destra dello schermo è (-cos, sin).
+      let wx = Math.sin(yaw) * forward - Math.cos(yaw) * side;
+      let wz = Math.cos(yaw) * forward + Math.sin(yaw) * side;
+      const length = Math.hypot(wx, wz);
+      const max = run ? RUN : WALK;
+      if (length > 0) {
+        wx *= max / length;
+        wz *= max / length;
+      }
+      const t = damp(length > 0 ? 9 : 14, delta);
+      velocity.x += (wx - velocity.x) * t;
+      velocity.z += (wz - velocity.z) * t;
+      if (length === 0 && Math.hypot(velocity.x, velocity.z) < 0.05) velocity.x = velocity.z = 0;
+
+      const fromX = point.x;
+      const fromZ = point.z;
+      point.x += velocity.x * delta;
+      point.z += velocity.z * delta;
+      resolve(point, area);
+      const moved = Math.hypot(point.x - fromX, point.z - fromZ);
+      const speed = delta > 0 ? moved / delta : 0;
+      const moving = speed > 0.2;
+      feet[0] = point.x;
+      feet[2] = point.z;
+
+      if (length > 0) heading += angleDiff(Math.atan2(wx, wz), heading) * damp(12, delta);
+      blend += ((moving ? 1 : 0) - blend) * damp(10, delta);
+
+      stride += moved;
+      if (stride > (speed > 4 ? 1.15 : 0.8)) {
+        stride = 0;
+        game.events.emit('sound', { cue: 'footstep' });
+      }
+
+      // Camera dietro le spalle, piano: solo camminando in avanti e senza trascinamenti recenti.
+      sinceDrag = drag === null ? sinceDrag + delta : 0;
+      if (moving && sinceDrag > 2 && !game.reducedMotion) {
+        const diff = angleDiff(heading, yaw);
+        yaw += diff * Math.max(0, Math.cos(diff)) * damp(0.8, delta);
+      }
+
+      sinceSave += delta;
+      if (game.mode === 'world' && (moving ? sinceSave >= 2 : velocity.x === 0 && velocity.z === 0))
+        savePose();
+
+      avatar.root.position.set(...feet);
+      avatar.root.rotation.y = heading;
+      avatar.animate(delta, blend, speed, game.reducedMotion);
+      follow(delta);
+    },
+  };
+  return system;
+};
+
+export default createPlayer;
