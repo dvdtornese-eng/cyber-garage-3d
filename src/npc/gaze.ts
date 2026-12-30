@@ -1,0 +1,107 @@
+// Lo sguardo di chi parla: collo, testa e occhi si girano verso chi ascolta, con un cenno all'inizio.
+// Si somma al movimento in corso: si rimette tutto a posto prima di aggiornarlo di nuovo.
+
+import { Quaternion, Vector3, type Object3D } from 'three';
+
+/** Quanto ci si può girare rispetto al busto, in radianti. */
+const YAW = 1.25;
+const PITCH = 0.4;
+/** Quanto possono spostarsi ancora gli occhi. */
+const EYE = 0.35;
+/** La parte del giro che fa il collo. */
+const NECK = 0.4;
+/** Secondi per voltarsi e per tornare. */
+const EASE = 0.35;
+const NOD = { seconds: 0.6, angle: 0.17 };
+const BONES = ['neck_01', 'head', 'eye_l', 'eye_r'] as const;
+
+const world = new Quaternion();
+const parent = new Quaternion();
+const step = new Quaternion();
+const full = new Quaternion();
+const facing = new Vector3();
+const current = new Vector3();
+const wanted = new Vector3();
+const from = new Vector3();
+
+export interface Gaze {
+  /** Prima di aggiornare il movimento. */
+  restore(): void;
+  /** Dopo il movimento. `target`: dove guardare, o null per tornare al movimento. */
+  apply(delta: number, target: Readonly<Vector3> | null): void;
+}
+
+interface Part {
+  bone: Object3D;
+  /** La direzione «avanti» nelle coordinate dell'osso. */
+  axis: Vector3;
+  saved: Quaternion;
+}
+
+/** Gira l'osso di `amount` verso `want`, senza superare `limit` radianti. */
+function turn({ bone, axis }: Part, want: Vector3, amount: number, limit: number): void {
+  bone.getWorldQuaternion(world);
+  current.copy(axis).applyQuaternion(world);
+  full.setFromUnitVectors(current, want);
+  const angle = step.identity().angleTo(full);
+  if (angle < 1e-4) return;
+  step.slerp(full, Math.min(amount, limit / angle));
+  bone.parent!.getWorldQuaternion(parent);
+  bone.quaternion.premultiply(world.copy(parent).invert().multiply(step).multiply(parent));
+}
+
+/** Si crea con il corpo ancora nella posa di partenza. Null se mancano le ossa. */
+export function createGaze(root: Object3D): Gaze | null {
+  const forward = new Vector3(0, 0, 1).applyQuaternion(root.getWorldQuaternion(new Quaternion()));
+  const parts = BONES.map((name): Part | null => {
+    const bone = root.getObjectByName(name);
+    if (!bone) return null;
+    const axis = forward.clone().applyQuaternion(bone.getWorldQuaternion(new Quaternion()).invert());
+    return { bone, axis, saved: new Quaternion() };
+  });
+  const [neck, head, ...eyes] = parts;
+  if (!head) return null;
+  const all = parts.filter((part) => part !== null);
+  const looked = new Vector3();
+  let weight = 0;
+  let since = 0;
+  let asked = false;
+  let applied = false;
+  return {
+    restore() {
+      if (!applied) return;
+      for (const { bone, saved } of all) bone.quaternion.copy(saved);
+      applied = false;
+    },
+    apply(delta, target) {
+      if (target) {
+        if (!asked) since = 0;
+        looked.copy(target);
+      }
+      asked = target !== null;
+      since += delta;
+      weight = Math.min(1, Math.max(0, weight + (asked ? delta : -delta) / EASE));
+      if (weight === 0) return;
+      for (const { bone, saved } of all) saved.copy(bone.quaternion);
+      applied = true;
+
+      head.bone.getWorldPosition(from);
+      wanted.subVectors(looked, from).normalize();
+      facing.set(0, 0, 1).applyQuaternion(root.getWorldQuaternion(world));
+      const body = Math.atan2(facing.x, facing.z);
+      const around = Math.atan2(wanted.x, wanted.z) - body;
+      const yaw = body + Math.min(YAW, Math.max(-YAW, Math.atan2(Math.sin(around), Math.cos(around))));
+      const nod = asked && since < NOD.seconds ? NOD.angle * Math.sin((Math.PI * since) / NOD.seconds) : 0;
+      const pitch = Math.min(PITCH, Math.max(-PITCH, Math.asin(wanted.y))) - nod;
+      wanted.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+      if (neck) turn(neck, wanted, weight * NECK, Math.PI);
+      turn(head, wanted, weight, Math.PI);
+      for (const eye of eyes) {
+        if (!eye) continue;
+        eye.bone.getWorldPosition(from);
+        wanted.subVectors(looked, from).normalize();
+        turn(eye, wanted, weight, EYE);
+      }
+    },
+  };
+}
