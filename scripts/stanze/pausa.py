@@ -427,7 +427,7 @@ def lampada(x, z, tinta="crema"):
     cil("paint", tinta, x, z, 3.08, 0.2, 0.15, 24, 0.06)
     cil("metal", "cromo", x, z, 3.17, 0.035, 0.035)
     cil("glow", "#FFF0D4", x, z, 3.0, 0.16, 0.008, 24)
-    luce((x, 2.95, z), (0.3, 0.3), 34, "#FFC98C").data.spread = math.radians(75)
+    luce((x, 2.95, z), (0.3, 0.3), 14, "#FFC98C").data.spread = math.radians(80)
 
 
 def attaccapanni():
