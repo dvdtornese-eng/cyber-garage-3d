@@ -78,7 +78,7 @@ describe('le tre modalità', () => {
     const s = advanceTo('led');
     const outcome = perform(activity, simulation, s, { type: 'set-power', on: true });
     expect(outcome.session).toBe(s);
-    expect(outcome.feedbackKey).toBe('electronics.hint.not-yet');
+    expect(outcome.feedbackKey).toBe('activity.not-yet');
   });
 
   test('a attività finita si sperimenta liberamente', () => {

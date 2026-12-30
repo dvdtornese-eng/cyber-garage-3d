@@ -38,6 +38,7 @@ export function demoView(
   checkpoint: Json,
   demo: readonly DemoBeat[],
   index: number,
+  targets: (action: SimAction) => string[] = actionTargets,
 ): DemoView {
   let state = checkpoint;
   let textKey: TextKey | null = null;
@@ -53,5 +54,5 @@ export function demoView(
       ? beat
       : (demo.slice(index).find((b) => b.kind === 'action') ??
         demo.slice(0, index).findLast((b) => b.kind === 'action'));
-  return { state, textKey, highlights: shown?.kind === 'action' ? actionTargets(shown.action) : [] };
+  return { state, textKey, highlights: shown?.kind === 'action' ? targets(shown.action) : [] };
 }
