@@ -60,20 +60,36 @@ def _tinta(tinta):
     return T.get(tinta, tinta)
 
 
+def giri_per(r, lati):
+    """Quanti lati servono a un tondo di questo raggio: i pezzi piccoli ne chiedono pochi."""
+    for fino, quanti in ((0.012, 4), (0.03, 6), (0.07, 8), (0.16, 10), (0.4, 14)):
+        if r < fino:
+            return min(lati, quanti)
+    return min(lati, 24)
+
+
 def box(superficie, tinta, x, z, h, sx, sz, sh, smusso=0.012, giro=0.0, segmenti=2, incl=(0, 0), **come):
     c, tipo = _dove(superficie)
+    # Lo smusso si vede sugli spigoli larghi: sulle parti sottili o minute costa e basta.
+    if min(sx, sz, sh) < 0.035 or max(sx, sz, sh) < 0.14 or smusso < 0.008:
+        smusso = 0
+    segmenti = 1 if smusso < 0.05 else min(segmenti, 2)
     c.scatola((x, h, z), (sx, sh, sz), _tinta(tinta), tipo, r=smusso, giri=segmenti, ry=giro, rx=incl[0],
               rz=-incl[1], **come)
 
 
 def cil(superficie, tinta, x, z, h, r, alto, lati=16, r2=None, rot=(0, 0, 0)):
     c, tipo = _dove(superficie)
+    lati = giri_per(max(r, r2 or 0), lati)
     c.cilindro((x, h, z), r, r if r2 is None else r2, alto, _tinta(tinta), tipo, lati=lati,
-               r=0.003 if r > 0.03 else 0, rx=rot[0], rz=-rot[1], ry=rot[2])
+               r=0.003 if r > 0.12 else 0, rx=rot[0], rz=-rot[1], ry=rot[2])
 
 
 def palla(superficie, tinta, x, z, h, r, scala=(1, 1, 1), lati=12, anelli=8, rot=(0, 0, 0)):
     c, tipo = _dove(superficie)
+    grande = r * max(scala)
+    lati = min(lati, 6 if grande < 0.04 else 8 if grande < 0.1 else 10)
+    anelli = min(anelli, 4 if grande < 0.04 else 5 if grande < 0.1 else 7)
     bm = bmesh.new()
     bmesh.ops.create_uvsphere(bm, u_segments=lati, v_segments=anelli, radius=r)
     bmesh.ops.scale(bm, vec=scala, verts=bm.verts)
@@ -85,6 +101,8 @@ def palla(superficie, tinta, x, z, h, r, scala=(1, 1, 1), lati=12, anelli=8, rot
 
 def anello(superficie, tinta, x, z, h, r, spessore, rot=(0, 0, 0), lati=20, sezione=4):
     c, tipo = _dove(superficie)
+    lati = min(lati, 8 if r < 0.06 else 14 if r < 0.2 else 20 if r < 0.6 else 32)
+    sezione = 3 if spessore < 0.015 else sezione
     bm = bmesh.new()
     giri = [
         [bm.verts.new(((r + spessore * math.cos(b)) * math.cos(a), (r + spessore * math.cos(b)) * math.sin(a),
@@ -101,7 +119,7 @@ def anello(superficie, tinta, x, z, h, r, spessore, rot=(0, 0, 0), lati=20, sezi
 def barra(superficie, tinta, a, b, r, lati=8):
     """Tondino fra due punti (x, z, h) della stanza."""
     c, tipo = _dove(superficie)
-    c.tubo([(a[0], a[2], a[1]), (b[0], b[2], b[1])], r, _tinta(tinta), tipo, lati=lati)
+    c.tubo([(a[0], a[2], a[1]), (b[0], b[2], b[1])], r, _tinta(tinta), tipo, lati=giri_per(r, lati))
 
 
 def busto(tinta, x, z, h, giro, anelli, lati=12):

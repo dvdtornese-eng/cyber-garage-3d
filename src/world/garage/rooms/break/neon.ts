@@ -162,14 +162,14 @@ export function neonTubes(text: string, height: number, radius: number): BufferG
     for (const stroke of GLYPHS[letter] ?? []) {
       const points = stroke.map(([u, v]) => new Vector3((x + u) * unit, (v - 3) * unit, 0));
       points.forEach((point, i) => {
-        pieces.push(new SphereGeometry(radius, 8, 6).translate(point.x, point.y, 0));
+        pieces.push(new SphereGeometry(radius, 6, 4).translate(point.x, point.y, 0));
         const next = points[i + 1];
         if (!next) return;
         direction.subVectors(next, point);
         const length = direction.length();
         turn.setFromUnitVectors(UP, direction.normalize());
         pieces.push(
-          new CylinderGeometry(radius, radius, length, 8, 1, true)
+          new CylinderGeometry(radius, radius, length, 6, 1, true)
             .applyQuaternion(turn)
             .translate((point.x + next.x) / 2, (point.y + next.y) / 2, 0),
         );

@@ -45,7 +45,7 @@ function label(text: string, color: string, at: Triple): Mesh {
 
 const createBreak: RoomFactory = async (tools) => {
   const { game, materials } = tools;
-  const { objects, rim } = await bakedRoom(tools, {
+  const { objects, rim, trim } = await bakedRoom(tools, {
     model: 'room-break',
     light: lightUrl,
     scale: light.scala,
@@ -73,6 +73,7 @@ const createBreak: RoomFactory = async (tools) => {
   return {
     objects: [...objects, neon.mesh(materials.glow), ...labels],
     rim,
+    trim,
     // Illuminano solo i personaggi: dove stanno le lampade vere della stanza.
     lights: [
       { color: '#ffd9ac', intensity: 5, distance: 7, at: [0.2, 2.6, 0.7] },
