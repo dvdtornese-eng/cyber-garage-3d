@@ -81,6 +81,26 @@ async function settled(page: Page) {
     .toBe(true);
 }
 
+/** Aspetta che la camera abbia finito di girare. */
+async function steady(page: Page) {
+  let last = '';
+  await expect
+    .poll(
+      async () => {
+        // Su macchine lente due letture vicine possono cadere nello stesso fotogramma: se ne lasciano passare.
+        await page.evaluate(async () => {
+          for (let i = 0; i < 10; i++) await new Promise(requestAnimationFrame);
+        });
+        const now = (await camera(page)).map((v) => v.toFixed(2)).join();
+        const same = now === last;
+        last = now;
+        return same;
+      },
+      { intervals: [400], timeout: process.env.CI ? 180_000 : 30_000 },
+    )
+    .toBe(true);
+}
+
 test('W sposta giocatore e camera; il menu aperto ferma tutto', async ({ page }) => {
   await start(page);
   const from = await player(page);
@@ -116,8 +136,11 @@ test('dalla piazza si entra nel garage con E, i muri tengono e la posizione rest
   const [, y, z] = await camera(page);
   expect(z).toBeLessThanOrEqual(8.06);
   expect(y).toBeLessThanOrEqual(4.41);
-  // Poi di lato, attraverso il varco dell'area pausa, fino alla sua parete est.
-  await hold(page, ['KeyW'], (at) => at[2]! < 3);
+  // Poi di lato attraverso il varco dell'area pausa, fino alla sua parete est.
+  // La camera è tornata alle spalle di chi indietreggiava: «indietro» ora riporta verso il centro.
+  await steady(page);
+  await hold(page, ['KeyS'], (at) => at[2]! < 3);
+  await steady(page);
   await page.keyboard.down('ArrowRight');
   await expect
     .poll(async () => (await player(page))[0], { timeout: process.env.CI ? 180_000 : 30_000 })
@@ -135,7 +158,7 @@ test('dalla piazza si entra nel garage con E, i muri tengono e la posizione rest
             (window as unknown as { cyberGarage: { save: { state: { location: { position: number[] } } } } })
               .cyberGarage.save.state.location.position[0],
         ),
-      { timeout: 30_000 },
+      { timeout: process.env.CI ? 180_000 : 30_000 },
     )
     .toBeCloseTo(saved[0]!, 1);
   await page.evaluate(async () => {
