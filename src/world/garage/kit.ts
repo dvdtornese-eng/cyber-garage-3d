@@ -222,6 +222,8 @@ export interface RoomInstance {
   objects: Object3D[];
   /** Bordo dei muri tagliati, da `buildShell`. */
   rim: Object3D;
+  /** Toglie dal disegno ciò che la vista dall'alto taglierebbe comunque. */
+  trim?(cut: boolean): void;
   /** Al massimo tre. */
   lights: readonly RoomLight[];
   /** Movimento delle parti decorative; `time` in secondi. */

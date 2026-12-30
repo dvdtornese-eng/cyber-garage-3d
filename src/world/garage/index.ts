@@ -52,6 +52,7 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
 
   const sight = createSight(places);
   let time = 0;
+  let wasCut = false;
   return {
     scene,
     cutaway,
@@ -63,6 +64,8 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
       lights.update(delta);
       const cut = cutaway.constant <= CUT_HEIGHT + 0.05;
       const seen = cut ? null : sight(game.camera);
+      if (cut !== wasCut) for (const room of rooms) room.trim?.(cut);
+      wasCut = cut;
       for (const room of rooms) {
         room.rim.visible = cut;
         room.group.visible = !seen || seen.has(room.id);

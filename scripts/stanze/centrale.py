@@ -35,7 +35,7 @@ VANI = {  # u lungo la parete, larghezza, sotto, sopra
 }
 
 NERO, FERRO, ACCIAIO, QUERCIA = "#23262b", "#3a3f47", "#a9adb2", "#b98f62"
-ARANCIO, LIME, CALCE, GRAFITE = "#fa9f0b", "#8fdc14", "#d3cfc6", "#39424f"
+ARANCIO, LIME, CALCE, GRAFITE = "#fa9f0b", "#8fdc14", "#dcd8cf", "#4c5869"
 BLU, CIANO, BIANCO = "#1f8bff", "#38d0ff", "#dfe3e6"
 
 k = Cantiere("officina")
@@ -69,7 +69,7 @@ for lato, (t, meta) in LATI.items():
         da = b
     pieni.append((da, meta, 0, ALTO))
     for a, b, sotto, sopra in pieni:
-        for giu, su, tinta, tipo in ((0, 1.15, GRAFITE, "paint"), (1.15, ALTO, "#4a525e" if lato == "nord" else CALCE, "brick" if lato == "nord" else "concrete")):
+        for giu, su, tinta, tipo in ((0, 1.15, GRAFITE, "paint"), (1.15, ALTO, "#65707f" if lato == "nord" else CALCE, "brick" if lato == "nord" else "concrete")):
             basso, cima = max(sotto, giu), min(sopra, su)
             if cima - basso > 0.01:
                 k.lastra([t(a, basso), t(b, basso), t(b, cima), t(a, cima)], tinta, tipo, peso=0.62 if giu else 0.8)
@@ -105,7 +105,7 @@ def trave_h(a, b, y, h, b_ali, tinta):
     lungo, lungo_x = math.dist(a, b), abs(x1 - x0) > abs(z1 - z0)
     cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
     for dy, alto, largo in ((h / 2, 0.028, b_ali), (0, h, 0.026), (-h / 2, 0.028, b_ali)):
-        k.scatola((cx, y + dy, cz), (lungo, alto, largo) if lungo_x else (largo, alto, lungo), tinta, "metal", r=0.004, peso=0.5)
+        k.scatola((cx, y + dy, cz), (lungo, alto, largo) if lungo_x else (largo, alto, lungo), tinta, "metal", r=0, peso=0.5)
 
 
 for z in (-5.6, -2.0, 1.6, 5.2):
@@ -122,9 +122,9 @@ for x in (-3.4, 3.4):
 
 # Impianti: due canali tondi, passerelle dei cavi, tubi.
 for x in (-7.6, 8.3):
-    k.tubo([(x, 4.12, -Z), (x, 4.12, Z)], 0.23, "#a4a9ae", "metal", 22, peso=0.5)
+    k.tubo([(x, 4.12, -Z), (x, 4.12, Z)], 0.23, "#a4a9ae", "metal", 16, peso=0.5)
     for i in range(12):
-        k.cilindro((x, 4.12, -7.6 + i * 1.38), 0.243, 0.243, 0.04, "#82878d", "metal", 22, rx=math.pi / 2, peso=0.4)
+        k.cilindro((x, 4.12, -7.6 + i * 1.38), 0.243, 0.243, 0.04, "#82878d", "metal", 16, rx=math.pi / 2, peso=0.4)
     for z in (-6.4, -0.2, 5.9):
         verso = 1 if x < 0 else -1
         k.scatola((x + verso * 0.24, 4.05, z), (0.05, 0.2, 0.5), "#82878d", "metal", peso=0.5)
@@ -221,9 +221,9 @@ for z in (-0.35, 2.35):
     sospesa((-2.1, z), (2.1, z), 3.35, 75)
 for x in (-2.1, 2.1):
     sospesa((x, -0.4), (x, 2.4), 3.35, 50)
-sospesa((-6.2, -6.6), (-6.2, 5.6), 3.5, 190)
+sospesa((-6.2, -6.6), (-6.2, 6.2), 3.5, 290)
 sospesa((5.0, 5.7), (9.2, 5.7), 3.2, 70, "#fff0dc")
-sospesa((7.6, -1.4), (7.6, 2.4), 3.5, 60)
+sospesa((7.8, -6.6), (7.8, 2.4), 3.5, 190)
 
 # ---------------------------------------------------------------- parete nord
 # Parete video: la figura la mette il gioco, qui c'è la luce che manda.
@@ -239,9 +239,9 @@ pezzo("nord", px, 1.27, 0.09, (2.56, 0.04, 0.16), QUERCIA, "wood", r=0.006)
 pezzo("nord", px, 2.695, 0.075, (2.4, 0.01, 0.03), BIANCO, dove=luci, r=0)
 luce((px, 2.68, -Z + 0.11), (2.4, 0.03), 13, "#f4f6ff", (0, -1, 0.35))
 muro = -Z + 0.06
-for i in range(24):
+for i in range(12):
     for j in range(5):
-        k.scatola((px - 1.15 + i * 0.1, 1.5 + j * 0.25, muro - 0.014), (0.014, 0.014, 0.002), NERO, r=0)
+        k.scatola((px - 1.15 + i * 0.2, 1.5 + j * 0.25, muro - 0.014), (0.014, 0.014, 0.002), NERO, r=0)
 for i, x in enumerate((-1.05, -0.93, -0.81, -0.69)):
     posa("screwdrivers_02", (px + x, 2.35, muro + 0.01), solo=["screwdrivers_02_a" if i % 2 else "screwdrivers_02_b"], centro=(0, 0, 0) if i % 2 else (-0.075, 0, 0), rx=math.pi / 2, scala=1.25, peso=2)
 for x in (-0.5, -0.36, -0.22):
@@ -288,18 +288,18 @@ def server(x, z, verso):
         luci.scatola((fronte + verso * 0.0, 2.1, cz), (0.006, 0.02, 0.72), CIANO, r=0)
         for j in range(15):
             y = 0.24 + j * 0.122
-            tinta = ("#2f343b", "#3a414a", "#2a2e34")[(i + j) % 3]
-            k.scatola((fronte - verso * 0.045, y, cz), (0.05, 0.108, 0.8), tinta, "metal", r=0.004)
+            tinta = ("#4d5661", "#5b6572", "#454d57")[(i + j) % 3]
+            k.scatola((fronte - verso * 0.045, y, cz), (0.05, 0.108, 0.8), tinta, "metal", r=0)
             if (i * 3 + j) % 4 == 0:
                 for q in range(4):
-                    k.scatola((fronte - verso * 0.018, y, cz - 0.27 + q * 0.18), (0.008, 0.075, 0.16), "#565e68", "metal", r=0)
+                    k.scatola((fronte - verso * 0.018, y, cz - 0.27 + q * 0.18), (0.008, 0.075, 0.16), "#87919d", "metal", r=0)
             else:
                 for q in range(9):
                     k.scatola((fronte - verso * 0.0185, y, cz - 0.3 + q * 0.055), (0.004, 0.06, 0.03), "#15171a", r=0)
         for j in range(4):
             y = 0.6 + j * 0.36
             k.tubo([(fronte, y, cz + 0.36), (fronte + verso * 0.05, y - 0.08, cz + 0.385), (fronte + verso * 0.03, y - 0.24, cz + 0.4), (fronte, y - 0.36, cz + 0.36)], 0.007, (BLU, ARANCIO, BLU, LIME)[j], lati=5, curva=0.03)
-    luce((x + verso * 0.6, 2.2, z), (0.05, 2.7), 10, "#59b6ff", (-verso * 0.6, -1, 0))
+    luce((x + verso * 1.1, 2.6, z), (0.1, 2.8), 48, "#a9d4ff", (-verso, -0.9, 0))
 
 
 server(-9.5, 5.2, 1)
@@ -378,6 +378,92 @@ for s in (-1, 1):
     luci.scatola((tx + s * 1.22, 0.922, tz + 0.1), (0.27, 0.002, 0.18), "#2470b8", r=0, ry=s * 0.15)
     for x in (-0.6, -0.2, 0.2, 0.6):
         k.scatola((tx + x, 0.35, tz + s * 0.395), (0.3, 0.34, 0.012), "#465061", "paint", r=0.006)
+
+
+# Chi lavora al tavolo ha lasciato le sue cose sul bordo.
+k.cilindro((tx - 0.95, 0.955, tz + 0.55), 0.036, 0.032, 0.09, ARANCIO, lati=22)
+k.cilindro((tx - 0.95, 0.992, tz + 0.55), 0.03, 0.03, 0.01, "#4a2c1a", lati=22, r=0)
+k.tubo([(tx - 0.918, 0.975, tz + 0.55), (tx - 0.888, 0.972, tz + 0.55), (tx - 0.888, 0.938, tz + 0.55), (tx - 0.918, 0.935, tz + 0.55)], 0.005, ARANCIO, lati=8, curva=0.012)
+k.scatola((tx - 0.62, 0.914, tz + 0.57), (0.2, 0.018, 0.14), "#2a78c2", r=0.003, ry=0.12)
+k.scatola((tx - 0.62, 0.9235, tz + 0.57), (0.19, 0.004, 0.13), "#c2bfb7", r=0, ry=0.12)
+k.cilindro((tx - 0.57, 0.93, tz + 0.57), 0.004, 0.004, 0.13, LIME, lati=8, r=0, rz=math.pi / 2, ry=0.7)
+k.tubo([(tx + 0.72 + 0.085 * math.cos(a), 0.945 + 0.02 * math.sin(a), tz + 0.56 - 0.07 * math.sin(a)) for a in (0.0, 0.5, 1.0, 1.57, 2.1, 2.6, 3.14)], 0.009, NERO, lati=8)
+for s in (-1, 1):
+    k.cilindro((tx + 0.72 + s * 0.085, 0.94, tz + 0.57), 0.036, 0.036, 0.028, FERRO, lati=22, r=0.006, rz=math.pi / 2)
+    k.cilindro((tx + 0.72 + s * 0.068, 0.94, tz + 0.57), 0.03, 0.03, 0.02, ARANCIO, "fabric", 20, r=0.006, rz=math.pi / 2)
+posa("circuit_board", (tx + 0.3, 0.902, tz + 0.56), ry=0.2, scala=0.42, peso=2)
+posa("screwdrivers_02", (tx + 0.1, 0.912, tz - 0.57), ry=1.4, scala=0.9, peso=2)
+
+# ---------------------------------------------------------------- rover sulla pedana e casse da trasporto
+rx0, rz0 = -2.35, 5.15
+k.cilindro((rx0, 0.05, rz0), 0.98, 0.94, 0.1, NERO, "metal", 56, r=0.008)
+luci.cilindro((rx0, 0.05, rz0), 0.985, 0.985, 0.014, CIANO, lati=56, r=0)
+k.cilindro((rx0, 0.103, rz0), 0.88, 0.88, 0.008, "#5a636e", "metal", 56, r=0)
+q = lambda x, y, z: (rx0 + x, 0.107 + y, rz0 + z)
+for s in (-1, 1):
+    # Bilanciere: due ruote davanti sul braccio snodato, una dietro.
+    k.tubo([q(s * 0.3, 0.3, 0.02), q(s * 0.33, 0.26, 0.24), q(s * 0.33, 0.13, 0.4)], 0.017, ACCIAIO, "metal", 12, curva=0.04)
+    k.tubo([q(s * 0.33, 0.25, 0.22), q(s * 0.33, 0.13, 0.0)], 0.015, ACCIAIO, "metal", 12)
+    k.tubo([q(s * 0.3, 0.3, 0.02), q(s * 0.33, 0.28, -0.2), q(s * 0.33, 0.13, -0.4)], 0.017, ACCIAIO, "metal", 12, curva=0.04)
+    k.cilindro(q(s * 0.31, 0.3, 0.02), 0.035, 0.035, 0.06, ARANCIO, "metal", 22, rz=math.pi / 2)
+    for z in (-0.4, 0.0, 0.4):
+        k.cilindro(q(s * 0.4, 0.125, z), 0.125, 0.125, 0.12, "#2b2f34", "fabric", 20, r=0.014, rz=math.pi / 2)
+        for i in range(14):
+            a = i / 14 * math.tau
+            k.scatola(q(s * 0.4, 0.125 + 0.126 * math.cos(a), z + 0.126 * math.sin(a)), (0.115, 0.012, 0.018), "#1d2024", r=0, rx=-a)
+        k.cilindro(q(s * 0.462, 0.125, z), 0.07, 0.064, 0.012, ACCIAIO, "metal", 24, rz=math.pi / 2)
+        k.cilindro(q(s * 0.47, 0.125, z), 0.026, 0.024, 0.014, ARANCIO, "metal", 16, rz=math.pi / 2)
+k.scatola(q(0, 0.33, 0), (0.46, 0.13, 0.7), "#979ea5", r=0.03, giri=3)
+k.scatola(q(0, 0.262, 0), (0.4, 0.03, 0.64), NERO, r=0.008)
+k.scatola(q(0, 0.41, -0.12), (0.5, 0.014, 0.44), "#17345c", "metal", r=0.004)
+for i in range(4):
+    for j in range(3):
+        k.scatola(q(-0.18 + i * 0.12, 0.418, -0.26 + j * 0.14), (0.112, 0.004, 0.13), "#235a9c", r=0)
+k.scatola(q(0, 0.33, 0.353), (0.3, 0.07, 0.012), NERO, r=0.004)
+for s in (-1, 1):
+    luci.cilindro(q(s * 0.1, 0.33, 0.361), 0.022, 0.022, 0.006, "#eef4ff", lati=20, r=0, rx=math.pi / 2)
+luci.scatola(q(0, 0.4, 0.2), (0.3, 0.004, 0.02), LIME, r=0)
+k.tubo([q(0.13, 0.4, 0.22), q(0.13, 0.68, 0.22)], 0.014, NERO, "metal", 12)
+k.scatola(q(0.13, 0.72, 0.235), (0.2, 0.08, 0.08), "#979ea5", r=0.016, giri=3)
+for s in (-1, 1):
+    k.cilindro(q(0.13 + s * 0.05, 0.72, 0.28), 0.026, 0.028, 0.02, NERO, lati=20, rx=math.pi / 2)
+k.tubo([q(-0.15, 0.4, 0.2), q(-0.15, 0.56, 0.28), q(-0.15, 0.44, 0.5), q(-0.15, 0.36, 0.5)], 0.014, ARANCIO, "metal", 12, curva=0.025)
+k.tubo([q(-0.18, 0.4, -0.3), q(-0.18, 0.82, -0.34)], 0.004, NERO, lati=6)
+luci.cilindro(q(-0.18, 0.825, -0.34), 0.01, 0.01, 0.018, CIANO, lati=10, r=0)
+
+cx0, cz0 = 2.35, 5.3
+
+
+def cassa(x, y, z, w, h, d, tinta, ry=0.0):
+    c, s = math.cos(ry), math.sin(ry)
+    q = lambda px, py, pz: (x + px * c + pz * s, y + py, z - px * s + pz * c)
+    k.scatola(q(0, h / 2, 0), (w - 0.02, h - 0.02, d - 0.02), tinta, r=0.006, ry=ry)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            k.scatola(q(sx * (w / 2 - 0.012), h / 2, sz * (d / 2 - 0.012)), (0.03, h, 0.03), ACCIAIO, "metal", r=0.004, ry=ry)
+        for py in (0.012, h - 0.012, h * 0.62):
+            k.scatola(q(0, py, sx * (d / 2 - 0.01)), (w, 0.024, 0.024), ACCIAIO, "metal", r=0.003, ry=ry)
+        for py in (0.012, h - 0.012):
+            k.scatola(q(sx * (w / 2 - 0.01), py, 0), (0.024, 0.024, d), ACCIAIO, "metal", r=0.003, ry=ry)
+        k.scatola(q(sx * w * 0.28, h * 0.62, d / 2 + 0.003), (0.07, 0.09, 0.012), "#7d848b", "metal", r=0.003, ry=ry)
+    k.tubo([q(-0.07, h * 0.36, d / 2), q(-0.07, h * 0.36, d / 2 + 0.03), q(0.07, h * 0.36, d / 2 + 0.03), q(0.07, h * 0.36, d / 2)], 0.008, NERO, lati=8, curva=0.012)
+
+
+for sx in (-1, 1):
+    for sz in (-1, 1):
+        k.cilindro((cx0 + sx * 0.48, 0.045, cz0 + sz * 0.24), 0.045, 0.045, 0.03, NERO, lati=18, rz=math.pi / 2)
+cassa(cx0, 0.09, cz0, 1.15, 0.46, 0.66, "#2a4f80")
+cassa(cx0 - 0.17, 0.55, cz0 - 0.03, 0.72, 0.32, 0.5, "#30363d", 0.08)
+k.scatola((cx0 + 0.42, 0.62, cz0), (0.2, 0.14, 0.3), ARANCIO, r=0.014, giri=2, ry=-0.1)
+k.tubo([(cx0 + 0.42, 0.69, cz0 - 0.09), (cx0 + 0.42, 0.74, cz0 - 0.09), (cx0 + 0.42, 0.74, cz0 + 0.09), (cx0 + 0.42, 0.69, cz0 + 0.09)], 0.009, NERO, lati=8, curva=0.015)
+# Portatile aperto che guarda l'ingresso.
+k.scatola((cx0 - 0.17, 0.882, cz0 + 0.02), (0.34, 0.018, 0.23), "#9aa1a8", "metal", r=0.005)
+k.scatola((cx0 - 0.17, 0.892, cz0 + 0.0), (0.3, 0.003, 0.12), "#24282d", r=0)
+k.scatola((cx0 - 0.17, 0.985, cz0 - 0.13), (0.34, 0.22, 0.01), "#9aa1a8", "metal", r=0.004, rx=-0.28)
+luci.scatola((cx0 - 0.17, 0.985, cz0 - 0.123), (0.315, 0.195, 0.004), "#12406e", r=0, rx=-0.28)
+for i, w in enumerate((0.12, 0.2, 0.16, 0.09)):
+    luci.scatola((cx0 - 0.3 + w / 2, 1.045 - i * 0.034, cz0 - 0.1375 + i * 0.0098), (w, 0.01, 0.003), (CIANO, LIME, ARANCIO, CIANO)[i], r=0, rx=-0.28)
+sospesa((-3.2, 5.2), (3.2, 5.2), 3.35, 95)
 
 
 # ---------------------------------------------------------------- i tre banchi
@@ -639,8 +725,8 @@ fuori.oggetto(materiale_luce("vicine", 0.5))
 
 if MODO == "prova":
     fotografa(USCITA, (
-        ("ingresso", (0, 2.1, 7.4), (0, 1.5, -2), 18), ("banchi", (1.2, 1.9, -1.0), (2.2, 1.1, -4.4), 20),
-        ("salotto", (2.5, 1.9, 1.5), (8, 0.7, 6), 20), ("ovest", (3.5, 2.2, 5.5), (-8, 1.2, -1), 19),
+        ("ingresso", (0, 2.1, 7.6), (0, 1.0, 1), 18), ("banchi", (1.2, 1.9, -1.0), (2.2, 1.1, -4.4), 20),
+        ("rover", (0.4, 1.7, 2.2), (-0.9, 0.4, 5.4), 18), ("ovest", (3.5, 2.2, 5.5), (-8, 1.2, -1), 19),
     ))
     sys.exit()
 

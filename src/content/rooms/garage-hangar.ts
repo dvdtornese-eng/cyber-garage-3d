@@ -30,8 +30,11 @@ export const STOOLS = [
   [1.9, 1],
 ] as const;
 export const STOOL_RADIUS = 0.25;
-/** Carrello attrezzi e cassone, contro la parete nord. */
-export const CARTS = [{ x: 5.6, z: -7.55, w: 1.4, d: 0.7 }] as const;
+/** Carrello attrezzi e trapano a colonna, contro la parete nord. */
+export const CARTS = [{ x: 5.8, z: -7.55, w: 2.3, d: 0.7 }] as const;
+/** Pedana del rover e casse da trasporto, fra il tavolo e l'ingresso. */
+export const ROVER = { x: -2.35, z: 5.15, radius: 1 };
+export const CASES = { x: 2.35, z: 5.3, w: 1.25, d: 0.75 };
 
 const box = (x: number, z: number, w: number, d: number): Collider => ({
   kind: 'box',
@@ -72,6 +75,8 @@ export default {
     circle(COFFEE_TABLE.x, COFFEE_TABLE.z, COFFEE_TABLE.radius),
     ...PLANTS.map(([x, z]) => circle(x, z, PLANT_RADIUS)),
     ...STOOLS.map(([x, z]) => circle(x, z, STOOL_RADIUS)),
+    circle(ROVER.x, ROVER.z, ROVER.radius),
+    box(CASES.x, CASES.z, CASES.w, CASES.d),
     ...CARTS.map(({ x, z, w, d }) => box(x, z, w, d)),
   ],
   interactables: [
