@@ -9,7 +9,7 @@ import {
   projectOf,
   stageOf,
 } from '../../src/npc/logic/campus';
-import { WALK_SPEED, advance, createWalker, openRoutine } from '../../src/npc/logic/routine';
+import { WALK_SPEED, advance, createWalker, openRoutine, plannerFor } from '../../src/npc/logic/routine';
 import {
   GREET_COOLDOWN,
   canGreet,
@@ -54,6 +54,21 @@ describe('routine dei personaggi', () => {
     expect(still).toMatchObject({ x: 0, animation: 'idle' });
     const empty: RoutineStep[] = [{ kind: 'walk', to: [0, 0, 0] }];
     advance(createWalker({ start, routine: empty }), empty, 10);
+  });
+});
+
+describe('arrivo al posto di lavoro', () => {
+  // Il percorso vero si ferma a distanza dal banco: chi lavora deve fare anche l'ultimo passo.
+  const plan = plannerFor({ findPath: () => ({ points: [{ x: 0, z: 0.5 }], complete: false }) });
+  const bench: RoutineStep[] = [
+    { kind: 'walk', to: [0, 0, 0] },
+    { kind: 'stay', animation: 'work', seconds: 10, heading: 0 },
+  ];
+
+  it('finisce proprio a ridosso del banco, non dove arriva il percorso', () => {
+    const walker = createWalker({ start: { position: [0, 0, 2], heading: 0 }, routine: bench }, plan);
+    advance(walker, bench, 3, plan);
+    expect(walker).toMatchObject({ x: 0, z: 0, animation: 'work' });
   });
 });
 

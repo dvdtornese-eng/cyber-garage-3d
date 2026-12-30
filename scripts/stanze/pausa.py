@@ -635,8 +635,8 @@ def supporti_neon():
 
 def tappeti():
     for r, h, t in ((1.75, 0.004, "petrolio"), (1.55, 0.006, "crema"), (1.47, 0.008, "petrolio")):
-        cil("fabric", t, TAVOLI[0][0], TAVOLI[0][1], h, r, 0.004, 48)
-    anello("fabric", "crema", TAVOLI[0][0], TAVOLI[0][1], 0.011, 1.12, 0.008, lati=64, sezione=4)
+        cil("fabric", t, TAVOLI[0][0], TAVOLI[0][1], h, r, 0.004, 48, liscio=True)
+    anello("fabric", "crema", TAVOLI[0][0], TAVOLI[0][1], 0.011, 1.12, 0.008, lati=48, sezione=4, liscio=True)
     # Il tappeto del salotto: spesso, con la bordura, le losanghe e le frange.
     x, z = TAVOLINO[0], TAVOLINO[1] + 0.3
     for sx, sz, h, t in ((3.8, 2.7, 0.01, "mattone"), (3.5, 2.4, 0.016, "crema"), (3.3, 2.2, 0.02, "petrolio")):

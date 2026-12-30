@@ -20,17 +20,17 @@ export interface Walker {
 }
 
 /**
- * Come arrivare da un punto a un altro. `seat`: alla meta ci si siede, quindi si finisce proprio lì
- * anche se è dentro un mobile.
+ * Come arrivare da un punto a un altro. `exact`: alla meta ci si ferma a fare qualcosa (ci si siede, si
+ * lavora al banco), quindi si finisce proprio lì anche se è dentro un mobile o a ridosso.
  */
-export type Planner = (from: Waypoint, to: Waypoint, seat: boolean) => readonly Waypoint[];
+export type Planner = (from: Waypoint, to: Waypoint, exact: boolean) => readonly Waypoint[];
 
-/** Percorso vero, intorno a muri e arredi. Chi va a sedersi fa l'ultimo passo fin dentro il posto. */
+/** Percorso vero, intorno a muri e arredi. Chi va a fermarsi in un posto fa l'ultimo passo fin lì. */
 export const plannerFor =
   (navigator: Pick<Navigator, 'findPath'>): Planner =>
-  (from, to, seat) => {
+  (from, to, exact) => {
     const route = navigator.findPath(from, to);
-    if (seat && !route.complete) route.points.push({ x: to.x, z: to.z });
+    if (exact && !route.complete) route.points.push({ x: to.x, z: to.z });
     return route.points;
   };
 
@@ -72,7 +72,7 @@ export function advance(
       if (!walker.path) {
         const after = routine[(walker.index + 1) % routine.length]!;
         const goal = { x: step.to[0], z: step.to[2] };
-        walker.path = plan?.(walker, goal, after.kind === 'stay' && after.animation === 'sit') ?? [goal];
+        walker.path = plan?.(walker, goal, after.kind === 'stay') ?? [goal];
         walker.next = 0;
       }
       for (; walker.next < walker.path.length; walker.next++) {
