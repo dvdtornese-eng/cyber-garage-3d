@@ -6,9 +6,11 @@ import type { GameContext } from '../../src/contracts/runtime';
 import { newSave } from '../../src/contracts/save';
 import type { AreaDefinition } from '../../src/contracts/world';
 import { content } from '../../src/content';
+import { AMBIENCE, bedLevel, bedsFor } from '../../src/audio/ambience';
+import { AMBIENCE_LOOPS } from '../../src/audio/ambience-loops';
 import { LOOPS } from '../../src/audio/loops';
 import { channelVolume, cueVariants, decodeDataUrl, musicFor, pickVariant } from '../../src/audio/logic';
-import { createAudioSystem, type AudioEnvironment } from '../../src/audio/system';
+import { createAudioSystem, DUCK, type AudioEnvironment } from '../../src/audio/system';
 
 const sounds = content.sounds;
 const MUSIC = ['music-campus', 'music-garage', 'music-activity'];
@@ -93,6 +95,7 @@ const param = () => ({
 function setup() {
   const gains: { gain: ReturnType<typeof param> }[] = [];
   const sources: {
+    onended: unknown;
     buffer: { url: string } | null;
     loopStart: number;
     loopEnd: number;
@@ -137,6 +140,7 @@ function setup() {
   };
   const page = { ...target, visibilityState: 'visible' as DocumentVisibilityState };
   const createContext = vi.fn(() => context as unknown as AudioContext);
+  const player = { position: [0, 0, 0] as [number, number, number] };
   const env: AudioEnvironment = {
     window: target as unknown as Window,
     document: page as unknown as Document,
@@ -151,6 +155,7 @@ function setup() {
   const game = {
     content,
     save: { state: save },
+    locate: () => player.position,
     events: {
       on: (type: string, handler: (event: unknown) => void) => {
         handlers.set(type, handler);
@@ -177,7 +182,10 @@ function setup() {
     listeners.get('pointerdown')!();
     await settle();
   };
-  const playing = () => sources.map((source) => source.buffer?.url ?? '');
+  const all = () => sources.map((source) => source.buffer?.url ?? '');
+  const tracks = () => sources.filter((source) => source.buffer?.url.includes('music-'));
+  const playing = () => all().filter((url) => !url.includes('ambience-'));
+  const bed = (id: string) => sources.find((source) => source.buffer?.url.includes(id));
   return {
     context,
     createContext,
@@ -188,6 +196,9 @@ function setup() {
     system,
     gains,
     sources,
+    player,
+    tracks,
+    bed,
     emit,
     enter,
     gesture,
@@ -205,22 +216,93 @@ describe('sistema audio', () => {
     await t.gesture();
     expect(t.context.resume).toHaveBeenCalled();
     expect(t.playing()).toEqual([sounds.get('music-campus')!.url]);
-    expect(t.sources[0]!.loopStart).toBe(LOOPS['music-campus']!.start);
-    expect(t.sources[0]!.loopEnd).toBeCloseTo(0.5 + LOOPS['music-campus']!.length);
+    const [music] = t.tracks();
+    expect(music!.loopStart).toBe(LOOPS['music-campus']!.start);
+    expect(music!.loopEnd).toBeCloseTo(0.5 + LOOPS['music-campus']!.length);
   });
 
   it('cambia brano con area ed esperienze, sfumando quello di prima', async () => {
     const t = setup();
     await t.gesture();
+    // Fra un cambio e l'altro passa abbastanza tempo perché il passaggio cominci.
+    const later = () => (t.context.currentTime += 10);
     await t.enter('campus');
+    later();
     await t.enter('garage');
+    later();
     await t.emit('experience:opened', { target: { kind: 'talk', npcId: 'x' } });
     await t.emit('experience:opened', { target: { kind: 'activity', activityId: 'x' } });
+    later();
     await t.emit('experience:closed', { target: { kind: 'activity', activityId: 'x' } });
     const urls = ['campus', 'garage', 'activity', 'garage'].map((id) => sounds.get(`music-${id}`)!.url);
     expect(t.playing()).toEqual(urls);
-    expect(t.sources.slice(0, 3).every((source) => source.stop.mock.calls.length === 1)).toBe(true);
-    expect(t.sources[3]!.stop).not.toHaveBeenCalled();
+    const tracks = t.tracks();
+    expect(tracks.slice(0, 3).every((source) => source.stop.mock.calls.length === 1)).toBe(true);
+    expect(tracks[3]!.stop).not.toHaveBeenCalled();
+  });
+
+  it("passa da un brano all'altro sulla battuta", async () => {
+    const t = setup();
+    await t.gesture();
+    await t.enter('campus');
+    const { bar } = LOOPS['music-campus']!;
+    t.context.currentTime = 4;
+    await t.enter('garage');
+    const [first, second] = t.tracks();
+    const at = 2 * bar!;
+    expect(second!.start).toHaveBeenCalledWith(at, LOOPS['music-garage']!.start);
+    expect(first!.stop.mock.calls.at(-1)![0]).toBeCloseTo(at + bar!);
+  });
+
+  it('annulla il passaggio se si torna indietro prima della battuta', async () => {
+    const t = setup();
+    await t.gesture();
+    await t.enter('campus');
+    t.context.currentTime = 4;
+    await t.enter('garage');
+    t.context.currentTime = 4.5;
+    await t.enter('campus');
+    const [first, second] = t.tracks();
+    expect(t.tracks()).toHaveLength(2);
+    expect(second!.stop).toHaveBeenCalledWith();
+    expect(first!.stop.mock.calls.at(-1)![0]).toBeGreaterThan(1000);
+  });
+
+  it('abbassa musica e ambiente mentre qualcuno parla', async () => {
+    const t = setup();
+    await t.gesture();
+    const [music, , ambience, duckMusic, duckAmbience] = t.gains;
+    const levels = () => [duckMusic!.gain.value, duckAmbience!.gain.value];
+    await t.emit('dialogue:line', { npcId: 'x', dialogueId: 'x', nodeId: 'x' });
+    expect(levels()).toEqual([DUCK.music, DUCK.ambience]);
+    // Il volume scelto dall'utente non si tocca.
+    expect([music!.gain.value, ambience!.gain.value]).toEqual([0.5, 0.5]);
+    await t.emit('dialogue:ended', { npcId: 'x', dialogueId: 'x' });
+    expect(levels()).toEqual([1, 1]);
+  });
+
+  it('ogni posto ha il suo ambiente, e la fontana si sente solo da vicino', async () => {
+    const t = setup();
+    await t.gesture();
+    await t.enter('campus');
+    expect(t.bed('ambience-birds')!.loopStart).toBe(AMBIENCE_LOOPS['ambience-birds']!.start);
+    const water = t.bed('ambience-water')!;
+    const fountain = bedsFor('campus', null)[1]!;
+    expect(bedLevel(fountain, [fountain.at![0], 0, fountain.at![1]])).toBe(fountain.gain);
+    expect(bedLevel(fountain, [fountain.at![0] + 30, 0, fountain.at![1]])).toBe(0);
+    await t.enter('garage');
+    expect(water.stop).toHaveBeenCalled();
+    expect(t.bed('ambience-room')).toBeDefined();
+  });
+
+  it('nella stanza delle idee il fondo è più basso', async () => {
+    const t = setup();
+    await t.gesture();
+    await t.enter('garage');
+    const gains = t.gains.length;
+    await t.emit('room:entered', { areaId: 'garage', roomId: 'ideas' });
+    expect(t.gains).toHaveLength(gains);
+    expect(t.gains.at(-1)!.gain.value).toBe(AMBIENCE['garage/ideas']![0]!.gain);
   });
 
   it('suona gli effetti e segue le impostazioni', async () => {
