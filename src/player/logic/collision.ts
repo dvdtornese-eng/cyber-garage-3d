@@ -57,12 +57,15 @@ export function resolve(
   point: Point,
   area: Pick<AreaDefinition, 'bounds' | 'colliders'>,
   radius = PLAYER_RADIUS,
+  /** Ostacoli che in questo momento si scavalcano o si passano sotto. */
+  passable?: (collider: Collider) => boolean,
 ): void {
   const { min, max } = area.bounds;
   // Più passate: negli angoli uscire da un ostacolo può far entrare in un altro.
   for (let pass = 0; pass < 6; pass++) {
     let moved = false;
-    for (const collider of area.colliders) moved = pushOut(point, collider, radius) || moved;
+    for (const collider of area.colliders)
+      if (!passable?.(collider)) moved = pushOut(point, collider, radius) || moved;
     point.x = clamp(point.x, min[0] + radius, max[0] - radius);
     point.z = clamp(point.z, min[1] + radius, max[1] - radius);
     if (!moved) return;

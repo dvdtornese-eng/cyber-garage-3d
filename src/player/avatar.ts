@@ -24,6 +24,7 @@ import {
   type Object3D,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createBend } from '../animation/bend';
 import { gaitScale, gaitSpeed } from '../animation/gait';
 import { allowForPoses } from '../animation/pose-bounds';
 import {
@@ -40,9 +41,32 @@ export interface Avatar {
   /** La persona, senza l'ombra: si nasconde quando la camera è troppo vicina. */
   body: Object3D;
   /** `blend`: 0 fermo, 1 in cammino; `speed` in m/s. */
-  animate(delta: number, blend: number, speed: number, still: boolean, sitting?: boolean): void;
+  animate(
+    delta: number,
+    blend: number,
+    speed: number,
+    still: boolean,
+    sitting?: boolean,
+    stance?: Readonly<Stance>,
+  ): void;
   dispose(): void;
 }
+
+/** Come sta il corpo, da 0 a 1: accovacciato, per aria, appena atterrato. */
+export interface Stance {
+  crouch: number;
+  air: number;
+  dip: number;
+  /** Metri fra i piedi e l'appoggio sotto, per lasciare l'ombra a terra. */
+  height: number;
+}
+
+/** Piega delle gambe in radianti: accovacciati, per aria, atterrando. */
+const BEND = { crouch: 0.85, air: 0.65, dip: 0.5 };
+/** Busto in avanti da accovacciati. */
+const LEAN = 0.55;
+
+const legs = (crouch: number, dip: number) => Math.max(crouch * BEND.crouch, dip * BEND.dip);
 
 /** Ombra morbida sotto i piedi, anche quando le ombre vere sono spente. */
 function blob(): Mesh {
@@ -194,7 +218,8 @@ function build(look: AvatarAppearance): Pick<Avatar, 'body' | 'animate'> {
   let time = 0;
   return {
     body,
-    animate(delta, blend, speed, still) {
+    animate(delta, blend, speed, still, _sitting, stance) {
+      body.scale.y = 1 - (stance?.crouch ?? 0) * 0.3;
       time += delta;
       phase += delta * (4 + speed * 1.6) * (blend > 0.01 ? 1 : 0);
       const swing = Math.sin(phase) * blend * Math.min(0.9, 0.3 + speed * 0.11);
@@ -245,21 +270,46 @@ async function load(look: AvatarAppearance, models: ModelScope): Promise<Avatar 
   };
   const pace = { walk: natural('walk'), run: natural('run') };
   const sit = play('sit')?.setEffectiveWeight(0);
+  // Movimenti del modello, se li ha; altrimenti si piega il corpo sopra il cammino.
+  const crouch = play('crouch-idle')?.setEffectiveWeight(0);
+  const sneak = play('crouch-walk')?.setEffectiveWeight(0);
+  const air = play('jump-air')?.setEffectiveWeight(0);
+  const bend = createBend(root);
+  const squat = () => bend.apply(BEND.crouch, 1, LEAN, 0.2);
+  const walking = animations.find((candidate) => candidate.name === 'walk');
+  const slow = sneak
+    ? natural('crouch-walk')
+    : walking
+      ? gaitSpeed(root, walking, { apply: squat, restore: bend.restore })
+      : 0;
   let seat = 0;
   return {
     root: new Group(),
     body: root,
-    animate(delta, blend, speed, _still, sitting) {
+    animate(delta, blend, speed, _still, sitting, stance) {
+      bend.restore();
       const toward = sitting && sit ? delta : -delta;
       seat = Math.min(1, Math.max(0, seat + toward / SIT_FADE));
-      const upright = 1 - seat;
+      const low = stance?.crouch ?? 0;
+      const up = air ? (stance?.air ?? 0) : 0;
+      const upright = (1 - seat) * (1 - up);
+      const tall = upright * (crouch && sneak ? 1 - low : 1);
       sit?.setEffectiveWeight(seat);
-      idle?.setEffectiveWeight(upright * (1 - blend));
+      air?.setEffectiveWeight(up);
+      crouch?.setEffectiveWeight(upright * low * (1 - blend));
+      sneak?.setEffectiveWeight(upright * low * blend).setEffectiveTimeScale(gaitScale(speed, slow));
+      idle?.setEffectiveWeight(tall * (1 - blend));
       const jog = run ? Math.min(1, Math.max(0, (speed - JOG.from) / (JOG.to - JOG.from))) : 0;
-      walk?.setEffectiveWeight(upright * blend * (1 - jog));
-      walk?.setEffectiveTimeScale(gaitScale(speed, pace.walk));
-      run?.setEffectiveWeight(upright * blend * jog).setEffectiveTimeScale(gaitScale(speed, pace.run));
+      walk?.setEffectiveWeight(tall * blend * (1 - jog));
+      walk?.setEffectiveTimeScale(gaitScale(speed, pace.walk + (slow - pace.walk) * low));
+      run?.setEffectiveWeight(tall * blend * jog).setEffectiveTimeScale(gaitScale(speed, pace.run));
       mixer.update(delta);
+      if (!stance) return;
+      const folded = crouch && sneak ? 0 : low;
+      const tuck = air ? 0 : stance.air;
+      const feet = legs(folded, stance.dip);
+      const all = feet + tuck * BEND.air;
+      bend.apply(all, all > 0 ? feet / all : 0, folded * LEAN + stance.dip * 0.15, folded * 0.2 + tuck * 0.7);
     },
     dispose() {
       mixer.stopAllAction();
@@ -274,6 +324,14 @@ export async function createAvatar(game: GameContext, models: ModelScope): Promi
   const avatar = fromModel ?? { root: new Group(), dispose: () => {}, ...build(look) };
   if (game.quality.shadows) avatar.body.traverse((node) => (node.castShadow = true));
   avatar.root.name = 'player';
-  avatar.root.add(avatar.body, blob());
-  return avatar;
+  const shade = blob();
+  avatar.root.add(avatar.body, shade);
+  const { animate } = avatar;
+  return {
+    ...avatar,
+    animate(delta, blend, speed, still, sitting, stance) {
+      shade.position.y = 0.015 - (stance?.height ?? 0);
+      animate(delta, blend, speed, still, sitting, stance);
+    },
+  };
 }
