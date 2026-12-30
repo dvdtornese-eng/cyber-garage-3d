@@ -1,4 +1,4 @@
-import { AnimationClip, BoxGeometry, Group, Mesh, Scene } from 'three';
+import { AnimationClip, BoxGeometry, Group, Mesh, Scene, VectorKeyframeTrack } from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   CHARACTER_ANIMATIONS,
@@ -68,9 +68,9 @@ function fakeGame(maxNpcs = 8) {
   };
   const barks = () =>
     emitted.filter(([type]) => type === 'npc:bark').map(([, e]) => e as GameEvents['npc:bark']);
-  const enterGarage = () => {
+  const enterGarage = (scope = models) => {
     const garage = content.areas.get('garage')!;
-    return npcSystem.areaEntered!({ scene }, garage, garage.spawns.default, models);
+    return npcSystem.areaEntered!({ scene }, garage, garage.spawns.default, scope);
   };
   return {
     game,
@@ -170,6 +170,26 @@ describe('il sistema dei personaggi', () => {
     t.game.events.emit('experience:closed', { target: { kind: 'talk', npcId: 'nives' } });
     t.run(20);
     expect(t.at('nives')).not.toEqual(still);
+  });
+
+  it('chi è seduto muove la bocca quando la battuta è sua, se il modello sa farlo', async () => {
+    const t = fakeGame();
+    const clip = (name: string, size: number) =>
+      new AnimationClip(name, 1, [new VectorKeyframeTrack('body.scale', [0], [size, size, size])]);
+    await t.enterGarage({
+      ...models,
+      load: async (id) => {
+        const model = await models.load(id);
+        model.root.children[0]!.name = 'body';
+        return { ...model, animations: [...model.animations, clip('sit-talk', 2)] };
+      },
+    });
+    const body = t.scene.getObjectByName('npc-teo')!.getObjectByName('body')!;
+    t.run(1);
+    expect(body.scale.x).toBe(1);
+    t.game.events.emit('experience:opened', { target: { kind: 'talk', npcId: 'teo' } });
+    t.run(1);
+    expect(body.scale.x).toBeCloseTo(2);
   });
 
   it('chi chiacchiera si fa sentire da chi è vicino, senza affollare lo schermo', async () => {
