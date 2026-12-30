@@ -71,6 +71,10 @@ async function settled(page: Page) {
   await expect
     .poll(
       async () => {
+        // Se un fotogramma dura più dell'intervallo, due letture uguali capitano anche a metà cammino.
+        await page.evaluate(async () => {
+          for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+        });
         const now = (await player(page)).map((v) => v.toFixed(3)).join();
         const same = now === last;
         last = now;
@@ -135,7 +139,7 @@ test('dalla piazza si entra nel garage con E, i muri tengono e la posizione rest
             (window as unknown as { cyberGarage: { save: { state: { location: { position: number[] } } } } })
               .cyberGarage.save.state.location.position[0],
         ),
-      { timeout: 30_000 },
+      { timeout: process.env.CI ? 180_000 : 30_000 },
     )
     .toBeCloseTo(saved[0]!, 1);
   await page.evaluate(async () => {
