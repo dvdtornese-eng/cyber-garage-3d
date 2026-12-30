@@ -1,4 +1,4 @@
-import type { CharacterAnimation, NpcDefinition, RoutineStep } from '../../contracts';
+import type { CharacterAnimation, NpcDefinition, Pose, RoutineStep } from '../../contracts';
 import type { Navigator, Waypoint } from '../../navigation';
 
 /** Passo di un personaggio, in metri al secondo. */
@@ -108,4 +108,27 @@ export function advance(
     walker.index = (walker.index + 1) % routine.length;
     stalled = left < before ? 0 : stalled + 1;
   }
+}
+
+/**
+ * Il giro di chi ha mete oltre una porta ancora chiusa: quelle tappe, con le loro soste, si saltano.
+ * Il giro è un cerchio, quindi si parte dalla sua prima riga (`start`) come dalla meta dell'ultimo cammino.
+ */
+export function openRoutine(
+  { start, routine }: Pick<NpcDefinition, 'start' | 'routine'>,
+  isOpen: (x: number, z: number) => boolean,
+): { start: Pose; routine: readonly RoutineStep[]; locked: boolean } {
+  let open = isOpen(start.position[0], start.position[2]);
+  const kept = routine.filter((step) => {
+    if (step.kind === 'walk') open = isOpen(step.to[0], step.to[2]);
+    return open;
+  });
+  if (kept.length === routine.length) return { start, routine, locked: false };
+  if (isOpen(start.position[0], start.position[2])) return { start, routine: kept, locked: true };
+  const first = kept.find((step) => step.kind === 'walk');
+  return {
+    start: first ? { position: first.to, heading: start.heading } : start,
+    routine: kept,
+    locked: true,
+  };
 }

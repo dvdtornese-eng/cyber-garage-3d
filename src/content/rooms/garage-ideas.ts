@@ -73,5 +73,5 @@ export default {
       actions: [{ labelKey: 'vibe.open', kind: 'activity', activityId: 'vibe-coding' }],
     },
   ],
-  npcIds: [],
+  npcIds: ['amal-studio'],
 } satisfies RoomDefinition;
