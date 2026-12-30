@@ -243,6 +243,26 @@
   outline-offset: 3px;
 }
 
+/* Con il doppio in 3D la pagina resta trasparente: legno, carta, puntine e fili sono quelli veri. */
+:root:not([data-contrast='high']) .mirrored .studio-board,
+:root:not([data-contrast='high']) .mirrored .studio-tray {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+:root:not([data-contrast='high']) .mirrored .studio-note,
+:root:not([data-contrast='high']) .mirrored .studio-board > .studio-long,
+:root:not([data-contrast='high']) .mirrored .studio-pin {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+:root:not([data-contrast='high']) .mirrored .studio-yarn,
+:root:not([data-contrast='high']) .mirrored .studio-yarn-shadow,
+:root:not([data-contrast='high']) .mirrored .studio-arrow {
+  opacity: 0;
+}
+
 :root[data-contrast='high'] .studio-board,
 :root[data-contrast='high'] .studio-tray {
   border: 2px solid #fff;

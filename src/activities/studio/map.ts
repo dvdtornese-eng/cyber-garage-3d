@@ -14,6 +14,7 @@ import {
 import { group, make } from '../logic/dom';
 import { createGuide, type Guide } from '../logic/guide';
 import { createBoard, type Card, type Spot } from './board';
+import { createMirror } from './mirror';
 
 const SPOTS: Record<string, Spot> = {
   [QUESTION]: { x: 50, y: 14 },
@@ -171,9 +172,13 @@ export function createMap(body: HTMLElement, game: GameContext, activityId: Id):
     },
   );
   guide.start();
+  const mirror = createMirror(game, board.collect);
 
   return {
+    view: mirror.view,
+    update: () => mirror.update(),
     dispose() {
+      mirror.dispose();
       guide.dispose();
       board.dispose();
       space.dispose();
