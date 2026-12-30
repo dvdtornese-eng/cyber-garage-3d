@@ -27,7 +27,11 @@ cicli(CAMPIONI)
 # Pianta: le stesse misure stanno in src/content/rooms/garage-robotics.ts.
 X, Z, ALTO = 5.1, 4.1, 5.05
 PORTA_ALTA = 2.9
-VANI = {"nord": [], "ovest": [], "est": [(-0.2, 4.6, 1.3, 4.1)], "sud": [(0.0, 2.2, 0, PORTA_ALTA)]}
+FINESTRA, VERSO_RETE = 3.875, 1.6
+VANI = {
+    "nord": [(-FINESTRA, 2.05, 2.15, 4.1), (FINESTRA, 2.05, 2.15, 4.1)], "ovest": [],
+    "est": [(VERSO_RETE, 2.0, 0, PORTA_ALTA)], "sud": [(0.0, 2.2, 0, PORTA_ALTA)],
+}
 
 NERO, FERRO, ACCIAIO, QUERCIA, GRAFITE = "#23262b", "#3a3f47", "#a9adb2", "#c08f5c", "#4c5869"
 ARANCIO, LIME, CHIARO, MARE, GIALLO = "#fa9f0b", "#8fdc14", "#8792a0", "#24466e", "#d9a514"
@@ -39,81 +43,31 @@ luci = Cantiere("luci")
 m = Magazzino(RIDOTTI, ELENCO)
 posati = []
 posa = lambda *a, **b: posati.extend(m.posa(*a, **b))
-LATI = {
-    "nord": (lambda u, y, d=0: (u, y, -Z + d), X),
-    "sud": (lambda u, y, d=0: (-u, y, Z - d), X),
-    "ovest": (lambda u, y, d=0: (-X + d, y, -u), Z),
-    "est": (lambda u, y, d=0: (X - d, y, u), Z),
-}
-
-
-def pezzo(lato, u, y, d, misure, tinta, tipo="metal", dove=k, **come):
-    """Scatola appoggiata a una parete: larghezza, altezza, spessore."""
-    w, h, s = misure
-    dove.scatola(LATI[lato][0](u, y, d), (w, h, s) if lato in ("nord", "sud") else (s, h, w), tinta, tipo, **come)
-
+stanza = Stanza(k, luci, X, Z, ALTO, VANI)
+pezzo, sospesa = stanza.pezzo, stanza.sospesa
 
 # ---------------------------------------------------------------- guscio
 k.lastra([(-X, 0, Z), (X, 0, Z), (X, 0, -Z), (-X, 0, -Z)], "#7d858e", "concrete", peso=1.1)
 k.lastra([(-X, ALTO, -Z), (X, ALTO, -Z), (X, ALTO, Z), (-X, ALTO, Z)], "#343a42", "plaster", peso=0.3)
-for lato, (t, meta) in LATI.items():
-    da, pieni = -meta, []
-    for u, w, sotto, sopra in VANI[lato]:
-        a, b = u - w / 2, u + w / 2
-        pieni += [(da, a, 0, ALTO), (a, b, sopra, ALTO)] + ([(a, b, 0, sotto)] if sotto else [])
-        da = b
-    pieni.append((da, meta, 0, ALTO))
-    for a, b, sotto, sopra in pieni:
-        for giu, su, tinta, tipo in ((0, 1.15, GRAFITE, "paint"), (1.15, ALTO, MARE if lato == "nord" else CHIARO, "paint" if lato == "nord" else "concrete")):
-            y0, y1 = max(sotto, giu), min(sopra, su)
-            if y0 < y1:
-                k.lastra([t(a, y0), t(b, y0), t(b, y1), t(a, y1)], tinta, tipo, peso=0.85)
-        if sotto == 0:
-            pezzo(lato, (a + b) / 2, 0.07, 0.012, (b - a, 0.14, 0.024), NERO, "paint", r=0.004)
-        if sotto < 1.15 < sopra:
-            pezzo(lato, (a + b) / 2, 1.15, 0.015, (b - a, 0.035, 0.03), NERO, r=0.004)
-            pezzo(lato, (a + b) / 2, 1.178, 0.012, (b - a, 0.012, 0.016), CIANO, dove=luci, r=0)
-# Pannelli metallici sul muro nord.
+stanza.pareti(GRAFITE, {"nord": (MARE, "paint"), "sud": (CHIARO, "concrete"), "ovest": (CHIARO, "concrete"), "est": (CHIARO, "concrete")})
+# Pannelli metallici sul muro nord, interrotti dalle finestre.
 for i in range(9):
-    pezzo("nord", -X + 0.57 + i * 1.13, 3.1, 0.012, (1.1, 3.76, 0.024), MARE, "metal", r=0.008, peso=0.8)
-for u, w, sotto, sopra in VANI["est"]:
-    t, alto, fondo = LATI["est"][0], sopra - sotto, 0.3
-    for s in (-1, 1):
-        a = u + s * w / 2
-        q = [t(a, sotto), t(a, sotto, -fondo), t(a, sopra, -fondo), t(a, sopra)]
-        k.lastra(q if s < 0 else q[::-1], CHIARO, "plaster")
-    k.lastra([t(u - w / 2, sopra), t(u - w / 2, sopra, -fondo), t(u + w / 2, sopra, -fondo), t(u + w / 2, sopra)], CHIARO, "plaster")
-    pezzo("est", u, sotto, -0.08, (w + 0.1, 0.05, 0.42), NERO, "metal", r=0.008)
-    for y in (sotto + 0.05, sotto + alto * 0.68, sopra - 0.03):
-        pezzo("est", u, y, -0.22, (w, 0.055, 0.06), NERO, r=0.006)
-    for i in range(6):
-        pezzo("est", u - w / 2 + 0.035 + (w - 0.07) * i / 5, sotto + alto / 2, -0.22, (0.05, alto, 0.055), NERO, r=0.006)
+    for giu, su in ((1.22, 2.12), (4.13, 4.98)) if i in (0, 1, 7, 8) else ((1.22, 4.98),):
+        pezzo("nord", -X + 0.57 + i * 1.13, (giu + su) / 2, 0.012, (1.1, su - giu, 0.024), MARE, "metal", r=0.008, peso=0.8)
+for s in (-1, 1):
+    stanza.finestra("nord", s * FINESTRA, 2.05, 2.15, 4.1, 4)
+stanza.portale("est", VERSO_RETE, 2.0, PORTA_ALTA)
 for x in (-6.7 + 3.4, 3.3):
     k.scatola((x, 0.0008, 0), (0.014, 0.0016, Z * 2), "#4b4e51", r=0, peso=0.3)
 k.scatola((0, 0.0008, 1.7), (X * 2, 0.0016, 0.014), "#4b4e51", r=0, peso=0.3)
 # Travi, canalina dei cavi, tubi.
-for z in (-2.6, 0.4, 3.2):
-    for dy, h, b in ((0.16, 0.028, 0.22), (0, 0.32, 0.026), (-0.16, 0.028, 0.22)):
-        k.scatola((0, 4.78 + dy, z), (2 * X, h, b), FERRO, "metal", r=0, peso=0.5)
-    luci.scatola((0, 4.602, z), (2 * X - 0.8, 0.012, 0.03), BLU, r=0)
+stanza.soffitto((-2.6, 0.4, 3.2), X)
 for dz in (-0.16, 0.16):
     k.scatola((0, 4.3, 1.9 + dz), (2 * X, 0.07, 0.02), FERRO, "metal", peso=0.4)
 for i in range(17):
     k.scatola((-4.8 + i * 0.6, 4.275, 1.9), (0.03, 0.014, 0.3), FERRO, "metal", r=0, peso=0.4)
 for dz, tinta in ((-0.08, NERO), (-0.03, BLU), (0.03, ARANCIO), (0.09, NERO)):
     k.tubo([(-X + i * 1.02, 4.3, 1.9 + dz + 0.012 * math.sin(i * 1.7 + dz * 40)) for i in range(11)], 0.018, tinta, lati=6, peso=0.4)
-
-
-def sospesa(a, b, y, forza, tinta="#f0f4ff"):
-    (x0, z0), (x1, z1) = a, b
-    in_x = abs(x1 - x0) > abs(z1 - z0)
-    lungo, c = math.dist(a, b), ((x0 + x1) / 2, (z0 + z1) / 2)
-    k.scatola((c[0], y, c[1]), (lungo, 0.08, 0.1) if in_x else (0.1, 0.08, lungo), NERO, "metal", r=0.01, peso=0.5)
-    luci.scatola((c[0], y - 0.042, c[1]), (lungo - 0.04, 0.012, 0.07) if in_x else (0.07, 0.012, lungo - 0.04), "#eef4ff", r=0)
-    for q in (0.12, 0.88):
-        x, z = x0 + (x1 - x0) * q, z0 + (z1 - z0) * q
-        k.tubo([(x, y + 0.03, z), (x, ALTO, z)], 0.005, NERO, lati=5, peso=0.3)
-    luce((c[0], y - 0.06, c[1]), (lungo - 0.05, 0.07) if in_x else (0.07, lungo - 0.05), forza, tinta)
 
 
 sospesa((-4.6, 0.75), (4.4, 0.75), 3.5, 190)
@@ -356,18 +310,18 @@ for x, tinta, giro in ((2.35, ARANCIO, math.pi + 0.12), (3.4, BLU, math.pi - 0.1
     k.tubo([(x + 0.2, 0.7, Z - 0.17), (x + 0.24, 0.6, Z - 0.26), (x + 0.2, 0.3, Z - 0.28), (x + 0.1, 0.35, Z - 0.42)], 0.012, NERO, "fabric", 8, curva=0.05)
     robottino(x, 3.36, giro, tinta, CIANO)
 
-# ---------------------------------------------------------------- piano dei pezzi sotto la finestra
-wx, wz, wl, wd = 4.66, -0.2, 4.4, 0.75
+# ---------------------------------------------------------------- piano dei pezzi a est
+wx, wz, wl, wd = 4.66, -1.5, 3.6, 0.75
 k.scatola((wx, PIANO - 0.022, wz), (wd, 0.044, wl), QUERCIA, "wood", r=0.008, peso=1.6)
 for i in range(4):
-    z = wz - wl / 2 + 0.55 + i * 1.1
+    z = wz - wl / 2 + 0.45 + i * 0.9
     if i == 2:
-        k.scatola((wx + 0.1, 0.4, z), (0.5, 0.03, 1.06), QUERCIA, "wood", r=0.004)
+        k.scatola((wx + 0.1, 0.4, z), (0.5, 0.03, 0.88), QUERCIA, "wood", r=0.004)
         continue
-    k.scatola((wx + 0.02, 0.46, z), (wd - 0.12, 0.8, 1.08), "#5d6b7c", "paint", r=0.008)
+    k.scatola((wx + 0.02, 0.46, z), (wd - 0.12, 0.8, 0.88), "#5d6b7c", "paint", r=0.008)
     for j, h in enumerate((0.16, 0.16, 0.2, 0.2)):
         y = 0.84 - sum((0.16, 0.16, 0.2, 0.2)[:j]) - h / 2
-        k.scatola((wx - 0.318, y, z), (0.02, h - 0.012, 1.04), "#687789", "paint", r=0.005)
+        k.scatola((wx - 0.318, y, z), (0.02, h - 0.012, 0.85), "#687789", "paint", r=0.005)
         k.scatola((wx - 0.335, y + h / 2 - 0.04, z), (0.018, 0.016, 0.4), ACCIAIO, "metal", r=0.004)
 k.scatola((wx + 0.02, 0.04, wz), (wd - 0.16, 0.08, wl - 0.04), NERO, r=0.004)
 
@@ -380,24 +334,24 @@ def ruota(x, y, z, r, denti, spesso, tinta):
     k.cilindro((x, y + spesso + 0.002, z), r * 0.36, r * 0.36, 0.012, NERO, "metal", 20, r=0.002)
 
 
-ruota(4.5, P0, -0.35, 0.09, 18, 0.03, ACCIAIO)
-ruota(4.6, P0, -0.17, 0.06, 13, 0.03, "#b58a2c")
-ruota(4.72, P0, -0.42, 0.045, 10, 0.05, ACCIAIO)
+ruota(4.5, P0, -1.7, 0.09, 18, 0.03, ACCIAIO)
+ruota(4.6, P0, -1.52, 0.06, 13, 0.03, "#b58a2c")
+ruota(4.72, P0, -1.77, 0.045, 10, 0.05, ACCIAIO)
 for i in range(3):
-    z = 0.12 + i * 0.2
+    z = -1.22 + i * 0.2
     k.cilindro((4.62, P0 + 0.055, z), 0.055, 0.055, 0.15, (NERO, "#1f5fae", ARANCIO)[i], "metal", 26, r=0.006, rz=math.pi / 2)
     k.cilindro((4.52, P0 + 0.055, z), 0.04, 0.04, 0.05, ACCIAIO, "metal", 22, r=0.003, rz=math.pi / 2)
     k.cilindro((4.47, P0 + 0.055, z), 0.009, 0.009, 0.07, ACCIAIO, "metal", 12, r=0, rz=math.pi / 2)
 # Avambraccio smontato sul suo cavalletto.
-for z in (0.98, 1.5):
+for z in (-0.48, 0.04):
     k.scatola((4.62, P0 + 0.07, z), (0.2, 0.14, 0.03), NERO, "metal", r=0.004)
 segno = k.segna()
 braccio.avambraccio(k)
-k.trasforma(segno, Matrix.Translation(P(4.62, P0 + 0.23, 0.9)) @ Matrix.Rotation(-math.pi / 2, 4, "Z") @ Matrix.Scale(0.75, 4))
-posa("classic_laptop", (4.6, P0, -1.05), ry=-math.pi / 2 + 0.15, scala=0.72, peso=2)
-posa("metal_tool_chest", (4.68, P0, -1.9), ry=-math.pi / 2, scala=0.9, peso=1.5)
-posa("pliers", (4.42, P0 + 0.012, -0.68), ry=0.5, scala=1.1, peso=2)
-posa("plastic_crate_02", (4.72, 0.42, 0.75), ry=math.pi / 2, scala=0.9, peso=1.1)
+k.trasforma(segno, Matrix.Translation(P(4.62, P0 + 0.23, -0.56)) @ Matrix.Rotation(-math.pi / 2, 4, "Z") @ Matrix.Scale(0.75, 4))
+posa("classic_laptop", (4.6, P0, -2.25), ry=-math.pi / 2 + 0.15, scala=0.72, peso=2)
+posa("metal_tool_chest", (4.68, P0, -2.92), ry=-math.pi / 2, scala=0.9, peso=1.5)
+posa("pliers", (4.42, P0 + 0.012, -1.98), ry=0.5, scala=1.1, peso=2)
+posa("plastic_crate_02", (4.72, 0.42, -1.05), ry=math.pi / 2, scala=0.9, peso=1.1)
 
 # ---------------------------------------------------------------- scaffale a ovest
 for dz in (-0.7, 0.7):
@@ -417,21 +371,13 @@ for j, y in enumerate((0.153, 0.734, 1.317, 1.899, 2.449)):
             z += 0.5
         else:
             z += 0.3
-for x, z, a in ((-4.5, 3.5, 0.6), (4.55, -3.45, 2.4)):
+for x, z, a in ((-4.5, 3.5, 0.6), (4.6, 3.55, 2.4)):
     posa("potted_plant_02", (x, 0, z), ry=a, scala=1.45, peso=1.3)
 
 # ---------------------------------------------------------------- piste di luce dalla porta
-for pista in ([(-0.35, 4.3), (-0.35, 1.7), (-1.4, 0.65), (-2.85, 0.65), (-3.45, 0.05), (-3.45, -1.85)], [(0.35, 4.3), (0.35, 0.35)]):
-    for a, b in zip(pista, pista[1:]):
-        dx, dz = b[0] - a[0], b[1] - a[1]
-        lungo, giro = math.hypot(dx, dz) + 0.045, -math.atan2(dz, dx)
-        c = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
-        k.scatola((c[0], 0.0015, c[1]), (lungo + 0.05, 0.003, 0.11), NERO, "metal", r=0, ry=giro, peso=0.5)
-        luci.scatola((c[0], 0.004, c[1]), (lungo, 0.003, 0.045), BLU, r=0, ry=giro)
-    x, z = pista[-1]
-    k.cilindro((x, 0.002, z), 0.15, 0.15, 0.004, NERO, "metal", 28, r=0)
-    luci.cilindro((x, 0.004, z), 0.105, 0.105, 0.005, CIANO, lati=28, r=0)
-    k.cilindro((x, 0.005, z), 0.06, 0.06, 0.007, NERO, "metal", 24, r=0)
+stanza.pista((-0.35, 4.3), (-0.35, 1.7), (-1.4, 0.65), (-2.85, 0.65), (-3.45, 0.05), (-3.45, -1.85))
+stanza.pista((0.35, 4.3), (0.35, 0.35))
+stanza.pista((5.3, VERSO_RETE), (2.0, VERSO_RETE), (1.3, 0.9), (0.85, 0.9))
 
 # ---------------------------------------------------------------- unione
 pezzi = unisci(k, luci, posati)
@@ -441,28 +387,12 @@ for ob in mobili:
     # Si muovono: la loro ombra non può restare sul pavimento.
     ob.visible_shadow = ob.visible_diffuse = False
 
-mondo = bpy.data.worlds.new("cielo")
-bpy.context.scene.world = mondo
-mondo.use_nodes = True
-sfondo = next(n for n in mondo.node_tree.nodes if n.type == "BACKGROUND")
-sfondo.inputs[0].default_value = (*lineare("#c4d8ee"), 1)
-sfondo.inputs[1].default_value = 2.6
-sole((-0.75, -0.6, 0.34), 7, "#ffe0bc")
-for u, w, sotto, sopra in VANI["est"]:
-    ingresso = luce(LATI["est"][0](u, (sotto + sopra) / 2, -0.32), (w, sopra - sotto), 1, "#ffffff", (-1, 0, 0))
-    ingresso.data.cycles.is_portal = True
-fuori = Cantiere("vicine")
-pezzo("sud", 0, 1.5, -0.95, (3.4, 3.8, 0.02), "#d5e2f2", "paint", dove=fuori, r=0)
-for s in (-1, 1):
-    pezzo("sud", s * 1.7, 1.5, -0.65, (0.02, 3.8, 0.6), "#707070", "paint", dove=fuori, r=0)
-pezzo("sud", 0, 3.4, -0.65, (3.4, 0.02, 0.6), "#303030", "paint", dove=fuori, r=0)
-pezzo("sud", 0, -0.02, -0.65, (3.4, 0.02, 0.6), "#8a8d90", "paint", dove=fuori, r=0)
-fuori.oggetto(materiale_luce("vicine", 0.5))
+stanza.cielo((0.3, -0.62, 0.72))
 
 if MODO == "prova":
     fotografa(USCITA, (
         ("porta", (0.3, 1.9, 3.9), (0.1, 1.2, -2), 17), ("banco", (-2.5, 1.75, -1.2), (-3.5, 1.05, -3.5), 24),
-        ("robottini", (0.2, 1.8, 0.6), (3.6, 0.6, 3.4), 18), ("finestra", (-2.6, 2.0, 2.4), (4.4, 1.0, -0.8), 18),
+        ("robottini", (0.2, 1.8, 0.6), (3.6, 0.6, 3.4), 18), ("finestra", (-2.6, 2.0, 2.4), (4.8, 1.2, 0.2), 18),
         ("ovest", (2.6, 1.9, 0.9), (-4.2, 1.2, 2.4), 18), ("cella", (-1.2, 1.7, 1.0), (0.6, 1.2, -1.6), 22),
     ))
     sys.exit()

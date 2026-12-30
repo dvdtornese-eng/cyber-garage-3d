@@ -26,10 +26,16 @@ describe('triangoli da disegnare dall’alto', () => {
   });
 
   it('tiene in fondo i dettagli che da lontano non si vedono', () => {
-    const mesh = new Mesh(new BoxGeometry(0.02, 1, 0.02));
+    const mesh = new Mesh(new BoxGeometry(0.02, 3, 0.02));
     // Da lontano restano le quattro pareti; da vicino anche il coperchio.
-    const { far, near } = lowFirst(mesh, 2);
+    const { far, near, distant } = lowFirst(mesh, 2);
     expect([far[1], near[1]]).toEqual([24, 30]);
+    expect(distant[1]).toBeLessThan(36);
+  });
+
+  it('con tutto il Garage in vista salta gli oggetti minuscoli', () => {
+    const { far, near } = lowFirst(new Mesh(new BoxGeometry(0.1, 0.1, 0.1)), 2);
+    expect([far[1], near[1]]).toEqual([0, 30]);
   });
 
   it('attraverso le porte lascia fuori solo i puntini, da ogni lato', () => {

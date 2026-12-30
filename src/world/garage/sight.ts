@@ -5,7 +5,7 @@ import { Box3, Frustum, Matrix4, Vector3, type PerspectiveCamera } from 'three';
 import { DOOR_HEIGHT, type PlacedRoom } from '../../contracts';
 
 /** Oltre i bordi del varco: la camera si muove dopo questo controllo. */
-const MARGIN = 0.5;
+const MARGIN = 0.1;
 
 /** `open`: se la stanza è già aperta; dietro una saracinesca non c'è niente da disegnare. */
 export function createSight(rooms: readonly PlacedRoom[], open: (id: string) => boolean) {
@@ -34,7 +34,8 @@ export function createSight(rooms: readonly PlacedRoom[], open: (id: string) => 
   const EVERYWHERE: Wedge = { from: -Infinity, to: Infinity };
   // Uno spicchio di orizzonte per ogni porta attraversata, in radianti attorno alla direzione della camera.
   const wedges = rooms.map((): Wedge => ({ from: 0, to: 0 }));
-  const seen = new Set<string>();
+  /** Stanze in vista e quanto è lontano il varco da cui le si vede. */
+  const seen = new Map<string, number>();
   const wrap = (angle: number) => angle - Math.PI * 2 * Math.round(angle / (Math.PI * 2));
 
   /** Gli angoli che il varco lascia vedere, dentro quelli già ristretti dai varchi prima. */
@@ -56,8 +57,8 @@ export function createSight(rooms: readonly PlacedRoom[], open: (id: string) => 
     return out.from < out.to;
   };
   // Le stanze formano un albero: a ognuna si arriva da una porta sola.
-  const reach = (id: string, camera: Vector3, view: Wedge, depth: number): void => {
-    seen.add(id);
+  const reach = (id: string, camera: Vector3, view: Wedge, depth: number, far: number): void => {
+    seen.set(id, far);
     const wedge = wedges[depth]!;
     for (const link of links.get(id)!)
       // Un varco visto da dietro il suo muro è coperto dal muro.
@@ -68,11 +69,11 @@ export function createSight(rooms: readonly PlacedRoom[], open: (id: string) => 
         frustum.intersectsBox(link.box) &&
         narrow(link.box, camera, view, wedge)
       )
-        reach(link.to, camera, wedge, depth + 1);
+        reach(link.to, camera, wedge, depth + 1, link.box.distanceToPoint(camera));
   };
 
   /** `null`: la camera è fuori da ogni stanza, quindi si mostrano tutte. */
-  return (camera: PerspectiveCamera): ReadonlySet<string> | null => {
+  return (camera: PerspectiveCamera): ReadonlyMap<string, number> | null => {
     const { x, z } = camera.position;
     const here = rooms.find(
       ({ min, max }) => x >= min[0] - 0.2 && x <= max[0] + 0.2 && z >= min[1] - 0.2 && z <= max[1] + 0.2,
@@ -83,7 +84,7 @@ export function createSight(rooms: readonly PlacedRoom[], open: (id: string) => 
     frustum.setFromProjectionMatrix(matrix);
     seen.clear();
     camera.getWorldDirection(forward);
-    reach(here.id, camera.position, EVERYWHERE, 0);
+    reach(here.id, camera.position, EVERYWHERE, 0, 0);
     return seen;
   };
 }

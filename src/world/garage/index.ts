@@ -8,8 +8,11 @@ import { createShutter } from './shutter';
 const files = import.meta.glob<RoomFactory>('./rooms/*/index.ts', { import: 'default' });
 /** Sopra ogni soffitto: non taglia niente. */
 const WHOLE = 20;
-/** Oltre questa distanza dalla camera i dettagli più piccoli di una stanza non si distinguono, in metri. */
-const CLOSE = 11;
+/** Oltre queste distanze dalla camera i puntini, e poi i dettagli, di una stanza non si distinguono, in metri. */
+const CLOSE = 5.5;
+const DISTANT = 15;
+/** Lo stesso per la vista dall'alto con tutta la pianta. */
+const OVERVIEW = 11;
 
 const createGarage: AreaFactory = async ({ game, definition, models }) => {
   const scene = new Scene();
@@ -36,7 +39,7 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
         new Vector3(room.min[0], 0, room.min[1]),
         new Vector3(room.max[0], CUT_HEIGHT, room.max[1]),
       );
-      return { id: room.id, center, box, view: 'inside' as View, group, ...instance };
+      return { id: room.id, center, box, view: undefined as View | undefined, group, ...instance };
     }),
   );
 
@@ -71,8 +74,16 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
       const cut = cutaway.constant <= CUT_HEIGHT + 0.05;
       const seen = cut ? null : sight(game.camera);
       for (const room of rooms) {
-        const away = room.box.distanceToPoint(game.camera.position) >= CLOSE;
-        const view = cut ? (away ? 'far' : 'near') : away ? 'across' : 'inside';
+        const away = Math.max(room.box.distanceToPoint(game.camera.position), seen?.get(room.id) ?? 0);
+        const view = cut
+          ? away < OVERVIEW
+            ? 'near'
+            : 'far'
+          : away < CLOSE
+            ? 'inside'
+            : away < DISTANT
+              ? 'across'
+              : 'distant';
         if (view !== room.view) room.trim?.(view);
         room.view = view;
         room.rim.visible = cut;

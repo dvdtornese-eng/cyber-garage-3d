@@ -31,13 +31,13 @@ export default {
     circle(-1.95, -3.35, 0.24),
     // Quadro elettrico, piano dei pezzi, scaffale.
     box(3.15, -3.78, 0.95, 0.55),
-    box(4.66, -0.2, 0.75, 4.4),
+    box(4.66, -1.5, 0.75, 3.6),
     box(-4.7, 1.1, 0.6, 2.9),
     // Robottini in ricarica.
     box(2.35, 3.45, 0.7, 1),
     box(3.4, 3.45, 0.7, 1),
     circle(-4.5, 3.5, 0.35),
-    circle(4.55, -3.45, 0.35),
+    circle(4.6, 3.55, 0.35),
   ],
   interactables: [
     {

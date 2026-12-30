@@ -31,7 +31,13 @@ const createRobotics: RoomFactory = async (tools) => {
       view: {
         url: viewUrl,
         brightness: 1.15,
-        panes: [{ width: 4.6, height: 2.8, at: [5.42, 2.7, -0.2], turn: -Math.PI / 2 }],
+        panes: [-1, 1].map((side) => ({
+          width: 2.05,
+          height: 1.95,
+          at: [side * 3.875, 3.125, -4.42] as const,
+          turn: 0,
+          mirrored: side > 0,
+        })),
       },
       eye: [0, 1.7, 1.6],
     },

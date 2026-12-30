@@ -186,6 +186,130 @@ class Cantiere:
         return bpy.context.view_layer.objects.active
 
 
+class Stanza:
+    """Il guscio di una stanza: pareti, varchi, finestre, lampade sospese e piste di luce, con lo stesso disegno ovunque."""
+
+    NERO, FERRO, CHIARO, CIANO, BLU, BIANCO = "#23262b", "#3a3f47", "#8792a0", "#38d0ff", "#1f8bff", "#dfe3e6"
+
+    def __init__(self, k, luci, x, z, alto, vani):
+        """`vani` per lato: (centro, larghezza, sotto, sopra); con `sotto` 0 è una porta."""
+        self.k, self.luci, self.alto, self.vani, self.z = k, luci, alto, vani, z
+        self.lati = {
+            "nord": (lambda u, y, d=0: (u, y, -z + d), x),
+            "sud": (lambda u, y, d=0: (-u, y, z - d), x),
+            "ovest": (lambda u, y, d=0: (-x + d, y, -u), z),
+            "est": (lambda u, y, d=0: (x - d, y, u), z),
+        }
+
+    def pezzo(self, lato, u, y, d, misure, tinta, tipo="metal", dove=None, **come):
+        """Scatola appoggiata a una parete: larghezza, altezza, spessore."""
+        w, h, s = misure
+        misure = (w, h, s) if lato in ("nord", "sud") else (s, h, w)
+        (dove or self.k).scatola(self.lati[lato][0](u, y, d), misure, tinta, tipo, **come)
+
+    def pareti(self, sotto_tinta, sopra_tinte):
+        """Zoccolo, fascia bassa e parete alta di ogni lato. `sopra_tinte`: lato -> (tinta, tipo)."""
+        for lato, (t, meta) in self.lati.items():
+            da, pieni = -meta, []
+            for u, w, sotto, sopra in sorted(self.vani[lato]):
+                a, b = u - w / 2, u + w / 2
+                pieni += [(da, a, 0, self.alto), (a, b, sopra, self.alto)] + ([(a, b, 0, sotto)] if sotto else [])
+                da = b
+            pieni.append((da, meta, 0, self.alto))
+            for a, b, sotto, sopra in pieni:
+                for giu, su, (tinta, tipo) in ((0, 1.15, (sotto_tinta, "paint")), (1.15, self.alto, sopra_tinte[lato])):
+                    y0, y1 = max(sotto, giu), min(sopra, su)
+                    if y0 < y1:
+                        self.k.lastra([t(a, y0), t(b, y0), t(b, y1), t(a, y1)], tinta, tipo, peso=0.85)
+                if sotto == 0:
+                    self.pezzo(lato, (a + b) / 2, 0.07, 0.012, (b - a, 0.14, 0.024), self.NERO, "paint", r=0.004)
+                if sotto < 1.15 < sopra:
+                    self.pezzo(lato, (a + b) / 2, 1.15, 0.015, (b - a, 0.035, 0.03), self.NERO, r=0.004)
+                    self.pezzo(lato, (a + b) / 2, 1.178, 0.012, (b - a, 0.012, 0.016), self.CIANO, dove=self.luci, r=0)
+
+    def finestra(self, lato, u, w, sotto, sopra, montanti=6, fondo=0.3):
+        t, alto = self.lati[lato][0], sopra - sotto
+        for s in (-1, 1):
+            a = u + s * w / 2
+            q = [t(a, sotto), t(a, sotto, -fondo), t(a, sopra, -fondo), t(a, sopra)]
+            self.k.lastra(q if s < 0 else q[::-1], self.CHIARO, "plaster")
+        self.k.lastra([t(u - w / 2, sopra), t(u - w / 2, sopra, -fondo), t(u + w / 2, sopra, -fondo), t(u + w / 2, sopra)], self.CHIARO, "plaster")
+        self.pezzo(lato, u, sotto, -0.08, (w + 0.1, 0.05, 0.42), self.NERO, r=0.008)
+        for y in (sotto + 0.05, sotto + alto * 0.68, sopra - 0.03):
+            self.pezzo(lato, u, y, -0.22, (w, 0.055, 0.06), self.NERO, r=0.006)
+        for i in range(montanti):
+            self.pezzo(lato, u - w / 2 + 0.035 + (w - 0.07) * i / (montanti - 1), sotto + alto / 2, -0.22, (0.05, alto, 0.055), self.NERO, r=0.006)
+
+    def portale(self, lato, u, w, alta):
+        """Telaio passante in acciaio nero con il filo di luce sulle due facce."""
+        for s in (-1, 1):
+            self.pezzo(lato, u + s * (w / 2 + 0.05), alta / 2, -0.1, (0.18, alta, 0.46), self.NERO, r=0.012)
+            for d in (0.134, -0.334):
+                self.pezzo(lato, u + s * (w / 2 + 0.05), alta / 2, d, (0.026, alta - 0.2, 0.008), self.CIANO, dove=self.luci, r=0)
+            self.pezzo(lato, u + s * (w / 2 - 0.044), alta / 2, -0.1, (0.008, alta - 0.2, 0.026), self.BLU, dove=self.luci, r=0)
+        self.pezzo(lato, u, alta + 0.1, -0.1, (w + 0.28, 0.22, 0.46), self.NERO, r=0.012)
+        self.pezzo(lato, u, alta - 0.014, -0.1, (w - 0.2, 0.01, 0.05), self.BIANCO, dove=self.luci, r=0)
+        self.pezzo(lato, u, 0.004, -0.1, (w, 0.008, 0.46), "#6d7278", r=0)
+
+    def sospesa(self, a, b, y, forza, tinta="#f0f4ff"):
+        """Lampada lunga appesa al soffitto da (x, z) a (x, z)."""
+        (x0, z0), (x1, z1) = a, b
+        in_x = abs(x1 - x0) > abs(z1 - z0)
+        lungo, c = math.dist(a, b), ((x0 + x1) / 2, (z0 + z1) / 2)
+        gira = lambda w, h, d: (w, h, d) if in_x else (d, h, w)
+        self.k.scatola((c[0], y, c[1]), gira(lungo, 0.08, 0.1), self.NERO, "metal", r=0.01, peso=0.5)
+        self.luci.scatola((c[0], y - 0.042, c[1]), gira(lungo - 0.04, 0.012, 0.07), "#eef4ff", r=0)
+        for q in (0.12, 0.88):
+            x, z = x0 + (x1 - x0) * q, z0 + (z1 - z0) * q
+            self.k.tubo([(x, y + 0.03, z), (x, self.alto, z)], 0.005, self.NERO, lati=5, peso=0.3)
+        luce((c[0], y - 0.06, c[1]), (lungo - 0.05, 0.07) if in_x else (0.07, lungo - 0.05), forza, tinta)
+
+    def pista(self, *punti):
+        """Pista di luce a terra che finisce in una piazzola."""
+        for a, b in zip(punti, punti[1:]):
+            dx, dz = b[0] - a[0], b[1] - a[1]
+            lungo, giro = math.hypot(dx, dz) + 0.045, -math.atan2(dz, dx)
+            c = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+            self.k.scatola((c[0], 0.0015, c[1]), (lungo + 0.05, 0.003, 0.11), self.NERO, "metal", r=0, ry=giro, peso=0.5)
+            self.luci.scatola((c[0], 0.004, c[1]), (lungo, 0.003, 0.045), self.BLU, r=0, ry=giro)
+        x, z = punti[-1]
+        self.k.cilindro((x, 0.002, z), 0.15, 0.15, 0.004, self.NERO, "metal", 28, r=0)
+        self.luci.cilindro((x, 0.004, z), 0.105, 0.105, 0.005, self.CIANO, lati=28, r=0)
+        self.k.cilindro((x, 0.005, z), 0.06, 0.06, 0.007, self.NERO, "metal", 24, r=0)
+
+    def soffitto(self, travi, x):
+        for z in travi:
+            for dy, h, b in ((0.16, 0.028, 0.22), (0, 0.32, 0.026), (-0.16, 0.028, 0.22)):
+                self.k.scatola((0, self.alto - 0.27 + dy, z), (2 * x, h, b), self.FERRO, "metal", r=0, peso=0.5)
+            self.luci.scatola((0, self.alto - 0.448, z), (2 * x - 0.8, 0.012, 0.03), self.BLU, r=0)
+
+    def cielo(self, verso_sole, forza_sole=7):
+        """Sole, cielo dalle finestre e, dietro ogni porta, la luce della stanza accanto."""
+        mondo = bpy.data.worlds.new("cielo")
+        bpy.context.scene.world = mondo
+        mondo.use_nodes = True
+        sfondo = next(n for n in mondo.node_tree.nodes if n.type == "BACKGROUND")
+        sfondo.inputs[0].default_value = (*lineare("#c4d8ee"), 1)
+        sfondo.inputs[1].default_value = 2.6
+        sole(verso_sole, forza_sole, "#ffe0bc")
+        fuori = Cantiere("vicine")
+        for lato, elenco in self.vani.items():
+            t = self.lati[lato][0]
+            for u, w, sotto, sopra in elenco:
+                if sotto:
+                    a, b = t(0, 0, 0), t(0, 0, 1)
+                    ingresso = luce(t(u, (sotto + sopra) / 2, -0.32), (w, sopra - sotto), 1, "#ffffff", tuple(q - p for p, q in zip(a, b)))
+                    ingresso.data.cycles.is_portal = True
+                    continue
+                largo = w + 1.2
+                self.pezzo(lato, u, 1.5, -0.95, (largo, 3.8, 0.02), "#d5e2f2", "paint", dove=fuori, r=0)
+                for s in (-1, 1):
+                    self.pezzo(lato, u + s * largo / 2, 1.5, -0.65, (0.02, 3.8, 0.6), "#707070", "paint", dove=fuori, r=0)
+                self.pezzo(lato, u, 3.4, -0.65, (largo, 0.02, 0.6), "#303030", "paint", dove=fuori, r=0)
+                self.pezzo(lato, u, -0.02, -0.65, (largo, 0.02, 0.6), "#8a8d90", "paint", dove=fuori, r=0)
+        fuori.oggetto(materiale_luce("vicine", 0.5))
+
+
 def attiva(*oggetti):
     bpy.ops.object.select_all(action="DESELECT")
     for ob in oggetti:
