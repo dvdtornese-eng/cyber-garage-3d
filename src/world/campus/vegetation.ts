@@ -6,6 +6,7 @@ import {
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
+  CircleGeometry,
   Color,
   DataTexture,
   DoubleSide,
@@ -381,6 +382,10 @@ class Plant {
   private readonly uv: number[] = [];
   private readonly color: number[] = [];
   private readonly index: number[] = [];
+  /** Triangoli disegnati solo dalla telecamera: l'ombra ne fa a meno. */
+  private readonly unshaded: number[] = [];
+  /** Se falso, ciò che si aggiunge non fa ombra. */
+  shadow = true;
 
   private vertex(p: Vector3, n: Vector3, u: number, v: number, c: RGB): void {
     this.position.push(p.x, p.y, p.z);
@@ -402,7 +407,7 @@ class Plant {
       }
       if (row === 0) return;
       const a = start + (row - 1) * 2;
-      this.index.push(a, a + 1, a + 3, a, a + 3, a + 2);
+      (this.shadow ? this.index : this.unshaded).push(a, a + 1, a + 3, a, a + 3, a + 2);
     });
   }
 
@@ -445,7 +450,7 @@ class Plant {
       for (let i = 0; i < sides; i++) {
         const a = start + (row - 1) * (sides + 1) + i;
         const b = a + sides + 1;
-        this.index.push(a, a + 1, b + 1, a, b + 1, b);
+        (this.shadow ? this.index : this.unshaded).push(a, a + 1, b + 1, a, b + 1, b);
       }
     });
   }
@@ -456,7 +461,8 @@ class Plant {
     geometry.setAttribute('normal', new BufferAttribute(new Float32Array(this.normal), 3));
     geometry.setAttribute('uv', new BufferAttribute(new Float32Array(this.uv), 2));
     geometry.setAttribute('color', new BufferAttribute(new Float32Array(this.color), 3));
-    geometry.setIndex(this.index);
+    geometry.setIndex(this.index.concat(this.unshaded));
+    geometry.userData.shadowCount = this.index.length;
     return geometry;
   }
 }
@@ -485,8 +491,8 @@ const TREES: readonly TreeSpec[] = [
     wide: 1.7,
     high: 1.4,
     clumps: 17,
-    cards: 21,
-    card: 0.69,
+    cards: 17,
+    card: 0.76,
     sprite: 'broad',
     tint: [1.1, 1.12, 1],
   },
@@ -497,8 +503,8 @@ const TREES: readonly TreeSpec[] = [
     wide: 1.15,
     high: 2.05,
     clumps: 17,
-    cards: 18,
-    card: 0.63,
+    cards: 15,
+    card: 0.69,
     sprite: 'narrow',
     tint: [1.4, 1.3, 0.85],
   },
@@ -509,8 +515,8 @@ const TREES: readonly TreeSpec[] = [
     wide: 1.95,
     high: 1.05,
     clumps: 16,
-    cards: 21,
-    card: 0.65,
+    cards: 17,
+    card: 0.72,
     sprite: 'small',
     tint: [1, 1.08, 1],
   },
@@ -541,7 +547,7 @@ function tree(spec: TreeSpec, seed: number): BufferGeometry {
   plant.branch(
     [vec(), vec(0, 0.22, 0), knee, lean],
     [radius * 1.55, radius * 1.02, radius * 0.88, radius * 0.75],
-    9,
+    7,
   );
   const limbs = 4;
   const sector = (c: Vector3) => Math.floor((Math.atan2(c.x, c.z) / (Math.PI * 2) + 0.5) * limbs) % limbs;
@@ -554,11 +560,12 @@ function tree(spec: TreeSpec, seed: number): BufferGeometry {
     const elbow = from.clone().lerp(end, 0.5);
     elbow.y += 0.12;
     elbow.x += (rand() - 0.5) * 0.2;
-    plant.branch([from, elbow, end], [radius * 0.55, radius * 0.43, radius * 0.32], 6);
+    plant.branch([from, elbow, end], [radius * 0.55, radius * 0.43, radius * 0.32], 5);
     for (const clump of mine) {
-      const mid = end.clone().lerp(clump, 0.5);
-      mid.y += 0.1 + rand() * 0.12;
-      plant.branch([end, mid, clump], [radius * 0.25, radius * 0.16, radius * 0.05], 3);
+      // I rametti stanno dentro la chioma: la loro ombra non si distingue.
+      plant.shadow = false;
+      plant.branch([end, clump], [radius * 0.25, radius * 0.05], 3);
+      plant.shadow = true;
     }
   }
   plant.branch(
@@ -575,6 +582,8 @@ function tree(spec: TreeSpec, seed: number): BufferGeometry {
       const facing = at.clone().sub(heart).normalize().multiplyScalar(0.6).add(out);
       facing.addScaledVector(randomDirection(rand), 0.8).normalize();
       const bright = 0.85 + rand() * 0.3;
+      // Una scheda su tre basta a disegnare un'ombra screziata.
+      plant.shadow = i % 3 === 0;
       plant.card(at, facing, rand() * 6.3, spec.card * (0.8 + rand() * 0.4), spec.sprite, (p) => {
         const q = vec((p.x - heart.x) / wide, (p.y - heart.y) / high, (p.z - heart.z) / wide);
         // Dentro e sotto più scuro: l'ombra propria della chioma, senza calcolarla.
@@ -598,13 +607,13 @@ function farTree(): BufferGeometry {
   const plant = new Plant();
   const heart = vec(0, 3, 0);
   plant.branch([vec(), vec(0.05, 1.5, 0), vec(0, 3, 0)], [0.24, 0.16, 0.06], 5);
-  for (let i = 0; i < 48; i++) {
-    const y = 1 - ((i + 0.5) / 48) * 1.8;
+  for (let i = 0; i < 38; i++) {
+    const y = 1 - ((i + 0.5) / 38) * 1.8;
     const ring = Math.sqrt(1 - y * y);
     const out = vec(Math.sin(i * 2.4) * ring, y, Math.cos(i * 2.4) * ring);
     const at = heart.clone().addScaledVector(out, 1.6 * (0.55 + rand() * 0.4));
     const facing = out.clone().addScaledVector(randomDirection(rand), 0.7).normalize();
-    plant.card(at, facing, rand() * 6.3, 1.25 + rand() * 0.4, 'small', (p) => {
+    plant.card(at, facing, rand() * 6.3, 1.38 + rand() * 0.42, 'small', (p) => {
       const normal = p.clone().sub(heart).normalize().addScaledVector(UP, 0.35).normalize();
       const shade = 0.7 + 0.35 * clamp((p.y - 1.5) / 3);
       return { normal, color: [shade, shade * 1.04, shade] };
@@ -626,7 +635,7 @@ function hedge(): BufferGeometry {
     const shade = 0.4 + 0.65 * clamp(p.y / 0.75);
     return { normal, color: [shade * 0.82, shade * 0.92, shade * 0.85] };
   };
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 32; i++) {
     const out = randomDirection(rand);
     out.y = Math.abs(out.y) * (i % 6 === 0 ? -0.4 : 1);
     // Le prime riempiono il cuore, così non si vede attraverso.
@@ -638,7 +647,9 @@ function hedge(): BufferGeometry {
       round(out.z, 0.6) * 0.33 * reach,
     );
     const facing = out.clone().addScaledVector(randomDirection(rand), 0.9).normalize();
-    plant.card(at, facing, rand() * 6.3, 0.35 + rand() * 0.18, 'dense', light);
+    // All'ombra ne basta una su quattro, col cuore del cespuglio.
+    plant.shadow = i % 4 === 0;
+    plant.card(at, facing, rand() * 6.3, 0.4 + rand() * 0.2, 'dense', light);
   }
   return plant.geometry();
 }
@@ -647,8 +658,8 @@ function hedge(): BufferGeometry {
 function grass(): BufferGeometry {
   const rand = random(552100);
   const plant = new Plant();
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2 + rand() * 0.5;
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2 + rand() * 0.5;
     const out = vec(Math.sin(a), 0, Math.cos(a));
     const lean = i % 3 === 0 ? 0.12 : 0.32 + rand() * 0.15;
     const height = 0.75 + rand() * 0.35;
@@ -658,7 +669,7 @@ function grass(): BufferGeometry {
         .multiplyScalar(0.05 + lean * t * t)
         .setY(height * t),
     );
-    plant.strip(spine, vec(out.z, 0, -out.x).multiplyScalar(0.19), 'grass', (p) => {
+    plant.strip(spine, vec(out.z, 0, -out.x).multiplyScalar(0.2), 'grass', (p) => {
       const shade = 0.65 + 0.65 * clamp(p.y / 0.9);
       return { normal: vec(p.x, 0.6, p.z).normalize(), color: [shade, shade, shade] };
     });
@@ -670,7 +681,7 @@ function grass(): BufferGeometry {
 function bloom(): BufferGeometry {
   const rand = random(777700);
   const plant = new Plant();
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 5; i++) {
     const r = i ? 0.1 + rand() * 0.12 : 0;
     const base = vec(Math.sin(i * 2.4) * r, 0, Math.cos(i * 2.4) * r);
     const height = 0.3 + rand() * 0.14;
@@ -700,14 +711,14 @@ function ironwork(world: Group): void {
   const parts: BufferGeometry[] = [];
   const flat = (geometry: BufferGeometry) => geometry.rotateX(-Math.PI / 2);
   for (const [x, z, s] of layout.trees) {
-    parts.push(paint(flat(new RingGeometry(0, 0.74 * s, 20)), '#3b2c20', 'bark').translate(x, 0.016, z));
+    parts.push(paint(flat(new CircleGeometry(0.74 * s, 16)), '#3b2c20', 'bark').translate(x, 0.016, z));
     for (const [inner, outer] of [
       [0.3, 0.35],
       [0.53, 0.57],
       [0.76, 0.86],
     ] as const)
       parts.push(
-        paint(flat(new RingGeometry(inner * s, outer * s, 20)), iron, 'concrete').translate(x, 0.032, z),
+        paint(flat(new RingGeometry(inner * s, outer * s, 16)), iron, 'concrete').translate(x, 0.032, z),
       );
     for (let i = 0; i < 24; i++) {
       const bar = flat(new PlaneGeometry(0.05 * s, 0.45 * s)).translate(0, 0, -0.56 * s);
@@ -773,6 +784,9 @@ function instances(
   mesh.computeBoundingSphere();
   mesh.castShadow = shadows === 'cast';
   mesh.receiveShadow = shadows !== 'none';
+  const { shadowCount } = geometry.userData as { shadowCount: number };
+  mesh.onBeforeShadow = () => geometry.setDrawRange(0, shadowCount);
+  mesh.onAfterShadow = () => geometry.setDrawRange(0, Infinity);
   world.add(mesh);
 }
 

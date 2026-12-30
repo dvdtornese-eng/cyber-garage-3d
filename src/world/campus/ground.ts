@@ -139,7 +139,7 @@ function band(
   );
 }
 
-/** Concio curvo di pietra: faccia superiore, due smussi e le due teste. */
+/** Concio curvo di pietra: faccia superiore e due smussi; le teste stanno nelle fughe e non si fanno. */
 function arcStone(
   cx: number,
   cz: number,
@@ -151,21 +151,15 @@ function arcStone(
 ): BufferGeometry[] {
   const c = 0.022;
   const low = top - 0.016;
-  const end = from + length;
-  const p = (r: number, a: number, y: number) => at(cx, cz, r, a, y);
   return [
     band(cx, cz, [r0 + c, top], [r1 - c, top], from, length, 2),
     band(cx, cz, [r0, low], [r0 + c, top], from, length, 2),
     band(cx, cz, [r1 - c, top], [r1, low], from, length, 2),
-    faces([
-      [p(r0, from, low), p(r1, from, low), p(r1 - c, from, top), p(r0 + c, from, top)],
-      [p(r1, end, low), p(r0, end, low), p(r0 + c, end, top), p(r1 - c, end, top)],
-    ]),
   ];
 }
 
-/** Blocco diritto con spigoli smussati, senza faccia di sotto. */
-function block(w: number, d: number, bottom: number, top: number, c = 0.015): BufferGeometry {
+/** Blocco diritto con spigoli smussati, senza faccia di sotto (né fianchi, se è alto quanto lo smusso). */
+export function block(w: number, d: number, bottom: number, top: number, c = 0.015): BufferGeometry {
   const ring = (dx: number, dz: number, y: number): Quad => [
     [-dx, y, dz],
     [dx, y, dz],
@@ -178,7 +172,8 @@ function block(w: number, d: number, bottom: number, top: number, c = 0.015): Bu
   const quads: Quad[] = [cap];
   for (let i = 0; i < 4; i++) {
     const j = (i + 1) % 4;
-    quads.push([base[i]!, base[j]!, edge[j]!, edge[i]!], [edge[i]!, edge[j]!, cap[j]!, cap[i]!]);
+    if (top - c - bottom > 1e-6) quads.push([base[i]!, base[j]!, edge[j]!, edge[i]!]);
+    quads.push([edge[i]!, edge[j]!, cap[j]!, cap[i]!]);
   }
   return faces(quads);
 }
@@ -356,12 +351,12 @@ function tufts(world: Group): void {
   const color: number[] = [];
   const base = new Color('#3f5a24');
   const tip = new Color('#93ad4c');
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2 + rand();
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + rand();
     const [dx, dz] = [Math.cos(a), Math.sin(a)];
     const lean = 0.02 + rand() * 0.045;
-    position.push(dx * 0.015 - dz * 0.009, 0, dz * 0.015 + dx * 0.009);
-    position.push(dx * 0.015 + dz * 0.009, 0, dz * 0.015 - dx * 0.009);
+    position.push(dx * 0.015 - dz * 0.014, 0, dz * 0.015 + dx * 0.014);
+    position.push(dx * 0.015 + dz * 0.014, 0, dz * 0.015 - dx * 0.014);
     position.push(dx * lean, 0.6 + rand() * 0.4, dz * lean);
     color.push(base.r, base.g, base.b, base.r, base.g, base.b, tip.r, tip.g, tip.b);
   }
@@ -471,9 +466,9 @@ function pathEdges(piece: Piece): void {
     for (const edge of [r - PATH_HALF - 0.02, r + PATH_HALF + 0.02]) {
       const [a, b] = [edge - 0.022, edge + 0.022];
       for (const part of [
-        band(cx, cz, [a, Y.stone], [b, Y.stone], from, length, 32),
-        band(cx, cz, [b, Y.stone], [b, Y.grass], from, length, 32),
-        band(cx, cz, [a, Y.grass], [a, Y.stone], from, length, 32),
+        band(cx, cz, [a, Y.stone], [b, Y.stone], from, length, 24),
+        band(cx, cz, [b, Y.stone], [b, Y.grass], from, length, 24),
+        band(cx, cz, [a, Y.grass], [a, Y.stone], from, length, 24),
       ])
         piece(part, '#7a4a32', 'stone');
     }
@@ -495,7 +490,8 @@ function deck(piece: Piece): void {
       [0, cut],
       [cut, w - cut],
     ] as const) {
-      const board = block(long - 0.006, d / boards - 0.008, Y.inlay, Y.stone, 0.004);
+      // I fianchi stanno nelle fughe di pochi millimetri: non si disegnano.
+      const board = block(long - 0.006, d / boards - 0.008, Y.stone - 0.004, Y.stone, 0.004);
       piece(board.translate(x - w / 2 + from + long / 2, 0, bz), tones[Math.floor(rand() * 3)]!, 'wood');
     }
   }
@@ -536,7 +532,7 @@ function manholeRound(piece: Piece, x: number, z: number, ground: number): void 
   ] as const)
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2;
-      const stud = new ConeGeometry(0.022, 0.012, 6, 1, true);
+      const stud = new ConeGeometry(0.022, 0.012, 4, 1, true);
       piece(stud.translate(x + Math.cos(a) * r, ground + 0.012, z + Math.sin(a) * r), '#81766a', 'paint');
     }
 }
@@ -550,7 +546,9 @@ function manholeSquare(piece: Piece, x: number, z: number, ground: number): void
     for (let k = -3; k <= 3; k++) {
       if (Math.abs(i) === 3 && Math.abs(k) < 2) continue;
       const turn = (i + k) % 2 === 0 ? Math.PI / 4 : -Math.PI / 4;
-      const rib = slab(0.055, 0.008, 0.012, x + i * 0.075, ground + 0.012, z + k * 0.075, turn);
+      const rib = strip(0.055, 0.012, 0, 0, 0)
+        .rotateY(turn)
+        .translate(x + i * 0.075, ground + 0.016, z + k * 0.075);
       piece(rib, '#81766a', 'paint');
     }
   for (const side of [-1, 1])

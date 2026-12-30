@@ -2,6 +2,7 @@
 
 import {
   Color,
+  CylinderGeometry,
   DoubleSide,
   InstancedMesh,
   MeshStandardMaterial,
@@ -84,7 +85,11 @@ export function buildPergola({ solid, glow, body, fine, shade }: Sinks): void {
     );
     for (let i = 0; i < bulbs; i++) {
       const [x, y, z] = at((i + 0.5) / bulbs);
-      fine.add(cyl(0.022, 0.028, 0.07, 6).translate(x, y - 0.035, z), RUBBER, 'paint');
+      fine.add(
+        new CylinderGeometry(0.022, 0.028, 0.07, 5, 1, true).translate(x, y - 0.035, z),
+        RUBBER,
+        'paint',
+      );
       glow.add(new SphereGeometry(0.036, 6, 4).scale(1, 1.35, 1), '#d99a4e', x, y - 0.12, z);
     }
   };
@@ -107,7 +112,7 @@ export function buildPergola({ solid, glow, body, fine, shade }: Sinks): void {
           return [cx + px + Math.sin(a) * 0.14, 0.05 + i * 0.29, cz + pz + Math.cos(a) * 0.14];
         }),
         0.022,
-        30,
+        22,
         4,
         0.5,
       ),
