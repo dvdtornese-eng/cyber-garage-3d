@@ -9,6 +9,13 @@ export const WAVE_SECONDS = 1.8;
 export const BARK_GAP = 5;
 export const CHAT_EVERY = 14;
 export const CHAT_HEARING = 8;
+/** Due che si incrociano così vicini si fermano un momento. */
+export const MEET_DISTANCE = 1.4;
+export const MEET_SECONDS = 5;
+/** Prima di fermarsi di nuovo con qualcuno. */
+export const MEET_GAP = 45;
+/** Fuori dall'inquadratura basta seguire la giornata di rado. */
+export const UNSEEN_INTERVAL = 0.5;
 
 export interface Manners {
   armed: boolean;

@@ -1,4 +1,5 @@
 import type { CharacterAnimation, NpcDefinition, RoutineStep } from '../../contracts';
+import type { Navigator, Waypoint } from '../../navigation';
 
 /** Passo di un personaggio, in metri al secondo. */
 export const WALK_SPEED = 1.2;
@@ -13,11 +14,29 @@ export interface Walker {
   index: number;
   /** Secondi già trascorsi in una sosta. */
   elapsed: number;
+  /** Tappe del cammino in corso, se calcolate, e la prossima da raggiungere. */
+  path: readonly Waypoint[] | null;
+  next: number;
 }
+
+/**
+ * Come arrivare da un punto a un altro. `seat`: alla meta ci si siede, quindi si finisce proprio lì
+ * anche se è dentro un mobile.
+ */
+export type Planner = (from: Waypoint, to: Waypoint, seat: boolean) => readonly Waypoint[];
+
+/** Percorso vero, intorno a muri e arredi. Chi va a sedersi fa l'ultimo passo fin dentro il posto. */
+export const plannerFor =
+  (navigator: Pick<Navigator, 'findPath'>): Planner =>
+  (from, to, seat) => {
+    const route = navigator.findPath(from, to);
+    if (seat && !route.complete) route.points.push({ x: to.x, z: to.z });
+    return route.points;
+  };
 
 export const headingTo = (dx: number, dz: number): number => Math.atan2(dx, dz);
 
-export function createWalker(npc: Pick<NpcDefinition, 'start' | 'routine'>): Walker {
+export function createWalker(npc: Pick<NpcDefinition, 'start' | 'routine'>, plan?: Planner): Walker {
   const walker: Walker = {
     x: npc.start.position[0],
     z: npc.start.position[2],
@@ -25,13 +44,23 @@ export function createWalker(npc: Pick<NpcDefinition, 'start' | 'routine'>): Wal
     animation: 'idle',
     index: 0,
     elapsed: 0,
+    path: null,
+    next: 0,
   };
-  advance(walker, npc.routine, 0);
+  advance(walker, npc.routine, 0, plan);
   return walker;
 }
 
-/** Porta avanti la routine di `seconds` secondi. Modifica `walker`, senza creare oggetti. */
-export function advance(walker: Walker, routine: readonly RoutineStep[], seconds: number): void {
+/**
+ * Porta avanti la routine di `seconds` secondi. Modifica `walker`; crea un percorso solo quando comincia
+ * un cammino. Senza `plan` si va in linea retta.
+ */
+export function advance(
+  walker: Walker,
+  routine: readonly RoutineStep[],
+  seconds: number,
+  plan?: Planner,
+): void {
   if (routine.length === 0) return;
   let left = seconds;
   // Il limite evita un giro senza fine con una routine fatta solo di passi lunghi zero.
@@ -40,10 +69,18 @@ export function advance(walker: Walker, routine: readonly RoutineStep[], seconds
     const before = left;
     const step = routine[walker.index % routine.length]!;
     if (step.kind === 'walk') {
-      const dx = step.to[0] - walker.x;
-      const dz = step.to[2] - walker.z;
-      const distance = Math.hypot(dx, dz);
-      if (distance > 1e-6) {
+      if (!walker.path) {
+        const after = routine[(walker.index + 1) % routine.length]!;
+        const goal = { x: step.to[0], z: step.to[2] };
+        walker.path = plan?.(walker, goal, after.kind === 'stay' && after.animation === 'sit') ?? [goal];
+        walker.next = 0;
+      }
+      for (; walker.next < walker.path.length; walker.next++) {
+        const to = walker.path[walker.next]!;
+        const dx = to.x - walker.x;
+        const dz = to.z - walker.z;
+        const distance = Math.hypot(dx, dz);
+        if (distance <= 1e-6) continue;
         walker.animation = 'walk';
         walker.heading = headingTo(dx, dz);
         const reach = left * WALK_SPEED;
@@ -52,10 +89,11 @@ export function advance(walker: Walker, routine: readonly RoutineStep[], seconds
           walker.z += (dz / distance) * reach;
           return;
         }
-        walker.x = step.to[0];
-        walker.z = step.to[2];
+        walker.x = to.x;
+        walker.z = to.z;
         left -= distance / WALK_SPEED;
       }
+      walker.path = null;
     } else {
       walker.animation = step.animation;
       if (step.heading !== undefined) walker.heading = step.heading;

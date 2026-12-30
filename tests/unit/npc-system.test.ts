@@ -11,6 +11,8 @@ import {
 import { content } from '../../src/content';
 import campus from '../../src/content/areas/campus';
 import system from '../../src/npc';
+import { MEET_DISTANCE } from '../../src/npc/logic/social';
+import { SEATS } from '../../src/content/rooms/garage-break';
 
 const models: ModelScope = {
   load: async () => {
@@ -65,7 +67,22 @@ function fakeGame(maxNpcs = 8) {
   };
   const barks = () =>
     emitted.filter(([type]) => type === 'npc:bark').map(([, e]) => e as GameEvents['npc:bark']);
-  return { game, save, scene, npcSystem, enter, run, barks, at: (id: string) => anchor(id) };
+  const enterGarage = () => {
+    const garage = content.areas.get('garage')!;
+    return npcSystem.areaEntered!({ scene }, garage, garage.spawns.default, models);
+  };
+  return {
+    game,
+    save,
+    scene,
+    npcSystem,
+    enter,
+    enterGarage,
+    run,
+    barks,
+    emitted,
+    at: (id: string) => anchor(id),
+  };
 }
 
 describe('il sistema dei personaggi', () => {
@@ -143,6 +160,30 @@ describe('il sistema dei personaggi', () => {
     expect(t.save.world.flags['campus-stage-1']).toBe(true);
   });
 
+  it('due che si incrociano si fermano un momento a parlare', async () => {
+    const t = fakeGame();
+    await t.enterGarage();
+    const together = new Set<string>();
+    for (let second = 0; second < 600; second++) {
+      t.run(1);
+      const ids = ['byte', 'ada', 'rocco', 'lina', 'teo'];
+      for (const a of ids)
+        for (const b of ids) {
+          const [p, q] = [t.at(a)!, t.at(b)!];
+          if (a < b && Math.hypot(p[0] - q[0], p[2] - q[2]) < MEET_DISTANCE) together.add(`${a}-${b}`);
+        }
+    }
+    expect(together.size).toBeGreaterThan(0);
+  });
+
+  it('parlando con uno studente seduto ci si siede accanto', async () => {
+    const t = fakeGame();
+    await t.enterGarage();
+    t.run(1);
+    t.game.events.emit('experience:opened', { target: { kind: 'talk', npcId: 'teo' } });
+    expect(t.emitted.filter(([type]) => type === 'player:sit')).toEqual([['player:sit', SEATS[1].guest]]);
+  });
+
   it('dietro il menu il campus sta fermo', async () => {
     const t = fakeGame();
     await t.enter();
@@ -150,5 +191,20 @@ describe('il sistema dei personaggi', () => {
     const still = t.at('nives');
     t.run(20);
     expect(t.at('nives')).toEqual(still);
+  });
+
+  it('quando qualcuno parla dice alla camera dove sta il suo viso', async () => {
+    const world = fakeGame();
+    await world.enter();
+    world.game.player = [0, 0, 25];
+    world.run(0.1);
+    world.game.events.emit('dialogue:line', { npcId: 'nives', dialogueId: 'nives', nodeId: 'none' });
+    const [, framing] = world.emitted.find(([type]) => type === 'dialogue:framing')!;
+    const { head, heading } = framing as GameEvents['dialogue:framing'];
+    const [x, , z] = world.at('nives')!;
+    expect(head[0]).toBeCloseTo(x);
+    expect(head[2]).toBeCloseTo(z);
+    expect(head[1]).toBeGreaterThan(1);
+    expect(heading).toBeCloseTo(Math.atan2(0 - x, 25 - z));
   });
 });
