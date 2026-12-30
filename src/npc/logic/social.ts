@@ -1,0 +1,40 @@
+/** Regole di buona educazione: salutare chi arriva, senza mai insistere. */
+
+export const GREET_DISTANCE = 3;
+/** Dopo un saluto ci si deve allontanare almeno così perché ne arrivi un altro. */
+export const REARM_DISTANCE = 6;
+export const GREET_COOLDOWN = 90;
+export const WAVE_SECONDS = 1.8;
+/** Pausa minima fra due fumetti, di chiunque siano. */
+export const BARK_GAP = 5;
+export const CHAT_EVERY = 14;
+export const CHAT_HEARING = 8;
+
+export interface Manners {
+  armed: boolean;
+  /** Secondi di gioco dell'ultimo saluto. */
+  greetedAt: number;
+}
+
+export const newManners = (): Manners => ({ armed: true, greetedAt: -GREET_COOLDOWN });
+
+/** true quando è il momento di salutare. Il saluto si conta solo con `greeted`. */
+export function canGreet(manners: Manners, distance: number, now: number): boolean {
+  if (distance > REARM_DISTANCE) manners.armed = true;
+  return manners.armed && distance <= GREET_DISTANCE && now - manners.greetedAt >= GREET_COOLDOWN;
+}
+
+export function greeted(manners: Manners, now: number): void {
+  manners.armed = false;
+  manners.greetedAt = now;
+}
+
+/** Ogni quanti secondi aggiornare un personaggio: da lontano si risparmia. 0 = a ogni fotogramma. */
+export const updateInterval = (distance: number): number => (distance < 14 ? 0 : distance < 28 ? 0.1 : 0.35);
+
+/** Le frasi di una serie sono «<base>.1», «<base>.2», …: si dicono a turno. */
+export function lineFor(has: (key: string) => boolean, base: string, turn: number): string | null {
+  let count = 0;
+  while (has(`${base}.${count + 1}`)) count++;
+  return count === 0 ? null : `${base}.${(turn % count) + 1}`;
+}

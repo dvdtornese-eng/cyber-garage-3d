@@ -1,4 +1,5 @@
 import { expect, test as base, type Page } from '@playwright/test';
+import type { Object3D } from 'three';
 
 const APP = '/apps/cyber-garage-3d/?debug';
 
@@ -35,6 +36,15 @@ const stats = (page: Page) => page.evaluate(() => (window as unknown as Handle).
 const travel = (page: Page, area: string, spawn?: string) =>
   page.evaluate(([id, at]) => (window as unknown as Handle).cyberGarage.travel(id!, at), [area, spawn]);
 const inArea = (page: Page, area: string) => expect.poll(async () => (await stats(page)).area).toBe(area);
+
+/** Disegna anche ciò che è fuori inquadratura: il conto delle risorse non dipende da dove si trovano i personaggi. */
+const drawAll = (page: Page) =>
+  page.evaluate(async () => {
+    const { area } = (window as unknown as { cyberGarage: { area: { instance: { scene: Object3D } } } })
+      .cyberGarage;
+    area.instance.scene.traverse((node) => (node.frustumCulled = false));
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+  });
 
 async function start(page: Page) {
   await page.goto(APP);
@@ -125,6 +135,7 @@ test('entrare e uscire non lascia memoria grafica occupata', async ({ page }) =>
     await page.waitForTimeout(200);
     await travel(page, 'campus', 'from-garage');
     await page.waitForTimeout(200);
+    await drawAll(page);
     const { geometries, textures } = await stats(page);
     return { geometries, textures };
   };

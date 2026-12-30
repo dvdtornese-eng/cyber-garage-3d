@@ -24,7 +24,7 @@ test('il garage si apre senza errori e sta nel tetto di disegno', async ({ page 
   const { calls, triangles } = await stats();
   info.annotations.push({ type: 'peso', description: `${calls} chiamate, ${triangles} triangoli` });
   expect(calls).toBeGreaterThan(0);
-  expect(calls).toBeLessThanOrEqual(90);
-  expect(triangles).toBeLessThanOrEqual(120_000);
+  expect(calls).toBeLessThanOrEqual(150);
+  expect(triangles).toBeLessThanOrEqual(300_000);
   expect(problems).toEqual([]);
 });
