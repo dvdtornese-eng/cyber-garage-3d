@@ -86,7 +86,8 @@ const createDrones: RoomFactory = async (tools) => {
   drone.position.set(...PARKED);
   drone.updateWorldMatrix(true, false);
   drone.attach(moving.get('volante')!);
-  drone.add(rotors());
+  const discs = rotors();
+  drone.add(discs);
   drone.rotation.order = 'YXZ';
 
   const flight = createFlight();
@@ -105,7 +106,10 @@ const createDrones: RoomFactory = async (tools) => {
   return {
     objects: [...objects, monitors, drone, bench],
     rim,
-    trim,
+    trim(view) {
+      trim(view);
+      discs.visible = view !== 'far';
+    },
     // Illuminano solo i personaggi: dove stanno le lampade vere della stanza.
     lights: [
       { color: '#f0f4ff', intensity: 9, distance: 9, at: [-3.8, 3.3, -2.1] },

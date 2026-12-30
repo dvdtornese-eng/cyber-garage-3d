@@ -72,7 +72,8 @@ export function createOverview(camera: PerspectiveCamera): Overview {
         middle.set(
           (area.bounds.min[0] + area.bounds.max[0]) / 2,
           0,
-          (area.bounds.min[1] + area.bounds.max[1]) / 2,
+          // Un poco più a sud del centro: in basso c'è la barra dei comandi.
+          (area.bounds.min[1] + area.bounds.max[1]) / 2 + (area.bounds.max[1] - area.bounds.min[1]) * 0.05,
         );
       }
       return open;
