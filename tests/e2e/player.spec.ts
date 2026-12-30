@@ -138,6 +138,18 @@ test('dalla piazza si entra nel garage con E, i muri tengono e la posizione rest
   await settled(page);
 
   const saved = await player(page);
+  // La posizione si salva quando il passo si è spento del tutto: su macchine lente servono più fotogrammi.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            (window as unknown as { cyberGarage: { save: { state: { location: { position: number[] } } } } })
+              .cyberGarage.save.state.location.position[0],
+        ),
+      { timeout: 30_000 },
+    )
+    .toBeCloseTo(saved[0]!, 1);
   await page.waitForTimeout(600);
   await page.reload();
   await page.getByRole('button', { name: 'Continua' }).click();
