@@ -1,39 +1,25 @@
-/* Scritte a schermo: pannelli blu notte pieni (leggibili su scene chiare e scure) e fumetti bianchi.
-   Le misure in em seguono «Grandezza dei testi» tramite --cg-scale. Nessun carattere o file esterno. */
+/* Scritte a schermo: targhette nere col filo arancione (leggibili su scene chiare e scure) e fumetti chiari.
+   Le misure in em seguono «Grandezza dei testi» tramite --cg-scale. Colori e caratteri vengono da tema.css. */
 #overlay > .cg-hud,
 .cg-hud {
-  --cg-panel: #0d2142f5;
-  --cg-raised: #1c3a69;
-  --cg-line: #5b8fdc;
-  --cg-text: #f4f8ff;
-  --cg-soft: #bccfee;
-  --cg-accent: #2f7df6;
-  --cg-amber: #ffc14d;
-  --cg-ok: #4fd98e;
-  --cg-ink: #0d2142;
-  --cg-paper: #ffffff;
-  --cg-edge: 1px;
+  --cg-panel: var(--slab);
+  --cg-raised: var(--key-hi);
+  --cg-line: var(--case);
+  --cg-text: var(--on-slab);
+  --cg-soft: var(--on-slab-soft);
+  --cg-accent: var(--accent-main);
+  --cg-amber: var(--accent-hi);
+  --cg-ok: var(--accent-main);
+  --cg-ink: var(--on-case);
+  --cg-paper: var(--plate);
+  --cg-edge: 2px;
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
   color: var(--cg-text);
-  font:
-    500 calc(15px * var(--cg-scale, 1)) / 1.4 system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
+  font: 500 calc(15px * var(--cg-scale, 1)) / 1.4 var(--font-ui);
   text-align: left;
-}
-.cg-hud.cg-contrast {
-  --cg-panel: #000000;
-  --cg-raised: #000000;
-  --cg-line: #ffffff;
-  --cg-text: #ffffff;
-  --cg-soft: #ffffff;
-  --cg-ink: #000000;
-  --cg-edge: 2px;
 }
 :where(.cg-hud) *,
 :where(.cg-hud) *::before,
@@ -68,22 +54,17 @@
   stroke-linejoin: round;
 }
 
+/* Targhette dello strumento: corpo nero, filo arancione. */
 .cg-badge,
 .cg-prompt,
 .cg-toast {
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.1), transparent 3.5rem),
-    linear-gradient(165deg, #173463, var(--cg-panel) 75%);
   border: var(--cg-edge) solid var(--cg-line);
+  background: var(--mat-slab);
   box-shadow:
-    inset 0 1px 0 rgb(200 230 255 / 0.25),
-    0 4px 0 #07132999,
-    0 12px 28px #00000066;
-}
-.cg-contrast .cg-badge,
-.cg-contrast .cg-prompt,
-.cg-contrast .cg-toast {
-  background: var(--cg-panel);
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 5px 0 rgb(0 0 0 / 0.45),
+    0 12px 24px rgb(0 0 0 / 0.35);
+  font-family: var(--font-title);
 }
 .cg-contrast .cg-bigmap {
   border: 2px solid #fff;
@@ -104,7 +85,7 @@
   font-weight: 700;
 }
 .cg-badge .cg-icon {
-  color: #7fd4ff;
+  color: var(--accent-hi);
 }
 
 /* Mappa */
@@ -116,13 +97,13 @@
   width: min(calc(136px * var(--cg-scale, 1)), 30vh);
   aspect-ratio: 1;
   padding: 0;
-  border: 3px solid #dbe8ff;
+  border: 6px solid var(--case);
   border-radius: 50%;
   background: var(--cg-panel);
   box-shadow:
-    inset 0 0 0 2px #07132999,
-    0 4px 0 #7f98c4,
-    0 10px 24px #00000066;
+    inset 0 0 0 2px var(--case-edge),
+    0 5px 0 var(--case-edge),
+    0 10px 24px rgb(0 0 0 / 0.4);
 }
 .cg-minimap .cg-plan {
   display: block;
@@ -135,9 +116,10 @@
   right: -0.1em;
   bottom: -0.1em;
   min-width: 1.7em;
-  border: 1px solid #dbe8ff;
+  border: 1px solid var(--case-edge);
   border-radius: 0.4em;
-  background: var(--cg-ink);
+  background: var(--case-hi);
+  color: var(--on-case);
   font-size: 0.8em;
   font-weight: 700;
   line-height: 1.6;
@@ -156,7 +138,7 @@
 }
 .cg-map-name {
   fill: var(--cg-text);
-  stroke: var(--cg-ink);
+  stroke: var(--slab);
   stroke-width: 1.4;
   stroke-linejoin: round;
   paint-order: stroke;
@@ -167,20 +149,20 @@
   fill: var(--cg-amber);
 }
 .cg-map-soon {
-  fill: var(--cg-ink);
+  fill: var(--slab);
   stroke: var(--cg-soft);
   stroke-width: 1.4;
 }
 .cg-map-exit {
-  fill: var(--cg-ok);
+  fill: var(--case);
 }
 .cg-map-npc {
-  fill: #7fd4ff;
-  stroke: var(--cg-ink);
+  fill: var(--plate);
+  stroke: var(--slab);
   stroke-width: 1;
 }
 .cg-map-me {
-  fill: #ffffff;
+  fill: #fff;
   stroke: var(--cg-accent);
   stroke-width: 2;
   stroke-linejoin: round;
@@ -191,7 +173,7 @@
   font-weight: 800;
 }
 .cg-map-soon + .cg-map-number {
-  fill: #ffffff;
+  fill: var(--on-slab);
 }
 
 .cg-bigmap {
@@ -206,33 +188,58 @@
   border-radius: 1em;
   pointer-events: auto;
 }
+/* Pannello grande: corpo nero dentro la cornice di cg-frame. */
+.cg-bigmap.cg-frame::before {
+  content: '';
+  position: absolute;
+  inset: 10px;
+  border-radius: 8px;
+  background: var(--mat-slab);
+  box-shadow: inset 0 3px 8px rgb(0 0 0 / 0.6);
+}
+.cg-bigmap.cg-frame {
+  padding: 10px;
+  color: var(--cg-text);
+}
+.cg-bigmap > * {
+  position: relative;
+}
+.cg-contrast .cg-bigmap.cg-frame::before {
+  display: none;
+}
 .cg-bigmap header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1em;
-  padding: 0.7em 0.8em 0.7em 1.1em;
-  border-bottom: 1px solid var(--cg-line);
+  padding: 0.5em 0.6em 0.7em 1.1em;
+  border-bottom: 3px solid var(--case);
+  font-family: var(--font-title);
+  text-transform: uppercase;
 }
 .cg-bigmap h2 {
-  font-size: 1.15em;
+  font-size: 1.3em;
 }
+/* Il tasto «Chiudi» della mappa: un tasto arancione sul corpo nero. */
 .cg-hud .cg-button {
   flex: none;
-  padding: 0.45em 0.9em;
-  border: var(--cg-edge) solid var(--cg-line);
-  border-radius: 0.6em;
-  background: var(--cg-raised);
+  padding: 0.4em 0.9em;
+  border: 1px solid var(--case-edge);
+  border-radius: var(--radius-key);
+  background: linear-gradient(180deg, var(--case-hi), var(--case-lo));
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.22),
-    0 3px 0 #071329;
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    0 4px 0 var(--case-edge);
+  color: var(--on-case);
+  font-family: var(--font-title);
+  font-weight: 700;
 }
 .cg-hud .cg-button:active {
-  translate: 0 3px;
-  box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.4);
+  translate: 0 4px;
+  box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.3);
 }
 .cg-hud .cg-button:hover {
-  border-color: #cfe0ff;
+  filter: brightness(1.06);
 }
 .cg-bigmap-body {
   display: flex;
@@ -281,6 +288,7 @@
 }
 .cg-key {
   flex: none;
+  border: 1px solid var(--case-edge);
   display: grid;
   place-items: center;
   width: 1.6em;
@@ -292,12 +300,12 @@
   font-weight: 800;
 }
 .cg-key-exit {
-  background: var(--cg-ok);
+  background: var(--case);
 }
 .cg-key-soon {
-  background: var(--cg-ink);
+  background: var(--slab);
   border: 1px solid var(--cg-soft);
-  color: #ffffff;
+  color: var(--on-slab);
 }
 .cg-chip {
   flex: none;
@@ -313,7 +321,7 @@
   height: 0.85em;
   margin: 0 0.25em;
   border-radius: 50%;
-  background: #7fd4ff;
+  background: var(--plate);
 }
 .cg-legend-you .cg-map-me {
   stroke-width: 2;
@@ -362,12 +370,12 @@
   max-width: min(17em, calc(100% - 24px));
   padding: 0.7em 1em;
   border: 2px solid var(--cg-ink);
-  border-radius: 1.1em;
+  border-radius: 0.6em;
   background: var(--cg-paper);
   color: var(--cg-ink);
   font-weight: 600;
   overflow-wrap: anywhere;
-  box-shadow: 0 6px 18px #00000047;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.3);
 }
 .cg-bubble::after {
   content: '';
@@ -404,7 +412,7 @@
   animation: cg-in 0.22s ease-out;
 }
 .cg-toast .cg-icon {
-  color: #7fd4ff;
+  color: var(--accent-hi);
 }
 .cg-toast[data-tone='success'] {
   border-color: var(--cg-ok);
