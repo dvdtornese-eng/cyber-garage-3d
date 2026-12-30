@@ -2,7 +2,7 @@
 
 import { meetsAll, type GameContext, type AreaDefinition, type InteractableDefinition } from '../contracts';
 import { el, svg } from './dom';
-import { arrowDegrees, createProjection } from './map';
+import { arrowDegrees, createProjection, footprint, placeNames } from './map';
 
 export interface Plan {
   element: SVGElement;
@@ -15,6 +15,9 @@ const isExit = (station: InteractableDefinition) =>
 
 const isOpen = (game: GameContext, station: InteractableDefinition) =>
   station.availability === 'ready' && meetsAll(station.requires, game.save.state);
+
+/** Corpo dei nomi, nelle unità del disegno: lo stesso di .cg-map-name. */
+const NAME_SIZE = 4.2;
 
 /** Forme diverse per cose diverse: non si distinguono solo dal colore. */
 function marker(game: GameContext, station: InteractableDefinition, size: number): SVGElement {
@@ -52,6 +55,10 @@ export function drawPlan(game: GameContext, area: AreaDefinition, round: boolean
       class: 'cg-map-floor',
     }),
   );
+  for (const collider of area.colliders) {
+    const [tag, shape] = footprint(view, collider);
+    element.append(svg(tag, { ...shape, class: 'cg-map-obstacle' }));
+  }
 
   area.interactables.forEach((station, index) => {
     const [x, , z] = station.position;
@@ -70,6 +77,21 @@ export function drawPlan(game: GameContext, area: AreaDefinition, round: boolean
     if (!npc) continue;
     const [x, , z] = npc.start.position;
     element.append(svg('circle', { cx: view.x(x), cy: view.y(z), r: size * 0.85, class: 'cg-map-npc' }));
+  }
+
+  // Nella mini-mappa i nomi sarebbero illeggibili: stanno solo nella mappa grande.
+  if (!round) {
+    const spots = area.interactables.map(({ position, labelKey }) => ({
+      x: view.x(position[0]),
+      y: view.y(position[2]),
+      text: game.text(labelKey),
+    }));
+    placeNames(spots, view, NAME_SIZE).forEach((at, index) => {
+      if (!at) return;
+      const name = svg('text', { ...at, class: 'cg-map-name', 'text-anchor': 'middle' });
+      name.textContent = spots[index]!.text;
+      element.append(name);
+    });
   }
 
   const arrow = svg('path', {
