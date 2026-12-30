@@ -5,15 +5,15 @@ import type { Collider } from '../contracts';
 const SLICE = 2.2;
 const EDGE = 0.3;
 
-function inside(c: Collider, x: number, z: number): boolean {
+export function inside(c: Collider, x: number, z: number, edge = EDGE): boolean {
   const dx = x - c.center[0];
   const dz = z - c.center[1];
-  if (c.kind === 'circle') return Math.hypot(dx, dz) <= c.radius + EDGE;
+  if (c.kind === 'circle') return Math.hypot(dx, dz) <= c.radius + edge;
   const cos = Math.cos(c.rotation ?? 0);
   const sin = Math.sin(c.rotation ?? 0);
   return (
-    Math.abs(dx * cos - dz * sin) <= c.size[0] / 2 + EDGE &&
-    Math.abs(dx * sin + dz * cos) <= c.size[1] / 2 + EDGE
+    Math.abs(dx * cos - dz * sin) <= c.size[0] / 2 + edge &&
+    Math.abs(dx * sin + dz * cos) <= c.size[1] / 2 + edge
   );
 }
 

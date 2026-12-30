@@ -1,10 +1,19 @@
-import { meetsAll, roomAt, type AreaDefinition, type GameSystem, type SystemFactory } from '../contracts';
+import {
+  meetsAll,
+  roomAt,
+  type AreaDefinition,
+  type Collider,
+  type GameSystem,
+  type SystemFactory,
+} from '../contracts';
 import { createNavigator, follow as walk, type Mover, type Navigator, type Travel } from '../navigation';
-import { createAvatar, type Avatar } from './avatar';
+import { createAvatar, type Avatar, type Stance } from './avatar';
 import { angleDiff, clearance, damp, swing } from './logic/camera';
-import { resolve } from './logic/collision';
+import { PLAYER_RADIUS, resolve } from './logic/collision';
+import { fall, jump, STEP, type Vertical } from './logic/jump';
 import { frameSpeaker, type Framing } from './framing';
-import { occluders } from './occluders';
+import { profiles, type Profile } from './obstacles';
+import { inside, occluders } from './occluders';
 import { createOverview } from './overview';
 
 const WALK = 3;
@@ -12,6 +21,14 @@ const RUN = 5.5;
 /** Passo svelto di chi segue il percorso scelto dall'alto. */
 const ROUTE = 3.6;
 const HEAD = 1.45;
+const SNEAK = 1.4;
+/** Quanto si abbassa lo sguardo da accovacciati. */
+const DUCK = 0.5;
+/** Altezza del corpo in piedi e accovacciato: ciò che pende fra le due si passa solo da bassi. */
+const TALL = 1.75;
+const LOW = 1.2;
+/** Un salto premuto un attimo prima di toccare terra vale lo stesso, in secondi. */
+const BUFFER = 0.12;
 const ZOOM = { min: 2.5, max: 8, start: 4.2 };
 const PITCH = { min: 0.05, max: 1.2, start: 0.28 };
 const CEILING = 4.4;
@@ -106,6 +123,41 @@ const createPlayer: SystemFactory = (game) => {
     camera.updateProjectionMatrix();
   };
 
+  /** Quota dei piedi sopra il pavimento dell'area. */
+  const body: Vertical = { y: 0, vy: 0, grounded: true };
+  const stance: Stance = { crouch: 0, air: 0, dip: 0, height: 0 };
+  let ground = 0;
+  let floor = 0;
+  let eye = 0;
+  let crouched = false;
+  let wanted = 0;
+  let shapes = new Map<Collider, Profile>();
+
+  const hangs = (profile: Profile) => profile.under >= LOW && profile.under < TALL;
+  const passable = (collider: Collider) => {
+    const shape = shapes.get(collider);
+    if (!shape) return false;
+    return (shape.top !== null && shape.top <= body.y + STEP) || (crouched && hangs(shape));
+  };
+  /** Il ripiano più alto sotto i piedi, fra quelli che si possono già calpestare. */
+  const support = () => {
+    let height = 0;
+    for (const [collider, { top }] of shapes)
+      if (top !== null && top <= body.y + STEP && inside(collider, point.x, point.z, PLAYER_RADIUS - 0.05))
+        height = Math.max(height, top);
+    return height;
+  };
+  /** Ci si rialza solo se sopra la testa c'è spazio. */
+  const headroom = () => {
+    for (const [collider, shape] of shapes)
+      if (hangs(shape) && inside(collider, point.x, point.z, PLAYER_RADIUS)) return false;
+    return true;
+  };
+  const stand = () => {
+    if (crouched && headroom()) crouched = false;
+    return !crouched;
+  };
+
   const standUp = () => {
     if (!stood) return;
     point.x = stood.x;
@@ -125,6 +177,9 @@ const createPlayer: SystemFactory = (game) => {
     turning = 0;
     route = null;
     velocity.x = velocity.z = blend = 0;
+    body.y = body.vy = 0;
+    body.grounded = true;
+    crouched = false;
   });
 
   const active = () => game.mode === 'world' && !document.querySelector('dialog[open]');
@@ -166,11 +221,34 @@ const createPlayer: SystemFactory = (game) => {
       return;
     const areaId = area.id;
     game.save.update((draft) => {
-      draft.location = { areaId, position: [at.x, feet[1], at.z], heading };
+      // Si salva il punto a terra: chi era su una panchina riparte accanto.
+      draft.location = { areaId, position: [at.x, ground, at.z], heading };
     });
   };
 
+  /** Salto e accovacciata: un colpo per pressione, solo mentre si cammina. */
+  const gesture = (event: KeyboardEvent) => {
+    if (!area || !active() || talking || overview.open || event.ctrlKey || event.metaKey || event.altKey)
+      return;
+    const target = event.target;
+    // Su un pulsante la barra spaziatrice resta del pulsante.
+    if (
+      target instanceof HTMLElement &&
+      target.closest('button, a, input, select, textarea, [contenteditable]')
+    )
+      return;
+    event.preventDefault();
+    if (event.repeat) return;
+    route = null;
+    if (stood) return standUp();
+    if (event.code === 'KeyC') {
+      if (crouched) stand();
+      else crouched = true;
+    } else if (stand()) wanted = BUFFER;
+  };
+
   addEventListener('keydown', (event) => {
+    if (event.code === 'Space' || event.code === 'KeyC') return gesture(event);
     const action = KEYS[event.code];
     if (event.ctrlKey || event.metaKey || event.altKey) return release();
     // Durante un caricamento il tasto si ricorda: chi lo tiene premuto riparte appena l'area è pronta.
@@ -260,7 +338,10 @@ const createPlayer: SystemFactory = (game) => {
     reach = wantedReach < reach || instant ? wantedReach : reach + (wantedReach - reach) * slow;
     lift += (wantedLift - lift) * (instant ? 1 : damp(8, delta));
 
-    const y = feet[1] + HEAD;
+    // Lo sguardo segue salto e accovacciata con morbidezza; con «riduci movimento» non sobbalza col salto.
+    const level = (game.reducedMotion ? ground + floor : feet[1]) + HEAD - (crouched ? DUCK : 0);
+    eye += (level - eye) * (delta === 0 ? 1 : damp(10, delta));
+    const y = eye;
     camera.position.set(focus.x + dx * reach, y + lift, focus.z + dz * reach);
     // Guardare un poco sopra la testa lascia il giocatore in basso e mostra cosa c'è davanti.
     const ahead = y + Math.min(0.2, reach * 0.05);
@@ -307,9 +388,14 @@ const createPlayer: SystemFactory = (game) => {
       updateGates();
       point.x = arrival.position[0];
       point.z = arrival.position[2];
-      resolve(point, solid!);
+      shapes = profiles(instance.scene, definition.colliders);
+      body.y = body.vy = floor = wanted = 0;
+      body.grounded = true;
+      crouched = false;
+      stance.crouch = stance.air = stance.dip = stance.height = 0;
+      resolve(point, solid!, PLAYER_RADIUS, passable);
       feet[0] = focus.x = point.x;
-      feet[1] = arrival.position[1];
+      feet[1] = ground = arrival.position[1];
       feet[2] = focus.z = point.z;
       heading = yaw = arrival.heading;
       pitch = PITCH.start;
@@ -363,12 +449,13 @@ const createPlayer: SystemFactory = (game) => {
       let wx = Math.sin(basis) * forward - Math.cos(basis) * side;
       let wz = Math.cos(basis) * forward + Math.sin(basis) * side;
       const length = Math.hypot(wx, wz);
-      const max = run ? RUN : WALK;
+      const max = crouched ? SNEAK : run ? RUN : WALK;
       if (length > 0) {
         wx *= max / length;
         wz *= max / length;
       }
-      const t = damp(length > 0 ? 9 : 14, delta);
+      // Per aria la spinta resta quella dello stacco, con poca correzione.
+      const t = damp(!body.grounded ? 2 : length > 0 ? 9 : 14, delta);
       velocity.x += (wx - velocity.x) * t;
       velocity.z += (wz - velocity.z) * t;
       if (length === 0 && Math.hypot(velocity.x, velocity.z) < 0.05) velocity.x = velocity.z = 0;
@@ -386,18 +473,33 @@ const createPlayer: SystemFactory = (game) => {
         point.z += velocity.z * delta;
       }
       // Il posto a sedere sta dentro un mobile: lì le collisioni non valgono.
-      if (!stood) resolve(point, solid);
+      if (!stood) resolve(point, solid, PLAYER_RADIUS, passable);
       const moved = stood ? 0 : Math.hypot(point.x - fromX, point.z - fromZ);
       const speed = delta > 0 ? moved / delta : 0;
       const moving = speed > 0.2;
       feet[0] = point.x;
       feet[2] = point.z;
 
+      // Salto e caduta.
+      if (route) stand();
+      wanted = enabled ? Math.max(0, wanted - delta) : 0;
+      if (wanted > 0 && jump(body)) wanted = 0;
+      floor = stood ? 0 : support();
+      if (fall(body, floor, delta)) {
+        stance.dip = 1;
+        game.events.emit('sound', { cue: 'footstep' });
+      }
+      feet[1] = ground + body.y;
+      stance.crouch += ((crouched ? 1 : 0) - stance.crouch) * damp(10, delta);
+      stance.air += ((body.grounded ? 0 : 1) - stance.air) * damp(14, delta);
+      stance.dip = Math.max(0, stance.dip - delta / 0.25);
+      stance.height = body.y - floor;
+
       if (route) heading += angleDiff(mover.heading, heading) * damp(12, delta);
       if (length > 0) heading += angleDiff(Math.atan2(wx, wz), heading) * damp(12, delta);
       blend += ((moving ? 1 : 0) - blend) * damp(10, delta);
 
-      stride += moved;
+      if (body.grounded) stride += moved;
       if (stride > (speed > 4 ? 1.15 : 0.8)) {
         stride = 0;
         game.events.emit('sound', { cue: 'footstep' });
@@ -428,7 +530,7 @@ const createPlayer: SystemFactory = (game) => {
 
       avatar.root.position.set(...feet);
       avatar.root.rotation.y = heading;
-      avatar.animate(delta, blend, speed, game.reducedMotion, stood !== null);
+      avatar.animate(delta, blend, speed, game.reducedMotion, stood !== null, stance);
       follow(delta);
     },
   };

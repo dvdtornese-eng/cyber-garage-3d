@@ -23,17 +23,25 @@ export function footBones(root: Object3D): Object3D[] {
  * Metri al secondo coperti dal corpo quando l'animazione va a velocità 1: quanto il piede d'appoggio
  * arretra rispetto al modello. 0 se il modello non ha piedi riconoscibili o l'animazione non li muove.
  */
-export function gaitSpeed(root: Object3D, clip: AnimationClip): number {
+export function gaitSpeed(
+  root: Object3D,
+  clip: AnimationClip,
+  /** Una piega del corpo applicata sopra l'animazione: accovacciati il passo è diverso. */
+  pose?: { apply(): void; restore(): void },
+): number {
   const feet = footBones(root);
   if (feet.length !== 2 || clip.duration <= 0) return 0;
 
   const mixer = new AnimationMixer(root);
   mixer.clipAction(clip).play();
   const samples = Array.from({ length: SAMPLES + 1 }, (_, i) => {
+    pose?.restore();
     mixer.setTime((clip.duration * i) / SAMPLES);
+    pose?.apply();
     root.updateMatrixWorld(true);
     return feet.map((foot) => root.worldToLocal(foot.getWorldPosition(new Vector3())));
   });
+  pose?.restore();
   mixer.stopAllAction();
   mixer.uncacheRoot(root);
 

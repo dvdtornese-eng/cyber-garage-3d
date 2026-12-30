@@ -428,6 +428,8 @@
 .cg-hud[data-mode='experience'] > .cg-bubbles,
 .cg-hud[data-mode='experience'] > .cg-prompt-region,
 .cg-hud[data-mode='experience'] > .cg-minimap,
+.cg-hud[data-mode='experience'] > .cg-keys,
+.cg-hud.cg-mapping > .cg-keys,
 .cg-hud[data-mode='experience'] > .cg-badge,
 .cg-hud.cg-mapping > .cg-bubbles,
 .cg-hud.cg-mapping > .cg-prompt-region {
@@ -459,6 +461,18 @@
   font-weight: 700;
   white-space: nowrap;
 }
+.cg-hud > .cg-keys {
+  position: absolute;
+  bottom: 12px;
+  left: 16px;
+  max-width: min(22em, 30%);
+  padding: 0.4em 0.7em;
+  border-radius: 8px;
+  background: var(--slab);
+  color: var(--on-slab-soft);
+  font-size: 0.8em;
+}
+
 .cg-overview {
   position: absolute;
   bottom: 18px;
