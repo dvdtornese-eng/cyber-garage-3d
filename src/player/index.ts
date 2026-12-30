@@ -182,7 +182,9 @@ const createPlayer: SystemFactory = (game) => {
     crouched = false;
   });
 
-  const active = () => game.mode === 'world' && !document.querySelector('dialog[open]');
+  // Con una finestra davanti, anche la mappa grande, non si cammina.
+  const active = () =>
+    game.mode === 'world' && !document.querySelector('dialog[open], [role="dialog"]:not([hidden])');
   const release = () => {
     held.clear();
     drag = null;
