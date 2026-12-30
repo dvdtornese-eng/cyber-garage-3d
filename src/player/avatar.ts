@@ -376,7 +376,8 @@ export async function createAvatar(game: GameContext, models: ModelScope): Promi
   const look = game.save.state.avatar;
   const fromModel = game.content.models.has(`avatar-${look.body}`) ? await load(look, models) : null;
   const avatar = fromModel ?? { root: new Group(), dispose: () => {}, ...build(look) };
-  if (game.quality.shadows) avatar.body.traverse((node) => (node.castShadow = true));
+  // Sempre: se la qualità non vuole ombre è il sole a non farle, e la qualità può cambiare mentre si gioca.
+  avatar.body.traverse((node) => (node.castShadow = true));
   avatar.root.name = 'player';
   const shade = blob();
   avatar.root.add(avatar.body, shade);
