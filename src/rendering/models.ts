@@ -24,7 +24,18 @@ interface Entry {
 export type LoadGlb = (url: string) => Promise<Loaded>;
 
 const loader = new GLTFLoader();
-const loadGlb: LoadGlb = (url) => loader.loadAsync(url);
+/** Le stanze intere sono GLB compressi con gzip: si riconoscono dai primi byte. */
+const loadGlb: LoadGlb = async (url) => {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${response.status} ${url}`);
+  let data = await response.arrayBuffer();
+  const [first, second] = new Uint8Array(data, 0, 2);
+  if (first === 0x1f && second === 0x8b)
+    data = await new Response(
+      new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip')),
+    ).arrayBuffer();
+  return loader.parseAsync(data, '');
+};
 
 /**
  * Copia un modello con lo scheletro in comune fra le sue parti: `clone` ne farebbe uno per parte,

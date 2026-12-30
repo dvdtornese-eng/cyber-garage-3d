@@ -22,7 +22,7 @@ describe('pianta del garage', () => {
     expect(blocked(x, z)).toBe(false);
   });
 
-  it.each(area.interactables.filter((item) => item.id.endsWith('-bench')))(
+  it.each(area.interactables.filter((item) => item.id.endsWith('-bench') && item.position[2] > -8))(
     'davanti e dietro a $id si sta in piedi, entro il raggio',
     ({ position: [x, , z], radius }) => {
       expect(blocked(x, -2.6)).toBe(false);
@@ -30,6 +30,13 @@ describe('pianta del garage', () => {
       expect(Math.hypot(0, -2.6 - z)).toBeLessThan(radius);
     },
   );
+
+  it('davanti al banco del LED si sta in piedi, entro il raggio', () => {
+    const { position, radius } = area.interactables.find((item) => item.id === 'electronics-bench')!;
+    const [x, z] = [position[0] - 0.8, position[2] + 0.75];
+    expect(blocked(x, z)).toBe(false);
+    expect(Math.hypot(x - position[0], z - position[2])).toBeLessThan(radius);
+  });
 
   it("si arriva alla porta d'uscita", () => {
     const door = area.interactables.find((item) => item.id === 'campus-door')!;

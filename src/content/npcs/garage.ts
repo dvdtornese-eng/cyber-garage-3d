@@ -60,9 +60,16 @@ export default [
     nameKey: 'npc.ada.name',
     roleKey: 'npc.ada.role',
     modelId: 'npc-ada',
-    // Lavora dietro il banco elettronica, poi va a prendersi da bere nell'area pausa.
-    start: { position: at(-6, -5.2), heading: 0 },
-    routine: [work(30, 0), to(14.3, -4.4), work(5, NORTH), to(13.6, -0.6), wait(14, -EAST), to(-6, -5.2)],
+    // Lavora al banco del LED, poi va a prendersi da bere nell'area pausa.
+    start: { position: at(-5.7, -15), heading: NORTH },
+    routine: [
+      work(30, NORTH),
+      to(14.3, -4.4),
+      work(5, NORTH),
+      to(13.6, -0.6),
+      wait(14, -EAST),
+      to(-5.7, -15),
+    ],
     dialogueId: 'ada',
   },
   {

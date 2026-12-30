@@ -217,22 +217,30 @@ export function codeTexture(): CanvasTexture {
   return texture;
 }
 
+/** Quanto si disegna di una stanza: da dentro, dall'alto da vicino, dall'alto con tutta la pianta in vista. */
+export type View = 'inside' | 'near' | 'far';
+export type Trim = (view: View) => void;
+
 /** Ciò che una stanza mette nella scena, in metri dal centro del suo pavimento. */
 export interface RoomInstance {
   objects: Object3D[];
   /** Bordo dei muri tagliati, da `buildShell`. */
   rim: Object3D;
+  /** Toglie dal disegno ciò che dall'alto non si vedrebbe comunque. */
+  trim?: Trim;
   /** Al massimo tre. */
   lights: readonly RoomLight[];
   /** Movimento delle parti decorative; `time` in secondi. */
   animate?(time: number): void;
 }
 
-/** src/world/garage/rooms/<id>/index.ts: `export default` di una RoomFactory. */
-export type RoomFactory = (setup: {
+export interface RoomTools {
   game: GameContext;
   definition: AreaDefinition;
   room: PlacedRoom;
   materials: Materials;
   models: ModelScope;
-}) => Promise<RoomInstance>;
+}
+
+/** src/world/garage/rooms/<id>/index.ts: `export default` di una RoomFactory. */
+export type RoomFactory = (tools: RoomTools) => Promise<RoomInstance>;
