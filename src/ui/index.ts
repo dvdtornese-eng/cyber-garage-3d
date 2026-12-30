@@ -57,7 +57,7 @@ function createHud(game: GameContext) {
   mapButton.title = t('ui.map.open');
   mapButton.setAttribute('aria-label', t('ui.map.open'));
 
-  const bigMap = el('div', 'cg-bigmap');
+  const bigMap = el('div', 'cg-bigmap cg-frame');
   bigMap.setAttribute('role', 'dialog');
   bigMap.hidden = true;
   const bigTitle = el('h2');

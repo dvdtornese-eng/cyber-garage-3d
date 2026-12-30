@@ -59,7 +59,13 @@ export function createActivityPanel(host: HTMLElement, { game, activityId, onSce
   root.append(controls, status);
   if (activity.safetyKeys) {
     const notes = activity.safetyKeys.map((key) => make('p', 'cg-activity-note', t(key)));
-    root.append(more('real', t('led.panel.real'), ...notes));
+    // Finché l'attività non è completata l'avviso sta in cima: si legge sempre, senza aprire niente.
+    if (session.progress.completed) root.append(more('real', t('led.panel.real'), ...notes));
+    else {
+      const sign = make('span', 'cg-ico');
+      sign.dataset.icon = 'warning';
+      root.prepend(group('cg-activity-safety', sign, group('', ...notes)));
+    }
   }
   host.append(root);
 
@@ -278,11 +284,11 @@ export function createActivityPanel(host: HTMLElement, { game, activityId, onSce
     const content = [symbol, make('span', '', title), hint];
     // «Provo da solo» è il modo in cui si è già: si vede scelto, non si preme.
     if (!onClick) {
-      const card = group('cg-card cg-card-on', ...content);
+      const card = group('cg-card cg-lit', ...content);
       card.setAttribute('aria-current', 'true');
       return card;
     }
-    const card = key('', `mode-${mode}`, onClick, 'cg-btn cg-card');
+    const card = key('', `mode-${mode}`, onClick, 'cg-btn cg-light cg-card');
     card.setAttribute('aria-label', title);
     card.setAttribute('aria-describedby', hint.id);
     card.append(...content);
@@ -441,6 +447,12 @@ export function createActivityPanel(host: HTMLElement, { game, activityId, onSce
     const rest = cheer ? feedback.slice(0, -1) : feedback.slice(1);
     const words = make('div', main === advised ? 'cg-activity-words' : 'cg-activity-words cg-new');
     advised = main;
+    if (cheer) {
+      words.classList.add('cg-win');
+      const tick = make('span', 'cg-ico');
+      tick.dataset.icon = 'check';
+      words.append(tick);
+    }
     words.append(make('p', '', main));
     if (rest.length > 0)
       words.append(more('advice', t('led.panel.more'), ...rest.map((text) => make('p', '', text))));

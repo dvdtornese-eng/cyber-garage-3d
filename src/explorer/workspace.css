@@ -12,10 +12,10 @@
 }
 .workspace-side {
   width: min(24.5rem, 42%);
+  /* Alto quanto il contenuto: telaio e fondo sono di cg-frame. */
+  align-self: flex-start;
+  max-height: calc(100% - 1.5rem);
   margin: 0.75rem;
-  padding: 1rem;
+  padding: 0.8rem;
   overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel);
 }
