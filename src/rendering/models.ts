@@ -1,4 +1,12 @@
-import { BoxGeometry, Mesh, MeshBasicMaterial, type AnimationClip, type Group } from 'three';
+import {
+  BoxGeometry,
+  Mesh,
+  MeshBasicMaterial,
+  SkinnedMesh,
+  type AnimationClip,
+  type Group,
+  type Skeleton,
+} from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { GameContent, ModelInstance, ModelScope } from '../contracts';
@@ -17,6 +25,25 @@ export type LoadGlb = (url: string) => Promise<Loaded>;
 
 const loader = new GLTFLoader();
 const loadGlb: LoadGlb = (url) => loader.loadAsync(url);
+
+/**
+ * Copia un modello con lo scheletro in comune fra le sue parti: `clone` ne farebbe uno per parte,
+ * ognuno con la propria texture delle ossa.
+ */
+function instantiate(scene: Group, skeletons: Set<Skeleton>) {
+  const root = clone(scene);
+  const copies = new Map<string, Skeleton>();
+  root.traverse((node) => {
+    if (!(node instanceof SkinnedMesh)) return;
+    const { bones, boneInverses } = node.skeleton;
+    const key = [bones.map((bone) => bone.id), boneInverses.map((inverse) => inverse.elements)].join();
+    const copy = copies.get(key);
+    if (copy) node.bind(copy, node.bindMatrix);
+    else copies.set(key, node.skeleton);
+  });
+  copies.forEach((skeleton) => skeletons.add(skeleton));
+  return root;
+}
 
 /** Ogni modello si scarica una volta e resta in memoria finché almeno un'area o un'esperienza lo usa. */
 export function createModelCache(models: GameContent['models'], load: LoadGlb = loadGlb) {
@@ -57,13 +84,14 @@ export function createModelCache(models: GameContent['models'], load: LoadGlb = 
     },
     scope(): ModelScope {
       const used = new Map<string, Entry>();
+      const skeletons = new Set<Skeleton>();
       return {
         async load(id): Promise<ModelInstance> {
           const entry = used.get(id) ?? acquire(id);
           used.set(id, entry);
           try {
             const { scene, animations } = await entry.loaded;
-            return { root: clone(scene), animations, placeholder: false };
+            return { root: instantiate(scene, skeletons), animations, placeholder: false };
           } catch (error) {
             console.error(`Modello «${id}» non caricato`, error);
             const box = new Mesh(
@@ -77,6 +105,9 @@ export function createModelCache(models: GameContent['models'], load: LoadGlb = 
         dispose() {
           for (const [id, entry] of used) release(id, entry);
           used.clear();
+          // Anche di chi ha già tolto il modello dalla scena.
+          skeletons.forEach((skeleton) => skeleton.dispose());
+          skeletons.clear();
         },
       };
     },

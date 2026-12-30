@@ -29,8 +29,8 @@ export const GLB_EXTENSIONS = [
 
 /** Tetti per tipo: un modello può dichiararne di più bassi, mai di più alti. */
 export const MODEL_LIMITS: Record<ModelDefinition['kind'], ModelDefinition['budget']> = {
-  character: { triangles: 8000, kilobytes: 900, textureSize: 1024 },
-  mascot: { triangles: 8000, kilobytes: 900, textureSize: 1024 },
+  character: { triangles: 14_000, kilobytes: 900, textureSize: 1024 },
+  mascot: { triangles: 14_000, kilobytes: 900, textureSize: 1024 },
   prop: { triangles: 3000, kilobytes: 300, textureSize: 512 },
   building: { triangles: 20000, kilobytes: 1500, textureSize: 1024 },
   object: { triangles: 20000, kilobytes: 1500, textureSize: 1024 },

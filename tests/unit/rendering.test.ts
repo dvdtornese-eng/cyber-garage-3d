@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from 'three';
+import { Bone, BoxGeometry, Group, Mesh, MeshBasicMaterial, Skeleton, SkinnedMesh } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import type { ModelDefinition } from '../../src/contracts';
 import { disposeTree } from '../../src/rendering/dispose';
@@ -31,6 +31,25 @@ describe('modelli condivisi', () => {
     second.dispose();
     await vi.waitFor(() => expect(disposed).toHaveBeenCalledOnce());
     expect(cache.size).toBe(0);
+  });
+
+  it('le parti di un personaggio hanno un solo scheletro, liberato anche se il modello è già fuori scena', async () => {
+    const { cache, load } = setup();
+    const bone = new Bone();
+    const skeleton = new Skeleton([bone]);
+    const parts = [0, 1].map(() => new SkinnedMesh(new BoxGeometry(), new MeshBasicMaterial()));
+    const scene = new Group().add(bone, ...parts);
+    parts.forEach((part) => part.bind(skeleton));
+    load.mockResolvedValue({ scene: scene as never, animations: [] });
+    const scope = cache.scope();
+    const { root } = await scope.load('tree');
+    const [, a, b] = root.children as [Bone, SkinnedMesh, SkinnedMesh];
+    expect(a.skeleton).toBe(b.skeleton);
+    expect(a.skeleton).not.toBe(skeleton);
+    const freed = vi.spyOn(a.skeleton, 'dispose');
+    root.removeFromParent();
+    scope.dispose();
+    expect(freed).toHaveBeenCalledOnce();
   });
 
   it('se un file manca mette un segnaposto e lo segnala', async () => {

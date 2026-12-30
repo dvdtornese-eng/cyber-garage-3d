@@ -1,5 +1,6 @@
 import { pathToFileURL } from 'node:url';
 import { expect, test as base, type FrameLocator, type Page } from '@playwright/test';
+import type { Object3D } from 'three';
 
 const APP = '/apps/cyber-garage-3d/';
 const PORTABLE = pathToFileURL('dist-portable/index.html').href;
@@ -41,6 +42,15 @@ const stats = (page: Page) => page.evaluate(() => (window as unknown as Handle).
 const travel = (page: Page, area: string) =>
   page.evaluate((id) => (window as unknown as Handle).cyberGarage.travel(id), area);
 
+/** Disegna anche ciò che è fuori inquadratura: il conto delle risorse non dipende da dove si trovano i personaggi. */
+const drawAll = (page: Page) =>
+  page.evaluate(async () => {
+    const { area } = (window as unknown as { cyberGarage: { area: { instance: { scene: Object3D } } } })
+      .cyberGarage;
+    area.instance.scene.traverse((node) => (node.frustumCulled = false));
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+  });
+
 const start = async (page: Page | FrameLocator) => {
   await page.getByRole('button', { name: 'Nuova partita' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -72,8 +82,9 @@ for (const [name, url] of [
       await start(page);
       const tour = async () => {
         await travel(page, 'garage');
+        await drawAll(page);
         await travel(page, 'campus');
-        await page.waitForTimeout(100);
+        await drawAll(page);
         const { geometries, textures, models } = await stats(page);
         return { geometries, textures, models };
       };
