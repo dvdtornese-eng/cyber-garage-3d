@@ -23,11 +23,20 @@ import {
   type SystemFactory,
   type Vec3,
 } from '../contracts';
+import { gaitScale, gaitSpeed } from '../animation/gait';
 import { STYLES } from '../content/npcs/garage';
 import { SEATS } from '../content/rooms/garage-break';
 import { createNavigator, type Navigator } from '../navigation';
 import { CAMPUS_KEY, NEWS_FLAG, campusFlags, evolve, readCampus } from './logic/campus';
-import { advance, createWalker, headingTo, plannerFor, type Planner, type Walker } from './logic/routine';
+import {
+  WALK_SPEED,
+  advance,
+  createWalker,
+  headingTo,
+  plannerFor,
+  type Planner,
+  type Walker,
+} from './logic/routine';
 import {
   BARK_GAP,
   CHAT_EVERY,
@@ -363,6 +372,11 @@ export default ((game) => {
             meetWith: null,
             metAt: -MEET_GAP,
           };
+          const stride = model.animations.find((clip) => clip.name === 'walk');
+          if (stride)
+            character.actions
+              .get('walk')!
+              .setEffectiveTimeScale(gaitScale(WALK_SPEED, gaitSpeed(root, stride)));
           play(character, walker.animation);
           characters.set(npc.id, character);
         }),
