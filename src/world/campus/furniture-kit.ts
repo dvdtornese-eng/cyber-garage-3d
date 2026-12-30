@@ -10,6 +10,7 @@ import {
   Matrix4,
   Mesh,
   MeshBasicMaterial,
+  OctahedronGeometry,
   PlaneGeometry,
   Quaternion,
   TubeGeometry,
@@ -30,11 +31,11 @@ export const LIME = '#8fdc14';
 
 /**
  * Scatola con gli spigoli smussati, in 44 triangoli: le normali delle facce sfumano sullo smusso, così
- * ogni bordo prende luce. Sotto i 4 mm lo smusso non si vede: resta una scatola semplice.
+ * ogni bordo prende luce. Fino a 8 mm lo smusso è meno di un pixel: resta una scatola da 12.
  */
 export function rbox(w: number, h: number, d: number, r = 0.012): BufferGeometry {
   r = Math.min(r, w / 2.01, h / 2.01, d / 2.01);
-  if (r <= 0.004) return new BoxGeometry(w, h, d);
+  if (r <= 0.008) return new BoxGeometry(w, h, d);
   const half = [w / 2, h / 2, d / 2];
   const position: number[] = [];
   const normal: number[] = [];
@@ -101,8 +102,8 @@ export const soft = (w: number, h: number, d: number, r: number, segments = 2): 
 export const cyl = (top: number, bottom: number, h: number, segments = 10): BufferGeometry =>
   new CylinderGeometry(top, bottom, h, segments);
 
-/** Testa di vite o bullone, appoggiata in su. */
-export const bolt = (r = 0.012): BufferGeometry => new CylinderGeometry(r, r, r, 6);
+/** Testa di vite o bullone: larga pochi pixel, bastano 8 triangoli. */
+export const bolt = (r = 0.012): BufferGeometry => new OctahedronGeometry(r * 1.15).scale(1, 0.6, 1);
 
 /** Tondino dritto fra due punti. */
 export function rod(from: Vec, to: Vec, radius: number, segments = 6): BufferGeometry {
