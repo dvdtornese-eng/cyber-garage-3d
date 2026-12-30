@@ -228,11 +228,13 @@ export interface RoomInstance {
   animate?(time: number): void;
 }
 
-/** src/world/garage/rooms/<id>/index.ts: `export default` di una RoomFactory. */
-export type RoomFactory = (setup: {
+export interface RoomTools {
   game: GameContext;
   definition: AreaDefinition;
   room: PlacedRoom;
   materials: Materials;
   models: ModelScope;
-}) => Promise<RoomInstance>;
+}
+
+/** src/world/garage/rooms/<id>/index.ts: `export default` di una RoomFactory. */
+export type RoomFactory = (tools: RoomTools) => Promise<RoomInstance>;

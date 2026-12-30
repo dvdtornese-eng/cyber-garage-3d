@@ -1,5 +1,6 @@
 import { BoxGeometry, Color, Group, Mesh, MeshStandardMaterial, Plane, Scene, Vector3 } from 'three';
 import { CUT_HEIGHT, meetsAll, roomAt, type AreaFactory } from '../../contracts';
+import { createSight } from './sight';
 import { createMaterials, type RoomFactory } from './kit';
 import { buildLights } from './lights';
 
@@ -28,7 +29,7 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
       group.name = `room-${room.id}`;
       group.position.set(center[0], 0, center[1]);
       scene.add(group);
-      return { id: room.id, center, ...instance };
+      return { id: room.id, center, group, ...instance };
     }),
   );
 
@@ -49,6 +50,7 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
     for (const material of [node.material].flat()) material.clippingPlanes = [cutaway];
   });
 
+  const sight = createSight(places);
   let time = 0;
   return {
     scene,
@@ -60,7 +62,11 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
       if (current) lights.show(current.lights, current.center);
       lights.update(delta);
       const cut = cutaway.constant <= CUT_HEIGHT + 0.05;
-      for (const room of rooms) room.rim.visible = cut;
+      const seen = cut ? null : sight(game.camera);
+      for (const room of rooms) {
+        room.rim.visible = cut;
+        room.group.visible = !seen || seen.has(room.id);
+      }
       for (const { mesh, requires } of gates) mesh.visible = !meetsAll(requires, game.save.state);
       if (game.reducedMotion) return;
       time += delta;
