@@ -43,7 +43,7 @@ export function pack(source, shared = new Map()) {
   const { glb, json, bin } = open(source);
   const { accessors = [], bufferViews = [], meshes = [] } = json;
   // Un GLB con dati che non sappiamo riordinare resta com'è, solo compresso.
-  if (accessors.some((accessor) => accessor.sparse || accessor.bufferView === undefined))
+  if (accessors.some((accessor) => (accessor.bufferView === undefined) !== Boolean(accessor.sparse)))
     return gzipSync(glb, { level: 9 });
 
   const indices = new Set(meshes.flatMap((mesh) => mesh.primitives.map((prim) => prim.indices)));
@@ -51,6 +51,8 @@ export function pack(source, shared = new Map()) {
   const blocks = new Map();
   const pieces = [];
   accessors.forEach((accessor, i) => {
+    // Le forme del viso sono sparse: indici e valori si copiano come sono, con gli altri blocchi.
+    if (accessor.sparse) return;
     const view = bufferViews[accessor.bufferView];
     const [parts, bytes] = [PARTS[accessor.type], BYTES[accessor.componentType]];
     const at = (view.byteOffset ?? 0) + (accessor.byteOffset ?? 0);

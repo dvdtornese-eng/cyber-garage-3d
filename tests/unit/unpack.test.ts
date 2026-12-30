@@ -11,7 +11,7 @@ const { places, file } = sharedPictures(files.filter((name) => name.startsWith('
 
 interface Json {
   accessors: {
-    bufferView: number;
+    bufferView?: number;
     byteOffset?: number;
     count: number;
     type: string;
@@ -32,6 +32,8 @@ function contents(glb: Buffer) {
     .filter((_, i) => !numeric.has(i))
     .map(({ byteOffset: at = 0, byteLength }) => bin.subarray(at, at + byteLength));
   for (const { bufferView, byteOffset = 0, count, type, componentType } of json.accessors) {
+    // Un accessor sparso non ha una colonna sua: i suoi blocchi sono già fra quelli copiati interi.
+    if (bufferView === undefined) continue;
     const view = json.bufferViews[bufferView]!;
     const size = SIZE[type]! * BYTES[componentType]!;
     for (let i = 0; i < count; i++) {
