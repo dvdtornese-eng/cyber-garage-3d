@@ -1,30 +1,19 @@
-Provenienza dei suoni (rifatti da scripts/audio/generate.mjs e scripts/audio/ambience.mjs)
+Provenienza dei suoni. Licenza di tutti: CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/)
 
-MUSICHE (music-*.mp3) E TONI MELODICI (prompt-near, success, try-again, dialogue-line, bagliore di led-on)
-Composizioni originali per il gioco, suonate con il soundfont MuseScore General Lite.
-https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/
+MUSICHE: brani pubblicati dai loro autori, licenza verificata sulla pagina di ciascuno; il giro lo ritaglia scripts/audio/musica.py
+music-campus    Yippee !, Loyalty Freak Music (album POSITIVE ATTITUDE!)
+  https://freemusicarchive.org/music/Loyalty_Freak_Music/POSITIVE_ATTITUDE_/Loyalty_Freak_Music_-_POSITIVE_ATTITUDE__-_08_Yippee_/
+music-garage    Poor Man's Groove, Mr Smith (album Hope Lights The Horizon)
+  https://freemusicarchive.org/music/mr-smith/hope-lights-the-horizon/poor-mans-groove/
+music-activity  Champ de tournesol, Komiku (album It's time for adventure!)
+  https://freemusicarchive.org/music/Komiku/Its_time_for_adventure_/Komiku_-_Its_time_for_adventure_-_03_Champ_de_tournesol/
 
-MuseScore_General SoundFont, licenza MIT (con parti di pubblico dominio o CC0)
-Copyright (c) 2018-2021 S. Christian Collins
-Derivato da Fluid (R3): Copyright (c) 2000-2002, 2008 Frank Wen; versione mono Copyright (c) 2014-2017 Michael Cowgill
-Temple Blocks: Copyright (c) 2002 Ethan Winer; Drumline Cymbals: Copyright (c) 2016 Michael Schorsch
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the Software without restriction, including without limitation
-the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and
-to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above
-copyright notice and this permission notice shall be included in all copies or substantial portions of the
-Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
-LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-
-EFFETTI REGISTRATI: Kenney (www.kenney.nl), CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/)
+EFFETTI: Kenney (www.kenney.nl), rifatti da scripts/audio/generate.mjs
 https://kenney.nl/assets/impact-sounds      footstep-*, part-place, explode, reassemble
 https://kenney.nl/assets/rpg-audio          part-pick, door, scatto di explode e reassemble
 https://kenney.nl/assets/ui-audio           scatto di part-place, interruttore di led-on
-https://kenney.nl/assets/interface-sounds   ui-open, ui-close, ui-select
+https://kenney.nl/assets/interface-sounds   ui-open, ui-close, ui-select, prompt-near, success, try-again,
+                                            dialogue-line, bagliore di led-on
 
 FONDI D'AMBIENTE (ambience-*.mp3), CC0 1.0 da OpenGameArt, presi dal pacchetto game-sound-effects 0.2.6
 https://opengameart.org/content/ambient-bird-sounds   ambience-birds, di isaiah658
