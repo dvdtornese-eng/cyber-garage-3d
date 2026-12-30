@@ -34,11 +34,16 @@ export function withBakedLight<T extends MeshStandardMaterial>(
   }
   material.onBeforeCompile = (shader, renderer) => {
     inherited.call(material, shader, renderer);
+    // Un valore e non una costante nel testo: così le stanze usano gli stessi shader.
+    shader.uniforms.bakedScale = { value: scale };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', DECLARE_VERTEX)
       .replace('#include <begin_vertex>', VERTEX);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n#ifndef USE_LIGHTMAP\n  varying vec3 vBaked;\n#endif')
+      .replace(
+        '#include <common>',
+        '#include <common>\n#ifndef USE_LIGHTMAP\n  uniform float bakedScale;\n  varying vec3 vBaked;\n#endif',
+      )
       .replace(
         '#include <shadowmap_pars_fragment>',
         '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>',
@@ -52,7 +57,7 @@ export function withBakedLight<T extends MeshStandardMaterial>(
         #ifdef USE_LIGHTMAP
           vec3 baked = texture2D(lightMap, vLightMapUv).rgb * lightMapIntensity;
         #else
-          vec3 baked = vBaked * ${scale.toFixed(3)};
+          vec3 baked = vBaked * bakedScale;
         #endif
         baked *= mix(${(1 - SHADE).toFixed(2)}, 1.0, getShadowMask());
         irradiance = baked;
@@ -63,6 +68,6 @@ export function withBakedLight<T extends MeshStandardMaterial>(
         #endif`,
       );
   };
-  material.customProgramCacheKey = () => `${key}|baked${sheet ? '' : scale}`;
+  material.customProgramCacheKey = () => `${key}|baked`;
   return material;
 }

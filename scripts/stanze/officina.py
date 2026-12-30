@@ -154,6 +154,12 @@ class Cantiere:
             bmesh.ops.bevel(bm, geom=bm.edges[:], offset=r, segments=1, affect="EDGES")
         self._unisci(bm, tinta, tipo, dove, **come)
 
+    def trasforma(self, segno, matrice):
+        for raccolta, da in zip((self.grandi, self.minuti), segno):
+            raccolta.bm.verts.ensure_lookup_table()
+            for v in raccolta.bm.verts[da:]:
+                v.co = matrice @ v.co
+
     def _oggetto(self, raccolta, nome, materiale):
         maglia = bpy.data.meshes.new(nome)
         raccolta.bm.normal_update()
@@ -494,17 +500,19 @@ def spoglia(ob, *tieni):
             ob.data.attributes.remove(ob.data.attributes[nome])
 
 
-def cuoci_stanza(grande, minuti, larghi, accese, uscita, lato, campioni):
-    """Dalla scena illuminata a stanza.glb, luce.png e luce.json."""
+def cuoci_stanza(grande, minuti, larghi, accese, uscita, lato, campioni, mobili=()):
+    """Dalla scena illuminata a stanza.glb, luce.png e luce.json. `mobili`: pezzi solo colorati che il gioco muove."""
     stendi(grande, larghi, 0.0012 if lato > 1024 else 0.002)
     senza_metallo(grande)
     senza_metallo(minuti)
     grezza = cuoci(grande, lato, uscita / "grezza.exr")
     bpy.context.scene.cycles.samples = campioni * 4
     sparsa = cuoci_vertici(minuti)
+    mosse = [cuoci_vertici(ob) for ob in mobili]
     massimo = salva_luce(pulisci(grezza, uscita / "pulita.exr"), uscita / "luce.png")
-    strato = minuti.data.attributes.new("_LUCE", "FLOAT_VECTOR", "POINT")
-    strato.data.foreach_set("vector", curva(sparsa, massimo).ravel())
+    for ob, valori in ((minuti, sparsa), *zip(mobili, mosse)):
+        strato = ob.data.attributes.new("_LUCE", "FLOAT_VECTOR", "POINT")
+        strato.data.foreach_set("vector", curva(valori, massimo).ravel())
 
     for mat in grande.data.materials:
         for n in [n for n in mat.node_tree.nodes if n.type == "TEX_IMAGE" and n.image == grezza]:
@@ -532,6 +540,10 @@ def cuoci_stanza(grande, minuti, larghi, accese, uscita, lato, campioni):
             parte.name = parte.data.name = f"{segno}-{mat}"
             spoglia(parte, *(("Color", "_SURFACE") if mat == "colori" else ()), *(("_LUCE",) if segno == "vertici" else ()))
             pezzi.append(parte)
+    for ob in mobili:
+        ob.name = ob.data.name = f"vertici-mobile-{ob.name}-colori"
+        spoglia(ob, "Color", "_SURFACE", "_LUCE")
+        pezzi.append(ob)
     spoglia(accese, "Color")
     for ob in (*pezzi, accese):
         if "Color" in ob.data.color_attributes:

@@ -302,7 +302,7 @@ posa("cardboard_box_01", (bx + 1.5, 1.838, -Z + 0.21), scala=0.55, ry=0.05, peso
 SCAFFALE = 0.1
 for x in (-2.75, -3.9):
     posa("steel_frame_shelves_01", (x, 0, -3.78), scala=SCAFFALE, peso=1.3)
-piani = (0.115, 0.56, 1.02, 1.48, 1.95)
+piani = (0.133, 0.638, 1.145, 1.651, 2.13)
 posa("plastic_crate_02", (-2.97, piani[0], -3.78), peso=1.5)
 posa("plastic_crate_02", (-2.5, piani[1], -3.78), ry=math.pi / 2, scala=0.9, peso=1.5)
 posa("cardboard_box_01", (-3.7, piani[0], -3.8), ry=0.1, peso=1.6)

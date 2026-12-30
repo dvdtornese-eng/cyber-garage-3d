@@ -1,0 +1,14 @@
+{
+  "modelli": {
+    "steel_frame_shelves_01": { "triangoli": 1200, "foto": 512 },
+    "metal_stool_02": { "triangoli": 760, "foto": 256 },
+    "plastic_crate_02": { "triangoli": 1100, "foto": 256 },
+    "cardboard_box_01": { "triangoli": 320, "foto": 512 },
+    "metal_tool_chest": { "triangoli": 2000, "foto": 512 },
+    "classic_laptop": { "triangoli": 2600, "foto": 512 },
+    "screwdrivers_02": { "triangoli": 400, "foto": 256 },
+    "pliers": { "triangoli": 400, "foto": 256 },
+    "potted_plant_02": { "triangoli": 2200, "foto": 512 }
+  },
+  "cieli": []
+}

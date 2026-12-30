@@ -1,14 +1,15 @@
-import { BoxGeometry, Color, Group, Mesh, MeshStandardMaterial, Plane, Scene, Vector3 } from 'three';
+import { Box3, Color, Group, Mesh, Plane, Scene, Vector3 } from 'three';
 import { CUT_HEIGHT, meetsAll, roomAt, type AreaFactory } from '../../contracts';
 import { createSight } from './sight';
 import { createMaterials, type RoomFactory, type View } from './kit';
 import { buildLights } from './lights';
+import { createShutter } from './shutter';
 
 const files = import.meta.glob<RoomFactory>('./rooms/*/index.ts', { import: 'default' });
 /** Sopra ogni soffitto: non taglia niente. */
 const WHOLE = 20;
-/** Dall'alto, sotto questa quota si distinguono i dettagli più piccoli. */
-const CLOSE = 16;
+/** Oltre questa distanza dalla camera i dettagli più piccoli di una stanza non si distinguono, in metri. */
+const CLOSE = 11;
 
 const createGarage: AreaFactory = async ({ game, definition, models }) => {
   const scene = new Scene();
@@ -31,19 +32,21 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
       group.name = `room-${room.id}`;
       group.position.set(center[0], 0, center[1]);
       scene.add(group);
-      return { id: room.id, center, group, ...instance };
+      const box = new Box3(
+        new Vector3(room.min[0], 0, room.min[1]),
+        new Vector3(room.max[0], CUT_HEIGHT, room.max[1]),
+      );
+      return { id: room.id, center, box, view: 'inside' as View, group, ...instance };
     }),
   );
 
   // Saracinesche dei varchi ancora chiusi.
-  const shutter = new MeshStandardMaterial({ color: '#3a4254', roughness: 0.5, metalness: 0.7 });
-  const gates = (definition.gates ?? []).map((gate) => {
-    const [w, d] = gate.collider.kind === 'box' ? gate.collider.size : [1, 1];
-    const mesh = new Mesh(new BoxGeometry(w, 2.9, d), shutter);
-    mesh.position.set(gate.collider.center[0], 1.45, gate.collider.center[1]);
-    mesh.name = gate.id;
-    scene.add(mesh);
-    return { mesh, requires: gate.requires };
+  const shutter = createShutter();
+  const gates = (definition.gates ?? []).map(({ id, collider, requires }) => {
+    const object = shutter(collider);
+    object.name = id;
+    scene.add(object);
+    return { object, requires };
   });
 
   const cutaway = new Plane(new Vector3(0, -1, 0), WHOLE);
@@ -52,9 +55,10 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
     for (const material of [node.material].flat()) material.clippingPlanes = [cutaway];
   });
 
-  const sight = createSight(places);
+  const sight = createSight(places, (id) =>
+    meetsAll(places.find((place) => place.id === id)?.requires, game.save.state),
+  );
   let time = 0;
-  let view: View = 'inside';
   return {
     scene,
     cutaway,
@@ -66,14 +70,15 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
       lights.update(delta);
       const cut = cutaway.constant <= CUT_HEIGHT + 0.05;
       const seen = cut ? null : sight(game.camera);
-      const next = !cut ? 'inside' : game.camera.position.y < CLOSE ? 'near' : 'far';
-      if (next !== view) for (const room of rooms) room.trim?.(next);
-      view = next;
       for (const room of rooms) {
+        const away = room.box.distanceToPoint(game.camera.position) >= CLOSE;
+        const view = cut ? (away ? 'far' : 'near') : away ? 'across' : 'inside';
+        if (view !== room.view) room.trim?.(view);
+        room.view = view;
         room.rim.visible = cut;
         room.group.visible = !seen || seen.has(room.id);
       }
-      for (const { mesh, requires } of gates) mesh.visible = !meetsAll(requires, game.save.state);
+      for (const { object, requires } of gates) object.visible = !meetsAll(requires, game.save.state);
       if (game.reducedMotion) return;
       time += delta;
       for (const room of rooms) room.animate?.(time);

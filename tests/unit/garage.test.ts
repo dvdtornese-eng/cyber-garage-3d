@@ -49,10 +49,10 @@ describe('pianta del garage', () => {
         [x, -2],
         [x, 3.5],
       ]),
-      ...line(-7.6, 7.6).flatMap((z) => [
-        [-4, z],
-        [4, z],
-      ]),
+      ...line(-7.6, 7.6).map((z) => [-4, z]),
+      // A est la corsia piega verso la porta della robotica, fra la pianta e gli attrezzi.
+      ...line(-6.5, 7.6).map((z) => [4, z]),
+      ...line(4.7, 6.3).map((x) => [x, -7.4]),
     ];
     expect(points.filter(([x, z]) => blocked(x!, z!))).toEqual([]);
   });
