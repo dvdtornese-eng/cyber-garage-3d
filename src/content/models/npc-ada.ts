@@ -6,11 +6,10 @@ export default {
   url,
   kind: 'character',
   credit: {
-    author: 'Kay Lousberg (animazioni KayKit), modello originale',
+    author: 'Corpo MakeHuman e movimenti Mesh2Motion (CC0), vestiti e capelli originali',
     license: 'CC0-1.0',
-    source: 'https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0',
+    source: 'https://github.com/Mesh2Motion/mesh2motion-app',
   },
-  budget: { triangles: 5000, kilobytes: 250, textureSize: 512 },
-  nodes: ['hair-ponytail'],
-  animations: ['idle', 'walk', 'wave', 'talk', 'work'],
+  budget: { triangles: 13000, kilobytes: 900, textureSize: 1024 },
+  animations: ['idle', 'walk', 'talk', 'wave', 'work', 'sit', 'sit-talk', 'sit-work', 'drink'],
 } satisfies ModelDefinition;
