@@ -24,6 +24,8 @@ import {
   type Object3D,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { gaitScale, gaitSpeed } from '../animation/gait';
+import { allowForPoses } from '../animation/pose-bounds';
 import {
   AVATAR_MATERIALS,
   type AvatarAppearance,
@@ -38,7 +40,7 @@ export interface Avatar {
   /** La persona, senza l'ombra: si nasconde quando la camera è troppo vicina. */
   body: Object3D;
   /** `blend`: 0 fermo, 1 in cammino; `speed` in m/s. */
-  animate(delta: number, blend: number, speed: number, still: boolean): void;
+  animate(delta: number, blend: number, speed: number, still: boolean, sitting?: boolean): void;
   dispose(): void;
 }
 
@@ -207,7 +209,12 @@ function build(look: AvatarAppearance): Pick<Avatar, 'body' | 'animate'> {
   };
 }
 
-/** Modello GLB, se c'è: materiali clonati per ricolorarli, 'idle' e 'walk' in dissolvenza. */
+/** Sopra questa velocità il passo diventa corsa, in m/s. */
+const JOG = { from: 3.2, to: 4.5 };
+/** Secondi per passare da in piedi a seduto e viceversa. */
+const SIT_FADE = 0.25;
+
+/** Modello GLB, se c'è: materiali clonati per ricolorarli, cammino e corsa al passo giusto. */
 async function load(look: AvatarAppearance, models: ModelScope): Promise<Avatar | null> {
   const { root, animations, placeholder } = await models.load(`avatar-${look.body}`);
   if (placeholder) return null;
@@ -223,6 +230,7 @@ async function load(look: AvatarAppearance, models: ModelScope): Promise<Avatar 
     };
     node.material = Array.isArray(node.material) ? node.material.map(recolour) : recolour(node.material);
   });
+  allowForPoses(root);
   const mixer = new AnimationMixer(root);
   const play = (name: string) => {
     const clip = animations.find((candidate) => candidate.name === name);
@@ -230,12 +238,27 @@ async function load(look: AvatarAppearance, models: ModelScope): Promise<Avatar 
   };
   const idle = play('idle');
   const walk = play('walk');
+  const run = play('run')?.setEffectiveWeight(0);
+  const natural = (name: string) => {
+    const clip = animations.find((candidate) => candidate.name === name);
+    return clip ? gaitSpeed(root, clip) : 0;
+  };
+  const pace = { walk: natural('walk'), run: natural('run') };
+  const sit = play('sit')?.setEffectiveWeight(0);
+  let seat = 0;
   return {
     root: new Group(),
     body: root,
-    animate(delta, blend, speed) {
-      idle?.setEffectiveWeight(1 - blend);
-      walk?.setEffectiveWeight(blend).setEffectiveTimeScale(Math.max(0.6, speed / 3));
+    animate(delta, blend, speed, _still, sitting) {
+      const toward = sitting && sit ? delta : -delta;
+      seat = Math.min(1, Math.max(0, seat + toward / SIT_FADE));
+      const upright = 1 - seat;
+      sit?.setEffectiveWeight(seat);
+      idle?.setEffectiveWeight(upright * (1 - blend));
+      const jog = run ? Math.min(1, Math.max(0, (speed - JOG.from) / (JOG.to - JOG.from))) : 0;
+      walk?.setEffectiveWeight(upright * blend * (1 - jog));
+      walk?.setEffectiveTimeScale(gaitScale(speed, pace.walk));
+      run?.setEffectiveWeight(upright * blend * jog).setEffectiveTimeScale(gaitScale(speed, pace.run));
       mixer.update(delta);
     },
     dispose() {

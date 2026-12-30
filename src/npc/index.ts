@@ -1,20 +1,51 @@
 /** I personaggi dell'area: modelli, passeggiate, saluti, chiacchiere e conversazioni. */
 
-import { AnimationMixer, Box3, type AnimationAction, type Object3D } from 'three';
 import {
+  AnimationMixer,
+  Box3,
+  Frustum,
+  Matrix4,
+  Mesh,
+  Sphere,
+  Vector3,
+  type AnimationAction,
+  type Material,
+  type MeshStandardMaterial,
+  type Object3D,
+} from 'three';
+import {
+  meetsAll,
   type AnchorTarget,
+  type AreaDefinition,
   type CharacterAnimation,
   type Id,
   type NpcDefinition,
   type SystemFactory,
   type Vec3,
 } from '../contracts';
+import { gaitScale, gaitSpeed } from '../animation/gait';
+import { allowForPoses } from '../animation/pose-bounds';
+import { STYLES } from '../content/npcs/garage';
+import { SEATS } from '../content/rooms/garage-break';
+import { createNavigator, type Navigator } from '../navigation';
 import { CAMPUS_KEY, NEWS_FLAG, campusFlags, evolve, readCampus } from './logic/campus';
-import { advance, createWalker, headingTo, type Walker } from './logic/routine';
+import {
+  WALK_SPEED,
+  advance,
+  createWalker,
+  headingTo,
+  plannerFor,
+  type Planner,
+  type Walker,
+} from './logic/routine';
 import {
   BARK_GAP,
   CHAT_EVERY,
   CHAT_HEARING,
+  MEET_DISTANCE,
+  MEET_GAP,
+  MEET_SECONDS,
+  UNSEEN_INTERVAL,
   WAVE_SECONDS,
   canGreet,
   greeted,
@@ -53,12 +84,18 @@ interface Character {
   height: number;
   memory: Memory;
   waveLeft: number;
-  /** Tempo non ancora applicato, per chi è lontano. */
+  /** Tempo non ancora applicato, per chi è lontano o fuori vista. */
   pending: number;
+  /** Sosta con un collega incrociato per strada. */
+  meetLeft: number;
+  meetWith: Id | null;
+  metAt: number;
 }
 
 export default ((game) => {
   const characters = new Map<Id, Character>();
+  /** Copie ricolorate, da liberare uscendo. */
+  const paints: Material[] = [];
   const memories = new Map<Id, Memory>();
   let generation = 0;
   let clock = 0;
@@ -68,6 +105,14 @@ export default ((game) => {
   let talkingTo: Id | null = null;
   let lineAnimation: CharacterAnimation = 'talk';
   let player: Vec3 | null = null;
+  let area: AreaDefinition | null = null;
+  let navigator: Navigator | null = null;
+  let plan: Planner | undefined;
+  /** Vista dall'alto: si guarda tutta la pianta, quindi niente risparmi per la distanza. */
+  let overview = false;
+  const frustum = new Frustum();
+  const projection = new Matrix4();
+  const body = new Sphere(new Vector3(), 1.2);
 
   const has = (key: string) => game.content.texts.has(key);
 
@@ -89,13 +134,69 @@ export default ((game) => {
   const distanceTo = (c: Character): number =>
     player ? Math.hypot(c.walker.x - player[0], c.walker.z - player[2]) : Infinity;
 
+  /** I varchi delle stanze ancora chiuse fermano anche i personaggi. */
+  function updateGates(): void {
+    for (const gate of area?.gates ?? [])
+      navigator?.setObstacle(gate.id, meetsAll(gate.requires, game.save.state) ? null : gate.collider);
+  }
+
+  game.events.on('overview:changed', ({ open }) => (overview = open));
+
   game.provideAnchor('npc', (id) => {
     const c = characters.get(id);
     return c ? [c.walker.x, c.height, c.walker.z] : null;
   });
 
+  /** Parlando con chi è seduto in un posto a due, ci si siede accanto. */
+  function joinAtTable(id: Id): void {
+    const host = characters.get(id);
+    if (!host || host.walker.animation !== 'sit') return;
+    const seat = SEATS.find(
+      ({ host: { position } }) => Math.hypot(host.walker.x - position[0], host.walker.z - position[2]) < 0.3,
+    );
+    if (seat) game.events.emit('player:sit', seat.guest);
+  }
+
+  /** Dice alla camera dov'è il viso di chi parla e da che parte si girerà. */
+  function showSpeaker(id: Id): void {
+    const c = characters.get(id);
+    if (!c) return;
+    // Chi era fuori vista ha lo scheletro fermo, magari ancora in piedi: si mette in posa subito.
+    c.mixer.update(FADE);
+    c.root.updateMatrixWorld(true);
+    const bone = c.root.getObjectByName('head');
+    const head = bone
+      ? bone.getWorldPosition(new Vector3()).toArray()
+      : ([c.walker.x, c.height - 0.6, c.walker.z] as Vec3);
+    // Chi è seduto non si gira; chi è in piedi si volta verso il giocatore.
+    const heading =
+      c.walker.animation === 'sit' || !player
+        ? c.walker.heading
+        : headingTo(player[0] - c.walker.x, player[2] - c.walker.z);
+    game.events.emit('dialogue:framing', { head, heading });
+  }
+
+  /** Capelli e colori di chi usa un modello condiviso. */
+  function dress(root: Object3D, { id, colors }: NpcDefinition): void {
+    if (!colors) return;
+    root.traverse((node) => {
+      if (node.name.startsWith('hair-')) node.visible = node.name === `hair-${STYLES[id]}`;
+      if (!(node instanceof Mesh)) return;
+      const recolour = (material: Material) => {
+        const tint = colors[material.name];
+        if (!tint) return material;
+        const copy = material.clone() as MeshStandardMaterial;
+        copy.color.set(tint);
+        paints.push(copy);
+        return copy;
+      };
+      node.material = Array.isArray(node.material) ? node.material.map(recolour) : recolour(node.material);
+    });
+  }
+
   game.events.on('experience:opened', ({ target }) => {
     if (target.kind !== 'talk') return;
+    joinAtTable(target.npcId);
     if (talkingTo !== target.npcId) lineAnimation = 'talk';
     talkingTo = target.npcId;
     // Chi si è appena parlato non ha bisogno di risalutarsi.
@@ -108,9 +209,11 @@ export default ((game) => {
     const node = game.content.dialogues.get(dialogueId)?.nodes.find((n) => n.id === nodeId);
     talkingTo = npcId;
     lineAnimation = !node || node.speaker === 'player' ? 'idle' : (node.animation ?? 'talk');
+    showSpeaker(npcId);
   });
   game.events.on('dialogue:ended', () => (talkingTo = null));
   game.events.on('activity:completed', () => {
+    updateGates();
     for (const id of game.content.npcs.keys()) {
       const memory = memoryOf(id);
       memory.cheer = true;
@@ -153,6 +256,28 @@ export default ((game) => {
     return null;
   }
 
+  function inView(c: Character): boolean {
+    if (!game.camera) return true;
+    body.center.set(c.walker.x, 1, c.walker.z);
+    return frustum.intersectsSphere(body);
+  }
+
+  /** Chi si incrocia camminando si ferma un momento a parlare. */
+  function meet(c: Character): void {
+    if (c.walker.animation !== 'walk' || c.meetLeft > 0 || clock - c.metAt < MEET_GAP) return;
+    for (const other of characters.values()) {
+      const doing = other.walker.animation;
+      if (other === c || (doing !== 'walk' && doing !== 'idle')) continue;
+      if (other.meetLeft > 0 || clock - other.metAt < MEET_GAP || talkingTo === other.definition.id) continue;
+      if (Math.hypot(c.walker.x - other.walker.x, c.walker.z - other.walker.z) > MEET_DISTANCE) continue;
+      c.meetWith = other.definition.id;
+      other.meetWith = c.definition.id;
+      c.meetLeft = other.meetLeft = MEET_SECONDS;
+      c.metAt = other.metAt = clock;
+      return;
+    }
+  }
+
   function step(c: Character, delta: number): void {
     const distance = distanceTo(c);
     const talking = talkingTo === c.definition.id;
@@ -160,13 +285,17 @@ export default ((game) => {
     if (game.mode === 'world' && !talking && canGreet(c.memory.manners, distance, clock) && canBark())
       greet(c);
 
+    const seen = inView(c);
     c.pending += delta;
-    if (!talking && c.pending < updateInterval(distance)) return;
+    const interval = !seen ? UNSEEN_INTERVAL : overview ? 0 : updateInterval(distance);
+    if (!talking && c.pending < interval) return;
     const elapsed = c.pending;
     c.pending = 0;
 
     const sitting = c.walker.animation === 'sit';
     const inTheWay = c.walker.animation === 'walk' && distance < PERSONAL_SPACE;
+    if (!talking) meet(c);
+    const partner = c.meetLeft > 0 ? characters.get(c.meetWith!) : undefined;
     let animation: CharacterAnimation;
     let heading = c.walker.heading;
 
@@ -175,8 +304,12 @@ export default ((game) => {
       animation = sitting ? 'sit' : talking ? lineAnimation : c.waveLeft > 0 ? 'wave' : 'idle';
       if (!sitting && player) heading = headingTo(player[0] - c.walker.x, player[2] - c.walker.z);
       c.waveLeft = Math.max(0, c.waveLeft - elapsed);
+    } else if (partner) {
+      animation = 'talk';
+      heading = headingTo(partner.walker.x - c.walker.x, partner.walker.z - c.walker.z);
+      c.meetLeft -= elapsed;
     } else {
-      advance(c.walker, c.definition.routine, elapsed);
+      advance(c.walker, c.definition.routine, elapsed, plan);
       animation = c.walker.animation;
       heading = c.walker.heading;
       const friend = animation === 'walk' || animation === 'sit' ? null : company(c);
@@ -190,7 +323,8 @@ export default ((game) => {
     c.root.rotation.y += turn * Math.min(1, elapsed * TURN_SPEED);
     c.root.position.set(c.walker.x, 0, c.walker.z);
     play(c, animation);
-    c.mixer.update(elapsed);
+    // Fuori vista lo scheletro resta fermo: riprende da dove era quando torna inquadrato.
+    if (seen) c.mixer.update(elapsed);
   }
 
   /** Due che stanno insieme, a turno, si fanno sentire da chi passa. */
@@ -214,10 +348,15 @@ export default ((game) => {
   }
 
   return {
-    async areaEntered(area, definition, _arrival, models) {
+    async areaEntered(instance, definition, _arrival, models) {
       const current = ++generation;
       characters.clear();
       talkingTo = null;
+      overview = false;
+      area = definition;
+      navigator = createNavigator(definition);
+      plan = plannerFor(navigator);
+      updateGates();
       touchCampus();
 
       const present = definition.npcIds
@@ -230,13 +369,15 @@ export default ((game) => {
           const model = await models.load(npc.modelId);
           // Nel frattempo si è già usciti dall'area.
           if (current !== generation) return;
-          const walker = createWalker(npc);
+          const walker = createWalker(npc, plan);
           const root = model.root;
           const height = new Box3().setFromObject(root).max.y;
+          dress(root, npc);
+          allowForPoses(root);
           root.name = `npc-${npc.id}`;
           root.position.set(walker.x, 0, walker.z);
           root.rotation.y = walker.heading;
-          area.scene.add(root);
+          instance.scene.add(root);
           const mixer = new AnimationMixer(root);
           const character: Character = {
             definition: npc,
@@ -249,7 +390,15 @@ export default ((game) => {
             memory: memoryOf(npc.id),
             waveLeft: 0,
             pending: 0,
+            meetLeft: 0,
+            meetWith: null,
+            metAt: -MEET_GAP,
           };
+          const stride = model.animations.find((clip) => clip.name === 'walk');
+          if (stride)
+            character.actions
+              .get('walk')!
+              .setEffectiveTimeScale(gaitScale(WALK_SPEED, gaitSpeed(root, stride)));
           play(character, walker.animation);
           characters.set(npc.id, character);
         }),
@@ -264,6 +413,10 @@ export default ((game) => {
         c.root.removeFromParent();
       }
       characters.clear();
+      for (const paint of paints) paint.dispose();
+      paints.length = 0;
+      area = null;
+      navigator = null;
     },
 
     update(delta) {
@@ -274,8 +427,14 @@ export default ((game) => {
       if (heartbeat >= HEARTBEAT) {
         heartbeat = 0;
         touchCampus();
+        updateGates();
       }
       player = game.locate(PLAYER);
+      if (game.camera) {
+        game.camera.updateMatrixWorld();
+        projection.multiplyMatrices(game.camera.projectionMatrix, game.camera.matrixWorldInverse);
+        frustum.setFromProjectionMatrix(projection);
+      }
       for (const c of characters.values()) step(c, delta);
       chatter();
     },

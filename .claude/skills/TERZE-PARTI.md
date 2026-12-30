@@ -1,16 +1,44 @@
 # Skill di terzi
 
-Copiate senza modifiche, a commit fissato, con la loro licenza in ogni cartella.
+Copiate a commit fissato, dopo averne letto ogni script, con la loro licenza in ogni cartella.
 
-| Skill                                            | Origine                                                                                                       | Commit    | Licenza    |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- | --------- | ---------- |
-| `cinematic-3d`                                   | [ShawnLYZ/cinematic-3d](https://github.com/ShawnLYZ/cinematic-3d)                                             | `47c04c1` | MIT        |
-| `level-design`, `game-feel`, `camera-systems`    | [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills)                | `07bce98` | Apache-2.0 |
-| `threejs-qa-release`, `threejs-debug-profiler`   | [threejs-game-skills](https://github.com/majidmanzarpour/threejs-game-skills)                                 | `def2d5b` | MIT        |
+## Senza modifiche
 
-Le regole di `CLAUDE.md` vincono sempre. In particolare:
+| Skill | Origine | Commit | Licenza |
+| --- | --- | --- | --- |
+| `cinematic-3d` | [ShawnLYZ/cinematic-3d](https://github.com/ShawnLYZ/cinematic-3d) | `47c04c1` | MIT |
+| `level-design`, `game-feel`, `camera-systems` | [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) | `07bce98` | Apache-2.0 |
+| `threejs-qa-release`, `threejs-debug-profiler` | [threejs-game-skills](https://github.com/majidmanzarpour/threejs-game-skills) | `def2d5b` | MIT |
+| `threejs-input-handling` | [marginsystems/threejs-game-rendering](https://github.com/marginsystems/threejs-game-rendering) | `3dc7a4c` | MIT |
 
-- `cinematic-3d`: solo la parte WebGL. Gli script per le foto non ci sono, perché installano pacchetti: si usa il nostro Playwright.
-  Niente CDN. Le finiture (N8AO, alone) stanno già in `src/rendering/finish.ts`.
-- `level-design`, `game-feel`, `camera-systems`: gli esempi sono per Godot, qui vale il metodo.
-- `threejs-qa-release`, `threejs-debug-profiler`: niente installazioni; le prove stanno in `tests/e2e/`.
+## Con modifiche
+
+Ogni cartella porta in cima a `SKILL.md` la riga «Cyber Garage» con ciò che cambia da noi.
+
+| Skill | Origine | Commit | Licenza | Che cosa è cambiato |
+| --- | --- | --- | --- | --- |
+| `blender-core`, `blender-hardsurface-modeling`, `blender-sculpting`, `blender-retopology-uv`, `blender-pbr-materials`, `blender-texture-baking`, `blender-environment-kits`, `blender-asset-qa`, `blender-character-rigging`, `blender-animation`, `blender-facial-shapekeys`, `blender-game-optimization` | [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills) | `d26a132` | MIT | L'avvio originale chiamava Blender ed eseguiva espressioni libere: sostituito da `blender-core/scripts/run_in_blender.py`, che usa il modulo `bpy` ed esegue solo gli strumenti della cartella |
+| `threejs-character-animation`, `threejs-contact-rigging` | [marginsystems/threejs-game-rendering](https://github.com/marginsystems/threejs-game-rendering) | `3dc7a4c` | MIT | Tolti modelli, script di scaricamento, parti su Mixamo e servizi a pagamento |
+| `threejs-aaa-graphics-builder`, `threejs-aaa-vfx-builder` | [threejs-game-skills](https://github.com/majidmanzarpour/threejs-game-skills) | `def2d5b` | MIT | Tolti i generatori a pagamento e la ricerca di chiavi |
+| `threejs-shaders`, `threejs-postprocessing`, `threejs-performance` | [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills) | `9dd1234` | MIT | Note sui passaggi che in 0.188 non ci sono più |
+| `audio-design`, `game-ai`, `game-ui-ux`, `threejs-materials-lighting` | [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) | `07bce98` | Apache-2.0 | Solo la nota in cima |
+| `environment-artist`, `set-dressing`, `character-artist` | [arjun988/blender-skills](https://github.com/arjun988/blender-skills) | `7867ac6` | MIT | Solo i testi; tolti i collegamenti a server esterni |
+| `impeccable` | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | `e5dff61` | Apache-2.0 | Solo i testi: niente motore, script, programmi da scaricare |
+| `game-ux-ui-design` | [SillyToolValley/game-ux-ui-skill](https://github.com/SillyToolValley/game-ux-ui-skill) | `b13b9cb` | MIT | Tolti lo strumento a riga di comando e i modelli in coreano |
+
+## Che cosa vince
+
+`CLAUDE.md` e le skill in italiano vincono sempre. In particolare:
+
+- Niente installazioni, CDN, servizi online, generatori a pagamento o server, qualunque cosa dica una skill di terzi.
+- Aspetto: `direzione-artistica`. Tetti, formati e livelli di qualità: `resa-tecnica` e `src/contracts/assets.ts`.
+- `cinematic-3d`: solo la parte WebGL. Gli script per le foto non ci sono: si usa il nostro Playwright.
+  Le finiture (N8AO, alone) stanno già in `src/rendering/finish.ts`.
+- `level-design`, `game-feel`, `camera-systems`, `game-ai`, `audio-design`, `game-ui-ux`: gli esempi sono per altri motori, qui vale il metodo.
+- `threejs-qa-release`, `threejs-debug-profiler`: le prove stanno in `tests/e2e/`.
+- `impeccable`: i comandi `scripts/impeccable` citati nei testi non esistono qui e non si scaricano.
+
+## Aggiungerne una
+
+Solo se nessuna copre già il caso. Leggere ogni script, controllare licenza e commit, togliere ciò che scarica o invia dati,
+aggiungere la riga qui, provarla.
