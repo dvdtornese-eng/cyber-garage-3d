@@ -129,12 +129,28 @@ def armatura(J, occhi):
         b.head = Vector(occhi[s][0])
         b.tail = b.head + Vector((0, -0.03, 0))
         b.parent = fatte["head"]
+    for s in "lr":  # bulbi: piccoli scatti dello sguardo
+        b = dati.edit_bones.new(f"eye_{s}")
+        b.head = Vector(occhi[s][0])
+        b.tail = b.head + Vector((0, -0.03, 0))
+        b.parent = fatte["head"]
     bpy.ops.object.mode_set(mode="OBJECT")
     return arm
 
 
+def con_occhi(w, bulbi_sx, bulbi_dx):
+    """Altre due colonne di peso: i bulbi, ciascuno col suo osso."""
+    out = np.hstack([w, np.zeros((len(w), 2))])
+    for k, scelti in enumerate((bulbi_sx, bulbi_dx)):
+        out[scelti] = 0
+        out[scelti, len(NOMI) + 2 + k] = 1
+    return out
+
+
 def gruppi(oggetto, w53):
-    for k, osso in enumerate(NOMI + ["lid_l", "lid_r"]):
+    for k, osso in enumerate(NOMI + ["lid_l", "lid_r", "eye_l", "eye_r"]):
+        if k >= w53.shape[1]:
+            break
         idx = np.nonzero(w53[:, k])[0]
         if not len(idx):
             continue
@@ -158,6 +174,16 @@ TAGLIO = {"wave": (0.12, 0.72), "jump-start": (0.0, 0.18), "jump-land": (0.0, 0.
 DURATA = {"jump-start": 0.28, "jump-land": 0.50}  # secondi
 PASSO = {"walk": 1.4, "run": 4.3, "crouch-walk": 0.7}  # metri al secondo a timeScale 1
 APPOGGIO = {"walk": 0.6, "run": 0.36, "crouch-walk": 0.65}  # parte del ciclo con il piede a terra
+# sguardo: (quando nella clip, gradi di lato, gradi in su); parte e torna al centro, a scatti brevi
+SGUARDI = {
+    "idle": ((0.14, 7, 0), (0.33, 7, 1), (0.45, -6, -1), (0.72, -2, 2), (0.86, 0, 0)),
+    "talk": ((0.18, -5, 1), (0.52, 4, -1), (0.80, 0, 0)),
+    "work": ((0.20, 3, -6), (0.45, -5, -7), (0.82, 0, 0)),
+    "sit": ((0.22, -7, 0), (0.48, 6, 1), (0.78, 0, 0)),
+    "sit-talk": ((0.30, 5, 0), (0.66, -4, 1), (0.88, 0, 0)),
+}
+
+
 BATTITO = {"idle": 0.62, "talk": 0.4, "walk": 0.5, "work": 0.7, "sit": 0.55, "sit-talk": 0.3}  # quando, nella clip
 DITA_VIVE = {"talk", "wave", "sit-work", "drink", "sit-talk"}  # nelle altre le dita stanno nella posa di riposo della mano
 
@@ -337,6 +363,22 @@ def porta(arm, cartella, quali, femmina=False, braccia=0.0, gambe=0.0, scelte=No
                     R = Matrix.Rotation(np.radians(gradi), 3, "X")
                     pb.rotation_quaternion = (riposo.inverted() @ R @ riposo).to_quaternion()
                     pb.keyframe_insert("rotation_quaternion", frame=f)
+        if mio in SGUARDI and quanti > fps:
+            for lato in "lr":
+                pb = arm.pose.bones[f"eye_{lato}"]
+                pb.rotation_mode = "QUATERNION"
+                riposo = arm.data.bones[f"eye_{lato}"].matrix_local.to_3x3()
+                prima_ = (0, 0)
+                chiavi = [(0, prima_)]
+                for quando, lato_, su in SGUARDI[mio]:
+                    f = round(quanti * quando)
+                    chiavi += [(f - 2, prima_), (f, (lato_, su))]
+                    prima_ = (lato_, su)
+                chiavi.append((quanti, (0, 0)))
+                for f, (a, b_) in chiavi:
+                    R = Matrix.Rotation(np.radians(a), 3, "Z") @ Matrix.Rotation(np.radians(-b_), 3, "X")
+                    pb.rotation_quaternion = (riposo.inverted() @ R @ riposo).to_quaternion()
+                    pb.keyframe_insert("rotation_quaternion", frame=min(max(f, 0), quanti))
         ad.action = None
         fatte.append((mio, nuova))
         for o in nuovi:

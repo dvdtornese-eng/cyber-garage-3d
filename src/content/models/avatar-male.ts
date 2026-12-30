@@ -11,7 +11,7 @@ export default {
     source: 'https://github.com/Mesh2Motion/mesh2motion-app',
   },
   budget: { triangles: 14000, kilobytes: 900, textureSize: 1024 },
-  nodes: ['hair-curly', 'hair-long', 'hair-medium', 'hair-ponytail', 'hair-short'],
+  nodes: ['backpack', 'hair-curly', 'hair-long', 'hair-medium', 'hair-ponytail', 'hair-short'],
   animations: [
     'idle',
     'walk',

@@ -10,6 +10,6 @@ export default {
     license: 'CC0-1.0',
     source: 'https://github.com/Mesh2Motion/mesh2motion-app',
   },
-  budget: { triangles: 13500, kilobytes: 800, textureSize: 1024 },
+  budget: { triangles: 13500, kilobytes: 750, textureSize: 1024 },
   animations: ['idle', 'walk', 'talk', 'wave', 'sit'],
 } satisfies ModelDefinition;
