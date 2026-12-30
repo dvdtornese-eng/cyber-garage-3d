@@ -152,3 +152,24 @@ test('entrare e uscire non lascia memoria grafica occupata', async ({ page }) =>
   await tour();
   expect(await tour()).toEqual(first);
 });
+
+test('dall’alto si clicca una stanza e il personaggio ci arriva passando dalla porta', async ({ page }) => {
+  test.setTimeout(90_000);
+  await start(page);
+  await travel(page, 'garage');
+  await page.keyboard.press('m');
+  await expect(page.locator('.cg-overview')).toBeVisible();
+  await expect.poll(async () => (await camera(page))[1]).toBeGreaterThan(14);
+  await settled(page);
+  const name = page.locator('.cg-room-name', { hasText: 'Studio idee e codice' });
+  const box = (await name.boundingBox())!;
+  // Sotto il nome c'è il muro di fondo: poco più giù, il pavimento dello studio.
+  await page.mouse.click(box.x + box.width / 2, box.y + 95);
+  await expect.poll(async () => (await player(page))[0], { timeout: 60_000 }).toBeLessThan(-10.4);
+  await expect(page.locator('.cg-badge')).toContainText('Studio idee e codice');
+  // Un tasto di movimento riporta dietro le spalle.
+  await page.keyboard.down('w');
+  await expect(page.locator('.cg-overview')).toBeHidden();
+  await page.keyboard.up('w');
+  await expect.poll(async () => (await camera(page))[1]).toBeLessThan(5);
+});

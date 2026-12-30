@@ -9,8 +9,8 @@ import {
   SHELVES,
   SOFA,
   STOOLS,
-} from '../../content/areas/garage';
-import { Batch, seeded, type Materials } from './kit';
+} from '../../../../content/rooms/garage-hangar';
+import { Batch, seeded, type Materials } from '../../kit';
 
 const PI = Math.PI;
 const STEEL = '#3b4356';

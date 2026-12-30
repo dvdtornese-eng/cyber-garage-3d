@@ -53,6 +53,20 @@ describe('salvataggio', () => {
     expect(await openSave()).toMatchObject({ existing: false, notice: 'save.corrupt' });
   });
 
+  it('converte la versione 1 senza perdere niente', () => {
+    const old: Record<string, unknown> = {
+      ...newSave(),
+      version: 1,
+      exploredObjects: ['board'],
+      location: { areaId: 'garage', position: [1, 0, 2], heading: 0 },
+    };
+    delete old.visited;
+    expect(parseSave(old)).toMatchObject({
+      status: 'ok',
+      state: { version: 2, exploredObjects: ['board'], visited: ['garage'], location: { areaId: 'garage' } },
+    });
+  });
+
   it('non tocca i dati di una versione più recente', async () => {
     await put({ ...newSave(), version: 99, future: true });
     const { session, notice } = await openSave();

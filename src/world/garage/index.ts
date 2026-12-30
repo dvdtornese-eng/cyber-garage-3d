@@ -1,83 +1,70 @@
-import { BoxGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial, Scene } from 'three';
-import type { AreaFactory } from '../../contracts';
-import { BENCH_IDS, buildBench } from './benches';
-import { buildDecor, codeTexture } from './decor';
-import { buildFurniture } from './furniture';
-import { Batch, createMaterials } from './kit';
+import { BoxGeometry, Color, Group, Mesh, MeshStandardMaterial, Plane, Scene, Vector3 } from 'three';
+import { CUT_HEIGHT, meetsAll, roomAt, type AreaFactory } from '../../contracts';
+import { createMaterials, type RoomFactory } from './kit';
 import { buildLights } from './lights';
-import { buildRoom } from './room';
 
-/** Spie che lampeggiano: [x, y, z, colore]. */
-const LEDS: [number, number, number, string][] = [
-  // Fila sotto il maxischermo e sotto la ventola.
-  ...[-2.4, -2.2, -2, 2, 2.2, 2.4].map((x, i): [number, number, number, string] => [
-    x,
-    1.45,
-    -8.085,
-    i % 2 ? '#7dff9a' : '#5ee8ff',
-  ]),
-  ...[-0.18, 0, 0.18].map((x): [number, number, number, string] => [x + 7.4, 0.98, -8.085, '#ffb35c']),
-  // Isola.
-  ...[-1.3, -1.18, -1.06].map((x): [number, number, number, string] => [x, 0.73, 1.57, '#7dff9a']),
-  ...[1.06, 1.18, 1.3].map((x): [number, number, number, string] => [x, 0.73, 0.43, '#ffb35c']),
-];
+const files = import.meta.glob<RoomFactory>('./rooms/*/index.ts', { import: 'default' });
+/** Sopra ogni soffitto: non taglia niente. */
+const WHOLE = 20;
 
-const createGarage: AreaFactory = async ({ game, definition }) => {
+const createGarage: AreaFactory = async ({ game, definition, models }) => {
   const scene = new Scene();
   scene.background = new Color('#171c29');
   scene.environment = game.environment('workshop');
   scene.environmentIntensity = 0.55;
   const materials = createMaterials();
+  const lights = buildLights(definition, game.quality.shadowMapSize);
+  scene.add(...lights.objects);
 
-  const screens = new Batch(true);
-  const halos = new Batch(true);
-  const animations: ((time: number) => void)[] = [];
-  for (const id of BENCH_IDS) {
-    // Il banco di elettronica è sempre acceso; gli altri seguono i contenuti.
-    const lit =
-      id === 'electronics-bench' ||
-      definition.interactables.find((item) => item.id === id)?.availability === 'ready';
-    const { node, animate } = buildBench(id, lit, materials, screens, halos);
-    scene.add(node);
-    if (animate) animations.push(animate);
-  }
-
-  const code = codeTexture();
-  scene.add(screens.mesh(new MeshBasicMaterial({ map: code })), halos.mesh(materials.halo));
-
-  const decor = buildDecor(materials, game.text('app.name'));
-  scene.add(
-    ...buildRoom(materials),
-    ...buildFurniture(materials),
-    ...decor.objects,
-    ...buildLights(game.quality.shadowMapSize),
+  const places = definition.rooms ?? [];
+  const rooms = await Promise.all(
+    places.map(async (room) => {
+      const load = files[`./rooms/${room.id}/index.ts`];
+      if (!load) throw new Error(`Manca src/world/garage/rooms/${room.id}/index.ts`);
+      const create = await load();
+      const instance = await create({ game, definition, room, materials, models });
+      const center = [(room.min[0] + room.max[0]) / 2, (room.min[1] + room.max[1]) / 2] as const;
+      const group = new Group().add(...instance.objects);
+      group.name = `room-${room.id}`;
+      group.position.set(center[0], 0, center[1]);
+      scene.add(group);
+      return { id: room.id, center, ...instance };
+    }),
   );
 
-  const leds = new InstancedMesh(new BoxGeometry(0.05, 0.05, 0.03), new MeshBasicMaterial(), LEDS.length);
-  const matrix = new Matrix4();
-  const colors = LEDS.map(([x, y, z, tint], i) => {
-    leds.setMatrixAt(i, matrix.makeTranslation(x, y, z));
-    const color = new Color(tint);
-    leds.setColorAt(i, color);
-    return color;
+  // Saracinesche dei varchi ancora chiusi.
+  const shutter = new MeshStandardMaterial({ color: '#3a4254', roughness: 0.5, metalness: 0.7 });
+  const gates = (definition.gates ?? []).map((gate) => {
+    const [w, d] = gate.collider.kind === 'box' ? gate.collider.size : [1, 1];
+    const mesh = new Mesh(new BoxGeometry(w, 2.9, d), shutter);
+    mesh.position.set(gate.collider.center[0], 1.45, gate.collider.center[1]);
+    mesh.name = gate.id;
+    scene.add(mesh);
+    return { mesh, requires: gate.requires };
   });
-  scene.add(leds);
 
-  const dim = new Color();
+  const cutaway = new Plane(new Vector3(0, -1, 0), WHOLE);
+  scene.traverse((node) => {
+    if (!(node instanceof Mesh)) return;
+    for (const material of [node.material].flat()) material.clippingPlanes = [cutaway];
+  });
+
   let time = 0;
   return {
     scene,
+    cutaway,
     update(delta) {
+      const player = game.locate({ kind: 'player' });
+      const here = player && roomAt(places, player[0], player[2]);
+      const current = here ? rooms.find((room) => room.id === here.id) : undefined;
+      if (current) lights.show(current.lights, current.center);
+      lights.update(delta);
+      const cut = cutaway.constant <= CUT_HEIGHT + 0.05;
+      for (const room of rooms) room.rim.visible = cut;
+      for (const { mesh, requires } of gates) mesh.visible = !meetsAll(requires, game.save.state);
       if (game.reducedMotion) return;
       time += delta;
-      for (let i = 0; i < colors.length; i++) {
-        const on = Math.sin(time * (1.3 + (i % 4) * 0.45) + i * 2.1) > -0.35;
-        leds.setColorAt(i, dim.copy(colors[i]!).multiplyScalar(on ? 1 : 0.18));
-      }
-      leds.instanceColor!.needsUpdate = true;
-      code.offset.y = Math.floor(time * 3) / 16;
-      decor.animate(time);
-      for (const animate of animations) animate(time);
+      for (const room of rooms) room.animate?.(time);
     },
   };
 };

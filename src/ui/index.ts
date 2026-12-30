@@ -113,7 +113,15 @@ function createHud(game: GameContext) {
     calm.append(toast);
   });
 
-  layer.append(bubbleLayer, promptRegion, badge, mapButton, bigMap, toasts);
+  // Vista dall'alto: nomi delle stanze e istruzioni.
+  const roomLayer = el('div', 'cg-rooms');
+  const overviewBar = el('div', 'cg-overview');
+  const overviewBack = el('button', 'cg-button', t('ui.overview.back'));
+  overviewBack.type = 'button';
+  overviewBar.append(el('p', '', t('ui.overview.hint')), overviewBack);
+  overviewBar.hidden = roomLayer.hidden = true;
+
+  layer.append(bubbleLayer, roomLayer, promptRegion, badge, mapButton, bigMap, overviewBar, toasts);
   game.overlay.append(layer);
 
   let area: AreaDefinition | null = null;
@@ -141,6 +149,13 @@ function createHud(game: GameContext) {
   let mini: Plan | null = null;
   let big: Plan | null = null;
   let mapReturn: HTMLElement | null = null;
+  let above = false;
+  let roomTags: {
+    element: HTMLElement;
+    target: { kind: 'room'; id: Id };
+    box: Box;
+    at: { x: number; y: number };
+  }[] = [];
   const player = { x: 0, z: 0, heading: 0 };
 
   let mode: GameContext['mode'] | null = null;
@@ -153,6 +168,10 @@ function createHud(game: GameContext) {
     viewWidth = 0;
     promptBox.width = 0;
     promptAt.x = NaN;
+    for (const tag of roomTags) {
+      tag.box.width = 0;
+      tag.at.x = NaN;
+    }
     for (let i = 0; i < bubbles.length; i++) {
       bubbles[i]!.box.width = 0;
       bubbleAt[i]!.x = NaN;
@@ -184,12 +203,34 @@ function createHud(game: GameContext) {
     bigClose.focus({ preventScroll: true });
   };
 
+  /** Dove ci sono stanze la mappa è la stanza stessa, vista dall'alto. */
+  const toggleMap = (returnTo: HTMLElement | null) => {
+    if (area?.rooms) game.events.emit('overview:toggle', {});
+    else if (bigMap.hidden) openMap(returnTo);
+    else closeMap();
+  };
+  overviewBack.addEventListener('click', () => {
+    overviewBack.blur();
+    game.events.emit('overview:toggle', {});
+  });
+  game.events.on('overview:changed', ({ open }) => {
+    above = open;
+    overviewBar.hidden = roomLayer.hidden = !open;
+    mapButton.hidden = open || !area;
+    forgetSizes();
+  });
+  game.events.on('room:entered', ({ roomId }) => {
+    const room = area?.rooms?.find((item) => item.id === roomId);
+    if (!room) return;
+    badgeName.textContent = t(room.nameKey);
+    forgetSizes();
+  });
+
   mapButton.addEventListener('click', (event) => {
     // Dopo un clic con il mouse il fuoco non resta sulla mini-mappa: Spazio non deve riaprirla.
     const byKeyboard = event.detail === 0;
     if (!byKeyboard) mapButton.blur();
-    if (bigMap.hidden) openMap(byKeyboard ? mapButton : null);
-    else closeMap();
+    toggleMap(byKeyboard ? mapButton : null);
   });
   bigClose.addEventListener('click', closeMap);
 
@@ -197,6 +238,12 @@ function createHud(game: GameContext) {
     'keydown',
     (event) => {
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key === 'Escape' && above) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        toggleMap(null);
+        return;
+      }
       if (event.key === 'Escape' && !bigMap.hidden) {
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -209,8 +256,7 @@ function createHud(game: GameContext) {
         return;
       if (game.mode !== 'world' || !area) return;
       event.preventDefault();
-      if (bigMap.hidden) openMap(null);
-      else closeMap();
+      toggleMap(null);
     },
     { capture: true },
   );
@@ -259,6 +305,16 @@ function createHud(game: GameContext) {
     mini.player(player.x, player.z, player.heading);
     mapButton.replaceChildren(mini.element, el('span', 'cg-minimap-key', 'M'));
     mapButton.hidden = false;
+    const label = t(definition.rooms ? 'ui.overview.open' : 'ui.map.open');
+    mapButton.title = label;
+    mapButton.setAttribute('aria-label', label);
+    roomTags = (definition.rooms ?? []).map((room) => ({
+      element: el('span', 'cg-room-name', t(room.nameKey)),
+      target: { kind: 'room', id: room.id },
+      box: { x: 0, y: 0, width: 0, height: 0 },
+      at: { x: NaN, y: NaN },
+    }));
+    roomLayer.replaceChildren(...roomTags.map((tag) => tag.element));
     forgetSizes();
   };
 
@@ -352,6 +408,20 @@ function createHud(game: GameContext) {
     big?.player(x, z, location.heading);
   }
 
+  function updateRooms(): void {
+    if (!above) return;
+    for (const tag of roomTags) {
+      if (tag.box.width === 0) {
+        tag.box.width = tag.element.offsetWidth;
+        tag.box.height = tag.element.offsetHeight;
+      }
+      const anchor = game.anchor(tag.target);
+      if (!anchor) continue;
+      placeAbove(tag.box, anchor.x, anchor.y, viewWidth, viewHeight, 6);
+      moveTo(tag.element, tag.box, tag.at);
+    }
+  }
+
   function updatePrompt(): void {
     taken = 2;
     if (!prompted) return;
@@ -420,6 +490,7 @@ function createHud(game: GameContext) {
         measure(miniBox, mapButton);
       }
       updatePlayer();
+      updateRooms();
       updatePrompt();
       updateBubbles(delta);
     },

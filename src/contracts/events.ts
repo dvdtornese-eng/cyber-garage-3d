@@ -13,7 +13,11 @@ export interface ScreenAnchor {
 
 /** Punto del mondo a cui l'interfaccia può agganciare un'etichetta o un fumetto. */
 export type AnchorTarget =
-  { kind: 'npc'; id: Id } | { kind: 'interactable'; id: Id } | { kind: 'part'; id: Id } | { kind: 'player' };
+  | { kind: 'npc'; id: Id }
+  | { kind: 'interactable'; id: Id }
+  | { kind: 'part'; id: Id }
+  | { kind: 'room'; id: Id }
+  | { kind: 'player' };
 
 /** Il solo elenco di eventi: chi li emette non conosce chi li ascolta. */
 export interface GameEvents {
@@ -34,5 +38,10 @@ export interface GameEvents {
   /** Scritta a schermo. 'status' è annunciata con calma, 'alert' subito. */
   notify: { textKey: TextKey; tone: 'status' | 'alert'; seconds?: number };
   sound: { cue: SoundCue };
+  /** Il giocatore è entrato in un'altra stanza della stessa area. */
+  'room:entered': { areaId: Id; roomId: Id };
+  /** Chiede di aprire o chiudere la vista dall'alto, solo nelle aree con stanze. */
+  'overview:toggle': Record<string, never>;
+  'overview:changed': { open: boolean };
   'settings:changed': Record<string, never>;
 }

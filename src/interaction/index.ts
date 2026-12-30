@@ -45,6 +45,10 @@ const createInteraction: SystemFactory = (game) => {
   const pool: Candidate[] = [];
   const candidates: Candidate[] = [];
 
+  // Dall'alto il clic sceglie dove andare.
+  let above = false;
+  game.events.on('overview:changed', ({ open }) => (above = open));
+
   const active = () => game.mode === 'world' && !document.querySelector('dialog[open]');
   const station = (key: string) => area?.interactables.find((item) => `i:${item.id}` === key);
 
@@ -151,7 +155,12 @@ const createInteraction: SystemFactory = (game) => {
     down = event.button === 0 && active() ? { x: event.clientX, y: event.clientY } : null;
   });
   canvas.addEventListener('pointerup', (event) => {
-    if (down && event.button === 0 && Math.hypot(event.clientX - down.x, event.clientY - down.y) < 5)
+    if (
+      down &&
+      !above &&
+      event.button === 0 &&
+      Math.hypot(event.clientX - down.x, event.clientY - down.y) < 5
+    )
       activate();
     down = null;
   });

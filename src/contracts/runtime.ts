@@ -1,4 +1,4 @@
-import type { AnimationClip, Object3D, PerspectiveCamera, Scene, Texture, WebGLRenderer } from 'three';
+import type { AnimationClip, Object3D, PerspectiveCamera, Plane, Scene, Texture, WebGLRenderer } from 'three';
 import type { GameContent } from './content';
 import type { Id, Pose, TextKey, Vec3 } from './common';
 import type { AnchorTarget, GameEvents, ScreenAnchor } from './events';
@@ -85,6 +85,8 @@ export interface AreaInstance {
   /** Contiene anche luci, sfondo e nebbia. */
   scene: Scene;
   update?(delta: number): void;
+  /** Taglia tutto ciò che supera la sua quota: la vista dall'alto lo abbassa a CUT_HEIGHT. */
+  cutaway?: Plane;
   /** Solo ciò che non sta nella scena: geometrie, materiali e texture della scena li libera il motore. */
   dispose?(): void;
 }

@@ -436,3 +436,40 @@
   animation: none !important;
   transition: none !important;
 }
+
+/* Vista dall'alto */
+.cg-room-name {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0.3em 0.8em;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.72);
+  color: #fff;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.cg-overview {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 0.5em 0.6em 0.5em 1.1em;
+  border-radius: 0.9em;
+  background: rgb(0 0 0 / 0.78);
+  color: #fff;
+  transform: translateX(-50%);
+}
+.cg-overview .cg-button {
+  pointer-events: auto;
+}
+.cg-overview p {
+  margin: 0;
+}
+.cg-overview[hidden] {
+  display: none;
+}

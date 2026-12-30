@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import texts from '../../src/content/texts/it/ui';
 import campus from '../../src/content/areas/campus';
-import garage from '../../src/content/areas/garage';
 import worldTexts from '../../src/content/texts/it/world';
 import { arrowDegrees, createProjection, footprint, placeNames } from '../../src/ui/map';
 import { avoid, placeAbove, type Box } from '../../src/ui/place';
@@ -114,16 +113,14 @@ describe('mappa', () => {
     ]);
   });
 
-  it('nella piazza e nel Garage ogni luogo ha il suo nome sulla mappa', () => {
-    for (const area of [campus, garage]) {
-      const view = createProjection(area.bounds, false);
-      const spots = area.interactables.map(({ position, labelKey }) => ({
-        x: view.x(position[0]),
-        y: view.y(position[2]),
-        text: worldTexts[labelKey as keyof typeof worldTexts],
-      }));
-      expect(placeNames(spots, view, 4.2)).not.toContain(null);
-    }
+  it('nella piazza ogni luogo ha il suo nome sulla mappa', () => {
+    const view = createProjection(campus.bounds, false);
+    const spots = campus.interactables.map(({ position, labelKey }) => ({
+      x: view.x(position[0]),
+      y: view.y(position[2]),
+      text: worldTexts[labelKey as keyof typeof worldTexts],
+    }));
+    expect(placeNames(spots, view, 4.2)).not.toContain(null);
   });
 
   it('due nomi nello stesso punto vanno sopra e sotto, il terzo resta nell’elenco', () => {

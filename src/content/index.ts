@@ -7,15 +7,18 @@ import type {
   Id,
   ModelDefinition,
   NpcDefinition,
+  RoomDefinition,
   Simulation,
   SoundDefinition,
 } from '../contracts';
+import { joinRooms } from './join-rooms';
 
 type Files<T> = Record<string, T | readonly T[]>;
 
 /** Un file per contenuto: aggiungerne uno non richiede di modificare questo elenco. */
 const files = {
   areas: import.meta.glob('./areas/*.ts', { eager: true, import: 'default' }) as Files<AreaDefinition>,
+  rooms: import.meta.glob('./rooms/*.ts', { eager: true, import: 'default' }) as Files<RoomDefinition>,
   objects: import.meta.glob('./objects/*.ts', { eager: true, import: 'default' }) as Files<ExplorableObject>,
   activities: import.meta.glob('./activities/*.ts', {
     eager: true,
@@ -61,8 +64,19 @@ export function mergeTexts(source: Record<string, Record<string, string>>): Read
   return result;
 }
 
+/** Ordinate per nome del file: la pianta è la stessa a ogni avvio. */
+const rooms = Object.values(files.rooms).flat() as RoomDefinition[];
+
 export const content: GameContent = {
-  areas: byId(files.areas),
+  areas: new Map(
+    [...byId(files.areas)].map(([id, area]) => [
+      id,
+      joinRooms(
+        area,
+        rooms.filter((room) => room.areaId === id),
+      ),
+    ]),
+  ),
   objects: byId(files.objects),
   activities: byId(files.activities),
   simulations: byId(files.simulations),

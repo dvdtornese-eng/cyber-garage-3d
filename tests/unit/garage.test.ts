@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import area from '../../src/content/areas/garage';
-import type { Collider } from '../../src/contracts';
+import { content } from '../../src/content';
 
+const area = content.areas.get('garage')!;
 /** Raggio del giocatore. */
 const PLAYER = 0.35;
 
 function blocked(x: number, z: number): boolean {
-  return (area.colliders as readonly Collider[]).some((c) => {
+  return area.colliders.some((c) => {
     const [cx, cz] = c.center;
     if (c.kind === 'circle') return Math.hypot(x - cx, z - cz) < c.radius + PLAYER;
     return Math.abs(x - cx) < c.size[0] / 2 + PLAYER && Math.abs(z - cz) < c.size[1] / 2 + PLAYER;
