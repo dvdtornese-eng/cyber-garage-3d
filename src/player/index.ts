@@ -61,6 +61,26 @@ const createPlayer: SystemFactory = (game) => {
   let roomId: string | null = null;
   /** Ostacoli dell'area più i varchi ancora chiusi. */
   let solid: Pick<AreaDefinition, 'bounds' | 'colliders'> | null = null;
+  /** Da seduti: dove si era in piedi, per rialzarsi (e da salvare al posto della sedia). */
+  let stood: { x: number; z: number } | null = null;
+
+  const standUp = () => {
+    if (!stood) return;
+    point.x = stood.x;
+    point.z = stood.z;
+    stood = null;
+  };
+  game.events.on('player:sit', ({ position, heading: facing, view }) => {
+    if (!area) return;
+    stood ??= { x: point.x, z: point.z };
+    point.x = position[0];
+    point.z = position[2];
+    heading = facing;
+    yaw = view;
+    pitch = PITCH.start;
+    route = null;
+    velocity.x = velocity.z = blend = 0;
+  });
 
   const active = () => game.mode === 'world' && !document.querySelector('dialog[open]');
   const release = () => {
@@ -91,16 +111,17 @@ const createPlayer: SystemFactory = (game) => {
   const savePose = () => {
     sinceSave = 0;
     if (!area) return;
+    const at = stood ?? point;
     const saved = game.save.state.location;
     if (
       saved?.areaId === area.id &&
-      Math.hypot(saved.position[0] - point.x, saved.position[2] - point.z) < 0.05 &&
+      Math.hypot(saved.position[0] - at.x, saved.position[2] - at.z) < 0.05 &&
       Math.abs(angleDiff(saved.heading, heading)) < 0.05
     )
       return;
     const areaId = area.id;
     game.save.update((draft) => {
-      draft.location = { areaId, position: [point.x, feet[1], point.z], heading };
+      draft.location = { areaId, position: [at.x, feet[1], at.z], heading };
     });
   };
 
@@ -208,6 +229,7 @@ const createPlayer: SystemFactory = (game) => {
       avatar = created;
       navigator = definition.rooms ? createNavigator(definition) : null;
       route = null;
+      stood = null;
       roomId = null;
       overview.enter(definition, instance.cutaway);
       updateGates();
@@ -253,6 +275,8 @@ const createPlayer: SystemFactory = (game) => {
         else if (action === 'left') side -= 1;
         else run = true;
       }
+      // Si resta seduti finché non si sceglie di muoversi.
+      if (forward !== 0 || side !== 0 || route) standUp();
       // Un tasto di movimento riprende la guida.
       if (forward !== 0 || side !== 0) {
         route = null;
@@ -284,8 +308,9 @@ const createPlayer: SystemFactory = (game) => {
         point.x += velocity.x * delta;
         point.z += velocity.z * delta;
       }
-      resolve(point, solid);
-      const moved = Math.hypot(point.x - fromX, point.z - fromZ);
+      // Il posto a sedere sta dentro un mobile: lì le collisioni non valgono.
+      if (!stood) resolve(point, solid);
+      const moved = stood ? 0 : Math.hypot(point.x - fromX, point.z - fromZ);
       const speed = delta > 0 ? moved / delta : 0;
       const moving = speed > 0.2;
       feet[0] = point.x;
@@ -319,7 +344,7 @@ const createPlayer: SystemFactory = (game) => {
 
       avatar.root.position.set(...feet);
       avatar.root.rotation.y = heading;
-      avatar.animate(delta, blend, speed, game.reducedMotion);
+      avatar.animate(delta, blend, speed, game.reducedMotion, stood !== null);
       follow(delta);
     },
   };
