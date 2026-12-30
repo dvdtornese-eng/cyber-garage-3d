@@ -192,4 +192,19 @@ describe('il sistema dei personaggi', () => {
     t.run(20);
     expect(t.at('nives')).toEqual(still);
   });
+
+  it('quando qualcuno parla dice alla camera dove sta il suo viso', async () => {
+    const world = fakeGame();
+    await world.enter();
+    world.game.player = [0, 0, 25];
+    world.run(0.1);
+    world.game.events.emit('dialogue:line', { npcId: 'nives', dialogueId: 'nives', nodeId: 'none' });
+    const [, framing] = world.emitted.find(([type]) => type === 'dialogue:framing')!;
+    const { head, heading } = framing as GameEvents['dialogue:framing'];
+    const [x, , z] = world.at('nives')!;
+    expect(head[0]).toBeCloseTo(x);
+    expect(head[2]).toBeCloseTo(z);
+    expect(head[1]).toBeGreaterThan(1);
+    expect(heading).toBeCloseTo(Math.atan2(0 - x, 25 - z));
+  });
 });

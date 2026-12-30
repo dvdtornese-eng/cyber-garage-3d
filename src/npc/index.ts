@@ -24,6 +24,7 @@ import {
   type Vec3,
 } from '../contracts';
 import { gaitScale, gaitSpeed } from '../animation/gait';
+import { allowForPoses } from '../animation/pose-bounds';
 import { STYLES } from '../content/npcs/garage';
 import { SEATS } from '../content/rooms/garage-break';
 import { createNavigator, type Navigator } from '../navigation';
@@ -156,6 +157,25 @@ export default ((game) => {
     if (seat) game.events.emit('player:sit', seat.guest);
   }
 
+  /** Dice alla camera dov'è il viso di chi parla e da che parte si girerà. */
+  function showSpeaker(id: Id): void {
+    const c = characters.get(id);
+    if (!c) return;
+    // Chi era fuori vista ha lo scheletro fermo, magari ancora in piedi: si mette in posa subito.
+    c.mixer.update(FADE);
+    c.root.updateMatrixWorld(true);
+    const bone = c.root.getObjectByName('head');
+    const head = bone
+      ? bone.getWorldPosition(new Vector3()).toArray()
+      : ([c.walker.x, c.height - 0.6, c.walker.z] as Vec3);
+    // Chi è seduto non si gira; chi è in piedi si volta verso il giocatore.
+    const heading =
+      c.walker.animation === 'sit' || !player
+        ? c.walker.heading
+        : headingTo(player[0] - c.walker.x, player[2] - c.walker.z);
+    game.events.emit('dialogue:framing', { head, heading });
+  }
+
   /** Capelli e colori di chi usa un modello condiviso. */
   function dress(root: Object3D, { id, colors }: NpcDefinition): void {
     if (!colors) return;
@@ -189,6 +209,7 @@ export default ((game) => {
     const node = game.content.dialogues.get(dialogueId)?.nodes.find((n) => n.id === nodeId);
     talkingTo = npcId;
     lineAnimation = !node || node.speaker === 'player' ? 'idle' : (node.animation ?? 'talk');
+    showSpeaker(npcId);
   });
   game.events.on('dialogue:ended', () => (talkingTo = null));
   game.events.on('activity:completed', () => {
@@ -352,6 +373,7 @@ export default ((game) => {
           const root = model.root;
           const height = new Box3().setFromObject(root).max.y;
           dress(root, npc);
+          allowForPoses(root);
           root.name = `npc-${npc.id}`;
           root.position.set(walker.x, 0, walker.z);
           root.rotation.y = walker.heading;

@@ -25,6 +25,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { gaitScale, gaitSpeed } from '../animation/gait';
+import { allowForPoses } from '../animation/pose-bounds';
 import {
   AVATAR_MATERIALS,
   type AvatarAppearance,
@@ -229,6 +230,7 @@ async function load(look: AvatarAppearance, models: ModelScope): Promise<Avatar 
     };
     node.material = Array.isArray(node.material) ? node.material.map(recolour) : recolour(node.material);
   });
+  allowForPoses(root);
   const mixer = new AnimationMixer(root);
   const play = (name: string) => {
     const clip = animations.find((candidate) => candidate.name === name);
