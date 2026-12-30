@@ -18,8 +18,10 @@ const builders = import.meta.glob('../explorer/builders/*.ts', { eager: true, im
 const BENCH_VIEW = new THREE.Vector3(0.05, 1.15, 0.85);
 const BOARD_VIEW = new THREE.Vector3(0, 0.9, 1);
 
-const factory: ExperienceFactory = async ({ game, targetId, panel }) => {
+const factory: ExperienceFactory = async ({ game, targetId, models, panel }) => {
   const activity = game.content.activities.get(targetId);
+  if (activity?.simulationId === 'second-brain')
+    return (await import('./studio')).default({ game, targetId, models, panel });
   if (activity?.simulationId !== 'electronics') throw new Error(`Manca il banco per «${targetId}»`);
   const object = activity.objectId ? game.content.objects.get(activity.objectId) : undefined;
 
