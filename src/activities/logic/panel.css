@@ -153,12 +153,14 @@
 .cg-activity-safety {
   display: flex;
   gap: 0.6rem;
-  padding: 0.55rem 0.7rem;
+  align-items: center;
+  padding: 0.4rem 0.65rem;
   border: 2px solid #ffc14d;
   border-radius: 10px;
   background: rgb(255 193 77 / 0.12);
   color: #ffe2a6;
-  font-size: 0.85em;
+  font-size: 0.82em;
+  line-height: 1.35;
 }
 .cg-activity-safety .cg-ico::before {
   width: 1.5rem;

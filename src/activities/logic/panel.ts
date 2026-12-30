@@ -59,14 +59,12 @@ export function createActivityPanel(host: HTMLElement, { game, activityId, onSce
   root.append(controls, status);
   if (activity.safetyKeys) {
     const notes = activity.safetyKeys.map((key) => make('p', 'cg-activity-note', t(key)));
-    // La prima volta l'avviso si legge senza aprire niente.
+    // Finché l'attività non è completata l'avviso sta in cima: si legge sempre, senza aprire niente.
     if (session.progress.completed) root.append(more('real', t('led.panel.real'), ...notes));
     else {
       const sign = make('span', 'cg-ico');
       sign.dataset.icon = 'warning';
-      const words = make('div');
-      words.append(make('strong', '', t('led.panel.real')), ...notes);
-      root.append(group('cg-activity-safety', sign, words));
+      root.prepend(group('cg-activity-safety', sign, group('', ...notes)));
     }
   }
   host.append(root);
