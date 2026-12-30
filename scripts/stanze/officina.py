@@ -327,7 +327,7 @@ class Stanza:
         sfondo = next(n for n in mondo.node_tree.nodes if n.type == "BACKGROUND")
         sfondo.inputs[0].default_value = (*lineare("#c4d8ee"), 1)
         sfondo.inputs[1].default_value = 2.6
-        sole(verso_sole, forza_sole, "#ffe0bc")
+        sole(verso_sole, forza_sole, "#ffbd74")
         fuori = Cantiere("vicine")
         for lato, elenco in self.vani.items():
             t = self.lati[lato][0]
