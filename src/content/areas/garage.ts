@@ -85,7 +85,7 @@ export default {
       id: 'campus-door',
       labelKey: 'station.campus-door',
       position: [0, 0, 7.5],
-      radius: 2,
+      radius: 1.4,
       labelHeight: 2.4,
       highlightNode: 'campus-door',
       availability: 'ready',
