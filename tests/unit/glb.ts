@@ -1,3 +1,4 @@
+import { gunzipSync } from 'node:zlib';
 import { GLB_EXTENSIONS, type ModelDefinition } from '../../src/contracts';
 
 interface Gltf {
@@ -33,7 +34,8 @@ export function webpSize(image: Buffer): number {
 
 /** Confronta un file GLB vero con la sua definizione. */
 export function checkGlb(file: Buffer, model: ModelDefinition): string[] {
-  const { json, binary } = readGlb(file);
+  // Il peso conta com'è sul disco, cioè quanto si scarica.
+  const { json, binary } = readGlb(file[0] === 0x1f ? gunzipSync(file) : file);
   const problems: string[] = [];
 
   const kilobytes = Math.ceil(file.length / 1024);

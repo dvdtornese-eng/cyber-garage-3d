@@ -43,7 +43,7 @@ function roof(solid: Batch, glow: Batch): void {
 function marks(batch: Batch): void {
   const paint = (w: number, d: number, x: number, z: number, tint: string) =>
     batch.plane(w, d, tint, [x, 0.005, z], [-PI / 2, 0, 0]);
-  for (const x of [-6, -2, 2, 6]) {
+  for (const x of [-2, 2, 6]) {
     paint(2.9, 0.07, x, -2.05, '#d9a13f');
     for (const side of [-1.45, 1.45]) paint(0.07, 1.2, x + side, -2.69, '#d9a13f');
   }
@@ -69,10 +69,7 @@ const createHangar: RoomFactory = async ({ game, definition, room, materials }) 
   const halos = new Batch(true);
   const animations: ((time: number) => void)[] = [];
   const benches = BENCH_IDS.map((id) => {
-    // Il banco di elettronica è sempre acceso; gli altri seguono i contenuti.
-    const lit =
-      id === 'electronics-bench' ||
-      definition.interactables.find((item) => item.id === id)?.availability === 'ready';
+    const lit = definition.interactables.find((item) => item.id === id)?.availability === 'ready';
     const { node, animate } = buildBench(id, lit, materials, screens, halos);
     if (animate) animations.push(animate);
     return node;
@@ -98,8 +95,8 @@ const createHangar: RoomFactory = async ({ game, definition, room, materials }) 
     objects: [
       ...shell.objects,
       ...benches,
-      screens.mesh(new MeshBasicMaterial({ map: code })),
-      halos.mesh(materials.halo),
+      ...(screens.empty ? [] : [screens.mesh(new MeshBasicMaterial({ map: code }))]),
+      ...(halos.empty ? [] : [halos.mesh(materials.halo)]),
       solid.mesh(materials.matte, 'receive'),
       glow.mesh(materials.glow),
       ...decor.objects,
@@ -108,7 +105,7 @@ const createHangar: RoomFactory = async ({ game, definition, room, materials }) 
     ],
     rim: shell.rim,
     lights: [
-      { color: '#ffd08a', intensity: 9, distance: 6, at: [BENCH_X.electronics, 2.4, BENCH_Z + 0.3] },
+      { color: '#ffd08a', intensity: 9, distance: 6, at: [BENCH_X.drone, 2.4, BENCH_Z + 0.3] },
       { color: '#5ee8ff', intensity: 14, distance: 9, at: [0, 3, -6.6] },
       { color: '#ffb870', intensity: 8, distance: 7, at: [6.5, 2.6, 5] },
     ],

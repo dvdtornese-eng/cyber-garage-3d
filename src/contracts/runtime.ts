@@ -22,6 +22,8 @@ export interface GameContext {
   readonly mode: 'menu' | 'world' | 'experience';
   /** Riflessi e luce diffusa pronti per `scene.environment`. Appartengono al gioco: non si liberano. */
   environment(name: EnvironmentName): Texture;
+  /** Riflessi presi dal vero, da un punto di ciò che si passa. Si libera con la scena che li usa. */
+  photograph(objects: readonly Object3D[], at: Vec3): Texture;
   text(key: TextKey, values?: Readonly<Record<string, string | number>>): string;
   travel(areaId: Id, spawnId?: Id): Promise<void>;
   open(target: InteractionTarget): Promise<void>;

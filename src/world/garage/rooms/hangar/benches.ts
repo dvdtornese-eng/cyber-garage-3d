@@ -9,7 +9,7 @@ const STEEL = '#3b4356';
 const DARK = '#22262f';
 const PALE = '#cfd6e0';
 
-export type BenchId = 'electronics-bench' | 'drone-bench' | 'printing-bench' | 'robotics-bench';
+export type BenchId = 'drone-bench' | 'printing-bench' | 'robotics-bench';
 
 interface Parts {
   solid: Batch;
@@ -57,47 +57,6 @@ function pendant({ solid, glow, halo, lit }: Parts, accent: string): void {
   halo.add(new PlaneGeometry(3.6, 2.6), '#4a3518', [0, TOP + 0.012, 0], [-PI / 2, 0, 0]);
   halo.add(new PlaneGeometry(1.2, 0.7), '#6b5530', [0, 2.62, 0]);
   halo.add(new PlaneGeometry(4, 3), accent, [0, 0.012, 0.5], [-PI / 2, 0, 0]);
-}
-
-function electronics(parts: Parts): void {
-  const { solid, glow, lit } = parts;
-  // Il centro del piano (0,8 × 0,6 m) resta libero per la scheda interattiva.
-  solid.box([0.86, 0.008, 0.66], '#2f6f73', [0, TOP + 0.004, 0.04]);
-  // Lampada con lente, a sinistra.
-  solid.cyl(0.11, 0.13, 0.05, DARK, [-0.95, TOP + 0.025, 0.22]);
-  solid.cyl(0.022, 0.022, 0.62, PALE, [-0.99, TOP + 0.34, 0.2], [0, 0, 0.12]);
-  solid.cyl(0.022, 0.022, 0.5, PALE, [-0.87, TOP + 0.71, 0.2], [0, 0, -1.2]);
-  solid.add(new TorusGeometry(0.17, 0.032, 6, 18), PALE, [-0.62, TOP + 0.74, 0.2], [PI / 2 - 0.35, 0, 0]);
-  glow.add(
-    new TorusGeometry(0.135, 0.012, 4, 18),
-    power(lit, '#dffbff'),
-    [-0.62, TOP + 0.73, 0.2],
-    [PI / 2 - 0.35, 0, 0],
-  );
-  // Cassettiera dei componenti.
-  solid.soft([0.62, 0.44, 0.26], '#54657c', [-0.78, TOP + 0.22, -0.38], 0.02);
-  for (let column = 0; column < 4; column++) {
-    for (let row = 0; row < 3; row++) {
-      const x = -1.0 + column * 0.145;
-      const y = TOP + 0.085 + row * 0.135;
-      solid.box([0.125, 0.11, 0.02], ['#e0a447', '#d8dde6', '#4fb3c4'][(column + row) % 3]!, [x, y, -0.245]);
-      solid.box([0.04, 0.015, 0.012], DARK, [x, y, -0.229]);
-    }
-  }
-  // Schede generiche a destra.
-  for (const [x, z, turn, tint] of [
-    [0.72, 0.18, 0.3, '#2e8b57'],
-    [0.98, -0.02, -0.2, '#2a6fb0'],
-  ] as const) {
-    solid.box([0.3, 0.02, 0.22], tint, [x, TOP + 0.012, z], [0, turn, 0]);
-    solid.box([0.09, 0.028, 0.09], DARK, [x, TOP + 0.036, z], [0, turn, 0]);
-    solid.box([0.16, 0.025, 0.03], '#d7b35a', [x, TOP + 0.034, z - 0.075], [0, turn, 0]);
-    glow.box([0.022, 0.018, 0.022], power(lit, '#7dff9a'), [x + 0.1, TOP + 0.031, z + 0.06]);
-  }
-  // Stagnatore sul suo supporto.
-  solid.box([0.14, 0.05, 0.1], '#e0a447', [0.62, TOP + 0.025, -0.2]);
-  solid.cyl(0.018, 0.03, 0.26, DARK, [0.64, TOP + 0.13, -0.2], [0, 0, -0.9]);
-  monitor(parts, 0.86, -0.4);
 }
 
 function drone(parts: Parts): void {
@@ -237,7 +196,6 @@ function robotics(parts: Parts, root: Group, materials: Materials): ((time: numb
 }
 
 const BENCHES = {
-  'electronics-bench': { x: BENCH_X.electronics, accent: '#5ee8ff', build: electronics },
   'drone-bench': { x: BENCH_X.drone, accent: '#ffb35c', build: drone },
   'printing-bench': { x: BENCH_X.printing, accent: '#4fe0c0', build: printing },
   'robotics-bench': { x: BENCH_X.robotics, accent: '#ff8a5c', build: robotics },
