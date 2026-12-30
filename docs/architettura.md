@@ -62,11 +62,12 @@ Il motore unisce le stanze in una sola area (`join-rooms.ts`): muri, collisioni,
 `npm test` controlla sovrapposizioni, varchi troppo stretti e postazioni che non si raggiungono a piedi.
 
 Una stanza può arrivare intera da Blender con la luce già calcolata: `scripts/stanze/officina.py` ha gli attrezzi comuni,
-`elettronica.py`, `centrale.py`, `idee.py`, `robotica.py` e `rete.py` le stanze (`braccio.py` il braccio robotico; il guscio di una stanza nuova si fa con `Stanza` di `officina.py`), `vista.py` il fuori delle finestre. La sequenza è `scarica.py`, `riduci.mjs`,
+`elettronica.py`, `centrale.py`, `idee.py`, `robotica.py`, `rete.py`, `stampa.py` e `droni.py` le stanze (`braccio.py` il braccio robotico; il guscio di una stanza nuova si fa con `Stanza` di `officina.py`), `vista.py` il fuori delle finestre. La sequenza è `scarica.py`, `riduci.mjs`,
 la stanza, `finisci.mjs`. Nel gioco `bakedRoom` (`src/world/garage/baked-room.ts`) la monta:
 `withBakedLight` (`src/rendering/baked.ts`) legge quella luce e lascia ai personaggi le ombre; `photograph` del contesto
 dà i riflessi della stanza. Le parti che si muovono si chiamano `vertici-mobile-<nome>-colori` e arrivano in `moving`.
-I triangoli piccoli o invisibili dall'alto si tolgono con la distanza (`low-first.ts`): le distanze stanno in `src/world/garage/index.ts`. Le stanze condividono gli shader:
+I triangoli piccoli o invisibili dall'alto si tolgono con la distanza (`low-first.ts`): le distanze stanno in `src/world/garage/index.ts`.
+Con tutta la pianta in vista, stanze e persone usano una versione più rada degli stessi vertici (`src/rendering/coarse.ts`). Le stanze condividono gli shader:
 un valore che cambia da stanza a stanza va in un `uniform`, mai scritto nel testo dello shader.
 
 Nella build i GLB passano da `scripts/impacca.mjs` (plugin di `vite.config.ts`): stessi numeri, metà del peso, e le foto che

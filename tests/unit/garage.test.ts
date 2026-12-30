@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '../../src/content';
+import { BENCH_X } from '../../src/content/rooms/garage-hangar';
 
 const area = content.areas.get('garage')!;
 /** Raggio del giocatore. */
@@ -22,14 +23,18 @@ describe('pianta del garage', () => {
     expect(blocked(x, z)).toBe(false);
   });
 
-  it.each(area.interactables.filter((item) => item.id.endsWith('-bench') && item.position[2] > -8))(
-    'davanti e dietro a $id si sta in piedi, entro il raggio',
-    ({ position: [x, , z], radius }) => {
-      expect(blocked(x, -2.6)).toBe(false);
-      expect(blocked(x, -5.2)).toBe(false);
-      expect(Math.hypot(0, -2.6 - z)).toBeLessThan(radius);
-    },
-  );
+  it.each(Object.values(BENCH_X))("davanti e dietro ai banchi dell'officina si sta in piedi: x = %s", (x) => {
+    expect(blocked(x, -2.6)).toBe(false);
+    expect(blocked(x, -5.2)).toBe(false);
+  });
+
+  it.each(['printing-bench', 'drone-bench'])('davanti a %s si sta in piedi, entro il raggio', (id) => {
+    const { position, radius } = area.interactables.find((item) => item.id === id)!;
+    const side = id === 'drone-bench' ? 1 : -1;
+    const [x, z] = [position[0], position[2] + side * 0.7];
+    expect(blocked(x, z)).toBe(false);
+    expect(Math.hypot(x - position[0], z - position[2])).toBeLessThan(radius);
+  });
 
   it('davanti al banco del LED si sta in piedi, entro il raggio', () => {
     const { position, radius } = area.interactables.find((item) => item.id === 'electronics-bench')!;

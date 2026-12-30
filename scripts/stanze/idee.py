@@ -25,7 +25,8 @@ cicli(CAMPIONI)
 # Pianta: le stesse misure stanno in src/content/rooms/garage-ideas.ts.
 X, Z, ALTO = 5.1, 6.1, 5.05
 PORTA_ALTA = 2.9
-VANI = {"nord": [], "ovest": [], "est": [(0.0, 2.6, 0, PORTA_ALTA)], "sud": [(-2.45, 4.0, 1.15, 4.1), (2.45, 4.0, 1.15, 4.1)]}
+# A nord la porta della Stampa 3D.
+VANI = {"nord": [(-4.0, 1.7, 0, PORTA_ALTA)], "ovest": [], "est": [(0.0, 2.6, 0, PORTA_ALTA)], "sud": [(-2.45, 4.0, 1.15, 4.1), (2.45, 4.0, 1.15, 4.1)]}
 
 NERO, FERRO, ACCIAIO, QUERCIA = "#23262b", "#3a3f47", "#a9adb2", "#c08f5c"
 ARANCIO, LIME, CALCE, PETROLIO = "#fa9f0b", "#8fdc14", "#ded7ca", "#1f5561"
@@ -87,6 +88,8 @@ for u, w, sotto, sopra in VANI["sud"]:
     for i in range(5):
         pezzo("sud", u - w / 2 + 0.035 + (w - 0.07) * i / 4, sotto + alto / 2, -0.22, (0.07 if i % 2 == 0 else 0.032, alto, 0.055), NERO, r=0.006)
 
+Stanza(k, luci, X, Z, ALTO, VANI).portale("nord", -4.0, 1.7, PORTA_ALTA)
+
 # Travi d'acciaio e pannelli fonoassorbenti appesi.
 for z in (-4.4, -1.5, 1.5, 4.4):
     for dy, h, b in ((0.13, 0.026, 0.2), (0, 0.26, 0.024), (-0.13, 0.026, 0.2)):
@@ -114,7 +117,8 @@ anello(2.42, 2.48, 0.004, (tx, tz), CIANO, dove=luci)
 for pista in (
     # Le piste dell'officina entrano dalla porta e arrivano alle tre postazioni.
     [(5.35, -0.25), (2.0, -0.25)], [(5.35, 0.45), (2.02, 0.45)],
-    [(tx - 2.45, 0.0), (-4.45, 0.0)], [(-1.3, -2.28), (-2.2, -3.18), (-2.2, -3.72)],
+    [(tx - 2.45, 0.0), (-4.45, 0.0)], [(-1.3, -2.28), (-1.7, -2.68), (-1.7, -3.72)],
+    [(-3.05, -0.35), (-4.0, -1.3), (-4.0, -5.3)],
 ):
     for a, b in zip(pista, pista[1:]):
         dx, dz = b[0] - a[0], b[1] - a[1]
@@ -201,9 +205,10 @@ for s in (-1, 1):
 # ---------------------------------------------------------------- scrivanie
 for i in range(56):
     x = -4.95 + i * 0.18
-    k.scatola((x, 3.55, -Z + 0.025), (0.08, 2.66, 0.05), QUERCIA, "wood", r=0, peso=0.8)
-luci.scatola((0, 2.205, -Z + 0.03), (9.9, 0.014, 0.03), CIANO, r=0)
-luce((0, 2.19, -Z + 0.08), (9.6, 0.04), 16, "#8fd6ff", (0, -1, 0.3))
+    sotto = 3.14 if x < -2.95 else 2.22
+    k.scatola((x, (sotto + 4.88) / 2, -Z + 0.025), (0.08, 4.88 - sotto, 0.05), QUERCIA, "wood", r=0, peso=0.8)
+luci.scatola((1.0, 2.205, -Z + 0.03), (7.9, 0.014, 0.03), CIANO, r=0)
+luce((1.0, 2.19, -Z + 0.08), (7.7, 0.04), 13, "#8fd6ff", (0, -1, 0.3))
 k.scatola((-0.3, 3.35, -4.35), (7.0, 0.08, 0.1), NERO, "metal", r=0.01, peso=0.5)
 luci.scatola((-0.3, 3.308, -4.35), (6.9, 0.012, 0.07), "#fff4e2", r=0)
 for x in (-3.4, 2.8):
@@ -221,6 +226,9 @@ def schermo(x, y, z, w, h, ry, piede=True):
         k.scatola(q(0, -h / 2 - 0.03, -0.055), (0.05, h * 0.9, 0.018), FERRO, "metal", r=0.004, ry=ry)
         k.scatola(q(0, 0.756 - y, -0.03), (0.28, 0.012, 0.19), FERRO, "metal", r=0.004, ry=ry)
     return q
+
+
+SX, DX = -1.7, 2.0
 
 
 def scrivania(x, accento, codice):
@@ -280,27 +288,27 @@ def poltroncina(x, z, giro, tinta):
         k.scatola(q(lato * 0.29, 0.675, -0.02), (0.065, 0.028, 0.26), NERO, r=0.012, giri=2, ry=giro)
 
 
-scrivania(-2.2, CIANO, True)
-scrivania(1.6, ARANCIO, False)
-poltroncina(-2.2, -4.6, 0.0, "#2b6b78")
-poltroncina(1.6, -4.35, 0.35, "#c9702a")
+scrivania(SX, CIANO, True)
+scrivania(DX, ARANCIO, False)
+poltroncina(SX, -4.6, 0.0, "#2b6b78")
+poltroncina(DX, -4.35, 0.35, "#c9702a")
 D = 0.751
-posa("desk_lamp_arm_01", (-3.05, D + 0.075, -5.42), ry=0.7, scala=0.85, peso=1.6)
-tazza(-1.55, D, -5.0, ARANCIO)
-tazza(2.45, D, -5.02, LIME)
-posa("office_notepads", (-2.98, D + 0.001, -5.05), solo=["note_stack"], centro=(0.45, 0, -0.275), ry=0.2, peso=2.2)
-posa("office_notepads", (0.78, D + 0.001, -5.1), solo=["yellow_pad"], centro=(0.15, 0, -0.175), ry=0.2, peso=2.2)
-posa("stationery_supplies", (0.7, D + 0.075, -5.5), solo=["cup"], centro=(0.095, 0, 0), peso=2.2)
-posa("potted_plant_04", (2.55, D, -5.55), scala=1.1, peso=2)
+posa("desk_lamp_arm_01", (SX - 0.85, D + 0.075, -5.42), ry=0.7, scala=0.85, peso=1.6)
+tazza(SX + 0.65, D, -5.0, ARANCIO)
+tazza(DX + 0.85, D, -5.02, LIME)
+posa("office_notepads", (SX - 0.78, D + 0.001, -5.05), solo=["note_stack"], centro=(0.45, 0, -0.275), ry=0.2, peso=2.2)
+posa("office_notepads", (DX - 0.82, D + 0.001, -5.1), solo=["yellow_pad"], centro=(0.15, 0, -0.175), ry=0.2, peso=2.2)
+posa("stationery_supplies", (DX - 0.90, D + 0.075, -5.5), solo=["cup"], centro=(0.095, 0, 0), peso=2.2)
+posa("potted_plant_04", (DX + 0.95, D, -5.55), scala=1.1, peso=2)
 # Cuffie appoggiate sul supporto.
-k.cilindro((-1.28, D + 0.008, -5.45), 0.07, 0.07, 0.016, NERO, "metal", 24)
-k.cilindro((-1.28, D + 0.13, -5.45), 0.009, 0.009, 0.24, ACCIAIO, "metal", 10, r=0)
-k.tubo([(-1.28 + 0.088 * math.cos(a), D + 0.17 + 0.095 * math.sin(a), -5.45) for a in [i * math.pi / 8 for i in range(9)]], 0.011, NERO, lati=8)
+k.cilindro((SX + 0.92, D + 0.008, -5.45), 0.07, 0.07, 0.016, NERO, "metal", 24)
+k.cilindro((SX + 0.92, D + 0.13, -5.45), 0.009, 0.009, 0.24, ACCIAIO, "metal", 10, r=0)
+k.tubo([(SX + 0.92 + 0.088 * math.cos(a), D + 0.17 + 0.095 * math.sin(a), -5.45) for a in [i * math.pi / 8 for i in range(9)]], 0.011, NERO, lati=8)
 for s in (-1, 1):
-    k.cilindro((-1.28 + s * 0.088, D + 0.15, -5.45), 0.04, 0.04, 0.03, FERRO, lati=22, r=0.007, rz=math.pi / 2)
-    luci.cilindro((-1.28 + s * 0.105, D + 0.15, -5.45), 0.02, 0.02, 0.003, CIANO, lati=16, r=0, rz=math.pi / 2)
+    k.cilindro((SX + 0.92 + s * 0.088, D + 0.15, -5.45), 0.04, 0.04, 0.03, FERRO, lati=22, r=0.007, rz=math.pi / 2)
+    luci.cilindro((SX + 0.92 + s * 0.105, D + 0.15, -5.45), 0.02, 0.02, 0.003, CIANO, lati=16, r=0, rz=math.pi / 2)
 # Pannelli di sughero con foglietti e filo.
-for x, seme in ((-2.2, 1), (1.6, 4)):
+for x, seme in ((SX, 1), (DX, 4)):
     k.scatola((x, 1.8, -Z + 0.025), (1.9, 0.66, 0.03), "#b98a58", "fabric", r=0.004, peso=1.3)
     for s in (-1, 1):
         k.scatola((x, 1.8 + s * 0.335, -Z + 0.03), (1.94, 0.025, 0.045), NERO, r=0.004)
@@ -368,7 +376,7 @@ for x in (-3.3, -0.7):
     k.cilindro((x, 2.44, 4.6), 0.2, 0.06, 0.2, NERO, "metal", 32, r=0.003)
     luci.cilindro((x, 2.37, 4.6), 0.12, 0.12, 0.05, "#ffd9a0", lati=24, r=0)
     luce((x, 2.32, 4.6), (0.24, 0.24), 26, "#ffcf94")
-for x, z, a, q in ((-4.5, -5.5, 0.3, 1.45), (4.5, -5.5, 2.2, 1.5), (-4.5, 5.5, 4.1, 1.5)):
+for x, z, a, q in ((0.15, -5.55, 0.3, 1.2), (4.5, -5.5, 2.2, 1.5), (-4.5, 5.5, 4.1, 1.5)):
     posa("potted_plant_02", (x, 0, z), ry=a, scala=q, peso=1.3)
 
 
@@ -401,18 +409,19 @@ sole((0.5, -0.62, -0.72), 8, "#ffe0bc")
 for u, w, sotto, sopra in VANI["sud"]:
     ingresso = luce(LATI["sud"][0](u, (sotto + sopra) / 2, -0.32), (w, sopra - sotto), 1, "#ffffff", (0, 0, -1))
     ingresso.data.cycles.is_portal = True
-# Dalla porta entra la luce dell'officina.
+# Dalle porte entra la luce delle stanze accanto.
 fuori = Cantiere("vicine")
-pezzo("est", 0, 1.5, -0.95, (3.8, 3.8, 0.02), "#d5e2f2", "paint", dove=fuori, r=0)
-for s in (-1, 1):
-    pezzo("est", s * 1.9, 1.5, -0.65, (0.02, 3.8, 0.6), "#707070", "paint", dove=fuori, r=0)
-pezzo("est", 0, 3.4, -0.65, (3.8, 0.02, 0.6), "#303030", "paint", dove=fuori, r=0)
-pezzo("est", 0, -0.02, -0.65, (3.8, 0.02, 0.6), "#8a8d90", "paint", dove=fuori, r=0)
+for lato, u in (("est", 0), ("nord", -4.0)):
+    pezzo(lato, u, 1.5, -0.95, (3.8, 3.8, 0.02), "#d5e2f2", "paint", dove=fuori, r=0)
+    for s in (-1, 1):
+        pezzo(lato, u + s * 1.9, 1.5, -0.65, (0.02, 3.8, 0.6), "#707070", "paint", dove=fuori, r=0)
+    pezzo(lato, u, 3.4, -0.65, (3.8, 0.02, 0.6), "#303030", "paint", dove=fuori, r=0)
+    pezzo(lato, u, -0.02, -0.65, (3.8, 0.02, 0.6), "#8a8d90", "paint", dove=fuori, r=0)
 fuori.oggetto(materiale_luce("vicine", 0.5))
 
 if MODO == "prova":
     fotografa(USCITA, (
-        ("porta", (4.6, 1.9, 0.2), (-2, 1.1, -0.6), 17), ("scrivania", (-0.6, 1.8, -2.4), (-2.4, 0.9, -5.4), 22),
+        ("porta", (4.6, 1.9, 0.2), (-2, 1.1, -0.6), 17), ("scrivania", (-0.4, 1.8, -1.4), (-2.6, 1.2, -5.4), 17),
         ("salotto", (-1.5, 1.9, 0.9), (1.2, 0.8, 5.8), 17), ("tavolo", (1.7, 1.75, 1.9), (-1.0, 0.8, -0.6), 22),
     ))
     sys.exit()

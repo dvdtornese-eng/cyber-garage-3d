@@ -9,6 +9,8 @@ const SECONDS = 0.8;
 /** Quota da cui il taglio comincia a scendere: sopra il soffitto. */
 const TOP = 5.4;
 const WHOLE = 20;
+/** Parte bassa dello schermo presa dalla barra delle istruzioni. */
+export const BAR = 0.12;
 const UP = new Vector3(0, 1, 0);
 
 export interface Overview {
@@ -37,6 +39,7 @@ export function createOverview(camera: PerspectiveCamera): Overview {
   let scale = 1;
   const middle = new Vector3();
   const position = new Vector3();
+  const aim = new Vector3();
   const matrix = new Matrix4();
   const turn = new Quaternion();
   const ray = new Raycaster();
@@ -52,7 +55,7 @@ export function createOverview(camera: PerspectiveCamera): Overview {
     const depth = area.bounds.max[1] - area.bounds.min[1] + 2;
     // Il lato vicino è il più largo sullo schermo: si misura da lì.
     return (
-      Math.max(width / (2 * half * camera.aspect), (depth * Math.sin(TILT)) / (2 * half)) +
+      Math.max(width / (2 * half * camera.aspect), (depth * Math.sin(TILT)) / (2 * half * (1 - BAR))) +
       (Math.cos(TILT) * depth) / 2
     );
   };
@@ -72,7 +75,8 @@ export function createOverview(camera: PerspectiveCamera): Overview {
         middle.set(
           (area.bounds.min[0] + area.bounds.max[0]) / 2,
           0,
-          (area.bounds.min[1] + area.bounds.max[1]) / 2,
+          // Un poco più a sud del centro: in basso c'è la barra dei comandi.
+          (area.bounds.min[1] + area.bounds.max[1]) / 2 + (area.bounds.max[1] - area.bounds.min[1]) * 0.05,
         );
       }
       return open;
@@ -116,8 +120,11 @@ export function createOverview(camera: PerspectiveCamera): Overview {
       if (cutaway) cutaway.constant = amount === 0 ? WHOLE : TOP + (CUT_HEIGHT - TOP) * Math.min(1, t * 1.6);
       if (amount === 0) return;
       const away = fit() * scale;
-      position.set(middle.x, Math.sin(TILT) * away, middle.z + Math.cos(TILT) * away);
-      turn.setFromRotationMatrix(matrix.lookAt(position, middle, UP));
+      // Si mira un poco più a sud: la pianta sale e la barra non ne copre il fondo.
+      const under = (BAR * away * Math.tan((camera.fov * Math.PI) / 360)) / Math.sin(TILT);
+      aim.set(middle.x, middle.y, middle.z + under);
+      position.set(aim.x, Math.sin(TILT) * away, aim.z + Math.cos(TILT) * away);
+      turn.setFromRotationMatrix(matrix.lookAt(position, aim, UP));
       camera.position.lerp(position, t);
       camera.quaternion.slerp(turn, t);
       // Le etichette dello stesso fotogramma si calcolano da qui.

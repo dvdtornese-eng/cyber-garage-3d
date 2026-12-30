@@ -32,12 +32,12 @@ function bicycle({ body, fine, shade }: Sinks): void {
   const R = 0.33;
   for (const z of [-0.53, 0.53]) {
     body.add(
-      lean(new TorusGeometry(R - 0.022, 0.024, 6, 28).rotateY(Math.PI / 2).translate(0, R, z)),
+      lean(new TorusGeometry(R - 0.022, 0.024, 5, 24).rotateY(Math.PI / 2).translate(0, R, z)),
       RUBBER,
       'paint',
     );
     fine.add(
-      lean(new TorusGeometry(R - 0.052, 0.01, 4, 28).rotateY(Math.PI / 2).translate(0, R, z)),
+      lean(new TorusGeometry(R - 0.052, 0.01, 3, 24).rotateY(Math.PI / 2).translate(0, R, z)),
       ALU,
       'metal',
     );
@@ -57,7 +57,7 @@ function bicycle({ body, fine, shade }: Sinks): void {
       fine.add(lean(rod([0, R - dy, z - dz], [0, R + dy, z + dz], 0.0028, 3)), ALU, 'metal');
     }
     // Parafango.
-    body.add(
+    fine.add(
       lean(
         new TorusGeometry(R + 0.02, 0.014, 4, 14, Math.PI * 0.62)
           .rotateZ(Math.PI * 0.19)
@@ -160,7 +160,7 @@ function bicycle({ body, fine, shade }: Sinks): void {
     );
   for (const x of [-0.13, -0.065, 0, 0.065, 0.13])
     for (const z of [0.42, 0.62]) fine.add(lean(rod([x, 0.76, z], [x, 0.88, z], 0.004, 3)), STEEL, 'metal');
-  body.add(lean(rbox(0.26, 0.015, 0.2, 0.004).translate(0, 0.76, 0.52)), STEEL, 'metal');
+  fine.add(lean(rbox(0.26, 0.015, 0.2, 0.004).translate(0, 0.76, 0.52)), STEEL, 'metal');
   body.add(
     lean(cyl(0.042, 0.042, 0.46, 10).rotateZ(0.35).rotateX(-0.25).translate(0.02, 0.96, 0.52)),
     '#e9e3d6',
@@ -176,8 +176,8 @@ function courier({ glow, body, fine, shade }: Sinks): void {
   fine.use(frame);
   const shell = '#e6e8ea';
   body.add(soft(0.58, 0.3, 0.76, 0.11).translate(0, 0.34, 0), shell, 'paint');
-  body.add(rbox(0.6, 0.07, 0.6, 0.02).translate(0, 0.22, 0), STEEL, 'metal');
-  body.add(soft(0.5, 0.09, 0.62, 0.04).translate(0, 0.52, -0.02), '#f2a93b', 'paint');
+  fine.add(rbox(0.6, 0.07, 0.6, 0.02).translate(0, 0.22, 0), STEEL, 'metal');
+  fine.add(soft(0.5, 0.09, 0.62, 0.04, 1).translate(0, 0.52, -0.02), '#f2a93b', 'paint');
   fine.add(rbox(0.505, 0.008, 0.625, 0.003).translate(0, 0.487, -0.02), RUBBER, 'paint');
   fine.add(rbox(0.16, 0.02, 0.045, 0.008).translate(0, 0.575, 0.22), STEEL, 'metal');
   // Muso: visiera scura con due occhi.
@@ -187,7 +187,8 @@ function courier({ glow, body, fine, shade }: Sinks): void {
   lit(glow, frame, rbox(0.3, 0.018, 0.01, 0.003).translate(0, 0.33, -0.382), '#e4483a');
   for (const x of [-0.33, 0.33])
     for (const z of [-0.26, 0, 0.26]) {
-      body.add(
+      // Le ruote stanno sotto la scocca: basta l'ombra di contatto.
+      fine.add(
         cyl(0.11, 0.11, 0.09, 12)
           .rotateZ(Math.PI / 2)
           .translate(x, 0.115, z),
@@ -318,7 +319,7 @@ function crate({ body, fine, shade }: Sinks): void {
     }
   for (let i = 0; i < 5; i++)
     body.add(
-      cyl(0.032, 0.032, 1.15 - i * 0.07, 8)
+      cyl(0.032, 0.032, 1.15 - i * 0.07, 6)
         .rotateZ(0.16 + i * 0.05)
         .rotateX(-0.08)
         .translate(-0.34 + i * 0.075, 0.72, -0.12 + (i % 2) * 0.09),
@@ -335,7 +336,7 @@ function crate({ body, fine, shade }: Sinks): void {
     );
   for (let i = 0; i < 3; i++)
     fine.add(
-      new TorusGeometry(0.16 - i * 0.008, 0.018, 5, 18)
+      new TorusGeometry(0.16 - i * 0.008, 0.018, 4, 12)
         .rotateX(Math.PI / 2 - 0.15)
         .translate(0.22, 0.6 + i * 0.03, 0.1),
       '#e8781f',

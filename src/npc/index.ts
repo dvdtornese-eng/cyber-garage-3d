@@ -9,6 +9,7 @@ import {
   Sphere,
   Vector3,
   type AnimationAction,
+  type BufferGeometry,
   type Material,
   type MeshStandardMaterial,
   type Object3D,
@@ -25,9 +26,11 @@ import {
 } from '../contracts';
 import { gaitScale, gaitSpeed } from '../animation/gait';
 import { allowForPoses } from '../animation/pose-bounds';
+import { figureRanges, type Range } from '../rendering/coarse';
 import { STYLES } from '../content/npcs/garage';
 import { SEATS } from '../content/rooms/garage-break';
 import { createNavigator, type Navigator } from '../navigation';
+import { createGaze, type Gaze } from './gaze';
 import { CAMPUS_KEY, NEWS_FLAG, campusFlags, evolve, readCampus } from './logic/campus';
 import {
   WALK_SPEED,
@@ -62,6 +65,8 @@ const TURN_SPEED = 8;
 const HEARTBEAT = 60;
 /** Più vicini di così, chi è fermo risponde a chi parla. */
 const COMPANY = 2;
+/** Oltre questa distanza dalla camera una persona si disegna con meno triangoli, in metri. */
+const SKETCH = 16;
 const PLAYER: AnchorTarget = { kind: 'player' };
 
 /** Ciò che di un personaggio resta anche passando da un'area all'altra. */
@@ -80,6 +85,8 @@ interface Character {
   mixer: AnimationMixer;
   actions: Map<string, AnimationAction>;
   playing: AnimationAction | null;
+  /** Testa e occhi di chi parla; le mascotte non ne hanno. */
+  gaze: Gaze | null;
   /** Altezza del fumetto sopra i piedi. La vicinanza si misura solo sul piano XZ. */
   height: number;
   memory: Memory;
@@ -90,6 +97,9 @@ interface Character {
   meetLeft: number;
   meetWith: Id | null;
   metAt: number;
+  /** Parti da disegnare intere o, da lontano, più rade. */
+  parts: readonly { geometry: BufferGeometry; near: Range; far: Range }[];
+  sketched: boolean;
 }
 
 export default ((game) => {
@@ -162,6 +172,7 @@ export default ((game) => {
     const c = characters.get(id);
     if (!c) return;
     // Chi era fuori vista ha lo scheletro fermo, magari ancora in piedi: si mette in posa subito.
+    c.gaze?.restore();
     c.mixer.update(FADE);
     c.root.updateMatrixWorld(true);
     const bone = c.root.getObjectByName('head');
@@ -256,6 +267,16 @@ export default ((game) => {
     return null;
   }
 
+  /** Vicino intera, lontano più rada: la vista dall'alto e la piazza inquadrano tutti insieme. */
+  function sketch(c: Character): void {
+    if (!game.camera) return;
+    const { x, y, z } = game.camera.position;
+    const far = Math.hypot(x - c.walker.x, y - 1, z - c.walker.z) > SKETCH;
+    if (far === c.sketched) return;
+    c.sketched = far;
+    for (const part of c.parts) part.geometry.setDrawRange(...(far ? part.far : part.near));
+  }
+
   function inView(c: Character): boolean {
     if (!game.camera) return true;
     body.center.set(c.walker.x, 1, c.walker.z);
@@ -286,6 +307,7 @@ export default ((game) => {
       greet(c);
 
     const seen = inView(c);
+    if (seen) sketch(c);
     c.pending += delta;
     const interval = !seen ? UNSEEN_INTERVAL : overview ? 0 : updateInterval(distance);
     if (!talking && c.pending < interval) return;
@@ -324,7 +346,11 @@ export default ((game) => {
     c.root.position.set(c.walker.x, 0, c.walker.z);
     play(c, animation);
     // Fuori vista lo scheletro resta fermo: riprende da dove era quando torna inquadrato.
-    if (seen) c.mixer.update(elapsed);
+    if (!seen) return;
+    c.gaze?.restore();
+    c.mixer.update(elapsed);
+    // Chi ascolta guarda da dove sta la camera del dialogo.
+    c.gaze?.apply(elapsed, talking ? (game.camera?.position ?? null) : null);
   }
 
   /** Due che stanno insieme, a turno, si fanno sentire da chi passa. */
@@ -375,6 +401,13 @@ export default ((game) => {
           dress(root, npc);
           allowForPoses(root);
           root.name = `npc-${npc.id}`;
+          const parts: Character['parts'][number][] = [];
+          root.traverse((node) => {
+            const ranges = node instanceof Mesh && figureRanges(node.geometry);
+            if (!ranges) return;
+            node.geometry.setDrawRange(...ranges.near);
+            parts.push({ geometry: node.geometry, ...ranges });
+          });
           root.position.set(walker.x, 0, walker.z);
           root.rotation.y = walker.heading;
           instance.scene.add(root);
@@ -386,6 +419,7 @@ export default ((game) => {
             mixer,
             actions: new Map(model.animations.map((clip) => [clip.name, mixer.clipAction(clip)])),
             playing: null,
+            gaze: createGaze(root),
             height: (Number.isFinite(height) && height > 0 ? height : 1.7) + 0.25,
             memory: memoryOf(npc.id),
             waveLeft: 0,
@@ -393,6 +427,8 @@ export default ((game) => {
             meetLeft: 0,
             meetWith: null,
             metAt: -MEET_GAP,
+            parts,
+            sketched: false,
           };
           const stride = model.animations.find((clip) => clip.name === 'walk');
           if (stride)

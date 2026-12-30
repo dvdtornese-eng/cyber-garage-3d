@@ -64,16 +64,16 @@ function bench({ glow, body, fine, shade }: Sinks, x: number, z: number): void {
           [0.45, 0.98, dz],
         ],
         0.026,
-        12,
+        10,
         5,
       ),
       STEEL,
       'metal',
     );
     body.add(rod([0.37, 0.02, dz], [0.24, 0.43, dz], 0.026), STEEL, 'metal');
-    body.add(rod([-0.3, 0.2, dz], [0.31, 0.2, dz], 0.016), STEEL, 'metal');
+    fine.add(rod([-0.3, 0.2, dz], [0.31, 0.2, dz], 0.016), STEEL, 'metal');
     for (const fx of [-0.33, 0.37]) {
-      body.add(cyl(0.045, 0.05, 0.02, 10).translate(fx, 0.012, dz), STEEL, 'metal');
+      fine.add(cyl(0.045, 0.05, 0.02, 6).translate(fx, 0.012, dz), STEEL, 'metal');
       fine.add(bolt(0.012).translate(fx + 0.02, 0.028, dz), ALU, 'metal');
     }
   }
@@ -94,7 +94,7 @@ function bench({ glow, body, fine, shade }: Sinks, x: number, z: number): void {
       STEEL,
       'metal',
     );
-    body.add(rod([-0.29, 0.425, dz * 0.8], [-0.29, 0.36, dz], 0.018), STEEL, 'metal');
+    fine.add(rod([-0.29, 0.425, dz * 0.8], [-0.29, 0.36, dz], 0.018), STEEL, 'metal');
     body.add(rbox(0.46, 0.028, 0.085, 0.012).translate(-0.04, 0.695, dz), '#8a5d38', 'wood');
   }
   // Presa di ricarica sul bracciolo dal lato dell'arrivo: due prese e la spia.
@@ -127,8 +127,8 @@ function table({ body, fine, shade }: Sinks, x: number, z: number, turn: number)
     [0.535, 0.78],
     [0.001, 0.78],
   ].map(([r, y]) => new Vector2(r, y));
-  body.add(new LatheGeometry(profile, 24), '#d8d5cc', 'concrete');
-  fine.add(new TorusGeometry(0.55, 0.008, 3, 24).rotateX(Math.PI / 2).translate(0, 0.755, 0), ALU, 'metal');
+  body.add(new LatheGeometry(profile, 18), '#d8d5cc', 'concrete');
+  fine.add(new TorusGeometry(0.55, 0.008, 3, 18).rotateX(Math.PI / 2).translate(0, 0.755, 0), ALU, 'metal');
   body.add(cyl(0.035, 0.045, 0.7, 10).translate(0, 0.38, 0), STEEL, 'metal');
   body.add(cyl(0.11, 0.06, 0.05, 12).translate(0, 0.71, 0), STEEL, 'metal');
   for (let k = 0; k < 4; k++) {
@@ -143,14 +143,14 @@ function table({ body, fine, shade }: Sinks, x: number, z: number, turn: number)
           [s * 0.36, 0.028, c * 0.36],
         ],
         0.022,
-        8,
         5,
+        4,
         0.5,
       ),
       STEEL,
       'metal',
     );
-    fine.add(cyl(0.028, 0.032, 0.014, 8).translate(s * 0.37, 0.012, c * 0.37), RUBBER, 'paint');
+    fine.add(cyl(0.028, 0.032, 0.014, 6).translate(s * 0.37, 0.012, c * 0.37), RUBBER, 'paint');
   }
   shade.round(x, z, 0.72, 0.55);
 }
@@ -166,10 +166,10 @@ export function cup(fine: Parts, x: number, y: number, z: number, color: string)
     [0.001, 0.08],
   ].map(([r, h]) => new Vector2(r, h));
   fine.use(frameAt(x, y, z, 0.7));
-  fine.add(new LatheGeometry(profile, 12), color, 'paint');
-  fine.add(cyl(0.033, 0.033, 0.004, 12).translate(0, 0.083, 0), '#4a2c1a', 'paint');
+  fine.add(new LatheGeometry(profile, 8), color, 'paint');
+  fine.add(cyl(0.033, 0.033, 0.004, 8).translate(0, 0.083, 0), '#4a2c1a', 'paint');
   fine.add(
-    new TorusGeometry(0.025, 0.007, 5, 10, Math.PI).rotateZ(-Math.PI / 2).translate(0.042, 0.048, 0),
+    new TorusGeometry(0.025, 0.007, 4, 6, Math.PI).rotateZ(-Math.PI / 2).translate(0.042, 0.048, 0),
     color,
     'paint',
   );
@@ -190,7 +190,7 @@ function chair({ body, shade }: Sinks, x: number, z: number, yaw: number, paintC
           [sx * 0.16, 0.89, -0.25],
         ],
         0.017,
-        8,
+        6,
         4,
         0.3,
       ),

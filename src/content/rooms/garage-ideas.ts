@@ -4,12 +4,12 @@ import type { InteractableDefinition, RoomDefinition, Vec3 } from '../../contrac
 export const TABLE = { x: -0.4, z: 0, radius: 1 };
 /** Scrivanie contro la parete nord. */
 export const DESKS = [
-  { x: -2.2, z: -5.3, w: 2.2, d: 0.9 },
-  { x: 1.6, z: -5.3, w: 2.2, d: 0.9 },
+  { x: -1.7, z: -5.3, w: 2.2, d: 0.9 },
+  { x: 2, z: -5.3, w: 2.2, d: 0.9 },
 ] as const;
 export const CHAIRS = [
-  [-2.2, -4.6],
-  [1.6, -4.35],
+  [-1.7, -4.6],
+  [2, -4.35],
 ] as const;
 export const CHAIR_RADIUS = 0.3;
 /** La parete delle mappe è quella a ovest. */
@@ -22,7 +22,7 @@ export const POUFS = [
 export const POUF_RADIUS = 0.42;
 export const BOOKCASE = { x: 2.9, z: 5.65, w: 3, d: 0.5 };
 export const PLANTS = [
-  [-4.5, -5.5],
+  [0.15, -5.55],
   [4.5, -5.5],
   [-4.5, 5.5],
 ] as const;
@@ -68,7 +68,7 @@ export default {
       actions: [{ labelKey: 'cmap.open', kind: 'activity', activityId: 'concept-map' }],
     },
     {
-      ...soon('code-desk', [-2.2, 0, -5.1], 2, 1.7),
+      ...soon('code-desk', [-1.7, 0, -5.1], 2, 1.7),
       availability: 'ready',
       actions: [{ labelKey: 'vibe.open', kind: 'activity', activityId: 'vibe-coding' }],
     },
