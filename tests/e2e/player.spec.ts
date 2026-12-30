@@ -71,6 +71,10 @@ async function settled(page: Page) {
   await expect
     .poll(
       async () => {
+        // Se un fotogramma dura più dell'intervallo, due letture uguali capitano anche a metà cammino.
+        await page.evaluate(async () => {
+          for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+        });
         const now = (await player(page)).map((v) => v.toFixed(3)).join();
         const same = now === last;
         last = now;
