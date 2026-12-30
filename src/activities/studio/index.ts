@@ -1,6 +1,7 @@
-// Le attività dello «Studio idee e codice»: cose da toccare sopra la stanza, con lo stesso pannello guidato.
+// Le attività fatte di cose da toccare sopra la stanza, con lo stesso pannello guidato: Studio e robotica.
 
 import type { ExperienceFactory } from '../../contracts';
+import { createArm } from '../robotics/arm';
 import { createBrain } from './brain';
 import { createMap } from './map';
 import { createVibe } from './vibe';
@@ -9,6 +10,7 @@ const STUDIO = {
   'second-brain': createBrain,
   'concept-map': createMap,
   'vibe-coding': createVibe,
+  'robot-arm': createArm,
 } as const;
 
 const studio: ExperienceFactory = async ({ game, targetId, panel }) => {
