@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import type { DirectionalLight, Scene } from 'three';
+import type { DirectionalLight, Mesh, Scene } from 'three';
 import type { GameContext, QualityProfile } from '../../src/contracts';
 
 type Handle = {
@@ -15,15 +15,17 @@ const choose = (page: Page, level: QualityProfile['level']) =>
     events.emit('settings:changed', {});
   }, level);
 
-/** Lato della mappa delle ombre davvero disegnata; 0 se non c'è. */
+/** Lato della mappa delle ombre davvero disegnata; 0 se non c'è o se nessuno ci proietta la sua. */
 const shadowMap = (page: Page) =>
   page.evaluate(() => {
     let size = 0;
+    let casters = 0;
     (window as unknown as Handle).cyberGarage.area.instance.scene.traverse((node) => {
       const light = node as DirectionalLight;
       if (light.isDirectionalLight && light.castShadow) size = light.shadow.map?.width ?? 0;
+      if ((node as Mesh).isMesh && node.castShadow) casters++;
     });
-    return size;
+    return casters && size;
   });
 
 test('nel Garage le ombre seguono la qualità senza uscire e rientrare', async ({ page }) => {
