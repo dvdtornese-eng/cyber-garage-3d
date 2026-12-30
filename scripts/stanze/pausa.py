@@ -78,9 +78,10 @@ def box(superficie, tinta, x, z, h, sx, sz, sh, smusso=0.012, giro=0.0, segmenti
               rz=-incl[1], **come)
 
 
-def cil(superficie, tinta, x, z, h, r, alto, lati=16, r2=None, rot=(0, 0, 0)):
+def cil(superficie, tinta, x, z, h, r, alto, lati=16, r2=None, rot=(0, 0, 0), liscio=False):
+    """`liscio`: un tondo che si guarda da vicino tiene tutti i lati chiesti."""
     c, tipo = _dove(superficie)
-    lati = giri_per(max(r, r2 or 0), lati)
+    lati = lati if liscio else giri_per(max(r, r2 or 0), lati)
     c.cilindro((x, h, z), r, r if r2 is None else r2, alto, _tinta(tinta), tipo, lati=lati,
                r=0.003 if r > 0.12 else 0, rx=rot[0], rz=-rot[1], ry=rot[2])
 
@@ -99,9 +100,10 @@ def palla(superficie, tinta, x, z, h, r, scala=(1, 1, 1), lati=12, anelli=8, rot
     c._unisci(bm, _tinta(tinta), tipo, (x, h, z))
 
 
-def anello(superficie, tinta, x, z, h, r, spessore, rot=(0, 0, 0), lati=20, sezione=4):
+def anello(superficie, tinta, x, z, h, r, spessore, rot=(0, 0, 0), lati=20, sezione=4, liscio=False):
     c, tipo = _dove(superficie)
-    lati = min(lati, 8 if r < 0.06 else 14 if r < 0.2 else 20 if r < 0.6 else 32)
+    # Un bordo deve avere i lati del disco che cinge, o si vede strappato: `liscio` li tiene tutti.
+    lati = lati if liscio else min(lati, 8 if r < 0.06 else 14 if r < 0.2 else 20 if r < 0.6 else 32)
     sezione = 3 if spessore < 0.015 else sezione
     bm = bmesh.new()
     giri = [
@@ -137,9 +139,33 @@ def busto(tinta, x, z, h, giro, anelli, lati=12):
 
 
 def tazza(x, z, h, tinta):
-    cil("paint", tinta, x, z, h + 0.05, 0.042, 0.1, 10, 0.036)
-    cil("paint", "nero", x, z, h + 0.101, 0.033, 0.004, 10)
-    anello("paint", tinta, x + 0.048, z, h + 0.052, 0.026, 0.008, (math.pi / 2, 0, 0), 9)
+    cil("paint", tinta, x, z, h + 0.05, 0.042, 0.1, 20, 0.036, liscio=True)
+    cil("paint", "nero", x, z, h + 0.101, 0.033, 0.004, 20, liscio=True)
+    anello("paint", tinta, x + 0.048, z, h + 0.052, 0.026, 0.008, (math.pi / 2, 0, 0), 12, liscio=True)
+
+
+def cornetto(x, z, h, giro):
+    """Una mezzaluna che si assottiglia alle punte, con le pieghe della sfoglia."""
+    passi, lati = 14, 10
+    bm = bmesh.new()
+    cerchi = []
+    for i in range(passi + 1):
+        t = i / passi * 2 - 1  # da una punta all'altra
+        a = t * 1.15
+        grosso = 0.027 * (1 - 0.78 * abs(t) ** 1.6) * (1 + 0.13 * math.cos(t * 17))
+        centro = Vector((math.sin(a) * 0.065, (math.cos(a) - 0.7) * 0.065, grosso * 0.8))
+        fuori = Vector((math.sin(a), math.cos(a), 0))
+        cerchi.append([bm.verts.new(centro + fuori * (math.cos(b) * grosso) + Vector((0, 0, math.sin(b) * grosso * 0.8)))
+                       for b in (j / lati * math.tau for j in range(lati))])
+    for a, b in zip(cerchi, cerchi[1:]):
+        for j in range(lati):
+            bm.faces.new((a[j], b[j], b[(j + 1) % lati], a[(j + 1) % lati]))
+    bm.faces.new(cerchi[0])
+    bm.faces.new(cerchi[-1][::-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for f in bm.faces:
+        f.smooth = True
+    k._unisci(bm, _tinta("#C9822F"), "paint", (x, h, z), ry=giro)
 
 
 # ------------------------------------------------------------------ distributori
@@ -237,23 +263,18 @@ def bancone():
     cil("metal", "cromo", x + 0.05, z - 0.36, top + 0.41, 0.09, 0.02)
     # Vassoio di cornetti sotto la campana (solo il bordo, il vetro lo mette il gioco).
     cz = z + 0.55
-    cil("wood", "legno_chiaro", x - 0.03, cz, top + 0.015, 0.25, 0.028, 28)
-    anello("metal", "cromo", x - 0.03, cz, top + 0.035, 0.24, 0.008, lati=28)
+    cil("wood", "legno_chiaro", x - 0.03, cz, top + 0.015, 0.25, 0.028, 36, liscio=True)
+    anello("metal", "cromo", x - 0.03, cz, top + 0.031, 0.242, 0.008, lati=36, liscio=True)
     for i in range(5):
-        a = i * 1.3
-        cx_, cz_ = x - 0.03 + math.cos(a) * 0.11, cz + math.sin(a) * 0.11
-        for k in range(-2, 3):
-            ang = a + k * 0.42
-            palla("paint", "#D09A4E", cx_ + math.cos(ang) * 0.055, cz_ + math.sin(ang) * 0.055,
-                  top + 0.058 - abs(k) * 0.006, 0.034 - abs(k) * 0.008, (1.2, 1, 0.85), 6, 4)
+        a = i * 1.257
+        cornetto(x - 0.03 + math.cos(a) * 0.13, cz + math.sin(a) * 0.13, top + 0.029, a + 1.57)
     # Bollitore, barattoli, pila di tovaglioli.
-    cil("metal", "cromo", x + 0.1, z + 1.05, top + 0.1, 0.09, 0.19, 18, 0.07)
+    cil("metal", "cromo", x + 0.1, z + 1.05, top + 0.1, 0.09, 0.19, 24, 0.07, liscio=True)
     cil("paint", "nero", x + 0.1, z + 1.05, top + 0.21, 0.035, 0.03)
     anello("paint", "nero", x + 0.2, z + 1.05, top + 0.12, 0.055, 0.012, (math.pi / 2, 0, 0), 16)
     for i, (dz, t) in enumerate(((0.88, "salvia"), (1.28, "mattone"))):
-        cil("paint", t, x + 0.2, z + dz - 0.1 * i, top + 0.08, 0.06, 0.15, 16)
-        cil("wood", "legno", x + 0.2, z + dz - 0.1 * i, top + 0.165, 0.062, 0.02, 16)
-    box("paint", "crema", x - 0.18, z + 1.18, top + 0.04, 0.12, 0.12, 0.07, 0.004, 0.3)
+        cil("paint", t, x + 0.2, z + dz - 0.1 * i, top + 0.08, 0.06, 0.15, 24, liscio=True)
+        cil("wood", "legno", x + 0.2, z + dz - 0.1 * i, top + 0.165, 0.062, 0.02, 24, liscio=True)
     for i, t in enumerate(("rosso", "petrolio_chiaro", "senape")):
         tazza(x - 0.16, z - 0.12 + i * 0.13, top, t)
     # Mensole sul muro est, con tazze e barattoli.
@@ -264,16 +285,16 @@ def bancone():
     for i, t in enumerate(("crema", "petrolio_chiaro", "senape", "crema", "rosso", "salvia", "blu", "crema")):
         tazza(X - 0.13, z - 1.0 + i * 0.2 + (0.1 if i > 4 else 0), 1.64, t)
     for i, (t, alto) in enumerate((("crema", 0.2), ("mattone", 0.16), ("salvia", 0.23), ("pietra", 0.14))):
-        cil("paint", t, X - 0.13, z - 0.8 + i * 0.3, 2.0 + alto / 2, 0.065, alto, 14)
-        cil("wood", "legno", X - 0.13, z - 0.8 + i * 0.3, 2.01 + alto, 0.068, 0.02, 14)
+        cil("paint", t, X - 0.13, z - 0.8 + i * 0.3, 2.0 + alto / 2, 0.065, alto, 20, liscio=True)
+        cil("wood", "legno", X - 0.13, z - 0.8 + i * 0.3, 2.01 + alto, 0.068, 0.02, 20, liscio=True)
     for i in range(7):  # libri di ricette e manuali
         box("paint", ["petrolio", "mattone", "crema", "blu", "senape"][i % 5], X - 0.13,
             z + 0.55 + i * 0.055, 2.12 + (i % 3) * 0.01, 0.17, 0.045, 0.22 + (i % 3) * 0.02, 0.004)
 
 
 def sgabello(x, z):
-    cil("wood", "legno", x, z, 0.73, 0.19, 0.05, 24)
-    cil("fabric", "petrolio", x, z, 0.765, 0.165, 0.035, 24, 0.14)
+    cil("wood", "legno", x, z, 0.73, 0.19, 0.05, 24, liscio=True)
+    cil("fabric", "petrolio", x, z, 0.765, 0.165, 0.035, 24, 0.14, liscio=True)
     for i in range(4):
         a = math.pi / 4 + i * math.pi / 2
         barra("metal", "nero", (x + math.cos(a) * 0.1, z + math.sin(a) * 0.1, 0.71),
@@ -283,10 +304,10 @@ def sgabello(x, z):
 
 # ------------------------------------------------------------------ tavolini e sedie
 def tavolino(x, z):
-    cil("wood", "legno_chiaro", x, z, 0.74, 0.55, 0.045, 28)
-    anello("wood", "legno", x, z, 0.74, 0.55, 0.021, lati=28)
+    cil("wood", "legno_chiaro", x, z, 0.74, 0.55, 0.045, 40, liscio=True)
+    anello("wood", "legno", x, z, 0.74, 0.55, 0.022, lati=40, sezione=6, liscio=True)
     cil("metal", "nero", x, z, 0.38, 0.045, 0.68, 14)
-    cil("metal", "nero", x, z, 0.02, 0.31, 0.035, 28, 0.29)
+    cil("metal", "nero", x, z, 0.02, 0.31, 0.035, 32, 0.29, liscio=True)
     cil("metal", "nero", x, z, 0.07, 0.09, 0.07, 14, 0.05)
     cil("metal", "nero", x, z, 0.71, 0.14, 0.02, 14)
 
@@ -309,8 +330,8 @@ def sedia(x, z, verso, tinta):
 
 def seduta(x, z, tinta):
     """Sgabello basso, da tavolo."""
-    cil("wood", "legno", x, z, 0.46, 0.22, 0.035, 24)
-    cil("fabric", tinta, x, z, 0.495, 0.2, 0.04, 24, 0.17)
+    cil("wood", "legno", x, z, 0.46, 0.22, 0.035, 24, liscio=True)
+    cil("fabric", tinta, x, z, 0.495, 0.2, 0.04, 24, 0.17, liscio=True)
     for i in range(4):
         a = math.pi / 4 + i * math.pi / 2
         barra("wood", "legno", (x + math.cos(a) * 0.12, z + math.sin(a) * 0.12, 0.45),
@@ -327,9 +348,10 @@ def sul_primo_tavolo(x, z):
     for i in range(5):
         box("glow", ["ciano", "lime", "crema"][i % 3], x - 0.03 + (i % 3) * 0.015, z + 0.036 - i * 0.001,
             0.945 - i * 0.03, 0.1 + (i * 37 % 7) * 0.012, 0.003, 0.008, 0, 0.25, incl=(0.28, 0))
-    for i in range(14):  # cavo del caricatore
-        t = i / 13
-        palla("paint", "nero", x + 0.2 + t * 0.3, z + 0.16 + math.sin(t * 6) * 0.06, 0.767, 0.007, lati=6, anelli=4)
+    # Cavo del caricatore: un filo intero, dal portatile al bordo del tavolo e giù.
+    punti = [(x + 0.19 + t * 0.33, 0.768, z + 0.16 + math.sin(t * 6) * 0.05) for t in (i / 24 for i in range(25))]
+    punti += [(x + 0.548, 0.75, z + 0.142), (x + 0.565, 0.68, z + 0.143), (x + 0.565, 0.45, z + 0.15)]
+    k.tubo(punti, 0.006, _tinta("nero"), "paint", lati=6)
 
 
 def sul_secondo_tavolo(x, z):
@@ -391,8 +413,8 @@ def divano():
 
 def tavolo_basso():
     (x, z), r = TAVOLINO, 0.45
-    cil("wood", "legno", x, z, 0.37, r, 0.05, 36)
-    anello("wood", "legno_scuro", x, z, 0.37, r, 0.022, lati=36)
+    cil("wood", "legno", x, z, 0.37, r, 0.05, 36, liscio=True)
+    anello("wood", "legno_scuro", x, z, 0.37, r, 0.022, lati=36, sezione=6, liscio=True)
     for i in range(3):
         a = i * 2.094 + 0.5
         barra("wood", "legno_scuro", (x + math.cos(a) * 0.2, z + math.sin(a) * 0.2, 0.35),
@@ -400,7 +422,7 @@ def tavolo_basso():
     for i, t in enumerate(("blu", "crema", "rosa")):  # riviste
         box("paint", t, x + 0.08, z - 0.05, 0.401 + i * 0.008, 0.21, 0.28, 0.008, 0.002, 0.2 + i * 0.25)
     tazza(x - 0.2, z + 0.12, 0.395, "rosso")
-    cil("paint", "crema", x - 0.14, z - 0.2, 0.405, 0.11, 0.012, 24)  # piattino con biscotti
+    cil("paint", "crema", x - 0.14, z - 0.2, 0.405, 0.11, 0.012, 24, liscio=True)  # piattino con biscotti
     for i in range(3):
         cil("paint", "#C8904C", x - 0.17 + i * 0.035, z - 0.2 + (i % 2) * 0.03, 0.418 + i * 0.006, 0.034, 0.012, 12)
 
@@ -672,17 +694,21 @@ def calcio_balilla():
         barra("metal", "cromo", (x + dx, z - d / 2 - 0.16, 0.83), (x + dx, z + d / 2 + 0.16, 0.83), 0.01, 6)
         fuori = 1 if squadra == "petrolio_chiaro" else -1
         barra("paint", "nero", (x + dx, z + fuori * (d / 2 + 0.14), 0.83), (x + dx, z + fuori * (d / 2 + 0.25), 0.83), 0.024, 8)
+        maglia = "#1F9C9C" if squadra == "petrolio_chiaro" else "#C2412D"
         for i in range(quanti):
             pz = z + (i - (quanti - 1) / 2) * min(0.19, 0.46 / max(1, quanti - 1))
-            box("paint", squadra, x + dx, pz, 0.77, 0.045, 0.05, 0.13, 0.012)
-            box("paint", squadra, x + dx, pz, 0.815, 0.04, 0.085, 0.035, 0.012)
-            box("paint", "nero", x + dx, pz, 0.71, 0.065, 0.055, 0.025, 0.008)
-            palla("paint", "crema", x + dx, pz, 0.86, 0.028, lati=10, anelli=6)
-    palla("paint", "#F2EFE6", x + 0.05, z + 0.12, 0.7, 0.022, lati=10, anelli=6)
+            # Calciatore: piede, gambe scure, maglia con le spalle, testa e capelli.
+            box("paint", "nero", x + dx, pz, 0.71, 0.05, 0.05, 0.022, 0.008)
+            box("paint", "antracite", x + dx, pz, 0.748, 0.032, 0.044, 0.062, 0.008)
+            box("paint", maglia, x + dx, pz, 0.815, 0.042, 0.056, 0.075, 0.012)
+            box("paint", maglia, x + dx, pz, 0.842, 0.036, 0.088, 0.024, 0.008)
+            cil("paint", "#B97F5C", x + dx, pz, 0.876, 0.019, 0.036, 12, liscio=True)
+            cil("paint", "#2A1C14", x + dx, pz, 0.897, 0.021, 0.012, 12, liscio=True)
+    palla("paint", "#F2EFE6", x + 0.075, z + 0.12, 0.71, 0.028, lati=10, anelli=7)
     for sx, punti, tinta in ((-1, 3, "petrolio_chiaro"), (1, 2, "mattone")):  # il segnapunti
         barra("metal", "cromo", (x + sx * 0.6, z - 0.22, 0.92), (x + sx * 0.6, z + 0.22, 0.92), 0.006, 5)
         for i in range(punti):
-            palla("paint", tinta, x + sx * 0.6, z - 0.2 + i * 0.045, 0.92, 0.022, lati=8, anelli=6)
+            cil("paint", tinta, x + sx * 0.6, z - 0.2 + i * 0.03, 0.92, 0.018, 0.02, 10, rot=(math.pi / 2, 0, 0))
         for sz in (-0.22, 0.22):
             barra("metal", "cromo", (x + sx * 0.6, z + sz, 0.88), (x + sx * 0.6, z + sz, 0.93), 0.008, 5)
 
