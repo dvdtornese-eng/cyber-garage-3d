@@ -1,3 +1,5 @@
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
 import { viteSingleFile } from 'vite-plugin-singlefile';
@@ -8,13 +10,11 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
  * - `dist-portable/`: un solo HTML con tutto dentro, che si apre anche con un doppio clic.
  */
 /** La licenza MIT di three.js accompagna entrambe le uscite. */
+const threeLicense = join(dirname(createRequire(import.meta.url).resolve('three')), '../LICENSE');
 const license = {
   name: 'license',
   transformIndexHtml: (html: string) =>
-    html.replace(
-      '</html>',
-      `</html>\n<!--\nthree.js\n${readFileSync('node_modules/three/LICENSE', 'utf8')}-->`,
-    ),
+    html.replace('</html>', `</html>\n<!--\nthree.js\n${readFileSync(threeLicense, 'utf8')}-->`),
 };
 
 export default defineConfig(({ mode }) => {
