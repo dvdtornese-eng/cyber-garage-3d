@@ -3,8 +3,9 @@ import { expect, test } from '@playwright/test';
 interface Handle {
   cyberGarage: {
     travel(area: string): Promise<void>;
-    save: { update(change: (draft: { activities: object }) => void): void };
-    stats(): { area: string | null; calls: number; triangles: number };
+    save: { update(change: (draft: { activities: object; settings: object }) => void): void };
+    events: { emit(type: 'settings:changed', event: object): void };
+    stats(): { area: string | null; quality: string; calls: number; triangles: number };
   };
 }
 
@@ -55,5 +56,17 @@ test('il garage si apre senza errori e sta nel tetto di disegno', async ({ page 
   await expect.poll(async () => (await stats()).triangles, { timeout: 60_000 }).toBeLessThanOrEqual(285_000);
   expect((await stats()).calls).toBeLessThanOrEqual(200);
   await page.screenshot({ path: info.outputPath('garage-dall-alto.png') });
+
+  // Il tetto delle chiamate vale a qualità media, ombre comprese, con le porte aperte.
+  const medium = await page.evaluate(async () => {
+    const { cyberGarage } = window as unknown as Handle;
+    cyberGarage.save.update((draft) => Object.assign(draft.settings, { quality: 'medium' }));
+    cyberGarage.events.emit('settings:changed', {});
+    for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame);
+    return cyberGarage.stats();
+  });
+  info.annotations.push({ type: 'peso in media', description: `${medium.calls} chiamate` });
+  expect(medium.quality).toBe('medium');
+  expect(medium.calls).toBeLessThanOrEqual(200);
   expect(problems).toEqual([]);
 });
