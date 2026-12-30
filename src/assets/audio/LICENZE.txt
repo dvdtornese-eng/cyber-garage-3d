@@ -1,4 +1,4 @@
-Provenienza dei suoni (rifatti da scripts/audio/generate.mjs)
+Provenienza dei suoni (rifatti da scripts/audio/generate.mjs e scripts/audio/ambience.mjs)
 
 MUSICHE (music-*.mp3) E TONI MELODICI (prompt-near, success, try-again, dialogue-line, bagliore di led-on)
 Composizioni originali per il gioco, suonate con il soundfont MuseScore General Lite.
@@ -25,3 +25,8 @@ https://kenney.nl/assets/impact-sounds      footstep-*, part-place, explode, rea
 https://kenney.nl/assets/rpg-audio          part-pick, door, scatto di explode e reassemble
 https://kenney.nl/assets/ui-audio           scatto di part-place, interruttore di led-on
 https://kenney.nl/assets/interface-sounds   ui-open, ui-close, ui-select
+
+FONDI D'AMBIENTE (ambience-*.mp3), CC0 1.0 da OpenGameArt, presi dal pacchetto game-sound-effects 0.2.6
+https://opengameart.org/content/ambient-bird-sounds   ambience-birds, di isaiah658
+https://opengameart.org/content/100-cc0-sfx-2         ambience-water, di rubberduck
+ambience-room è originale: lo calcola scripts/audio/ambience.mjs.
