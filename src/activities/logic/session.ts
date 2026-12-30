@@ -136,7 +136,7 @@ export function perform(
 ): Outcome {
   const at = currentPosition(activity, session);
   if (at && !at.step.actionTypes.includes(action.type)) {
-    return { session, accepted: false, feedbackKey: 'electronics.hint.not-yet' };
+    return { session, accepted: false, feedbackKey: 'activity.not-yet' };
   }
   const result = simulation.apply(session.state, action);
   const next: Session = { progress: session.progress, state: result.state };

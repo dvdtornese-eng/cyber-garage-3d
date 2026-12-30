@@ -69,7 +69,6 @@ export default {
   'electronics.hint.need-red': 'Adesso serve il filo rosso.',
   'electronics.hint.need-black': 'Adesso serve il filo nero.',
   'electronics.hint.switch-on': 'L’uscita è ancora spenta: accendila.',
-  'electronics.hint.not-yet': 'Questo viene dopo: ora guarda il compito qui sopra.',
   'led.lamp.conoscere': 'Scheda',
   'led.lamp.posizionare': 'Banco',
   'led.lamp.collegare': 'LED',

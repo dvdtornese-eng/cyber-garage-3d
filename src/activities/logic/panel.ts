@@ -90,7 +90,7 @@ export function createActivityPanel(host: HTMLElement, { game, activityId, onSce
     const current = guide.step();
     const wanted = current && toolFor(current);
     if (guide.busy()) return;
-    if (wanted && tool !== wanted) return guide.say('electronics.hint.not-yet');
+    if (wanted && tool !== wanted) return guide.say('activity.not-yet');
     picking = { tool, ohms: ohms ?? picking.ohms, first: null };
     guide.render();
   }

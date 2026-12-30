@@ -1,6 +1,7 @@
 // Le parole comuni a tutte le attività guidate.
 export default {
   'activity.modules': 'Moduli',
+  'activity.not-yet': 'Questo viene dopo: ora guarda il compito qui sopra.',
   'activity.step': 'Passo {n} di {total}',
   'activity.byte': 'BYTE',
   'activity.pixel': 'PIXEL',
