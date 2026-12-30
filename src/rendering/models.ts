@@ -1,0 +1,85 @@
+import { BoxGeometry, Mesh, MeshBasicMaterial, type AnimationClip, type Group } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import type { GameContent, ModelInstance, ModelScope } from '../contracts';
+import { disposeTree, resourcesOf, shared } from './dispose';
+
+interface Loaded {
+  scene: Group;
+  animations: AnimationClip[];
+}
+interface Entry {
+  loaded: Promise<Loaded>;
+  users: number;
+}
+
+export type LoadGlb = (url: string) => Promise<Loaded>;
+
+const loader = new GLTFLoader();
+const loadGlb: LoadGlb = (url) => loader.loadAsync(url);
+
+/** Ogni modello si scarica una volta e resta in memoria finché almeno un'area o un'esperienza lo usa. */
+export function createModelCache(models: GameContent['models'], load: LoadGlb = loadGlb) {
+  const entries = new Map<string, Entry>();
+
+  const acquire = (id: string): Entry => {
+    let entry = entries.get(id);
+    if (!entry) {
+      const model = models.get(id);
+      const loaded = model ? load(model.url) : Promise.reject(new Error(`Modello «${id}» sconosciuto`));
+      entry = {
+        users: 0,
+        loaded: loaded.then((gltf) => (resourcesOf(gltf.scene).forEach((r) => shared.add(r)), gltf)),
+      };
+      entries.set(id, entry);
+      // Un download fallito si può ritentare entrando di nuovo.
+      entry.loaded.catch(() => entries.delete(id));
+    }
+    entry.users++;
+    return entry;
+  };
+
+  const release = (id: string, entry: Entry) => {
+    if (--entry.users > 0) return;
+    if (entries.get(id) === entry) entries.delete(id);
+    entry.loaded.then(
+      ({ scene }) => {
+        resourcesOf(scene).forEach((resource) => shared.delete(resource));
+        disposeTree(scene);
+      },
+      () => {},
+    );
+  };
+
+  return {
+    get size() {
+      return entries.size;
+    },
+    scope(): ModelScope {
+      const used = new Map<string, Entry>();
+      return {
+        async load(id): Promise<ModelInstance> {
+          const entry = used.get(id) ?? acquire(id);
+          used.set(id, entry);
+          try {
+            const { scene, animations } = await entry.loaded;
+            return { root: clone(scene), animations, placeholder: false };
+          } catch (error) {
+            console.error(`Modello «${id}» non caricato`, error);
+            const box = new Mesh(
+              new BoxGeometry(0.6, 1, 0.6),
+              new MeshBasicMaterial({ color: '#ff8a3d', wireframe: true }),
+            );
+            box.geometry.translate(0, 0.5, 0);
+            return { root: box, animations: [], placeholder: true };
+          }
+        },
+        dispose() {
+          for (const [id, entry] of used) release(id, entry);
+          used.clear();
+        },
+      };
+    },
+  };
+}
+export type ModelCache = ReturnType<typeof createModelCache>;

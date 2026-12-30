@@ -7,6 +7,8 @@ Web app statica: TypeScript, Three.js, Vite. Nessun server, nessuna richiesta fu
 - **I moduli non si importano fra loro.** Si parlano con `GameContext` e con gli eventi di `src/contracts/events.ts`.
 - **Il motore trova i moduli da solo.** Basta creare il file previsto, senza registrarlo altrove.
 
+- **Due uscite, un codice.** Cartella per il sito e file HTML unico: ogni risorsa si importa, così funziona in entrambe.
+
 ## Cartelle
 
 | Cartella                                    | Contenuto                                                                       | File di ingresso                |

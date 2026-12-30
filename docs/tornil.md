@@ -3,6 +3,11 @@
 Il sito mostra ogni web app in un iframe dello stesso indirizzo, con `allow="fullscreen; autoplay; gamepad; clipboard-write"`
 e senza attributo `sandbox`. Salvataggio e audio quindi funzionano. Menu del sito, commenti e condivisione non fanno parte del gioco.
 
+## Due uscite
+
+`npm run build` produce `dist/`, la cartella per il sito, e `dist-portable/index.html`, un solo file con tutto dentro che si apre
+con un doppio clic e senza internet. Sul sito va la cartella: le sue regole vietano gli script scritti nella pagina.
+
 ## Regole del sito rispettate dalla build
 
 - Percorsi relativi: funziona in `/apps/<nome>/`, `/app/<nome>/` e `/p/<nome>/`.

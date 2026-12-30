@@ -3,7 +3,9 @@ export default {
   'app.tagline': 'Esplora, sperimenta, crea.',
   'menu.new': 'Nuova partita',
   'menu.continue': 'Continua',
+  'menu.open': 'Menu',
   'menu.settings': 'Impostazioni',
+  'menu.credits': 'Crediti',
   'menu.resume': 'Torna al gioco',
   'menu.confirm-new':
     'Vuoi ricominciare da capo? I progressi salvati su questo computer verranno sostituiti.',
@@ -11,6 +13,8 @@ export default {
   'common.no': 'No',
   'common.close': 'Chiudi',
   'common.soon': 'Presto',
+  'credits.engine': 'Grafica 3D: three.js, licenza MIT, © three.js authors',
+  'credits.empty': 'Per ora tutto ciò che vedi è disegnato dal gioco.',
   'loading.area': 'Preparo l’ambiente…',
   'settings.quality': 'Qualità grafica',
   'settings.quality.auto': 'Automatica',

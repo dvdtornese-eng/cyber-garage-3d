@@ -10,7 +10,7 @@ const PURE = [
 ];
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', '.claude'] },
+  { ignores: ['dist', 'dist-portable', 'node_modules', '.claude'] },
   ...tseslint.configs.recommended,
   { rules: { '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }] } },
   {

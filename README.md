@@ -7,16 +7,16 @@ Gratuito, senza account, senza pubblicità e senza tracciamento. I progressi res
 
 ## Comandi
 
-| Comando            | Cosa fa                                                       |
-| ------------------ | ------------------------------------------------------------- |
-| `npm ci`           | installa le dipendenze (Node 22.12 o più recente)             |
-| `npm run dev`      | avvia il gioco in sviluppo                                    |
-| `npm run build`    | controlla i tipi e scrive la build statica in `dist/`         |
-| `npm run serve`    | mostra `dist/` con le stesse regole del sito, anche in iframe |
-| `npm run lint`     | controlla stile e regole del codice                           |
-| `npm test`         | prove della logica e dei contenuti                            |
-| `npm run test:e2e` | prove nel browser sulla build (serve Google Chrome)           |
-| `npm run verify`   | tutto quanto sopra, in ordine                                 |
+| Comando            | Cosa fa                                                                                                         |
+| ------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `npm ci`           | installa le dipendenze (Node 22.12 o più recente)                                                               |
+| `npm run dev`      | avvia il gioco in sviluppo                                                                                      |
+| `npm run build`    | controlla i tipi e scrive `dist/` (sito) e `dist-portable/index.html` (file unico da aprire con un doppio clic) |
+| `npm run serve`    | mostra `dist/` con le stesse regole del sito, anche in iframe                                                   |
+| `npm run lint`     | controlla stile e regole del codice                                                                             |
+| `npm test`         | prove della logica e dei contenuti                                                                              |
+| `npm run test:e2e` | prove nel browser sulla build (serve Google Chrome)                                                             |
+| `npm run verify`   | tutto quanto sopra, in ordine                                                                                   |
 
 ## Documenti
 

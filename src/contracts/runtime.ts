@@ -1,6 +1,6 @@
-import type { Camera, Object3D, Scene, WebGLRenderer } from 'three';
+import type { AnimationClip, Object3D, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import type { GameContent } from './content';
-import type { Id, TextKey, Vec3 } from './common';
+import type { Id, Pose, TextKey, Vec3 } from './common';
 import type { AnchorTarget, GameEvents, ScreenAnchor } from './events';
 import type { SaveState } from './save';
 import type { AreaDefinition, InteractionTarget } from './world';
@@ -16,7 +16,7 @@ export interface GameContext {
   readonly save: SaveSession;
   readonly quality: QualityProfile;
   /** Camera del mondo: la muove un solo modulo, src/player. */
-  readonly camera: Camera;
+  readonly camera: PerspectiveCamera;
   readonly reducedMotion: boolean;
   /** 'experience' quando è aperto un oggetto, un'attività o un dialogo: il mondo si vede ma non riceve comandi. */
   readonly mode: 'menu' | 'world' | 'experience';
@@ -25,6 +25,9 @@ export interface GameContext {
   open(target: InteractionTarget): Promise<void>;
   /** Registra chi sa dove si trova un personaggio, una postazione o una parte. Restituisce la funzione che annulla. */
   provideAnchor(kind: AnchorTarget['kind'], locate: (id: Id) => Vec3 | null): () => void;
+  /** Posizione nel mondo, dagli stessi fornitori di `provideAnchor`. */
+  locate(target: AnchorTarget): Vec3 | null;
+  /** La stessa posizione, a schermo. */
   anchor(target: AnchorTarget): ScreenAnchor | null;
 }
 
@@ -62,7 +65,7 @@ export interface ModelScope {
 
 export interface ModelInstance {
   root: Object3D;
-  animations: readonly import('three').AnimationClip[];
+  animations: readonly AnimationClip[];
   placeholder: boolean;
 }
 
@@ -88,10 +91,11 @@ export interface AreaInstance {
 export type SystemFactory = (game: GameContext) => GameSystem;
 
 export interface GameSystem {
+  /** `arrival`: punto di arrivo, oppure la posizione salvata quando si riprende. */
   areaEntered?(
     area: AreaInstance,
     definition: AreaDefinition,
-    spawnId: Id,
+    arrival: Pose,
     models: ModelScope,
   ): void | Promise<void>;
   areaLeaving?(): void;
@@ -112,6 +116,7 @@ export type ExperienceFactory = (setup: {
 }) => Promise<ExperienceInstance>;
 
 export interface ExperiencePanel {
+  /** Copre tutta l'area di gioco sotto il titolo: qui vanno i comandi e si ascolta il mouse (per esempio per ruotare). */
   readonly body: HTMLElement;
   setTitle(title: string): void;
   close(): void;
@@ -119,9 +124,9 @@ export interface ExperiencePanel {
 
 export interface ExperienceInstance {
   /** Scena propria, disegnata al posto del mondo. Assente: il mondo resta visibile dietro il pannello. */
-  view?: { scene: Scene; camera: Camera };
+  /** Il motore tiene aggiornate le proporzioni della camera. */
+  view?: { scene: Scene; camera: PerspectiveCamera };
   update?(delta: number): void;
-  resize?(width: number, height: number): void;
   dispose?(): void;
 }
 

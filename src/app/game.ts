@@ -1,0 +1,358 @@
+import { Mesh, PerspectiveCamera, Vector3, WebGLRenderer, type Scene } from 'three';
+import type {
+  AnchorTarget,
+  AreaDefinition,
+  AreaFactory,
+  AreaInstance,
+  ExperienceFactory,
+  ExperienceInstance,
+  GameContent,
+  GameContext,
+  GameSystem,
+  Id,
+  InteractionTarget,
+  ModelScope,
+  Pose,
+  QualityProfile,
+  SaveSession,
+  ScreenAnchor,
+  SystemFactory,
+  TextKey,
+  Vec3,
+} from '../contracts';
+import { createEvents } from '../core/events';
+import { disposeTree } from '../rendering/dispose';
+import { createModelCache } from '../rendering/models';
+import { createAutoQuality, profileFor, type QualityLevel } from '../rendering/quality';
+import { button, el, openDialog } from './dom';
+
+const areaFiles = import.meta.glob<AreaFactory>('../world/*/index.ts', { import: 'default' });
+const systemFiles = import.meta.glob<SystemFactory>('../{player,interaction,npc,ui,audio}/index.ts', {
+  eager: true,
+  import: 'default',
+});
+const experienceFiles = import.meta.glob<ExperienceFactory>('../{explorer,activities,dialogue}/index.ts', {
+  import: 'default',
+});
+const EXPERIENCES = { explore: 'explorer', activity: 'activities', talk: 'dialogue' } as const;
+
+interface CurrentArea {
+  definition: AreaDefinition;
+  instance: AreaInstance;
+  models: ModelScope;
+}
+
+const MAX_DELTA = 0.05;
+
+export class Game implements GameContext {
+  readonly events = createEvents();
+  readonly camera = new PerspectiveCamera(55, 1, 0.1, 200);
+  readonly renderer: WebGLRenderer;
+  quality: QualityProfile;
+  mode: GameContext['mode'] = 'menu';
+
+  private readonly systems: GameSystem[] = [];
+  private readonly models: ReturnType<typeof createModelCache>;
+  private readonly locators = new Map<AnchorTarget['kind'], (id: Id) => Vec3 | null>();
+  private readonly loading: HTMLElement;
+  private readonly systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  private readonly point = new Vector3();
+  private readonly autoQuality = createAutoQuality();
+  private area: CurrentArea | null = null;
+  private experience: ExperienceInstance | null = null;
+  private travelling = false;
+  private opening = false;
+  private lastTime = 0;
+
+  constructor(
+    readonly canvas: HTMLCanvasElement,
+    readonly overlay: HTMLElement,
+    readonly content: GameContent,
+    readonly save: SaveSession,
+  ) {
+    const { quality } = save.state.settings;
+    this.quality = profileFor(quality === 'auto' ? 'medium' : quality, devicePixelRatio);
+    this.renderer = new WebGLRenderer({
+      canvas,
+      antialias: this.quality.level !== 'low',
+      powerPreference: 'high-performance',
+    });
+    this.models = createModelCache(content.models);
+    this.loading = el('div', { class: 'loading', role: 'status' }, this.text('loading.area'));
+    this.loading.hidden = true;
+    overlay.append(this.loading);
+
+    this.provideAnchor('interactable', (id) => {
+      const item = this.area?.definition.interactables.find((candidate) => candidate.id === id);
+      return item ? [item.position[0], item.position[1] + (item.labelHeight ?? 1.5), item.position[2]] : null;
+    });
+    canvas.addEventListener('webglcontextlost', (event) => {
+      event.preventDefault();
+      this.events.emit('notify', { textKey: 'error.context', tone: 'alert' });
+    });
+    this.events.on('settings:changed', () => this.applySettings());
+    this.applySettings();
+    new ResizeObserver(() => this.resize()).observe(canvas);
+    this.resize();
+
+    for (const [file, create] of Object.entries(systemFiles)) {
+      try {
+        this.systems.push(create(this));
+      } catch (error) {
+        console.error(`Sistema ${file} non avviato`, error);
+      }
+    }
+    this.renderer.setAnimationLoop((time) => this.frame(time));
+  }
+
+  get reducedMotion(): boolean {
+    const { reducedMotion } = this.save.state.settings;
+    return reducedMotion === 'system' ? this.systemMotion.matches : reducedMotion === 'on';
+  }
+
+  text(key: TextKey, values: Readonly<Record<string, string | number>> = {}): string {
+    const text = this.content.texts.get(key);
+    if (text === undefined) console.error(`Testo «${key}» mancante`);
+    return (text ?? key).replace(/\{(\w+)\}/g, (match, name: string) => String(values[name] ?? match));
+  }
+
+  provideAnchor(kind: AnchorTarget['kind'], locate: (id: Id) => Vec3 | null): () => void {
+    this.locators.set(kind, locate);
+    return () => {
+      if (this.locators.get(kind) === locate) this.locators.delete(kind);
+    };
+  }
+
+  locate(target: AnchorTarget): Vec3 | null {
+    return this.locators.get(target.kind)?.(target.kind === 'player' ? 'player' : target.id) ?? null;
+  }
+
+  anchor(target: AnchorTarget): ScreenAnchor | null {
+    const position = this.locate(target);
+    if (!position) return null;
+    this.point.set(...position).project(this.view?.camera ?? this.camera);
+    const { x, y, z } = this.point;
+    return {
+      x: ((x + 1) / 2) * this.canvas.clientWidth,
+      y: ((1 - y) / 2) * this.canvas.clientHeight,
+      visible: Math.abs(x) <= 1 && Math.abs(y) <= 1 && Math.abs(z) <= 1,
+    };
+  }
+
+  /** Riprende dall'ultima posizione salvata, oppure entra nel campus. */
+  async resume(): Promise<void> {
+    const { location } = this.save.state;
+    const area = location && this.content.areas.get(location.areaId);
+    if (!location || !area) return this.travel('campus');
+    const [x, , z] = location.position;
+    const { min, max } = area.bounds;
+    const inside = x >= min[0] && x <= max[0] && z >= min[1] && z <= max[1];
+    return this.enter(area, inside ? location : area.spawns.default);
+  }
+
+  async travel(areaId: Id, spawnId: Id = 'default'): Promise<void> {
+    const area = this.content.areas.get(areaId);
+    if (!area) throw new Error(`Area «${areaId}» sconosciuta`);
+    return this.enter(area, area.spawns[spawnId] ?? area.spawns.default);
+  }
+
+  private async enter(definition: AreaDefinition, arrival: Pose): Promise<void> {
+    if (this.travelling) return;
+    this.travelling = true;
+    this.loading.hidden = false;
+    const models = this.models.scope();
+    let instance: AreaInstance | null = null;
+    try {
+      const load = areaFiles[`../world/${definition.id}/index.ts`];
+      if (!load) throw new Error(`Manca src/world/${definition.id}/index.ts`);
+      const create = await load();
+      instance = await create({ game: this, definition, models });
+      this.placeCamera(arrival);
+      await this.renderer.compileAsync(instance.scene, this.camera);
+    } catch (error) {
+      console.error(`Area «${definition.id}» non caricata`, error);
+      if (instance) disposeTree(instance.scene);
+      models.dispose();
+      this.travelling = false;
+      this.loading.hidden = true;
+      this.events.emit('notify', { textKey: 'error.area', tone: 'alert' });
+      return;
+    }
+    // La vecchia area si libera solo quando la nuova è pronta: un errore lascia il giocatore dov'era.
+    this.leaveArea();
+    this.area = { definition, instance, models };
+    for (const system of this.systems) {
+      try {
+        await system.areaEntered?.(instance, definition, arrival, models);
+      } catch (error) {
+        console.error('Sistema non entrato nell’area', error);
+      }
+    }
+    this.save.update((draft) => {
+      draft.location = { areaId: definition.id, position: arrival.position, heading: arrival.heading };
+    });
+    this.mode = 'world';
+    this.travelling = false;
+    this.loading.hidden = true;
+    this.canvas.focus({ preventScroll: true });
+    this.events.emit('area:entered', { areaId: definition.id });
+  }
+
+  private leaveArea(): void {
+    if (!this.area) return;
+    const { definition, instance, models } = this.area;
+    this.events.emit('area:left', { areaId: definition.id });
+    for (const system of this.systems) system.areaLeaving?.();
+    this.area = null;
+    instance.dispose?.();
+    disposeTree(instance.scene);
+    models.dispose();
+  }
+
+  async open(target: InteractionTarget): Promise<void> {
+    if (target.kind === 'travel') return this.travel(target.areaId, target.spawnId);
+    if (this.mode !== 'world' || this.opening) return;
+    this.opening = true;
+    const load = experienceFiles[`../${EXPERIENCES[target.kind]}/index.ts`];
+    const targetId =
+      target.kind === 'explore'
+        ? target.objectId
+        : target.kind === 'activity'
+          ? target.activityId
+          : target.npcId;
+    const models = this.models.scope();
+    let closed = false;
+    const close = () => {
+      closed = true;
+      const instance = this.experience;
+      this.experience = null;
+      instance?.dispose?.();
+      if (instance?.view) disposeTree(instance.view.scene);
+      models.dispose();
+      this.mode = 'world';
+      this.canvas.focus({ preventScroll: true });
+      this.events.emit('experience:closed', { target });
+    };
+    try {
+      if (!load) throw new Error(`Manca src/${EXPERIENCES[target.kind]}/index.ts`);
+      const create = await load();
+      const title = el('h2');
+      const body = el('div');
+      const dialog = openDialog('experience', '', close);
+      const setTitle = (text: string) => {
+        title.textContent = text;
+        dialog.setAttribute('aria-label', text);
+      };
+      dialog.append(
+        el(
+          'header',
+          {},
+          title,
+          button(this.text('common.close'), () => dialog.close()),
+        ),
+        body,
+      );
+      dialog.showModal();
+      this.mode = 'experience';
+      try {
+        const instance = await create({
+          game: this,
+          targetId,
+          models,
+          panel: { body, setTitle, close: () => dialog.close() },
+        });
+        if (closed) {
+          instance.dispose?.();
+          if (instance.view) disposeTree(instance.view.scene);
+          return;
+        }
+        this.experience = instance;
+        this.resize();
+        this.events.emit('experience:opened', { target });
+      } catch (error) {
+        dialog.close();
+        throw error;
+      }
+    } catch (error) {
+      console.error('Esperienza non aperta', error);
+      if (!closed) models.dispose();
+      this.events.emit('notify', { textKey: 'error.experience', tone: 'alert' });
+    } finally {
+      this.opening = false;
+    }
+  }
+
+  /** Numeri per le prove e per la pagina ?debug. */
+  stats() {
+    const { memory, render } = this.renderer.info;
+    return {
+      area: this.area?.definition.id ?? null,
+      quality: this.quality.level,
+      calls: render.calls,
+      triangles: render.triangles,
+      geometries: memory.geometries,
+      textures: memory.textures,
+      models: this.models.size,
+    };
+  }
+
+  private get view(): { scene: Scene; camera: PerspectiveCamera } | null {
+    return this.experience?.view ?? (this.area && { scene: this.area.instance.scene, camera: this.camera });
+  }
+
+  private frame(time: number): void {
+    const elapsed = (time - this.lastTime) / 1000;
+    this.lastTime = time;
+    const delta = Math.min(elapsed, MAX_DELTA);
+    if (this.mode !== 'menu' && !this.travelling) {
+      this.area?.instance.update?.(delta);
+      for (const system of this.systems) system.update?.(delta);
+      this.experience?.update?.(delta);
+      if (this.save.state.settings.quality === 'auto') {
+        const level = this.autoQuality(this.quality.level, elapsed);
+        if (level !== this.quality.level) this.setQuality(level);
+      }
+    }
+    const view = this.view;
+    if (view) this.renderer.render(view.scene, view.camera);
+  }
+
+  /** Inquadratura di partenza; poi la camera la muove src/player. */
+  private placeCamera({ position: [x, y, z], heading }: Pose): void {
+    this.camera.position.set(x - Math.sin(heading) * 5, y + 3, z - Math.cos(heading) * 5);
+    this.camera.lookAt(x, y + 1.4, z);
+  }
+
+  private applySettings(): void {
+    const { quality, uiScale, highContrast } = this.save.state.settings;
+    const root = document.documentElement;
+    root.style.setProperty('--ui-scale', String(uiScale));
+    root.dataset.contrast = highContrast ? 'high' : 'normal';
+    root.dataset.motion = this.reducedMotion ? 'reduced' : 'full';
+    this.setQuality(quality === 'auto' ? this.quality.level : quality);
+  }
+
+  private setQuality(level: QualityLevel): void {
+    this.quality = profileFor(level, devicePixelRatio);
+    this.camera.far = this.quality.drawDistance;
+    if (this.renderer.shadowMap.enabled !== this.quality.shadows) {
+      this.renderer.shadowMap.enabled = this.quality.shadows;
+      this.view?.scene.traverse((node) => {
+        if (node instanceof Mesh) for (const material of [node.material].flat()) material.needsUpdate = true;
+      });
+    }
+    this.resize();
+  }
+
+  private resize(): void {
+    const { clientWidth: width, clientHeight: height } = this.canvas;
+    if (width === 0 || height === 0) return;
+    this.renderer.setPixelRatio(Math.min(this.quality.pixelRatio, devicePixelRatio));
+    this.renderer.setSize(width, height, false);
+    for (const camera of [this.camera, this.experience?.view?.camera]) {
+      if (!camera) continue;
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+    }
+  }
+}

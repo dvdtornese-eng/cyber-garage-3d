@@ -19,9 +19,9 @@ export type AnchorTarget =
 export interface GameEvents {
   'area:entered': { areaId: Id };
   'area:left': { areaId: Id };
-  /** Postazione a portata, o null quando ci si allontana. */
-  'interaction:focus': { interactableId: Id | null };
-  'interaction:chosen': { interactableId: Id; target: InteractionTarget };
+  /** Postazione o personaggio a portata; entrambi null quando ci si allontana. */
+  'interaction:focus': { interactableId: Id | null; npcId: Id | null };
+  'interaction:chosen': { target: InteractionTarget };
   'experience:opened': { target: InteractionTarget };
   'experience:closed': { target: InteractionTarget };
   'dialogue:line': { npcId: Id; dialogueId: Id; nodeId: Id };
