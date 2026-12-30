@@ -122,7 +122,12 @@ function createHud(game: GameContext) {
   overviewBar.append(el('p', '', t('ui.overview.hint')), overviewBack);
   overviewBar.hidden = roomLayer.hidden = true;
 
-  layer.append(bubbleLayer, roomLayer, promptRegion, badge, mapButton, bigMap, overviewBar, toasts);
+  // Comandi del corpo, in basso a sinistra: solo mentre si cammina.
+  const keys = el('p', 'cg-keys', t('ui.keys'));
+  game.events.on('dialogue:line', () => (keys.hidden = true));
+  game.events.on('dialogue:ended', () => (keys.hidden = false));
+
+  layer.append(bubbleLayer, roomLayer, promptRegion, badge, mapButton, bigMap, overviewBar, keys, toasts);
   game.overlay.append(layer);
 
   let area: AreaDefinition | null = null;
@@ -217,6 +222,7 @@ function createHud(game: GameContext) {
   game.events.on('overview:changed', ({ open }) => {
     above = open;
     overviewBar.hidden = roomLayer.hidden = !open;
+    keys.hidden = open;
     mapButton.hidden = open || !area;
     forgetSizes();
   });

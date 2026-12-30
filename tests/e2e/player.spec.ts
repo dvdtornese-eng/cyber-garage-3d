@@ -85,6 +85,41 @@ async function settled(page: Page) {
     .toBe(true);
 }
 
+/** Aspetta che la camera abbia finito di girare. */
+async function steady(page: Page) {
+  let last = '';
+  await expect
+    .poll(
+      async () => {
+        // Su macchine lente due letture vicine possono cadere nello stesso fotogramma: se ne lasciano passare.
+        await page.evaluate(async () => {
+          for (let i = 0; i < 10; i++) await new Promise(requestAnimationFrame);
+        });
+        const now = (await camera(page)).map((v) => v.toFixed(2)).join();
+        const same = now === last;
+        last = now;
+        return same;
+      },
+      { intervals: [400], timeout: process.env.CI ? 180_000 : 30_000 },
+    )
+    .toBe(true);
+}
+
+test('si salta con Spazio e ci si accovaccia con C', async ({ page }) => {
+  await start(page);
+  await steady(page);
+  const standing = (await camera(page))[1]!;
+  await page.keyboard.press('Space');
+  await expect
+    .poll(async () => (await player(page))[1], { intervals: [50], timeout: 30_000 })
+    .toBeGreaterThan(0.2);
+  await expect.poll(async () => (await player(page))[1], { timeout: 60_000 }).toBe(0);
+  await page.keyboard.press('KeyC');
+  await expect.poll(async () => (await camera(page))[1], { timeout: 60_000 }).toBeLessThan(standing - 0.3);
+  await page.keyboard.press('KeyC');
+  await expect.poll(async () => (await camera(page))[1], { timeout: 60_000 }).toBeGreaterThan(standing - 0.1);
+});
+
 test('W sposta giocatore e camera; il menu aperto ferma tutto', async ({ page }) => {
   await start(page);
   const from = await player(page);
@@ -120,8 +155,11 @@ test('dalla piazza si entra nel garage con E, i muri tengono e la posizione rest
   const [, y, z] = await camera(page);
   expect(z).toBeLessThanOrEqual(8.06);
   expect(y).toBeLessThanOrEqual(4.41);
-  // Poi di lato, attraverso il varco dell'area pausa, fino alla sua parete est.
-  await hold(page, ['KeyW'], (at) => at[2]! < 3);
+  // Poi di lato attraverso il varco dell'area pausa, fino alla sua parete est.
+  // La camera è tornata alle spalle di chi indietreggiava: «indietro» ora riporta verso il centro.
+  await steady(page);
+  await hold(page, ['KeyS'], (at) => at[2]! < 3);
+  await steady(page);
   await page.keyboard.down('ArrowRight');
   await expect
     .poll(async () => (await player(page))[0], { timeout: process.env.CI ? 180_000 : 30_000 })
