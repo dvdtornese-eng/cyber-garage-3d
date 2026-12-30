@@ -35,7 +35,11 @@ const camera = (page: Page) =>
 const stats = (page: Page) => page.evaluate(() => (window as unknown as Handle).cyberGarage.stats());
 const travel = (page: Page, area: string, spawn?: string) =>
   page.evaluate(([id, at]) => (window as unknown as Handle).cyberGarage.travel(id!, at), [area, spawn]);
-const inArea = (page: Page, area: string) => expect.poll(async () => (await stats(page)).area).toBe(area);
+/** L'area cambia un attimo prima che finisca il caricamento: fino ad allora il gioco non ascolta. */
+const inArea = async (page: Page, area: string) => {
+  await expect.poll(async () => (await stats(page)).area).toBe(area);
+  await expect(page.getByText('Preparo l’ambiente…')).toBeHidden();
+};
 
 /** Disegna anche ciò che è fuori inquadratura: il conto delle risorse non dipende da dove si trovano i personaggi. */
 const drawAll = (page: Page) =>
@@ -50,7 +54,7 @@ async function start(page: Page) {
   await page.goto(APP);
   await page.getByRole('button', { name: 'Nuova partita' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect.poll(async () => (await player(page)).length).toBe(3);
+  await inArea(page, 'campus');
 }
 
 /** Tiene premuti i tasti finché la condizione non è vera. */
