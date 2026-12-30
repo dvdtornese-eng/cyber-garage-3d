@@ -165,7 +165,7 @@ export default {
   'dlg.rocco.ask-fly': 'Perché non vola?',
   'dlg.rocco.fly': 'Un’elica girava al contrario. Nel mio telaio due girano in un senso e due nell’altro.',
   'dlg.rocco.ask-bench': 'Si può provare il banco droni?',
-  'dlg.rocco.bench': 'Non ancora, si sta preparando. Intanto io cerco la mia vite.',
+  'dlg.rocco.bench': 'I droni veri stanno oltre la Stampa 3D: ci si entra a rete sicura. Il banco arriverà.',
 
   'npc.amal-studio.hello.1': 'Ciao! Qui le idee stanno appese, così non cadono.',
   'npc.amal-studio.hello.2': 'Ehi. Se ti serve un foglio, ne ho troppi.',
@@ -183,6 +183,8 @@ export default {
     'Una nota, un’idea sola. Poi un filo fra quelle che parlano della stessa cosa.',
   'dlg.amal-studio.tip-map': 'Nei riquadri una parola o due. Le frasi le fanno i fili.',
   'dlg.amal-studio.tip-code': 'Chiedi preciso, poi prova anche il caso scomodo. Zaino compreso.',
+  'dlg.amal-studio.ask-door': 'E quella porta chiusa?',
+  'dlg.amal-studio.door': 'La Stampa 3D: si apre quando si accende il LED, in Elettronica.',
   'dlg.amal-studio.ask-redo': 'Si può rifare?',
   'dlg.amal-studio.redo': 'Certo. Le idee migliori vengono al secondo giro.',
 
@@ -193,7 +195,7 @@ export default {
   'dlg.miro-rete.hello': 'Ciao, sono Miro. Ho inventato un lucchetto senza chiave. Non va bene, vero?',
   'dlg.miro-rete.again': 'Eccoti! Sto collaudando una password di una lettera. Dura poco.',
   'dlg.miro-rete.open': 'La rete è aperta! Al tavolo si segue un messaggio e lo si chiude a chiave.',
-  'dlg.miro-rete.done': 'Rete al sicuro! Adesso i miei messaggi inutili viaggiano protetti.',
+  'dlg.miro-rete.done': 'Rete al sicuro! Si è aperta anche la stanza Droni, passata la Stampa 3D.',
   'dlg.miro-rete.ask-here': 'Che cosa si fa qui?',
   'dlg.miro-rete.here': 'Si protegge la rete dell’area pausa: chi legge, chi entra e chi finge.',
   'dlg.miro-rete.ask-door': 'Come si apre la rete?',

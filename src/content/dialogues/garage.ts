@@ -164,10 +164,11 @@ const amalStudio: DialogueDefinition = {
         { textKey: 'dlg.amal-studio.ask-tip', next: 'tip-map', when: [brainDone, not(mapDone)] },
         { textKey: 'dlg.amal-studio.ask-tip', next: 'tip-code', when: [mapDone, not(codeDone)] },
         { textKey: 'dlg.amal-studio.ask-redo', next: 'redo', when: [codeDone] },
+        { textKey: 'dlg.amal-studio.ask-door', next: 'door', when: [not(ledDone)] },
         bye,
       ],
     ).map((node) => (node.id === 'hello' ? { ...node, effects: [met('amal')] } : node)),
-    ...answers('amal-studio', ['here', 'tip-brain', 'tip-map', 'tip-code', 'redo']),
+    ...answers('amal-studio', ['here', 'tip-brain', 'tip-map', 'tip-code', 'redo', 'door']),
   ],
 };
 
