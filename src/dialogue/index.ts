@@ -35,7 +35,7 @@ const openDialogue: ExperienceFactory = async ({ game, targetId, panel }) => {
   const t = game.text.bind(game);
   const id = `cg-dialogue-${++windows}`;
 
-  const root = el('div', 'cg-dialogue');
+  const root = el('div', 'cg-dialogue cg-frame');
   const log = el('div', 'cg-log');
   log.setAttribute('role', 'log');
   log.setAttribute('aria-live', 'polite');
@@ -80,7 +80,7 @@ const openDialogue: ExperienceFactory = async ({ game, targetId, panel }) => {
   });
 
   const button = (label: string, key: number | null, onClick: () => void) => {
-    const node = el('button', 'cg-btn');
+    const node = el('button', 'cg-btn cg-light');
     node.type = 'button';
     if (key !== null) {
       const badge = el('span', 'cg-number', String(key));
