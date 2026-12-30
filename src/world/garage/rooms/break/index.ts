@@ -9,6 +9,7 @@ import { MACHINES } from '../../../../content/rooms/garage-break';
 import { bakedRoom } from '../../baked-room';
 import { Batch, canvasTexture, type RoomFactory, type Triple } from '../../kit';
 import { neonTubes } from './neon';
+import { sign } from './sign';
 
 const PI = Math.PI;
 const CYAN = '#4fd8f0';
@@ -70,8 +71,13 @@ const createBreak: RoomFactory = async (tools) => {
     ]),
   );
 
+  // Il cartello dell'esercizio di vibe coding: sul lato dell'hangar, accanto al varco.
+  const notice = sign(game);
+  notice.position.set(-5.42, 1.85, 4.65);
+  notice.rotation.y = -PI / 2;
+
   return {
-    objects: [...objects, neon.mesh(materials.glow), ...labels],
+    objects: [...objects, neon.mesh(materials.glow), ...labels, notice],
     rim,
     trim,
     // Illuminano solo i personaggi: dove stanno le lampade vere della stanza.
