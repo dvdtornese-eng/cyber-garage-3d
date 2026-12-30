@@ -26,7 +26,8 @@ Da non copiare: le etichette dei cassetti sono troppo chiare e poco leggibili. V
 
 - **Vero:** proporzioni, misure, materiali, peso, luce.
 - **Stilizzato:** superfici pulite, dettagli piccoli raggruppati, colori un poco più decisi, forme leggibili da lontano.
-- **Mai:** manichini, teste a palla, scatole colorate, giocattoli, low-poly generico, plastica uguale su tutto, neon come decorazione, fotorealismo sporco.
+- **Mai:** manichini, teste a palla, scatole colorate, giocattoli, low-poly generico, plastica uguale su tutto, luci senza un corpo che le produce, fotorealismo sporco.
+- **Carattere cyber:** vetrate blu, insegne, LED e ologrammi fanno parte del mondo, soprattutto all'aperto. Stanno dentro materiali e architettura credibili.
 
 ## Palette
 
@@ -35,18 +36,20 @@ Da non copiare: le etichette dei cassetti sono troppo chiare e poco leggibili. V
 | Fondo | 70% | crema `#e2dacb`, legno `#b8875a`, legno scuro `#77523c`, antracite caldo `#3d362c`, cemento `#9b8c76` |
 | Secondari | 20% | verde bosco `#2f5a41`, petrolio spento `#3f5a5f`, mattone `#a5533a`, tappetino `#5e5242` |
 | Accenti | 10% | arancione `#fa9f0b` = si può usare, lime `#8fdc14` = attivo o riuscito, rosso `#d8322a` = LED, errore, pericolo |
+| Cyber | fuori fino al 20%, dentro fino al 5%, al posto dei secondari | blu notte `#12263a` (metallo, vetro), cielo riflesso `#5f9fc4`, luce ciano `#38c6e8` |
 
 - Arancione e lime sono gli stessi dell'interfaccia (`src/ui/tema.css`): nel mondo indicano sempre la stessa cosa.
-- Il **blu e il ciano** non sono colori del gioco. Ammessi solo dove sono veri e piccoli: dentro schermi e spie, un condensatore, un paio di jeans, il cielo
-  riflesso in un vetro. Niente strisce luminose, insegne, stendardi, pareti o schede blu: la scheda elettronica è verde.
+- **Blu e ciano** nel mondo sono benvenuti: vetri, metalli scuri, schermi, LED, ologrammi. Restano fuori dall'**interfaccia**, che è arancione, nera e lime.
+- Ogni luce ha un corpo: profilo, diffusore, schermo o proiettore, riconoscibile anche da spento. Una striscia dipinta su una scatola è da giocattolo.
+- Il ciano non indica mai che cosa si può usare: quello lo dice l'arancione. La scheda elettronica resta verde.
 - Il petrolio è un secondario **spento**: più grigio che colore, mai luminoso, mai vicino al verde bosco nella stessa inquadratura.
-- Un solo accento forte per inquadratura, interfaccia esclusa.
+- Un solo accento forte per inquadratura, interfaccia esclusa. All'aperto le luci ciano contano come fondo se restano sotto il 5% dell'immagine.
 
 ## Le zone
 
 | Zona | Tono e luce | Oggetto protagonista | Che cosa è successo qui |
 | --- | --- | --- | --- |
-| Campus | pietra chiara, verde, sole basso caldo | l'ingresso del Garage | gli studenti ci passano la giornata: bici, zaini, manifesti |
+| Campus | pietra chiara, vetro blu, verde, sole basso caldo e luci ciano che si accendono | l'ingresso del Garage | gli studenti ci passano la giornata: bici, zaini, manifesti. Scheda: [references/esterno-cyber.md](references/esterno-cyber.md) |
 | Hangar | cemento, legno, lampade calde | il banco centrale | un progetto grande a metà, attorno a cui ci si ritrova |
 | Elettronica | legno, tappetino scuro, luce da banco | la postazione col LED | qualcuno ha appena finito una saldatura |
 | Robotica | antracite e arancione, luce laterale | il braccio meccanico | una prova di presa, con i pezzi caduti |

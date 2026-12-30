@@ -29,7 +29,7 @@ Basta un sì.
 - [ ] Animazione meccanica: piedi che scivolano, scatti, corpo rigido, sguardo fisso.
 - [ ] Provato solo in Blender o in una pagina di prova, non nel gioco.
 - [ ] Oggetti sospesi, compenetrati, tremolanti, o senza ombra di contatto.
-- [ ] Blu o ciano usati come decorazione; bagliori su cose spente.
+- [ ] Luci senza un corpo che le produce, bagliori su cose spente, vetri che sono lastre colorate piene.
 - [ ] Marchi, prodotti riconoscibili o licenza non annotata.
 - [ ] Fuori dai tetti di peso in qualità media. Lo dicono i numeri di `performance-engineer`, non le immagini.
 
@@ -48,7 +48,7 @@ Si promuove con **nessun voto sotto 2** e almeno **tre voti 3**. Con più scene 
 | Materiali | almeno quattro riconoscibili in grigio; usura dove si tocca |
 | Luce | direzione chiara; le pozze sono almeno il doppio più luminose della penombra; nessuna zona bruciata o nera |
 | Appoggio | ombre strette al contatto e morbide lontano, senza puntini |
-| Colore | fondo neutro dominante; nel mondo, interfaccia esclusa, un solo accento forte |
+| Colore | fondo neutro dominante; nel mondo, interfaccia esclusa, un solo accento forte; blu e ciano ammessi come carattere cyber |
 | Composizione | l'occhio va al posto principale in un secondo |
 | Racconto | si capisce chi c'è stato e che cosa faceva |
 | Coerenza | stessa mano del banco promosso e dell'interfaccia |
