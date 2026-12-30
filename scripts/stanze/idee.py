@@ -293,7 +293,7 @@ scrivania(DX, ARANCIO, False)
 poltroncina(SX, -4.6, 0.0, "#2b6b78")
 poltroncina(DX, -4.35, 0.35, "#c9702a")
 D = 0.751
-posa("desk_lamp_arm_01", (SX - 0.85, D + 0.075, -5.42), ry=0.7, scala=0.85, peso=1.6)
+lampada(k, luci, (SX - 0.85, D + 0.075, -5.42), ry=0.7, scala=0.85, peso=1.6)
 tazza(SX + 0.65, D, -5.0, ARANCIO)
 tazza(DX + 0.85, D, -5.02, LIME)
 posa("office_notepads", (SX - 0.78, D + 0.001, -5.05), solo=["note_stack"], centro=(0.45, 0, -0.275), ry=0.2, peso=2.2)

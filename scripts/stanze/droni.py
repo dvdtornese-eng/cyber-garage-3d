@@ -33,7 +33,7 @@ VANI = {
 }
 
 NERO, FERRO, ACCIAIO, QUERCIA, GRAFITE = "#23262b", "#3a3f47", "#a9adb2", "#c08f5c", "#46556b"
-ARANCIO, LIME, CHIARO, MARE, GIALLO = "#fa9f0b", "#8fdc14", "#8b96a3", "#1f4e78", "#e3b413"
+ARANCIO, LIME, CHIARO, NOTTE, GIALLO = "#fa9f0b", "#8fdc14", "#8b96a3", "#12263a", "#e3b413"
 BLU, CIANO, BIANCO, CALCE = "#1f8bff", "#38d0ff", "#dfe3e6", "#c9ced4"
 
 k = Cantiere("droni")
@@ -52,7 +52,7 @@ k.lastra([(-X, ALTO, -Z), (X, ALTO, -Z), (X, ALTO, Z), (-X, ALTO, Z)], "#343a42"
 for x in (-4.8, -2.2):
     k.scatola((x, 0.0008, 0), (0.014, 0.0016, Z * 2), "#4b4e51", r=0, peso=0.3)
 k.scatola(((RETE - X) / 2, 0.0008, 0), (X + RETE, 0.0016, 0.014), "#4b4e51", r=0, peso=0.3)
-stanza.pareti(GRAFITE, {"nord": (MARE, "paint"), "sud": (CALCE, "plaster"), "est": (CHIARO, "concrete"), "ovest": (MARE, "paint")})
+stanza.pareti(GRAFITE, {"nord": (NOTTE, "brick"), "sud": (CALCE, "plaster"), "est": (CHIARO, "concrete"), "ovest": (NOTTE, "brick")})
 for u, w, sotto, sopra in VANI["nord"]:
     stanza.finestra("nord", u, w, sotto, sopra, 4)
 for u, w, sotto, sopra in VANI["est"]:
@@ -166,11 +166,33 @@ for sx in (-1, 1):
         k.scatola((BX + sx * (BL / 2 - 0.45), 0.27 + j * 0.25, BZ + BD / 2 - 0.058), (0.24, 0.018, 0.018), ACCIAIO, "metal", r=0)
 luci.scatola((BX, BH - 0.06, BZ + BD / 2 - 0.01), (BL - 0.2, 0.014, 0.008), LIME, r=0)
 k.scatola((BX, 0.006, BZ + 1.05), (2.6, 0.012, 0.85), "#2c3034", "fabric", r=0.004, peso=1.1)
-# Al centro resta libero il tappetino: lì va il modello da smontare.
+# Sul tappetino il drone dell'attività, smontato a metà: due eliche montate, due a fianco, la batteria fuori.
 k.scatola((BX, BH + 0.005, BZ), (1.3, 0.008, 0.72), "#232a33", "fabric", r=0.003, peso=1.5)
 for s in (-1, 1):
     luci.scatola((BX + s * 0.66, BH + 0.006, BZ), (0.012, 0.008, 0.72), CIANO, r=0)
 drone(k, BX - 1.45, BH, BZ - 0.05, 0.23, ARANCIO, 0.5, eliche=False)
+drone(k, BX - 0.02, BH + 0.009, BZ - 0.04, 0.24, "#2d7fd1", 0.25, eliche=False)
+
+
+def elica(x, y, z, giro, tinta):
+    k.cilindro((x, y, z), 0.012, 0.012, 0.012, tinta, lati=12, r=0)
+    for s in (-1, 1):
+        k.scatola((x + s * 0.055 * math.cos(giro), y, z - s * 0.055 * math.sin(giro)), (0.1, 0.004, 0.02), tinta, r=0, ry=giro, rx=s * 0.15)
+
+
+for i, tinta in ((0, "#2d7fd1"), (2, "#2d7fd1")):
+    a = (i + 0.5) / 4 * math.tau - 0.25
+    elica(BX - 0.02 + 0.24 * math.cos(a), BH + 0.154, BZ - 0.04 + 0.24 * math.sin(a), 0.8 + i, tinta)
+elica(BX + 0.36, BH + 0.017, BZ + 0.22, 0.5, "#e9e4d8")
+elica(BX + 0.5, BH + 0.017, BZ + 0.12, 1.4, "#e9e4d8")
+appunti(k, (BX - 0.46, BH + 0.009, BZ + 0.16), ry=0.2)
+cacciavite(k, (BX + 0.08, BH + 0.009, BZ + 0.28), ry=1.3)
+# Batteria con il suo filo, e la scheda di volo.
+k.scatola((BX + 0.45, BH + 0.03, BZ - 0.16), (0.075, 0.042, 0.14), LIME, r=0.006, ry=0.3, peso=2.2)
+k.tubo([(BX + 0.42, BH + 0.03, BZ - 0.09), (BX + 0.39, BH + 0.02, BZ - 0.03), (BX + 0.44, BH + 0.016, BZ + 0.02)], 0.005, "#d64545", lati=6, curva=0.02, peso=2.2)
+k.scatola((BX - 0.47, BH + 0.014, BZ - 0.2), (0.09, 0.006, 0.09), "#1f7a4d", r=0, ry=0.3, peso=2.2)
+for px, pz, w, d in ((0, 0, 0.03, 0.03), (0.028, -0.025, 0.014, 0.01), (-0.028, 0.024, 0.012, 0.016), (-0.026, -0.024, 0.01, 0.01)):
+    k.scatola((BX - 0.47 + px, BH + 0.02, BZ - 0.2 + pz), (w, 0.006, d), NERO, r=0, ry=0.3, peso=2.2)
 for i in range(4):
     # Motori in fila, pronti da avvitare.
     x = BX + 0.85 + i * 0.13
@@ -236,8 +258,8 @@ for y in (1.35, 1.95, 2.55):
     pezzo("ovest", 1.75, y - 0.026, 0.39, (2.0, 0.008, 0.012), CIANO, dove=luci, r=0)
 for y, z, lato, tinta, bracci in ((1.37, -1.25, 0.2, LIME, 4), (1.37, -2.2, 0.17, "#d64545", 4), (1.97, -1.7, 0.24, GIALLO, 6), (2.57, -1.3, 0.17, "#7b5cd6", 4), (2.57, -2.15, 0.2, "#23b3a6", 4)):
     drone(k, -X + 0.22, y, z, lato, tinta, 1.1, bracci)
-posa("plastic_crate_02", (-X + 0.4, 0, -1.55), ry=math.pi / 2, peso=1.2)
-posa("plastic_crate_02", (-X + 0.4, 0, -0.75), ry=math.pi / 2 + 0.08, peso=1.2)
+cassetta(k, (-X + 0.4, 0, -1.55), ry=math.pi / 2, peso=1.2)
+cassetta(k, (-X + 0.4, 0, -0.75), ry=math.pi / 2 + 0.08, peso=1.2)
 posa("potted_plant_02", (-6.55, 0, 3.05), ry=0.6, scala=1.45, peso=1.3)
 
 # ---------------------------------------------------------------- pulpito del pilota, davanti alla rete

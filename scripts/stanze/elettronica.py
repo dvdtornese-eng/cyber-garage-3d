@@ -215,16 +215,16 @@ for x in (0.02, 0.13, 0.28, 0.42):
 # Matasse di cavo.
 for x, tinta in ((0.62, "#c23b22"), (0.8, "#1f2123"), (0.98, "#d9a514"), (1.16, "#2f7d5b")):
     k.cilindro((bx + x, 1.56, -Z + 0.13), 0.005, 0.005, 0.07, ACCIAIO, "metal", 8, r=0, rx=math.pi / 2)
-    for giro in range(3):
-        a = 0.055 + giro * 0.005
-        k.tubo([(bx + x + a * math.sin(t / 14 * math.tau), 1.49 - giro * 0.006 + 1.25 * a * math.cos(t / 14 * math.tau), -Z + 0.125 + giro * 0.008) for t in range(15)], 0.0045, tinta, lati=5)
+    for giro in range(4):
+        a = 0.055 + giro * 0.004
+        k.tubo([(bx + x + a * math.sin(t / 28 * math.tau), 1.49 - giro * 0.005 + 1.25 * a * math.cos(t / 28 * math.tau), -Z + 0.122 + giro * 0.007) for t in range(29)], 0.0045, tinta, lati=6)
 
 # Sul banco.
 posa("retro_multimeter", (bx - 1.3, PIANO, bz + 0.14), ry=0.4, peso=2.4)
 posa("prop-monitor", (bx - 0.34, PIANO, bz - 0.36), ry=0.08, peso=2.4)
 posa("prop-oscilloscope", (bx + 1.03, PIANO, bz - 0.2), ry=-0.22, peso=2.6)
 posa("prop-power-supply", (bx + 1.43, PIANO, bz - 0.17), ry=-0.32, peso=2.6)
-posa("desk_lamp_arm_01", (bx - 1.42, PIANO, bz - 0.12), ry=1.9, centro=(0, 0, 0), scala=0.95, peso=2)
+lampada(k, luci, (bx - 1.42, PIANO, bz - 0.12), ry=1.9, scala=0.95, peso=2)
 posa("industrial_microscope", (bx - 0.95, PIANO, bz + 0.02), ry=0.5, peso=2.2)
 posa("stationery_supplies", (bx + 0.72, PIANO + 0.075, bz - 0.27), ry=0.4, solo=["cup", "pen_blue", "pencil_new_a"], senza=["pen_blue", "pencil_new_a"], centro=(0.095, 0, 0), peso=2.4)
 posa("office_notepads", (bx - 0.86, PIANO + 0.001, bz + 0.34), solo=["yellow_pad"], centro=(0.15, 0, -0.175), ry=0.25, peso=2.2)
@@ -303,8 +303,8 @@ SCAFFALE = 0.1
 for x in (-2.75, -3.9):
     posa("steel_frame_shelves_01", (x, 0, -3.78), scala=SCAFFALE, peso=1.3)
 piani = (0.133, 0.638, 1.145, 1.651, 2.13)
-posa("plastic_crate_02", (-2.97, piani[0], -3.78), peso=1.5)
-posa("plastic_crate_02", (-2.5, piani[1], -3.78), ry=math.pi / 2, scala=0.9, peso=1.5)
+cassetta(k, (-2.97, piani[0], -3.78), peso=1.5)
+cassetta(k, (-2.5, piani[1], -3.78), ry=math.pi / 2, scala=0.9, peso=1.5)
 posa("cardboard_box_01", (-3.7, piani[0], -3.8), ry=0.1, peso=1.6)
 posa("cardboard_box_01", (-4.12, piani[0], -3.76), ry=1.5, scala=0.8, peso=1.6)
 posa("cardboard_box_01", (-3.0, piani[2], -3.8), ry=1.62, scala=0.85, peso=1.6)
@@ -343,11 +343,11 @@ posa("classic_laptop", (wx + 0.02, 0.755, 0.55), ry=VOLTO - 0.15, scala=0.72, pe
 posa("office_notepads", (wx + 0.1, 0.756, 1.12), solo=["a4_stack"], centro=(-0.455, 0, -0.175), ry=VOLTO + 0.2, peso=2)
 posa("stationery_supplies", (wx - 0.12, 0.83, 1.38), solo=["cup"], centro=(0.095, 0, 0), peso=2.2)
 posa("retro_multimeter", (wx - 0.02, 0.755, -0.75), ry=VOLTO + 0.3, peso=2.2)
-posa("desk_lamp_arm_01", (wx - 0.22, 0.755, -1.75), ry=3.6, scala=0.9, peso=2)
+lampada(k, luci, (wx - 0.22, 0.755, -1.75), ry=3.6, scala=0.9, peso=2)
 posa("potted_plant_04", (wx - 0.4, 1.043, -1.05), scala=1.1, peso=2)
 posa("potted_plant_04", (wx - 0.4, 1.043, 1.6), ry=1, scala=1.3, peso=2)
 posa("cardboard_box_01", (wx - 0.05, 0, -1.9), ry=1.4, peso=1.5)
-posa("plastic_crate_02", (wx, 0, 1.2), ry=VOLTO, peso=1.5)
+cassetta(k, (wx, 0, 1.2), ry=VOLTO, peso=1.5)
 
 # ---------------------------------------------------------------- angolo della lettura
 posa("modern_arm_chair_01", (-3.7, 0, 2.95), ry=2.45, peso=1.5)

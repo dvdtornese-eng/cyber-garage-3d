@@ -260,7 +260,7 @@ def chiave(cx, cy, cz, lungo, tinta, giro):
 
 lucchetto(BX - 0.26, P0 + 0.008, BZ + 0.05, 0.1, OTTONE, -math.pi / 2 + 0.3)
 chiave(BX - 0.33, P0 + 0.013, BZ + 0.25, 0.12, ACCIAIO, 0.9)
-posa("plastic_crate_02", (BX + 0.1, 0.216, BZ - 0.85), ry=math.pi / 2, scala=0.95, peso=1.1)
+cassetta(k, (BX + 0.1, 0.216, BZ - 0.85), ry=math.pi / 2, scala=0.95, peso=1.1)
 posa("cardboard_box_01", (BX + 0.12, 0.216, BZ + 0.1), ry=0.12, scala=0.9, peso=1.1)
 posa("cardboard_box_01", (BX + 0.1, 0.216, BZ + 0.8), ry=-0.1, scala=0.9, peso=1.1)
 
