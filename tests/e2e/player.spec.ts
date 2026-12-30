@@ -82,6 +82,10 @@ async function steady(page: Page) {
   await expect
     .poll(
       async () => {
+        // Su macchine lente due letture vicine possono cadere nello stesso fotogramma: se ne lasciano passare.
+        await page.evaluate(async () => {
+          for (let i = 0; i < 10; i++) await new Promise(requestAnimationFrame);
+        });
         const now = (await camera(page)).map((v) => v.toFixed(2)).join();
         const same = now === last;
         last = now;
