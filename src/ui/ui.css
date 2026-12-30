@@ -131,6 +131,22 @@
   stroke: var(--cg-line);
   stroke-width: 1.2;
 }
+.cg-map-obstacle {
+  fill: var(--cg-soft);
+  fill-opacity: 0.3;
+  stroke: var(--cg-soft);
+  stroke-opacity: 0.55;
+  stroke-width: 0.5;
+}
+.cg-map-name {
+  fill: var(--cg-text);
+  stroke: var(--cg-ink);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-size: 4.2px;
+  font-weight: 700;
+}
 .cg-map-station {
   fill: var(--cg-amber);
 }

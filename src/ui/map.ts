@@ -1,11 +1,13 @@
 // Dal mondo (piano XZ, in metri) alla pianta vista dall'alto: X verso destra, +Z verso il basso.
 
-import type { AreaDefinition } from '../contracts';
+import type { AreaDefinition, Collider } from '../contracts';
 
 export interface Projection {
   /** Dimensioni della pianta nelle unità del disegno. */
   width: number;
   height: number;
+  /** Unità del disegno per metro. */
+  scale: number;
   x(worldX: number): number;
   y(worldZ: number): number;
 }
@@ -28,6 +30,7 @@ export function createProjection(bounds: AreaDefinition['bounds'], round: boolea
   return {
     width,
     height,
+    scale,
     x: (worldX) => left + (within(worldX, minX, maxX) - minX) * scale,
     y: (worldZ) => top + (within(worldZ, minZ, maxZ) - minZ) * scale,
   };
@@ -35,3 +38,44 @@ export function createProjection(bounds: AreaDefinition['bounds'], round: boolea
 
 /** Rotazione di una freccia disegnata verso l'alto. Nel gioco 0 guarda +Z (in basso), positivo verso +X. */
 export const arrowDegrees = (heading: number): number => 180 - (heading * 180) / Math.PI;
+
+/** La sagoma di un ostacolo sulla pianta, pronta per l’elemento SVG. */
+export function footprint(
+  view: Projection,
+  collider: Collider,
+): ['circle' | 'rect', Record<string, number | string>] {
+  const x = view.x(collider.center[0]);
+  const y = view.y(collider.center[1]);
+  if (collider.kind === 'circle') return ['circle', { cx: x, cy: y, r: collider.radius * view.scale }];
+  const width = collider.size[0] * view.scale;
+  const height = collider.size[1] * view.scale;
+  const box = { x: x - width / 2, y: y - height / 2, width, height };
+  if (!collider.rotation) return ['rect', box];
+  // Come rotation.y di three.js, visto dall'alto gira al contrario di rotate() di SVG.
+  const degrees = (-collider.rotation * 180) / Math.PI;
+  return ['rect', { ...box, transform: `rotate(${degrees} ${x} ${y})` }];
+}
+
+/**
+ * Dove scrivere i nomi dei luoghi: sopra il segno, o sotto se sopra c'è già un altro nome.
+ * Chi non trova posto resta senza (`null`): c'è comunque l'elenco accanto alla pianta.
+ */
+export function placeNames(
+  spots: ReadonlyArray<{ x: number; y: number; text: string }>,
+  view: Pick<Projection, 'width'>,
+  fontSize: number,
+): Array<{ x: number; y: number } | null> {
+  const taken: Array<{ left: number; right: number; y: number }> = [];
+  return spots.map((spot) => {
+    const half = (spot.text.length * fontSize * 0.58) / 2;
+    const x = Math.max(half, Math.min(spot.x, view.width - half));
+    for (const y of [spot.y - 6.5, spot.y + 6.5 + fontSize * 0.8]) {
+      const box = { left: x - half, right: x + half, y };
+      if (taken.some((t) => Math.abs(t.y - y) < fontSize && t.left < box.right && box.left < t.right))
+        continue;
+      taken.push(box);
+      return { x, y };
+    }
+    return null;
+  });
+}

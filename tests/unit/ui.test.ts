@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import texts from '../../src/content/texts/it/ui';
-import { arrowDegrees, createProjection } from '../../src/ui/map';
+import campus from '../../src/content/areas/campus';
+import garage from '../../src/content/areas/garage';
+import worldTexts from '../../src/content/texts/it/world';
+import { arrowDegrees, createProjection, footprint, placeNames } from '../../src/ui/map';
 import { avoid, placeAbove, type Box } from '../../src/ui/place';
 import { createQueue, readingSeconds, type Notice } from '../../src/ui/queue';
 
@@ -97,6 +100,38 @@ describe('mappa', () => {
     const view = createProjection(bounds, false);
     expect([view.width, view.height]).toEqual([100, 80]);
     expect([view.x(-10), view.y(8)]).toEqual([0, 80]);
+  });
+
+  it('gli ostacoli hanno la misura della pianta, ruotati come in scena', () => {
+    const view = createProjection(bounds, false);
+    expect(footprint(view, { kind: 'circle', center: [0, 0], radius: 2 })).toEqual([
+      'circle',
+      { cx: 50, cy: 40, r: 10 },
+    ]);
+    expect(footprint(view, { kind: 'box', center: [0, 0], size: [4, 2], rotation: Math.PI / 2 })).toEqual([
+      'rect',
+      { x: 40, y: 35, width: 20, height: 10, transform: 'rotate(-90 50 40)' },
+    ]);
+  });
+
+  it('nella piazza e nel Garage ogni luogo ha il suo nome sulla mappa', () => {
+    for (const area of [campus, garage]) {
+      const view = createProjection(area.bounds, false);
+      const spots = area.interactables.map(({ position, labelKey }) => ({
+        x: view.x(position[0]),
+        y: view.y(position[2]),
+        text: worldTexts[labelKey as keyof typeof worldTexts],
+      }));
+      expect(placeNames(spots, view, 4.2)).not.toContain(null);
+    }
+  });
+
+  it('due nomi nello stesso punto vanno sopra e sotto, il terzo resta nell’elenco', () => {
+    const spot = { x: 50, y: 40, text: 'Banco' };
+    const [a, b, c] = placeNames([spot, spot, spot], { width: 100 }, 4);
+    expect(a!.y).toBeLessThan(40);
+    expect(b!.y).toBeGreaterThan(40);
+    expect(c).toBeNull();
   });
 
   it('la freccia segue la direzione del gioco', () => {
