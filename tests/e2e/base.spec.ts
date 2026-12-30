@@ -54,7 +54,8 @@ const drawAll = (page: Page) =>
 const start = async (page: Page | FrameLocator) => {
   await page.getByRole('button', { name: 'Nuova partita' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByText('Preparo l’ambiente…')).toBeHidden();
+  // Il pulsante della mappa compare solo ad area pronta.
+  await expect(page.locator('.cg-minimap')).toBeVisible();
 };
 
 for (const [name, url] of [
