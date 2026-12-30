@@ -1,0 +1,21 @@
+.workspace {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+.workspace-surface {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  touch-action: none;
+}
+.workspace-side {
+  width: min(24.5rem, 42%);
+  margin: 0.75rem;
+  padding: 1rem;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
