@@ -1,7 +1,9 @@
 // Le attività fatte di cose da toccare sopra la stanza, con lo stesso pannello guidato: Studio, robotica e reti.
 
 import type { ExperienceFactory } from '../../contracts';
+import { createDrone } from '../drone/drone';
 import { createSafety } from '../network/safety';
+import { createPrinting } from '../printing/printing';
 import { createArm } from '../robotics/arm';
 import { createBrain } from './brain';
 import { createMap } from './map';
@@ -13,6 +15,8 @@ const STUDIO = {
   'vibe-coding': createVibe,
   'robot-arm': createArm,
   'network-safety': createSafety,
+  'drone-build': createDrone,
+  'print-3d': createPrinting,
 } as const;
 
 const studio: ExperienceFactory = async ({ game, targetId, panel, models }) => {
