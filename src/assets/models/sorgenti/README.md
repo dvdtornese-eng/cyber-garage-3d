@@ -9,6 +9,7 @@ Dalla cartella `sorgenti`, con `GREZZI` e `OTTIMI` due cartelle di lavoro fuori 
 ```sh
 python persone.py <Rogue.glb> GREZZI          # avatar-female, avatar-male, npc-*
 python mascotte.py GREZZI                     # byte, pixel
+python strumenti_banco.py GREZZI              # prop-oscilloscope, prop-power-supply, prop-monitor
 LIBRERIE=<cartella con @gltf-transform> node ottimizza.mjs GREZZI OTTIMI
 cp OTTIMI/*.glb ..
 python definizioni.py <radice del repository> # src/content/models/*.ts
@@ -23,4 +24,7 @@ Un file nuovo si cambia senza toccare il codice se rispetta:
 - animazioni `idle`, `walk`, `talk`, `wave`, `work`, `sit` secondo il personaggio;
 - metri, fronte verso +Z, origine a terra.
 
-BYTE e PIXEL sono una prima versione, pensata per essere sostituita.
+## Strumenti da banco
+
+Oscilloscopio, alimentatore e monitor sono originali: forme, texture, scritte e schermi nascono in `strumenti_banco.py`.
+Due materiali per file (corpo e schermo), al massimo 3.000 triangoli e texture da 512 px.
