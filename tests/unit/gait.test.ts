@@ -104,6 +104,8 @@ describe('il passo', () => {
 
   it('sedersi è una dissolvenza, non uno scatto', async () => {
     const { scene, animations } = await loadModel('avatar-male');
+    let backpack = scene.getObjectByName('backpack');
+    if (!backpack) scene.add((backpack = Object.assign(new Object3D(), { name: 'backpack' })));
     vi.stubGlobal('document', {
       createElement: () => ({
         getContext: () => ({
@@ -131,11 +133,15 @@ describe('il passo', () => {
       return hips.getWorldPosition(new Vector3()).y;
     };
     const up = after(0.1, false);
+    expect(backpack.visible).toBe(true);
     const halfway = after(0.1, true);
     const seated = after(0.4, true);
     expect(seated).toBeLessThan(up - 0.1);
     expect(halfway).toBeLessThan(up - 0.01);
     expect(halfway).toBeGreaterThan(seated + 0.05);
+    expect(backpack.visible).toBe(false);
+    after(0.4, false);
+    expect(backpack.visible).toBe(true);
   });
 
   it('atterrando e accovacciandosi usa i movimenti del modello', async () => {

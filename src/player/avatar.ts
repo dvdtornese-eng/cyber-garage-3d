@@ -331,6 +331,8 @@ async function load(look: AvatarAppearance, models: ModelScope): Promise<Avatar 
       ? gaitSpeed(root, walking, { apply: squat, restore: bend.restore })
       : 0;
   let seat = 0;
+  // Da seduti lo zaino entrerebbe nello schienale.
+  const backpack = root.getObjectByName('backpack');
   return {
     root: new Group(),
     body: root,
@@ -338,6 +340,7 @@ async function load(look: AvatarAppearance, models: ModelScope): Promise<Avatar 
       bend.restore();
       const toward = sitting && sit ? delta : -delta;
       seat = Math.min(1, Math.max(0, seat + toward / SIT_FADE));
+      if (backpack) backpack.visible = seat < 0.5;
       const low = stance?.crouch ?? 0;
       const up = air ? (stance?.air ?? 0) : 0;
       const once = passing(delta, blend, stance) * (1 - seat);
