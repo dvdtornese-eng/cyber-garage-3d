@@ -1,0 +1,86 @@
+import type { Collider, Pose, RoomDefinition } from '../../contracts';
+
+// Pianta in metri dal centro della stanza, usata sia dagli ostacoli sia dalla scena.
+const CENTER = [15.4, 0] as const;
+/** Distributori contro la parete nord. */
+export const MACHINES = [
+  { x: -1.1, z: -5.5, w: 1.3, d: 0.8 },
+  { x: 0.5, z: -5.5, w: 1.3, d: 0.8 },
+] as const;
+export const COUNTER = { x: 4.55, z: -2.2, w: 0.8, d: 2.8 };
+export const STOOLS = [
+  [3.7, -3],
+  [3.7, -1.4],
+] as const;
+export const STOOL_RADIUS = 0.25;
+export const TABLES = [
+  [-1.8, -1.2],
+  [1.6, 1.4],
+] as const;
+export const TABLE_RADIUS = 0.55;
+/** Due sedie per tavolino, una di fronte all'altra. */
+export const CHAIRS = TABLES.flatMap(([x, z]) => [[x - 0.95, z] as const, [x + 0.95, z] as const]);
+export const CHAIR_RADIUS = 0.25;
+export const SOFA = { x: 0.5, z: 5.35, w: 2.8, d: 0.9 };
+export const COFFEE_TABLE = { x: 0.5, z: 3.7, radius: 0.45 };
+export const PLANTS = [
+  [-4.5, -5.5],
+  [4.5, -5.5],
+  [4.5, 5.5],
+  [-4.5, 5.5],
+] as const;
+export const PLANT_RADIUS = 0.35;
+
+/**
+ * Nella posa seduta il bacino sta circa 0,7 m dietro l'origine del modello: chi si siede mette
+ * l'origine davanti al sedile di altrettanto, meno il poco che separa il bacino dallo schienale.
+ */
+const SEAT_REACH = 0.65;
+const seat = (x: number, z: number, heading: number): Pose => ({
+  position: [
+    CENTER[0] + x + Math.sin(heading) * SEAT_REACH,
+    0,
+    CENTER[1] + z + Math.cos(heading) * SEAT_REACH,
+  ],
+  heading,
+});
+
+const EAST = Math.PI / 2;
+const [firstLeft, firstRight] = [seat(...CHAIRS[0]!, EAST), seat(...CHAIRS[1]!, -EAST)];
+const [sofaLeft, sofaRight] = [seat(-0.2, SOFA.z - 0.1, Math.PI), seat(1.2, SOFA.z - 0.1, Math.PI)];
+
+/** Chi si siede in `host` ha accanto il posto `guest`, per chi vuole fare due chiacchiere. */
+export const SEATS = [
+  // Al tavolino ci si guarda in faccia: si inquadra di lato. Sul divano si sta fianco a fianco: di fronte.
+  { host: firstLeft, guest: { ...firstRight, view: Math.PI } },
+  { host: sofaLeft, guest: { ...sofaRight, view: 0 } },
+] as const;
+
+const circle = (center: readonly [number, number], radius: number): Collider => ({
+  kind: 'circle',
+  center,
+  radius,
+});
+
+export default {
+  id: 'break',
+  areaId: 'garage',
+  nameKey: 'room.garage.break',
+  center: CENTER,
+  size: [10, 12],
+  doors: [{ to: 'hangar', side: 'west', at: 3, width: 2.2 }],
+  colliders: [
+    ...[...MACHINES, COUNTER, SOFA].map(({ x, z, w, d }) => ({
+      kind: 'box' as const,
+      center: [x, z] as const,
+      size: [w, d] as const,
+    })),
+    ...STOOLS.map((center) => circle(center, STOOL_RADIUS)),
+    ...TABLES.map((center) => circle(center, TABLE_RADIUS)),
+    ...CHAIRS.map((center) => circle(center, CHAIR_RADIUS)),
+    circle([COFFEE_TABLE.x, COFFEE_TABLE.z], COFFEE_TABLE.radius),
+    ...PLANTS.map((center) => circle(center, PLANT_RADIUS)),
+  ],
+  interactables: [],
+  npcIds: ['lina', 'teo'],
+} satisfies RoomDefinition;

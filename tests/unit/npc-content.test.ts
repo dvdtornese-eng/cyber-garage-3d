@@ -5,7 +5,7 @@ import {
   type AreaDefinition,
   type DialogueDefinition,
   type NpcDefinition,
-  type Vec3,
+  roomAt,
 } from '../../src/contracts';
 import { content } from '../../src/content';
 import campus from '../../src/content/areas/campus';
@@ -13,6 +13,9 @@ const garage = content.areas.get('garage')!;
 import campusNpcs from '../../src/content/npcs/campus';
 import garageNpcs from '../../src/content/npcs/garage';
 import { PROJECTS, STAGES, campusFlags } from '../../src/npc/logic/campus';
+import { advance, createWalker, plannerFor } from '../../src/npc/logic/routine';
+import { createNavigator } from '../../src/navigation';
+import { distanceTo } from '../../src/navigation/geometry';
 
 const places: [AreaDefinition, NpcDefinition[]][] = [
   [campus, campusNpcs],
@@ -27,39 +30,42 @@ describe('i personaggi', () => {
     for (const npc of npcs) expect(content.texts.has(`npc.${npc.id}.hello.1`), npc.id).toBe(true);
   });
 
-  it('camminano dentro la loro area, senza attraversare gli ostacoli', () => {
-    for (const [area, list] of places)
+  it('per tutta la giornata girano fra muri e arredi senza attraversarli', () => {
+    for (const [{ id }, list] of places) {
+      const area = content.areas.get(id)!;
       for (const npc of list) {
-        const walks = npc.routine.filter((s) => s.kind === 'walk').map((s) => s.to);
-        const route: Vec3[] = [npc.start.position, ...walks];
-        // Ci si alza dalla propria panchina: quella non è un ostacolo.
-        const seat = npc.routine.some((s) => s.kind === 'stay' && s.animation === 'sit') ? route[0] : null;
-        const obstacles = area.colliders.filter(
-          (c) =>
-            !seat ||
-            c.kind !== 'box' ||
-            Math.abs(c.center[0] - seat[0]) > c.size[0] / 2 + 0.3 ||
-            Math.abs(c.center[1] - seat[2]) > c.size[1] / 2 + 0.3,
-        );
-        route.slice(1).forEach((to, i) => {
-          const from = route[i]!;
-          for (let t = 0; t <= 1; t += 0.02) {
-            const x = from[0] + (to[0] - from[0]) * t;
-            const z = from[2] + (to[2] - from[2]) * t;
-            const where = `${npc.id} in ${x.toFixed(1)},${z.toFixed(1)}`;
-            expect(x > area.bounds.min[0] && x < area.bounds.max[0], where).toBe(true);
-            expect(z > area.bounds.min[1] && z < area.bounds.max[1], where).toBe(true);
-            for (const c of obstacles) {
-              const inside =
-                c.kind === 'circle'
-                  ? Math.hypot(x - c.center[0], z - c.center[1]) < c.radius + 0.3
-                  : Math.abs(x - c.center[0]) < c.size[0] / 2 + 0.3 &&
-                    Math.abs(z - c.center[1]) < c.size[1] / 2 + 0.3;
-              expect(inside, where).toBe(false);
-            }
-          }
+        const plan = plannerFor(createNavigator(area));
+        const seats = npc.routine.flatMap((step, i) => {
+          const before = npc.routine.at(i - 1)!;
+          return step.kind === 'stay' && step.animation === 'sit'
+            ? [before.kind === 'walk' ? before.to : npc.start.position]
+            : [];
         });
+        const walker = createWalker(npc, plan);
+        const day = npc.routine.reduce((sum, step) => sum + (step.kind === 'stay' ? step.seconds : 25), 0);
+        for (let t = 0; t < day; t += 0.1) {
+          advance(walker, npc.routine, 0.1, plan);
+          const { x, z } = walker;
+          // Alzandosi e sedendosi si passa per forza nel proprio posto.
+          if (seats.some((seat) => Math.hypot(x - seat[0], z - seat[2]) < 1.3)) continue;
+          const hit = area.colliders.find((c) => distanceTo(c, { x, z }) < 0.3);
+          expect(hit, `${npc.id} in ${x.toFixed(1)},${z.toFixed(1)}`).toBeUndefined();
+        }
       }
+    }
+  });
+
+  it('passano da una stanza all’altra', () => {
+    const area = content.areas.get('garage')!;
+    for (const npc of garageNpcs) {
+      const rooms = new Set(
+        [npc.start.position, ...npc.routine.flatMap((s) => (s.kind === 'walk' ? [s.to] : []))].map(
+          ([x, , z]) => roomAt(area.rooms, x, z)?.id,
+        ),
+      );
+      expect(rooms.size, npc.id).toBeGreaterThan(1);
+      expect(rooms.has(undefined), npc.id).toBe(false);
+    }
   });
 
   it('il giro si chiude dove riparte', () => {

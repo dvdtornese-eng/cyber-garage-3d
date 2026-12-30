@@ -3,6 +3,7 @@ import { createNavigator, follow as walk, type Mover, type Navigator, type Trave
 import { createAvatar, type Avatar } from './avatar';
 import { angleDiff, clearance, damp, swing } from './logic/camera';
 import { resolve } from './logic/collision';
+import { frameSpeaker, type Framing } from './framing';
 import { occluders } from './occluders';
 import { createOverview } from './overview';
 
@@ -78,6 +79,53 @@ const createPlayer: SystemFactory = (game) => {
   let roomId: string | null = null;
   /** Ostacoli dell'area più i varchi ancora chiusi. */
   let solid: Pick<AreaDefinition, 'bounds' | 'colliders'> | null = null;
+  /** Da seduti: dove si era in piedi, per rialzarsi (e da salvare al posto della sedia). */
+  let stood: { x: number; z: number } | null = null;
+
+  /** L'obiettivo di quando si cammina. */
+  const wide = camera.fov;
+  let framing: Framing | null = null;
+  let talking = false;
+  /** 0 camera alle spalle, 1 su chi parla. */
+  let close = 0;
+  game.events.on('dialogue:framing', ({ head, heading: facing }) => {
+    if (!area || !sight) return;
+    const walls = area.rooms !== undefined;
+    framing = frameSpeaker(
+      head,
+      facing,
+      (dx, dz) => clearance(head[0], head[2], dx, dz, sight!, walls),
+      wide,
+    );
+    talking = true;
+  });
+  game.events.on('dialogue:ended', () => (talking = false));
+  const lens = (fov: number) => {
+    if (camera.fov === fov) return;
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+  };
+
+  const standUp = () => {
+    if (!stood) return;
+    point.x = stood.x;
+    point.z = stood.z;
+    stood = null;
+  };
+  game.events.on('player:sit', ({ position, heading: facing, view }) => {
+    if (!area) return;
+    stood ??= { x: point.x, z: point.z };
+    point.x = position[0];
+    point.z = position[2];
+    heading = facing;
+    yaw = view;
+    pitch = PITCH.start;
+    // La visuale scelta per la seduta non va riportata alle spalle.
+    returning = false;
+    turning = 0;
+    route = null;
+    velocity.x = velocity.z = blend = 0;
+  });
 
   const active = () => game.mode === 'world' && !document.querySelector('dialog[open]');
   const release = () => {
@@ -108,16 +156,17 @@ const createPlayer: SystemFactory = (game) => {
   const savePose = () => {
     sinceSave = 0;
     if (!area) return;
+    const at = stood ?? point;
     const saved = game.save.state.location;
     if (
       saved?.areaId === area.id &&
-      Math.hypot(saved.position[0] - point.x, saved.position[2] - point.z) < 0.05 &&
+      Math.hypot(saved.position[0] - at.x, saved.position[2] - at.z) < 0.05 &&
       Math.abs(angleDiff(saved.heading, heading)) < 0.05
     )
       return;
     const areaId = area.id;
     game.save.update((draft) => {
-      draft.location = { areaId, position: [point.x, feet[1], point.z], heading };
+      draft.location = { areaId, position: [at.x, feet[1], at.z], heading };
     });
   };
 
@@ -214,9 +263,29 @@ const createPlayer: SystemFactory = (game) => {
     const y = feet[1] + HEAD;
     camera.position.set(focus.x + dx * reach, y + lift, focus.z + dz * reach);
     // Guardare un poco sopra la testa lascia il giocatore in basso e mostra cosa c'è davanti.
-    camera.lookAt(focus.x, y + Math.min(0.2, reach * 0.05), focus.z);
+    const ahead = y + Math.min(0.2, reach * 0.05);
+    camera.lookAt(focus.x, ahead, focus.z);
     overview.apply(delta, instant);
-    avatar.body.visible = overview.amount > 0.2 || Math.hypot(reach, lift) > 0.8;
+
+    const wanted = talking && !overview.open ? 1 : 0;
+    close += (wanted - close) * (instant ? 1 : damp(6, delta));
+    if (close < 0.001) close = 0;
+    if (framing && close > 0) {
+      const { position, target, fov } = framing;
+      camera.position.set(
+        camera.position.x + (position[0] - camera.position.x) * close,
+        camera.position.y + (position[1] - camera.position.y) * close,
+        camera.position.z + (position[2] - camera.position.z) * close,
+      );
+      camera.lookAt(
+        focus.x + (target[0] - focus.x) * close,
+        ahead + (target[1] - ahead) * close,
+        focus.z + (target[2] - focus.z) * close,
+      );
+      lens(wide + (fov - wide) * close);
+    } else lens(wide);
+    // Da vicino l'avatar coprirebbe chi parla.
+    avatar.body.visible = close < 0.3 && (overview.amount > 0.2 || Math.hypot(reach, lift) > 0.8);
   };
 
   const system: GameSystem = {
@@ -228,6 +297,9 @@ const createPlayer: SystemFactory = (game) => {
       avatar = created;
       navigator = definition.rooms ? createNavigator(definition) : null;
       route = null;
+      stood = null;
+      talking = false;
+      close = 0;
       roomId = null;
       pressed = '';
       returning = false;
@@ -275,6 +347,8 @@ const createPlayer: SystemFactory = (game) => {
         else if (action === 'left') side -= 1;
         else run = true;
       }
+      // Si resta seduti finché non si sceglie di muoversi.
+      if (forward !== 0 || side !== 0 || route) standUp();
       // Un tasto di movimento riprende la guida.
       if (forward !== 0 || side !== 0) {
         route = null;
@@ -311,8 +385,9 @@ const createPlayer: SystemFactory = (game) => {
         point.x += velocity.x * delta;
         point.z += velocity.z * delta;
       }
-      resolve(point, solid);
-      const moved = Math.hypot(point.x - fromX, point.z - fromZ);
+      // Il posto a sedere sta dentro un mobile: lì le collisioni non valgono.
+      if (!stood) resolve(point, solid);
+      const moved = stood ? 0 : Math.hypot(point.x - fromX, point.z - fromZ);
       const speed = delta > 0 ? moved / delta : 0;
       const moving = speed > 0.2;
       feet[0] = point.x;
@@ -353,7 +428,7 @@ const createPlayer: SystemFactory = (game) => {
 
       avatar.root.position.set(...feet);
       avatar.root.rotation.y = heading;
-      avatar.animate(delta, blend, speed, game.reducedMotion);
+      avatar.animate(delta, blend, speed, game.reducedMotion, stood !== null);
       follow(delta);
     },
   };
