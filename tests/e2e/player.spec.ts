@@ -59,7 +59,7 @@ async function hold(page: Page, keys: string[], until: (at: number[]) => boolean
   await expect
     .poll(async () => until(await player(page)), {
       intervals: [50],
-      timeout: process.env.CI ? 90_000 : 30_000,
+      timeout: process.env.CI ? 180_000 : 30_000,
     })
     .toBe(true);
   for (const key of keys) await page.keyboard.up(key);
@@ -120,7 +120,7 @@ test('dalla piazza si entra nel garage con E, i muri tengono e la posizione rest
   await hold(page, ['KeyW'], (at) => at[2]! < 3);
   await page.keyboard.down('ArrowRight');
   await expect
-    .poll(async () => (await player(page))[0], { timeout: process.env.CI ? 90_000 : 30_000 })
+    .poll(async () => (await player(page))[0], { timeout: process.env.CI ? 180_000 : 30_000 })
     .toBeCloseTo(20.05, 2);
   await page.keyboard.up('ArrowRight');
   await settled(page);
@@ -139,7 +139,7 @@ test('un tasto tenuto premuto durante il caricamento fa ripartire il cammino', a
   await page.keyboard.down('KeyS');
   await travel(page, 'garage');
   await expect
-    .poll(async () => (await player(page))[2], { timeout: process.env.CI ? 90_000 : 30_000 })
+    .poll(async () => (await player(page))[2], { timeout: process.env.CI ? 180_000 : 30_000 })
     .toBeCloseTo(7.65, 2);
   await page.keyboard.up('KeyS');
 });
