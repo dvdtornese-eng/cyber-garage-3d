@@ -25,4 +25,4 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run verify -- --shard=${{ matrix.parte }}/4
+      - run: npm run verify -- -- --shard=${{ matrix.parte }}/4
