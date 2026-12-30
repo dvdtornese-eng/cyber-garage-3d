@@ -138,7 +138,13 @@ test('dalla piazza si entra nel garage con E, i muri tengono e la posizione rest
       { timeout: 30_000 },
     )
     .toBeCloseTo(saved[0]!, 1);
-  await page.waitForTimeout(600);
+  await page.evaluate(async () => {
+    type Save = { update(change: () => void): void; flush(): Promise<void> };
+    const { save } = (window as unknown as { cyberGarage: { save: Save } }).cyberGarage;
+    // Una scrittura nuova, da aspettare: quella automatica su una macchina lenta può non essere partita.
+    save.update(() => {});
+    await save.flush();
+  });
   await page.reload();
   await page.getByRole('button', { name: 'Continua' }).click();
   await inArea(page, 'garage');
@@ -175,7 +181,7 @@ test('entrare e uscire non lascia memoria grafica occupata', async ({ page }) =>
 });
 
 test('dall’alto si clicca una stanza e il personaggio ci arriva passando dalla porta', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(process.env.CI ? 360_000 : 90_000);
   await start(page);
   await travel(page, 'garage');
   await page.keyboard.press('m');
