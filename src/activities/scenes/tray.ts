@@ -88,15 +88,12 @@ function cards(entries: readonly TrayEntry[], z: number): THREE.Mesh<THREE.Buffe
   geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(count * 3).fill(1), 3));
   const mesh = new THREE.Mesh(
     geometry,
-    // Poco riflettente e un filo luminoso di suo, per restare leggibile.
+    // Poco riflettente, per restare leggibile.
     new THREE.MeshStandardMaterial({
       color: map ? 0xffffff : 0xf6f1e2,
       map,
       vertexColors: true,
       roughness: 0.9,
-      emissive: 0xffffff,
-      emissiveMap: map,
-      emissiveIntensity: map ? 0.08 : 0,
     }),
   );
   mesh.receiveShadow = true;
