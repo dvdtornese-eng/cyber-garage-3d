@@ -35,5 +35,5 @@ export const MODEL_LIMITS: Record<ModelDefinition['kind'], ModelDefinition['budg
   building: { triangles: 20000, kilobytes: 1500, textureSize: 1024 },
   object: { triangles: 20000, kilobytes: 1500, textureSize: 1024 },
   /** Stanza intera con gli arredi, luce cotta a parte: vedi scripts/stanze/. */
-  room: { triangles: 90_000, kilobytes: 2800, textureSize: 512 },
+  room: { triangles: 135_000, kilobytes: 3000, textureSize: 512 },
 };

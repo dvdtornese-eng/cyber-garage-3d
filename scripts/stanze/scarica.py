@@ -25,7 +25,9 @@ def salva(voce, dove):
 
 
 totale = 0
-for nome in elenco["modelli"]:
+for nome, scelte in elenco["modelli"].items():
+    if "da" in scelte:
+        continue
     voce = json.loads(leggi(f"https://api.polyhaven.com/files/{nome}"))["gltf"]["1k"]["gltf"]
     base = cartella / nome
     totale += salva(voce, base / f"{nome}.gltf")

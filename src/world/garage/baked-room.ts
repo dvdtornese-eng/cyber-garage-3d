@@ -1,0 +1,117 @@
+// Stanza arrivata intera da Blender con la sua luce (scripts/stanze/): materiali, riflessi, fuori delle finestre, bordo.
+
+import {
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  PlaneGeometry,
+  SRGBColorSpace,
+  TextureLoader,
+  type Material,
+  type Object3D,
+} from 'three';
+import { CUT_HEIGHT, type PlacedRoom } from '../../contracts';
+import { wallSpans } from '../../content/join-rooms';
+import { withBakedLight } from '../../rendering/baked';
+import { withSurfaces } from '../../rendering/surfaces';
+import { Batch, type Materials, type RoomTools, type Triple } from './kit';
+import { wallsOf } from './shell';
+
+/** Bordo dei muri tagliati nella vista dall'alto. */
+function rimOf(room: PlacedRoom, materials: Materials): Mesh {
+  const walls = wallsOf(room);
+  const edge = new Batch();
+  for (const side of ['north', 'south', 'east', 'west'] as const) {
+    const wall = walls[side];
+    const turned = side === 'east' || side === 'west';
+    const middle = (room.min[turned ? 1 : 0] + room.max[turned ? 1 : 0]) / 2;
+    for (const [from, to] of wallSpans(room, side)) {
+      const start = Math.max(from - middle, -wall.length / 2);
+      const end = Math.min(to - middle, wall.length / 2);
+      const at = wall.at(((start + end) / 2) * wall.sign, CUT_HEIGHT - 0.01, -0.1);
+      const length = end - start + 0.2;
+      edge.plane(turned ? 0.2 : length, turned ? length : 0.2, '#e9e3d6', at, [-Math.PI / 2, 0, 0]);
+    }
+  }
+  const rim = edge.mesh(materials.matte);
+  rim.visible = false;
+  return rim;
+}
+
+export interface BakedRoomFiles {
+  /** Id del modello della stanza. */
+  model: string;
+  /** Foglio della luce e il suo valore pieno, da luce.json. */
+  light: string;
+  scale: number;
+  /** Fuori delle finestre: dove stanno e quanto è chiaro. */
+  view?: { url: string; brightness: number; panes: readonly WindowPane[] };
+  /** Da dove si prendono i riflessi. */
+  eye: Triple;
+}
+
+export interface WindowPane {
+  width: number;
+  height: number;
+  at: Triple;
+  /** Rotazione attorno a Y: 0 guarda verso +Z. */
+  turn: number;
+  mirrored?: boolean;
+}
+
+export async function bakedRoom(
+  { game, room, materials, models }: RoomTools,
+  { model, light, scale, view, eye }: BakedRoomFiles,
+  /** Altri oggetti da vedere nei riflessi. */
+  extra: readonly Object3D[] = [],
+): Promise<{ objects: Object3D[]; rim: Mesh }> {
+  const loader = new TextureLoader();
+  const [{ root }, sheet, outside] = await Promise.all([
+    models.load(model),
+    loader.loadAsync(light),
+    view && loader.loadAsync(view.url),
+  ]);
+  sheet.flipY = false;
+  sheet.channel = 1;
+  sheet.anisotropy = 4;
+  sheet.colorSpace = SRGBColorSpace;
+
+  const baked: MeshStandardMaterial[] = [];
+  root.traverse((node) => {
+    if (!(node instanceof Mesh)) return;
+    if (node.name === 'luci') {
+      node.material = materials.glow;
+      return;
+    }
+    const painted = node.name.endsWith('colori');
+    const material = painted
+      ? withSurfaces(new MeshStandardMaterial({ vertexColors: true }))
+      : ((node.material as Material).clone() as MeshStandardMaterial);
+    if (painted) node.geometry.setAttribute('surface', node.geometry.getAttribute('_surface'));
+    node.material = withBakedLight(material, scale, node.name.startsWith('foglio') ? sheet : undefined);
+    node.receiveShadow = true;
+    baked.push(material);
+  });
+
+  const objects: Object3D[] = [root];
+  if (view && outside) {
+    outside.colorSpace = SRGBColorSpace;
+    const material = new MeshBasicMaterial({ map: outside });
+    material.color.setScalar(view.brightness);
+    for (const { width, height, at, turn, mirrored } of view.panes) {
+      const pane = new Mesh(new PlaneGeometry(width, height), material);
+      if (mirrored) {
+        const uv = pane.geometry.getAttribute('uv');
+        for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
+      }
+      pane.position.set(...at);
+      pane.rotation.y = turn;
+      objects.push(pane);
+    }
+  }
+
+  const reflections = game.photograph([...objects, ...extra], [...eye]);
+  for (const material of baked) material.envMap = reflections;
+  const rim = rimOf(room, materials);
+  return { objects: [...objects, rim], rim };
+}
