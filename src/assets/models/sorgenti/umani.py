@@ -3597,10 +3597,64 @@ def animazioni(F, arm, ossa, kk, quali):
 RETTANGOLI = dict(testa=(0.0, 0.5, 0.5, 1.0), abiti=(0.0, 0.0, 0.625, 0.5), varie=(0.625, 0.0, 1.0, 0.75))
 
 
+def falda_sulle_gambe(F, pezzi):
+    """Camici e capi lunghi: la falda segue le cosce, e la gamba che sta sempre coperta si toglie."""
+    lunghi = [m for m, mat, _ in pezzi if mat == "coat"]
+    gambe = [(k, p) for k, p in enumerate(pezzi) if p[1] == "trousers"]
+    if not lunghi or not gambe:
+        return pezzi
+    gamba, _ = unite([p[0] for _, p in gambe])
+    albero = KDTree(len(gamba.v))
+    for i, q in enumerate(gamba.v):
+        albero.insert(Vector(q), i)
+    albero.balance()
+    anca = F.z["anca"] + 0.03
+    for m in lunghi:  # pesi presi dai 24 punti di gamba più vicini, sfumati sotto l'anca
+        for i, q in enumerate(m.v):
+            t = min(1.0, max(0.0, (anca - q[2]) / 0.09))
+            if t == 0:
+                continue
+            vicini = albero.find_n(Vector(q), 24)
+            q_w = np.array([1 / (d + 0.01) ** 2 for _, _, d in vicini])
+            nuovo = (gamba.w[[j for _, j, _ in vicini]] * q_w[:, None]).sum(0) / q_w.sum()
+            m.w[i] = m.w[i] * (1 - t) + nuovo * t
+    telo = unite(lunghi)[0].bvh()
+    orlo = min(m.v[:, 2].min() for m in lunghi)
+    fuori = []  # punti di gamba che si vedono a riposo
+    coperte = {}
+    for k, (m, _, _) in gambe:
+        for n, faccia in enumerate(m.f):
+            c = m.v[faccia].mean(0)
+            a, b, d = (m.v[faccia[i]] for i in (0, 1, 2))
+            nn = np.cross(b - a, d - a)
+            nn /= max(np.linalg.norm(nn), 1e-9)
+            if nn[0] * c[0] * 0.3 + nn[1] * c[1] < 0:  # verso dall'asse del corpo in fuori
+                nn = -nn
+            colpo = telo.ray_cast(Vector(c + nn * 0.001), Vector(nn), 0.14)[0]
+            dietro = telo.ray_cast(Vector(c), Vector((0, 1, 0)), 0.2)[0]
+            coperte[(k, n)] = colpo is not None or (dietro is not None and c[1] > 0)
+            if not coperte[(k, n)] or c[2] < orlo + 0.05:
+                fuori.append(c)
+    visibili = KDTree(len(fuori))
+    for i, q in enumerate(fuori):
+        visibili.insert(Vector(q), i)
+    visibili.balance()
+    nuovi = list(pezzi)
+    tolte = 0
+    for k, (m, mat, uv) in gambe:
+        tieni = [n for n, faccia in enumerate(m.f)
+                 if not coperte[(k, n)] or visibili.find(Vector(m.v[faccia].mean(0)))[2] < 0.045]
+        tolte += len(m.f) - len(tieni)
+        nuovi[k] = (M(m.v, m.w, [m.f[n] for n in tieni], m.uv, m.col), mat, [uv[n] for n in tieni])
+    print("  falda: tolte", tolte, "facce di gamba coperte", flush=True)
+    return nuovi
+
+
 def unico(F, nodi, colore, normale, cartella, uscita):
     """Una sola maglia sullo scheletro a 53 ossa, due materiali (corpo e ciocche), colore per vertice."""
     c = F.c
     pezzi = [p for n, lista in nodi.items() for p in lista if p[1] != "lente"]
+    pezzi = falda_sulle_gambe(F, pezzi)
     ruvidita = mappa_ruvidita(F, pezzi)
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
