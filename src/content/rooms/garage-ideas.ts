@@ -57,7 +57,11 @@ export default {
     ...PLANTS.map((center) => ({ kind: 'circle' as const, center, radius: 0.35 })),
   ],
   interactables: [
-    soon('second-brain', [TABLE.x, 0, TABLE.z], 2, 2),
+    {
+      ...soon('second-brain', [TABLE.x, 0, TABLE.z], 2, 2),
+      availability: 'ready',
+      actions: [{ labelKey: 'brain.open', kind: 'activity', activityId: 'second-brain' }],
+    },
     soon('concept-wall', [-4.6, 0, 0], 1.9, 2),
     soon('code-desk', [-2.2, 0, -5.1], 2, 1.7),
   ],
