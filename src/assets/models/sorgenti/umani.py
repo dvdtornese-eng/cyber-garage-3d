@@ -2355,16 +2355,23 @@ def vesti(F):
         scarpe(F, "stivale")
         sotto, _ = unite([cam, p])
         # grembiule: gonna, pettorina, tasca e lacci
-        osso = lambda v: pesi_gonna(F, v, F.corpo.pesi_in(v), 0.7)
+        # sotto i fianchi il grembiule va con le cosce, se no i calzoni lo bucano a ogni passo
+        def osso(v):
+            w = F.corpo.pesi_in(v)
+            t = gradino(z["anca"] + 0.04 - v[:, 2], 0, 0.12)
+            sl = gradino(v[:, 0], -0.045, 0.045)
+            nuovo = np.zeros_like(w)
+            nuovo[:, IO["upperleg.l"]] = t * sl
+            nuovo[:, IO["upperleg.r"]] = t * (1 - sl)
+            nuovo[:, IO["hips"]] = 1 - t
+            return np.where((v[:, 2] < z["anca"] + 0.04)[:, None], nuovo, w)
         vita = z["pancia"] + 0.035
         larghezza = 0.162
         gonna = toppa_su(F, sotto, [(-larghezza - 0.012, z["ginocchio"] + 0.085), (larghezza + 0.012, z["ginocchio"] + 0.085),
                                     (larghezza * 0.86, vita), (-larghezza * 0.86, vita)], 9, 9,
-                         lambda u, v: 0.032 - 0.016 * v + 0.006 * math.sin(u * 16) * (1 - v), "apron", "apron", pesi=osso)
+                         lambda u, v: 0.048 - 0.032 * v + 0.006 * math.sin(u * 16) * (1 - v), "apron", "apron", pesi=osso)
         petto = toppa_su(F, cam, [(-0.11, vita - 0.005), (0.11, vita - 0.005), (0.078, z["petto"] + 0.055),
                                   (-0.078, z["petto"] + 0.055)], 7, 7, 0.016, "apron", "apron")
-        toppa_su(F, gonna, [(-0.105, z["anca"] - 0.13), (0.105, z["anca"] - 0.13), (0.105, z["anca"] - 0.015),
-                            (-0.105, z["anca"] - 0.015)], 6, 3, 0.008, "apron", "apron", pesi=osso)
         coperti(g_calzoni, gonna, z["anca"] - 0.05, lambda v: (v[:, 1] < F.cy) & (np.abs(v[:, 0]) < 0.14), 0.007)
         al = cam.bvh()
         for s in (1, -1):
