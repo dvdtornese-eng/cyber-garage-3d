@@ -5,7 +5,7 @@ export default {
   id: 'garage',
   nameKey: 'area.garage',
   bounds: { min: [0, 0], max: [0, 0] },
-  spawns: { default: { position: [0, 0, 6], heading: Math.PI } },
+  spawns: { default: { position: [0, 0, 3.6], heading: Math.PI } },
   colliders: [],
   interactables: [],
   npcIds: [],

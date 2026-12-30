@@ -47,13 +47,14 @@ class Cantiere:
         self.nome = nome
         self.grandi, self.minuti = Raccolta(), Raccolta()
         self.pezzi = 0
+        self.arredo = False
 
     def _unisci(self, bm, tinta, tipo, dove, ry=0.0, rx=0.0, rz=0.0, peso=1.0, liscio=True):
         indice, passo = SUPERFICI[tipo]
         bm.normal_update()
         lati = [max(v.co[i] for v in bm.verts) - min(v.co[i] for v in bm.verts) for i in range(3)]
         corto, medio, lungo = sorted(lati)
-        meta = self.minuti if lungo < 0.36 or medio < 0.07 and len(bm.faces) > 40 else self.grandi
+        meta = self.minuti if self.arredo or lungo < 0.36 or medio < 0.07 and len(bm.faces) > 40 else self.grandi
         self.pezzi += 1
         scarto = (self.pezzi * 0.618) % 1 if tipo in VENATE else 0
         matrice = (
@@ -130,6 +131,18 @@ class Cantiere:
                     bm.faces.new((cima[j], cima[(j + 1) % lati], dentro[(j + 1) % lati], dentro[j]))
                 cima = dentro
         bm.faces.new(cima)
+        self._unisci(bm, tinta, tipo, dove, **come)
+
+    def tornio(self, dove, profilo, tinta, tipo="paint", lati=24, **come):
+        """Solido chiuso girato attorno all'asse verticale. `profilo`: (raggio, quota) da un polo all'altro, poli esclusi."""
+        bm = bmesh.new()
+        giri = [[bm.verts.new((r * math.cos(j / lati * math.tau), r * math.sin(j / lati * math.tau), y)) for j in range(lati)] for r, y in profilo]
+        for a, b in zip(giri, giri[1:]):
+            for j in range(lati):
+                bm.faces.new((a[j], a[(j + 1) % lati], b[(j + 1) % lati], b[j]))
+        bm.faces.new(giri[0][::-1])
+        bm.faces.new(giri[-1])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         self._unisci(bm, tinta, tipo, dove, **come)
 
     def tubo(self, punti, raggio, tinta, tipo="paint", lati=10, curva=0.0, **come):
@@ -331,6 +344,100 @@ class Stanza:
                 self.pezzo(lato, u, 3.4, -0.65, (largo, 0.02, 0.6), "#303030", "paint", dove=fuori, r=0)
                 self.pezzo(lato, u, -0.02, -0.65, (largo, 0.02, 0.6), "#8a8d90", "paint", dove=fuori, r=0)
         fuori.oggetto(materiale_luce("vicine", 0.5))
+
+
+def _sposta(cantieri, segni, dove, ry, scala):
+    matrice = Matrix.Translation(P(*dove)) @ Matrix.Rotation(ry, 4, "Z") @ Matrix.Scale(scala, 4)
+    for c, segno in zip(cantieri, segni):
+        c.trasforma(segno, matrice)
+
+
+def lampada(k, luci, dove, ry=0.0, scala=1.0, tinta="#e8641b", peso=1.6):
+    """Lampada da banco a braccio snodato, accesa. Il morsetto sta in `dove`, la testa verso -Z."""
+    segni = k.segna(), luci.segna()
+    k.arredo = luci.arredo = True
+    come = {"peso": peso}
+    grigio, chiaro = "#a9adb2", "#eceae4"
+    k.scatola((0, -0.042, 0.012), (0.026, 0.084, 0.02), tinta, r=0.004, **come)
+    for y in (-0.078, 0.004):
+        k.scatola((0, y, -0.008), (0.026, 0.012, 0.052), tinta, r=0.003, **come)
+    k.cilindro((0, -0.052, -0.022), 0.005, 0.005, 0.05, grigio, "metal", 10, r=0, **come)
+    k.cilindro((0, -0.026, -0.022), 0.012, 0.012, 0.005, grigio, "metal", 12, r=0, **come)
+    k.cilindro((0, 0.03, 0.02), 0.009, 0.009, 0.05, grigio, "metal", 12, r=0, **come)
+    base, gomito, testa = (0.055, 0.03), (0.39, 0.292), (0.704, -0.081)
+    for (y0, z0), (y1, z1) in ((base, gomito), (gomito, testa)):
+        lungo = math.hypot(y1 - y0, z1 - z0)
+        ny, nz = (z1 - z0) / lungo * 0.012, -(y1 - y0) / lungo * 0.012
+        for s in (-1, 1):
+            k.tubo([(0, y0 + s * ny, z0 + s * nz), (0, y1 + s * ny, z1 + s * nz)], 0.0045, tinta, lati=6, **come)
+            a, b = 0.06, 0.4
+            k.tubo([(s * 0.013, y0 + (y1 - y0) * q, z0 + (z1 - z0) * q) for q in (a, b)], 0.005, grigio, "metal", 6, **come)
+    for y, z in (base, gomito, testa):
+        k.cilindro((0, y, z), 0.02, 0.02, 0.018, tinta, lati=18, r=0, rz=math.pi / 2, **come)
+        k.cilindro((0, y, z), 0.008, 0.008, 0.034, grigio, "metal", 12, r=0, rz=math.pi / 2, **come)
+    # Paralume: guscio con il suo spessore e fodera chiara, inclinati verso il piano.
+    piega = {"rx": -0.38, **come}
+    cima = (0, 0.8, -0.127)
+    k.tubo([(0, 0.704, -0.081), (0, 0.733, -0.118)], 0.008, grigio, "metal", 8, **come)
+    k.tornio(cima, [(0.017, 0), (0.024, -0.004), (0.027, -0.05), (0.031, -0.075), (0.046, -0.1), (0.068, -0.125), (0.081, -0.152),
+                    (0.085, -0.176), (0.0835, -0.178), (0.0825, -0.1765), (0.0665, -0.126), (0.0445, -0.101), (0.0265, -0.078)], tinta, **piega)
+    k.tornio(cima, [(0.0255, -0.082), (0.0445, -0.106), (0.0655, -0.131), (0.078, -0.156), (0.0815, -0.175),
+                    (0.0795, -0.175), (0.076, -0.158), (0.063, -0.134), (0.042, -0.109), (0.018, -0.09)], chiaro, **piega)
+    luci.tornio(cima, [(0.012, -0.088), (0.013, -0.1), (0.024, -0.12), (0.027, -0.135), (0.022, -0.15), (0.009, -0.16)], "#ffd9a0", lati=16, rx=-0.38)
+    k.arredo = luci.arredo = False
+    _sposta((k, luci), segni, dove, ry, scala)
+
+
+def cassetta(k, dove, ry=0.0, scala=1.0, tinta="#c58a24", peso=1.2, fine=True):
+    """Cassetta di plastica 51 x 41 x 25 cm: fondo, montanti e fasce sono solidi, i vuoti sono vuoti. `fine`: montanti smussati."""
+    segno = k.segna()
+    k.arredo = True
+    W, D, H, s = 0.506, 0.406, 0.254, 0.012
+    pezzo = lambda dove, misure, r=0.0: k.scatola(dove, misure, tinta, r=r, peso=peso)
+    pezzo((0, 0.016, 0), (W - 0.03, 0.012, D - 0.03))
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            pezzo((sx * (W / 2 - 0.021), H / 2, sz * (D / 2 - 0.021)), (0.042, H, 0.042), 0.008 if fine else 0)
+    for lato in (-1, 1):
+        z, x = lato * (D / 2 - 0.012), lato * (W / 2 - 0.012)
+        # Fianchi lunghi, più bassi al centro.
+        for y, h in ((0.03, 0.052), (0.103, 0.06), (0.182, 0.03)):
+            pezzo((0, y, z), (W - 0.08, h, s))
+        for i in (-1, 0, 1):
+            pezzo((i * 0.11, 0.1, z), (0.02, 0.18, s + 0.008))
+        # Testate con la maniglia.
+        for y, h in ((0.03, 0.052), (0.115, 0.084), (0.239, 0.03)):
+            pezzo((x, y, 0), (s, h, D - 0.08))
+        for i in (-1, 1):
+            pezzo((x, 0.19, i * 0.115), (s, 0.075, 0.1))
+    k.arredo = False
+    _sposta((k,), (segno,), dove, ry, scala)
+
+
+def appunti(k, dove, ry=0.0, peso=2.2):
+    """Foglio con uno schizzo, le misure e una matita di traverso."""
+    segno = k.segna()
+    k.arredo = True
+    k.scatola((0, 0.001, 0), (0.21, 0.002, 0.297), "#ece7da", r=0, peso=peso)
+    riga = lambda x, z, w, d, tinta="#3c4652": k.scatola((x, 0.0024, z), (w, 0.0008, d), tinta, r=0, peso=peso)
+    riga(0, -0.125, 0.15, 0.006)
+    for x, z, w, d in ((-0.05, -0.04, 0.004, 0.11), (0.05, -0.04, 0.004, 0.11), (0, -0.095, 0.104, 0.004), (0, 0.015, 0.104, 0.004), (0, -0.04, 0.1, 0.003)):
+        riga(x, z, w, d, "#2d7fd1")
+    riga(0.075, -0.04, 0.003, 0.11, "#d64545")
+    for i, w in enumerate((0.15, 0.12, 0.14, 0.08)):
+        riga(-0.08 + w / 2, 0.05 + i * 0.02, w, 0.004)
+    k.tubo([(-0.1, 0.007, 0.13), (0.06, 0.007, 0.075)], 0.004, "#e3b413", lati=6, peso=peso)
+    k.arredo = False
+    _sposta((k,), (segno,), dove, ry, 1)
+
+
+def cacciavite(k, dove, ry=0.0, tinta="#d64545", peso=2.2):
+    segno = k.segna()
+    k.arredo = True
+    k.cilindro((0, 0.014, 0.05), 0.014, 0.011, 0.1, tinta, lati=12, r=0.003, rx=math.pi / 2, peso=peso)
+    k.cilindro((0, 0.014, -0.055), 0.0035, 0.0035, 0.12, "#a9adb2", "metal", 8, r=0, rx=math.pi / 2, peso=peso)
+    k.arredo = False
+    _sposta((k,), (segno,), dove, ry, 1)
 
 
 def attiva(*oggetti):

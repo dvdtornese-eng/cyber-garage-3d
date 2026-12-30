@@ -218,11 +218,12 @@ def sospesa(a, b, y, forza, tinta="#f4f6ff"):
     luce((c[0], y - 0.06, c[1]), (lungo - 0.05, 0.07) if lungo_x else (0.07, lungo - 0.05), forza, tinta)
 
 
-sospesa((-3.3, -3.9), (7.3, -3.9), 3.35, 260)
+# Alte: da chi entra e dal banco centrale l'insegna si legge intera, sotto di loro.
+sospesa((-3.3, -3.9), (7.3, -3.9), 4.25, 340)
 for z in (-0.35, 2.35):
-    sospesa((-2.1, z), (2.1, z), 3.35, 75)
+    sospesa((-2.1, z), (2.1, z), 4.25, 98)
 for x in (-2.1, 2.1):
-    sospesa((x, -0.4), (x, 2.4), 3.35, 50)
+    sospesa((x, -0.4), (x, 2.4), 4.25, 65)
 sospesa((-6.2, -6.6), (-6.2, 6.2), 3.5, 290)
 sospesa((5.0, 5.7), (9.2, 5.7), 3.2, 70, "#fff0dc")
 sospesa((7.8, -6.6), (7.8, 2.4), 3.5, 190)
@@ -332,7 +333,7 @@ for x, z0, ry in ((-9.55, -4.9, math.pi / 2), (9.55, 0.0, -math.pi / 2)):
                 vaschetta(x, y, z, (ARANCIO, NERO, "#3f73a8", LIME)[random.randrange(4)], ry)
                 z += 0.235
             elif scelta < 0.3 and j < 4:
-                posa("plastic_crate_02", (x, y, z + 0.1), ry=ry, scala=0.95, peso=1.1)
+                cassetta(k, (x, y, z + 0.1), ry=ry, scala=0.95, peso=1.1, fine=False)
                 z += 0.56
             elif scelta < 0.75:
                 scala = random.uniform(0.75, 1.05)
@@ -545,7 +546,7 @@ for i in range(1, 10):
     k.scatola((-2.45 + i * 0.1, P0 + 0.0048, -3.92), (0.002, 0.0006, 0.7), "#56616b", r=0)
 drone(-1.95, P0 + 0.005, -3.93, 0.35)
 posa("prop-monitor", (-2.8, P0, -4.22), ry=0.45, peso=2)
-posa("desk_lamp_arm_01", (-1.05, P0 + 0.085, -4.25), ry=2.6, scala=0.9, peso=1.6)
+lampada(k, luci, (-1.05, P0 + 0.085, -4.25), ry=2.6, scala=0.9, peso=1.6)
 for i in range(3):
     k.scatola((-1.12 - i * 0.012, P0 + 0.024 + i * 0.047, -3.62), (0.15, 0.045, 0.075), ("#24466e", NERO, "#24466e")[i], r=0.006, giri=2, ry=0.12 * i)
     k.scatola((-1.12 - i * 0.012, P0 + 0.024 + i * 0.047, -3.62), (0.1, 0.03, 0.0765), ARANCIO, r=0, ry=0.12 * i)

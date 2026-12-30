@@ -34,7 +34,7 @@ VANI = {
 }
 
 NERO, FERRO, ACCIAIO, QUERCIA, GRAFITE = "#23262b", "#3a3f47", "#a9adb2", "#c08f5c", "#46556b"
-ARANCIO, LIME, CHIARO, MARE, GIALLO = "#fa9f0b", "#8fdc14", "#8b96a3", "#1f4e78", "#e3b413"
+ARANCIO, LIME, CHIARO, NOTTE, GIALLO = "#fa9f0b", "#8fdc14", "#8b96a3", "#12263a", "#e3b413"
 BLU, CIANO, BIANCO, CALCE = "#1f8bff", "#38d0ff", "#dfe3e6", "#c9ced4"
 FILI = (ARANCIO, "#2d7fd1", LIME, "#e9e4d8", "#d64545", "#7b5cd6", "#23b3a6", GIALLO, "#4d5661", "#e88bb0")
 
@@ -53,7 +53,7 @@ for x in (-1.35, 1.35):
     k.scatola((x, 0.0008, 0), (0.014, 0.0016, Z * 2), "#4b4e51", r=0, peso=0.3)
 for z in (-2.5, 0, 2.5):
     k.scatola((0, 0.0008, z), (X * 2, 0.0016, 0.014), "#4b4e51", r=0, peso=0.3)
-stanza.pareti(GRAFITE, {"nord": (MARE, "paint"), "sud": (CHIARO, "concrete"), "est": (MARE, "paint"), "ovest": (CALCE, "plaster")})
+stanza.pareti(GRAFITE, {"nord": (NOTTE, "brick"), "sud": (CHIARO, "concrete"), "est": (NOTTE, "brick"), "ovest": (CALCE, "plaster")})
 for u, w, sotto, sopra in VANI["ovest"]:
     stanza.finestra("ovest", u, w, sotto, sopra, 4)
 stanza.portale("sud", VERSO_STUDIO, 1.7, PORTA_ALTA)
@@ -315,10 +315,35 @@ k.scatola((TX, TH - 0.07, TZ - TD / 2 + 0.05), (TL - 0.18, 0.05, 0.03), NERO, "m
 luci.scatola((TX, TH - 0.07, TZ - TD / 2 + 0.032), (TL - 0.24, 0.014, 0.006), LIME, r=0)
 k.scatola((TX, 0.2, TZ + 0.1), (TL - 0.1, 0.03, TD - 0.36), QUERCIA, "wood", r=0.006, peso=1.1)
 k.scatola((TX, 0.006, TZ - 1.0), (2.4, 0.012, 0.85), "#2c3034", "fabric", r=0.004, peso=1.1)
-# Al centro resta libero il tappetino: lì va il modello da smontare.
+# Sul tappetino il gancio per le cuffie dell'attività: finito, e fermo a metà con il suo sostegno.
 k.scatola((TX, TH + 0.005, TZ), (1.3, 0.008, 0.72), "#232a33", "fabric", r=0.003, peso=1.5)
 for s in (-1, 1):
     luci.scatola((TX + s * 0.66, TH + 0.006, TZ), (0.012, 0.008, 0.72), CIANO, r=0)
+
+
+def gancio(x, z, giro, tinta, fino=1.0):
+    """Lo stesso pezzo di src/activities/printing/piece.ts, quattro volte più grande. `fino`: a che altezza è arrivata la stampa."""
+    segno, alto, largo = k.segna(), 0.2, 0.264
+    colonna, punta = [(-0.12, 0.028), (-0.12, alto)], [(0.128, alto), (0.128, 0.17)]
+    arco = [(-0.056 + 0.184 * (1 - math.sqrt(1 - t * t)), 0.11 + 0.06 * t) for t in (1, 0.95, 0.85, 0.7, 0.5, 0.25, 0)]
+    k.scatola((0, 0.015, 0), (0.16, 0.03, largo), tinta, r=0.006, giri=2, peso=2.4)
+    if fino == 1:
+        k.prisma([(-0.056, 0.028), *reversed(arco[1:]), *punta[::-1], colonna[1], colonna[0]], 0.056, tinta, "paint", (0, 0, 0), peso=2.4)
+    else:
+        k.scatola((0, alto * fino / 2 + 0.014, -0.088), (0.056, alto * fino, 0.064), tinta, r=0, peso=2.4)
+        for i in range(4):
+            k.scatola((0, alto * fino / 2 + 0.014, 0.075 + i * 0.012), (0.05, alto * fino, 0.003), "#f2d7a8", r=0, peso=2.4)
+    k.trasforma(segno, Matrix.Translation(P(x, TH + 0.009, z)) @ Matrix.Rotation(giro, 4, "Z"))
+
+
+gancio(TX + 0.12, TZ + 0.06, 2.0, ARANCIO)
+gancio(TX - 0.24, TZ + 0.14, 1.2, "#2d7fd1", 0.45)
+appunti(k, (TX - 0.42, TH + 0.009, TZ - 0.17), ry=math.pi + 0.18)
+cacciavite(k, (TX + 0.46, TH + 0.009, TZ - 0.12), ry=0.5)
+# Calibro.
+k.scatola((TX + 0.02, TH + 0.013, TZ - 0.25), (0.26, 0.008, 0.02), ACCIAIO, "metal", r=0, ry=0.12, peso=2.2)
+k.scatola((TX + 0.13, TH + 0.013, TZ - 0.24), (0.012, 0.008, 0.09), ACCIAIO, "metal", r=0, ry=0.12, peso=2.2)
+k.scatola((TX + 0.06, TH + 0.015, TZ - 0.24), (0.06, 0.014, 0.05), NERO, r=0.004, ry=0.12, peso=2.2)
 # Raschietto, pinza e pezzi di prova.
 k.scatola((TX - 1.0, TH + 0.012, TZ + 0.1), (0.07, 0.022, 0.16), ARANCIO, r=0.006, ry=0.4)
 k.scatola((TX - 1.045, TH + 0.008, TZ - 0.02), (0.075, 0.004, 0.12), ACCIAIO, "metal", r=0, ry=0.4)

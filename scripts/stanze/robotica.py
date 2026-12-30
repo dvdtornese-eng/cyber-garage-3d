@@ -351,7 +351,7 @@ k.trasforma(segno, Matrix.Translation(P(4.62, P0 + 0.23, -0.56)) @ Matrix.Rotati
 posa("classic_laptop", (4.6, P0, -2.25), ry=-math.pi / 2 + 0.15, scala=0.72, peso=2)
 posa("metal_tool_chest", (4.68, P0, -2.92), ry=-math.pi / 2, scala=0.9, peso=1.5)
 posa("pliers", (4.42, P0 + 0.012, -1.98), ry=0.5, scala=1.1, peso=2)
-posa("plastic_crate_02", (4.72, 0.42, -1.05), ry=math.pi / 2, scala=0.9, peso=1.1)
+cassetta(k, (4.72, 0.42, -1.05), ry=math.pi / 2, scala=0.9, peso=1.1)
 
 # ---------------------------------------------------------------- scaffale a ovest
 for dz in (-0.7, 0.7):
@@ -364,7 +364,7 @@ for j, y in enumerate((0.153, 0.734, 1.317, 1.899, 2.449)):
             collo(k, -4.68, y, z, 0.24, (ARANCIO, "#2d6cb0", "#6f8f3a")[random.randrange(3)], random.uniform(-0.1, 0.1))
             z += 0.33
         elif scelta < 0.55 and j < 4:
-            posa("plastic_crate_02", (-4.7, y, z + 0.1), ry=math.pi / 2, scala=0.95, peso=1.1)
+            cassetta(k, (-4.7, y, z + 0.1), ry=math.pi / 2, scala=0.95, peso=1.1)
             z += 0.56
         elif scelta < 0.85:
             posa("cardboard_box_01", (-4.7, y, z + 0.08), ry=random.uniform(-0.12, 0.12), scala=0.85, peso=1.1)
