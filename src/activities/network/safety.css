@@ -1,0 +1,290 @@
+/* Il tavolo delle reti: la scena 3D con le etichette, sotto il cassetto dei comandi. Colori dal tema. */
+.net {
+  position: absolute;
+  inset: 0.75rem 0 0.75rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  font-family: var(--font-ui);
+  user-select: none;
+}
+.net-view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.net-tray {
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--on-slab);
+}
+.net-screen[hidden],
+.net-tray[hidden] {
+  display: none;
+}
+
+/* Le etichette sugli apparecchi: targhette nere avvitate, quelle da toccare si alzano. */
+.net-tag {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0.35rem 0.7rem;
+  border: 2px solid var(--key-hi);
+  border-radius: var(--radius-key);
+  background: var(--mat-slab);
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.55);
+  color: var(--on-slab);
+  font: 700 0.9rem/1.2 var(--font-title);
+  white-space: nowrap;
+}
+.net-node {
+  border-color: var(--case);
+}
+.net-node.net-done,
+.net-link.net-done,
+.net-link.net-closed {
+  border-color: var(--accent-hi);
+  color: var(--accent-hi);
+}
+.net-node.net-here {
+  background: var(--accent-hi);
+  color: var(--on-accent);
+}
+.net-link {
+  font-size: 0.82rem;
+  border-style: dashed;
+}
+.net-link.net-open {
+  border-color: var(--error);
+  color: var(--error);
+}
+.net-device {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+.net-device small {
+  color: var(--on-slab-soft);
+  font-weight: 500;
+}
+.net-device.net-stranger {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+/* Password e posta stanno sullo schermo del portatile: il pannello è appoggiato alla sua cerniera. */
+.net-screen > * {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  max-height: 100%;
+  overflow: auto;
+  border: 14px solid var(--slab);
+  border-bottom-width: 22px;
+  border-radius: 18px 18px 6px 6px;
+  box-shadow:
+    0 0 0 2px var(--key-hi),
+    0 -2px 30px rgb(255 236 200 / 0.12),
+    0 26px 44px rgb(0 0 0 / 0.6);
+}
+.net-screen .net-post {
+  flex-wrap: nowrap;
+  gap: 0;
+  width: max-content;
+  padding: 0;
+  background: var(--plate);
+}
+.net h4 {
+  margin: 0;
+  font: 800 1rem/1.2 var(--font-title);
+}
+.net button {
+  cursor: pointer;
+}
+
+.net-lens {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.9rem 1rem;
+  min-height: 6rem;
+}
+.net-lens p {
+  margin: 0;
+}
+.net-lens .net-open {
+  color: var(--error);
+}
+.net-seal {
+  align-self: center;
+}
+
+.net-router {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 0.5rem 1.4rem;
+}
+.net-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.9rem;
+  background: var(--slab-lo);
+  color: var(--on-slab);
+}
+.net-setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.net-setting > span {
+  flex-basis: 100%;
+  color: var(--on-slab-soft);
+  font-size: 0.85rem;
+}
+.net [aria-pressed='true'] {
+  outline: 3px solid var(--accent-hi);
+  outline-offset: 1px;
+}
+.net-access {
+  width: min(30rem, 100% - 2rem);
+  border-radius: 18px 18px 6px 6px;
+}
+.net-passwords {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+.net-password {
+  padding: 0.8rem 0.5rem;
+  border: 2px solid var(--accent-outline);
+  border-radius: var(--radius-key);
+  background: var(--plate);
+  box-shadow: var(--shadow-plate);
+  color: var(--on-plate);
+  font: 400 1rem/1.3 var(--font-readout);
+  overflow-wrap: anywhere;
+}
+.net-meter {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.3rem;
+}
+.net-meter span {
+  height: 0.8rem;
+  border-radius: 3px;
+  background: var(--key-hi);
+}
+.net-meter[data-level='0'] span:first-child {
+  background: var(--error);
+}
+.net-meter[data-level='1'] span:nth-child(-n + 2) {
+  background: var(--on-caution);
+}
+.net-meter[data-level='2'] span {
+  background: var(--accent-hi);
+}
+.net-strength {
+  margin: 0;
+}
+
+.net-post {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.net-mail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  width: 22rem;
+  max-width: 100%;
+  padding: 0.8rem 1rem;
+  color: var(--on-plate);
+}
+.net-mail-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+.net-part {
+  padding: 0.25rem 0.4rem;
+  border: 2px dashed transparent;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: 500 0.98rem/1.35 var(--font-ui);
+  text-align: left;
+}
+.net-part:hover {
+  border-color: var(--on-plate-soft);
+}
+.net-mail-link {
+  display: flex;
+  flex-direction: column;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.net-mail-link small {
+  color: var(--on-plate-soft);
+  font-weight: 500;
+}
+.net-part.net-flagged {
+  border: 2px solid var(--accent-outline);
+  background: var(--accent-hi);
+  color: var(--on-accent);
+}
+.net-part.net-flagged small {
+  color: inherit;
+}
+.net-clues {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  width: 15rem;
+  padding: 0.8rem 0.8rem 0.8rem 0;
+}
+.net-clues p {
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+}
+.net-replies {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.8rem;
+}
+.net button:focus-visible {
+  outline: 4px solid var(--on-key);
+  outline-offset: 3px;
+}
+.net .net-mail button:focus-visible {
+  outline-color: var(--accent-outline);
+}
+.net .net-hint {
+  outline: 4px dashed var(--accent-hi);
+  outline-offset: 4px;
+}
+.net .net-mail .net-hint {
+  outline-color: var(--accent-outline);
+}
+
+:root[data-contrast='high'] .net-card,
+:root[data-contrast='high'] .net-post,
+:root[data-contrast='high'] .net-mail,
+:root[data-contrast='high'] .net-tag,
+:root[data-contrast='high'] .net-password {
+  border: 2px solid #fff;
+  background: #000;
+  color: #fff;
+  box-shadow: none;
+}
+:root[data-contrast='high'] .net-mail-link small {
+  color: #fff;
+}

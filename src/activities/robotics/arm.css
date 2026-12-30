@@ -1,0 +1,69 @@
+/* Il banco del braccio: la scena 3D e, sotto, i comandi. Colori dal tema. */
+.robot {
+  position: absolute;
+  inset: 0.75rem 0 0.75rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  font-family: var(--font-ui);
+  user-select: none;
+}
+.robot-view {
+  flex: 1;
+  min-height: 0;
+  touch-action: none;
+  cursor: grab;
+}
+.robot-controls {
+  align-items: center;
+  margin: 0;
+}
+.robot-pair {
+  display: flex;
+  gap: 0.4rem;
+}
+.robot [aria-pressed='true'] {
+  outline: 3px solid var(--accent-hi);
+  outline-offset: 2px;
+}
+.robot button.robot-hint {
+  outline: 4px dashed var(--accent-hi);
+  outline-offset: 3px;
+}
+.robot button:focus-visible {
+  outline: 4px solid var(--on-key);
+  outline-offset: 3px;
+}
+.robot-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 0.8rem;
+  width: 100%;
+}
+.robot-program {
+  margin: 0;
+  padding: 0.5rem 0.6rem 0.5rem 2rem;
+  max-height: 11rem;
+  overflow: auto;
+  line-height: 1.5;
+}
+.robot-program .robot-empty {
+  list-style: none;
+}
+.robot-program .robot-stopped {
+  color: var(--error);
+}
+.robot-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.robot-commands {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.robot-side .robot-pair {
+  justify-content: flex-end;
+}

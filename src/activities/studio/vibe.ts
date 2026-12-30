@@ -2,7 +2,7 @@
 
 import './board.css';
 import './vibe.css';
-import type { ExperienceInstance, GameContext, Id, SimAction, TextKey } from '../../contracts';
+import type { ExperienceInstance, GameContext, Id, SimAction, TextKey, ModelScope } from '../../contracts';
 import { createWorkspace } from '../../explorer/workspace';
 import {
   BLOCKS,
@@ -19,6 +19,10 @@ import {
 } from '../../simulation/vibe-coding';
 import { button, group, make } from '../logic/dom';
 import { createGuide, type Guide } from '../logic/guide';
+import { createMirror, type Collect, type Item } from './mirror';
+
+/** Chi occupa i quattro posti, nell'ordine. */
+const SEATED = ['npc-ada', 'npc-miro', 'npc-tullio', 'avatar-female'] as const;
 
 export function actionTargets(action: SimAction): string[] {
   switch (action.type) {
@@ -31,7 +35,12 @@ export function actionTargets(action: SimAction): string[] {
   }
 }
 
-export function createVibe(body: HTMLElement, game: GameContext, activityId: Id): ExperienceInstance {
+export function createVibe(
+  body: HTMLElement,
+  game: GameContext,
+  activityId: Id,
+  models: ModelScope,
+): ExperienceInstance {
   const t = (key: TextKey) => game.text(key);
   const space = createWorkspace(body, t('vibe.board'));
   space.surface.setAttribute('role', 'group');
@@ -40,7 +49,7 @@ export function createVibe(body: HTMLElement, game: GameContext, activityId: Id)
   const act = (action: SimAction) => guide.act(action);
   const can = (type: string) => guide.step()?.actionTypes.includes(type) ?? true;
 
-  const root = make('div', 'vibe');
+  const root = make('div', 'vibe mirrored');
   // Lo schermo: la risposta preparata dell'aiutante e il programma riga per riga.
   const screen = make('div', 'vibe-screen cg-display');
   const reply = make('p', 'vibe-reply');
@@ -220,8 +229,47 @@ export function createVibe(body: HTMLElement, game: GameContext, activityId: Id)
   );
   guide.start();
 
+  /** Schermo, cartello, posti e carte, per il loro doppio in 3D. */
+  const collect: Collect = (measure) => {
+    const items: Item[] = [
+      { ...measure(screen), kind: 'monitor' },
+      { ...measure(side), kind: 'mat' },
+      { ...measure(board), kind: 'sign' },
+    ];
+    for (const [id, lamp] of lamps)
+      items.push({
+        ...measure(lamp),
+        kind: 'lamp',
+        state: `${id}:${lamp.classList.contains('vibe-on') ? 'on' : 'off'}`,
+      });
+    chairs.forEach((seat, i) =>
+      items.push({
+        ...measure(seat),
+        kind: 'seat',
+        state: `${i < 2 ? 'sofa' : 'stool'}:${seat.dataset.who}:${i}`,
+      }),
+    );
+    if (!tray.hidden) {
+      items.push({ ...measure(tray), kind: 'tray' });
+      for (const card of tray.children) items.push({ ...measure(card), kind: 'paper' });
+    }
+    return items;
+  };
+  const mirror = createMirror(game, collect);
+  // Chi si siede sono persone del Garage, non sagome: arrivano appena il modello è pronto.
+  let closed = false;
+  SEATED.forEach((id, seat) => {
+    void models.load(id).then((model) => {
+      if (!closed) mirror.seatFigure(seat, model);
+    });
+  });
+
   return {
+    view: mirror.view,
+    update: () => mirror.update(),
     dispose() {
+      closed = true;
+      mirror.dispose();
       guide.dispose();
       root.remove();
       space.dispose();
