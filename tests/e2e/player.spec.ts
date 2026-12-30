@@ -18,6 +18,7 @@ const test = base.extend<{ problems: string[] }>({
 
 interface Handle {
   cyberGarage: {
+    mode: string;
     camera: { position: { x: number; y: number; z: number } };
     stats(): { area: string; geometries: number; textures: number };
     locate(target: { kind: 'player' }): [number, number, number] | null;
@@ -35,7 +36,16 @@ const camera = (page: Page) =>
 const stats = (page: Page) => page.evaluate(() => (window as unknown as Handle).cyberGarage.stats());
 const travel = (page: Page, area: string, spawn?: string) =>
   page.evaluate(([id, at]) => (window as unknown as Handle).cyberGarage.travel(id!, at), [area, spawn]);
-const inArea = (page: Page, area: string) => expect.poll(async () => (await stats(page)).area).toBe(area);
+/** Nell'area e con i comandi attivi: finché i personaggi si caricano i tasti non valgono. */
+const inArea = (page: Page, area: string) =>
+  expect
+    .poll(() =>
+      page.evaluate(() => {
+        const { mode, stats } = (window as unknown as Handle).cyberGarage;
+        return mode === 'world' && stats.call((window as unknown as Handle).cyberGarage).area;
+      }),
+    )
+    .toBe(area);
 
 /** Disegna anche ciò che è fuori inquadratura: il conto delle risorse non dipende da dove si trovano i personaggi. */
 const drawAll = (page: Page) =>

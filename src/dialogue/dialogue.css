@@ -9,17 +9,16 @@
   --cg-paper: #ffffff;
   --cg-ink: #0d2142;
   --cg-focus: #ffc14d;
-  /* In basso al centro: chi parla resta in vista. */
+  /* A destra: chi parla resta in vista al centro. */
   position: absolute;
-  inset: auto 0 1.2rem;
-  width: min(46rem, calc(100% - 2rem));
-  margin-inline: auto;
+  inset: auto 1.2rem 1.2rem auto;
+  width: min(27rem, calc(100% - 2.4rem));
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 0.8em;
   min-height: 0;
-  max-height: min(46%, calc(100% - 2.4rem));
+  max-height: calc(100% - 2.4rem);
   padding: 1em;
   border-radius: 0.9em;
   background: var(--cg-back);
