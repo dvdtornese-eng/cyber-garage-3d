@@ -11,7 +11,10 @@ import {
   type Session,
 } from '../../src/activities/logic/session';
 import { demoActions, type SimAction } from '../../src/contracts';
+import { actionTargets as mapTargets } from '../../src/activities/studio/map';
 import { onBoard, type BrainState } from '../../src/simulation/second-brain';
+import { counted, sign, truly, type VibeState } from '../../src/simulation/vibe-coding';
+import { RIGHT, WRONG, threads, type MapState } from '../../src/simulation/concept-map';
 
 const activity = content.activities.get('second-brain')!;
 const simulation = content.simulations.get('second-brain')!;
@@ -72,5 +75,114 @@ describe('second brain', () => {
     const s = at('quando');
     const view = demoView(simulation, s.progress.checkpoint, step(s).demo, 0, actionTargets);
     expect(view.highlights).toEqual(['abitudini', 'rocco']);
+  });
+});
+
+describe('mappa concettuale', () => {
+  const map = content.activities.get('concept-map')!;
+  const rules = content.simulations.get('concept-map')!;
+  const steps = positions(map);
+  const current = (s: Session) => currentPosition(map, s)!.step;
+  const own = (s: Session) =>
+    demoActions(current(s).demo).reduce((now, action) => perform(map, rules, now, action).session, s);
+  const help = (mode: 'demo' | 'assisted') => (s: Session) =>
+    solve(map, rules, s, current(s).id, mode).session;
+  const until = (stepId: string) => {
+    let s = startSession(map, rules);
+    while (current(s).id !== stepId) s = help('assisted')(s);
+    return s.state as MapState;
+  };
+  const tryOn = (state: MapState, action: SimAction) => rules.apply(state, action);
+
+  test.each([
+    ['self', own],
+    ['demo', help('demo')],
+    ['assisted', help('assisted')],
+  ] as const)('%s porta alla mappa corretta', (_, play) => {
+    const s = steps.reduce((now) => play(now), startSession(map, rules));
+    expect(s.progress.completed).toBe(true);
+    expect(threads(s.state as MapState)).toContain(RIGHT);
+    expect(threads(s.state as MapState)).not.toContain(WRONG);
+  });
+
+  test('le domande sbagliate spiegano perché', () => {
+    const state = rules.initial() as MapState;
+    expect(tryOn(state, { type: 'choose', card: 'garage' }).feedbackKey).toBe('cmap.hint.garage');
+    expect(tryOn(state, { type: 'choose', card: 'preferito' }).feedbackKey).toBe('cmap.hint.preferito');
+  });
+
+  test('un legame vale da entrambi i capi, ma con la parola giusta', () => {
+    const state = until('meno');
+    const link = (a: string, word: string, b: string) => tryOn(state, { type: 'relate', a, word, b });
+    expect(link('occupati', 'meno', 'posti').accepted).toBe(true);
+    expect(link('posti', 'da', 'occupati').feedbackKey).toBe('cmap.hint.word');
+    expect(link('posti', 'meno', 'cartello').feedbackKey).toBe('cmap.hint.pair');
+  });
+
+  test('il filo falso compare a mappa fatta e va tagliato prima di rifarlo', () => {
+    expect(threads(until('resto'))).not.toContain(WRONG);
+    const state = until('taglia');
+    expect(threads(state)).toContain(WRONG);
+    expect(tryOn(state, { type: 'unlink', wire: threads(state)[0]! }).feedbackKey).toBe(
+      'cmap.hint.true-wire',
+    );
+    const early = tryOn(state, { type: 'relate', a: 'zaino', word: 'fra', b: 'occupati' });
+    expect(early.feedbackKey).toBe('cmap.hint.cut-first');
+  });
+
+  test('la dimostrazione indica il filo da tagliare', () => {
+    expect(mapTargets({ type: 'unlink', wire: WRONG })).toEqual(['wire-zaino>liberi']);
+  });
+});
+
+describe('vibe coding', () => {
+  const code = content.activities.get('vibe-coding')!;
+  const rules = content.simulations.get('vibe-coding')!;
+  const steps = positions(code);
+  const current = (s: Session) => currentPosition(code, s)!.step;
+  const own = (s: Session) =>
+    demoActions(current(s).demo).reduce((now, action) => perform(code, rules, now, action).session, s);
+  const help = (mode: 'demo' | 'assisted') => (s: Session) =>
+    solve(code, rules, s, current(s).id, mode).session;
+  const until = (stepId: string) => {
+    let s = startSession(code, rules);
+    while (current(s).id !== stepId) s = help('assisted')(s);
+    return s.state as VibeState;
+  };
+  const tryOn = (state: VibeState, action: SimAction) => rules.apply(state, action);
+
+  test.each([
+    ['self', own],
+    ['demo', help('demo')],
+    ['assisted', help('assisted')],
+  ] as const)('%s porta a un cartello che dice il vero', (_, play) => {
+    const s = steps.reduce((now) => play(now), startSession(code, rules));
+    const state = s.state as VibeState;
+    expect(s.progress.completed).toBe(true);
+    expect(sign(state)).toBe(truly(state) > 0 ? 'free' : 'busy');
+  });
+
+  test('senza programma il cartello è spento e i posti non si toccano', () => {
+    const state = rules.initial() as VibeState;
+    expect(sign(state)).toBeNull();
+    expect(tryOn(state, { type: 'seat', seat: 0, who: 'person' }).accepted).toBe(false);
+  });
+
+  test('il primo programma conta come libero il posto con lo zaino', () => {
+    const state = until('errore');
+    expect(truly(state)).toBe(0);
+    expect(counted(state)).toBe(1);
+    expect(sign(state)).toBe('free');
+  });
+
+  test('il cartello cambia davvero secondo la richiesta scelta', () => {
+    const state = until('richiesta');
+    const better = tryOn(state, { type: 'improve', card: 'zaini' }).state as VibeState;
+    expect(sign(better)).toBe('busy');
+    const lazy = tryOn(state, { type: 'improve', card: 'sempre' });
+    const emptied = tryOn(lazy.state as VibeState, { type: 'seat', seat: 0, who: 'none' }).state as VibeState;
+    expect(sign(emptied)).toBe('busy');
+    expect(rules.check(emptied, 'improved').reached).toBe(false);
+    expect(tryOn(state, { type: 'improve', card: 'meglio' }).feedbackKey).toBe('vibe.hint.meglio');
   });
 });

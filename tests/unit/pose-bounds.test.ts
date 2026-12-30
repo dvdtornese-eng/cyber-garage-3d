@@ -1,16 +1,13 @@
-import { readFileSync } from 'node:fs';
 import { AnimationMixer, SkinnedMesh, Vector3 } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import { allowForPoses } from '../../src/animation/pose-bounds';
+import { loadModel } from './glb';
 
 describe('l’ingombro dei corpi animati', () => {
   it.each(['avatar-female', 'avatar-male', 'npc-ada', 'npc-tullio', 'byte'])(
     'tiene dentro %s in ogni posa, così niente sparisce da vicino',
     async (name) => {
-      const file = readFileSync(`src/assets/models/${name}.glb`);
-      const bytes = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer;
-      const { scene, animations } = await new GLTFLoader().parseAsync(bytes, '');
+      const { scene, animations } = await loadModel(name);
       allowForPoses(scene);
       const mixer = new AnimationMixer(scene);
       const vertex = new Vector3();

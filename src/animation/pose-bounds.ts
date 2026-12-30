@@ -4,7 +4,7 @@
 import { SkinnedMesh, type Object3D } from 'three';
 
 /** Di quanto una posa può portare una parte lontano da dove sta da fermi, in metri. */
-const REACH = 1;
+const REACH = 1.3;
 
 export function allowForPoses(root: Object3D): void {
   root.updateMatrixWorld(true);

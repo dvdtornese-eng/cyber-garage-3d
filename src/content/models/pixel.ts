@@ -6,6 +6,6 @@ export default {
   url,
   kind: 'mascot',
   credit: { author: 'original', license: 'original' },
-  budget: { triangles: 6500, kilobytes: 200, textureSize: 512 },
+  budget: { triangles: 12000, kilobytes: 650, textureSize: 1024 },
   animations: ['idle', 'wave', 'talk', 'walk', 'cheer', 'work'],
 } satisfies ModelDefinition;

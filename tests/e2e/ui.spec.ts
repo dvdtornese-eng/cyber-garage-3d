@@ -24,3 +24,42 @@ test('nel circuito l’avviso si legge intero e il pannello è alto quanto serve
   await side.evaluate((node) => (node.scrollTop = 0));
   await expect(safety).toBeInViewport({ ratio: 1 });
 });
+
+interface Traveller {
+  cyberGarage: { travel(areaId: string, spawnId?: string): Promise<void> };
+}
+
+test('la mappa del campus si scopre arrivando nei posti e si ricorda', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/apps/cyber-garage-3d/?debug');
+  await page.getByRole('button', { name: 'Nuova partita' }).click();
+  await expect(page.getByText('Preparo l’ambiente…')).toBeHidden();
+  const map = page.locator('.cg-bigmap');
+  const zone = (id: string) => map.locator(`[data-zone="${id}"]`);
+
+  await page.keyboard.press('m');
+  await expect(map).toContainText('Zone scoperte: 1 di 7');
+  await expect(zone('viale')).toHaveAttribute('data-known', 'true');
+  await expect(zone('ingresso')).toHaveAttribute('data-known', 'false');
+  // Ciò che sta in una zona coperta non compare.
+  await expect(map).not.toContainText('Ingresso del Garage');
+  await expect(map).toContainText('Stanza da scoprire');
+  await page.screenshot({ path: info.outputPath('mappa-inizio.png') });
+  await page.keyboard.press('m');
+
+  await page.evaluate(() => (window as unknown as Traveller).cyberGarage.travel('campus', 'from-garage'));
+  await expect(page.getByText('Hai scoperto: Ingresso del Garage')).toBeVisible();
+  await page.screenshot({ path: info.outputPath('scoperta.png') });
+  await page.keyboard.press('m');
+  await expect(map).toContainText('Zone scoperte: 2 di 7');
+  await expect(zone('ingresso')).toHaveAttribute('data-known', 'true');
+  await page.screenshot({ path: info.outputPath('mappa-dopo.png') });
+  await page.keyboard.press('m');
+
+  await page.waitForTimeout(800);
+  await page.reload();
+  await page.getByRole('button', { name: 'Continua' }).click();
+  await expect(page.getByText('Preparo l’ambiente…')).toBeHidden();
+  await page.keyboard.press('m');
+  await expect(map).toContainText('Zone scoperte: 2 di 7');
+});

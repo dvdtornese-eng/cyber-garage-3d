@@ -56,6 +56,15 @@ export function footprint(
   return ['rect', { ...box, transform: `rotate(${degrees} ${x} ${y})` }];
 }
 
+/** Spazio occupato da un nome scritto sulla pianta. */
+export interface NameBox {
+  left: number;
+  right: number;
+  y: number;
+}
+
+export const nameWidth = (text: string, fontSize: number): number => text.length * fontSize * 0.58;
+
 /**
  * Dove scrivere i nomi dei luoghi: sopra il segno, o sotto se sopra c'è già un altro nome.
  * Chi non trova posto resta senza (`null`): c'è comunque l'elenco accanto alla pianta.
@@ -64,10 +73,11 @@ export function placeNames(
   spots: ReadonlyArray<{ x: number; y: number; text: string }>,
   view: Pick<Projection, 'width'>,
   fontSize: number,
+  reserved: ReadonlyArray<NameBox> = [],
 ): Array<{ x: number; y: number } | null> {
-  const taken: Array<{ left: number; right: number; y: number }> = [];
+  const taken: NameBox[] = [...reserved];
   return spots.map((spot) => {
-    const half = (spot.text.length * fontSize * 0.58) / 2;
+    const half = nameWidth(spot.text, fontSize) / 2;
     const x = Math.max(half, Math.min(spot.x, view.width - half));
     for (const y of [spot.y - 6.5, spot.y + 6.5 + fontSize * 0.8]) {
       const box = { left: x - half, right: x + half, y };
