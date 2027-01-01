@@ -222,7 +222,7 @@ class Cantiere:
         return bpy.context.view_layer.objects.active
 
 
-def serramento(pezzo, u, w, sotto, sopra, montanti=6, nero="#23262b", davanzale=("#c9c2b4", "stone"), minuterie=None):
+def serramento(pezzo, u, w, sotto, sopra, montanti=6, nero="#23262b", davanzale=("#b9b1a2", "paint"), minuterie=None):
     """Infisso di una finestra in un vano profondo 42 cm, con 13 cm fuori dal vetro: cornice sul muro, telaio, montanti, traverso,
     un'anta apribile con maniglia e davanzale. `pezzo(u, y, d, misure, tinta, tipo, ...)` appoggia una scatola
     alla parete; `d` cresce verso la stanza. Il vetro sta dietro al telaio e non si modella qui.
