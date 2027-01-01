@@ -227,6 +227,8 @@ export async function bakedRoom(
     whenIdle(refine);
   };
   setTimeout(() => whenIdle(refine), 1500);
+  // Le geometrie restano in memoria anche per la visita dopo: una stanza lasciata a metà non deve più deciderne i tratti.
+  baked[0]?.addEventListener('dispose', () => (waiting.length = 0));
   return {
     objects: [...objects, rim],
     rim,

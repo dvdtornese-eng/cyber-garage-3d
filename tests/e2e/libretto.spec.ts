@@ -58,3 +58,51 @@ test('«Portami lì» porta davanti al banco, e una copia della partita si ripre
   );
   expect(explored).toEqual(['electronics-board']);
 });
+
+test('«Portami lì» lascia pronta la postazione chiesta, anche con qualcuno più vicino', async ({ page }) => {
+  await page.goto(ADDRESS);
+  await page.getByRole('button', { name: 'Nuova partita' }).click();
+  await expect(page.locator('.cg-minimap')).toBeVisible({ timeout: 90_000 });
+
+  const wrong = await page.evaluate(async () => {
+    const game = (window as unknown as Handle).cyberGarage;
+    const activities = [...game.content.activities.values()];
+    game.save.update((draft) => {
+      for (const { id } of activities)
+        draft.activities[id] = {
+          activityVersion: 1,
+          simulationVersion: 1,
+          completed: true,
+          times: 1,
+          firstAt: 1,
+          lastAt: 1,
+          completedModules: [],
+          completionMode: {},
+          current: null,
+          checkpoint: null,
+        };
+    });
+    let focused: string | null = null;
+    game.events.on('interaction:focus', ({ interactableId, npcId }) => (focused = interactableId ?? npcId));
+    const found: string[] = [];
+    const stations = [...game.content.areas.values()].flatMap(({ interactables }) => interactables);
+    for (const { id, stationId } of activities) {
+      const wanted = stations.find((station) =>
+        stationId
+          ? station.id === stationId
+          : station.actions.some((action) => action.kind === 'activity' && action.activityId === id),
+      );
+      // Un favore già reso toglie la sua postazione.
+      if (!game.meets(wanted?.requires)) continue;
+      if (!(await game.goTo({ kind: 'activity', activityId: id }))) found.push(`${id}: non ci arriva`);
+      // Senza scheda grafica un fotogramma dura anche un secondo: si aspetta la risposta, non un tempo fisso.
+      for (let tries = 0; tries < 50 && focused !== wanted?.id; tries++)
+        await new Promise((done) => setTimeout(done, 200));
+      // E deve restare quella.
+      await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 300)));
+      if (focused !== wanted?.id) found.push(`${id}: ${focused} invece di ${wanted?.id}`);
+    }
+    return found;
+  });
+  expect(wrong).toEqual([]);
+});

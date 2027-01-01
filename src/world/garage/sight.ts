@@ -34,6 +34,10 @@ export function createSight(rooms: readonly PlacedRoom[], open: (id: string) => 
   const EVERYWHERE: Wedge = { from: -Infinity, to: Infinity };
   // Uno spicchio di orizzonte per ogni porta attraversata, in radianti attorno alla direzione della camera.
   const wedges = rooms.map((): Wedge => ({ from: 0, to: 0 }));
+  /** Lo spicchio da cui si vede ogni stanza. */
+  const views = new Map(rooms.map(({ id }): [string, Wedge] => [id, { ...EVERYWHERE }]));
+  const scratch: Wedge = { from: 0, to: 0 };
+  let eye: Vector3 | null = null;
   /** Stanze in vista e quanto è lontano il varco da cui le si vede. */
   const seen = new Map<string, number>();
   const wrap = (angle: number) => angle - Math.PI * 2 * Math.round(angle / (Math.PI * 2));
@@ -59,6 +63,7 @@ export function createSight(rooms: readonly PlacedRoom[], open: (id: string) => 
   // Le stanze formano un albero: a ognuna si arriva da una porta sola.
   const reach = (id: string, camera: Vector3, view: Wedge, depth: number, far: number): void => {
     seen.set(id, far);
+    Object.assign(views.get(id)!, view);
     const wedge = wedges[depth]!;
     for (const link of links.get(id)!)
       // Un varco visto da dietro il suo muro è coperto dal muro.
@@ -73,11 +78,12 @@ export function createSight(rooms: readonly PlacedRoom[], open: (id: string) => 
   };
 
   /** `null`: la camera è fuori da ogni stanza, quindi si mostrano tutte. */
-  return (camera: PerspectiveCamera): ReadonlyMap<string, number> | null => {
+  const look = (camera: PerspectiveCamera): ReadonlyMap<string, number> | null => {
     const { x, z } = camera.position;
     const here = rooms.find(
       ({ min, max }) => x >= min[0] - 0.2 && x <= max[0] + 0.2 && z >= min[1] - 0.2 && z <= max[1] + 0.2,
     );
+    eye = here ? camera.position : null;
     if (!here) return null;
     camera.updateMatrixWorld();
     matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -86,5 +92,10 @@ export function createSight(rooms: readonly PlacedRoom[], open: (id: string) => 
     camera.getWorldDirection(forward);
     reach(here.id, camera.position, EVERYWHERE, 0, 0);
     return seen;
+  };
+  return {
+    look,
+    /** Se una cosa di quella stanza, in vista all'ultimo `look`, non è coperta dai muri attorno ai varchi. */
+    through: (id: string, box: Box3): boolean => !eye || narrow(box, eye, views.get(id)!, scratch),
   };
 }

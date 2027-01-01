@@ -14,11 +14,19 @@ const KEEP = 0.25;
 /** Di quanto un altro deve essere più vicino per prendere il posto. */
 const SWITCH = 0.3;
 
-/** Il più vicino fra quelli a portata; quello attuale resiste, così la scelta non sfarfalla. */
-export function select(candidates: readonly Candidate[], current: string | null): string | null {
+/**
+ * Il più vicino fra quelli a portata; quello attuale resiste, così la scelta non sfarfalla.
+ * `asked`, ciò davanti a cui il giocatore si è fatto portare, vince anche su chi è più vicino.
+ */
+export function select(
+  candidates: readonly Candidate[],
+  current: string | null,
+  asked: string | null = null,
+): string | null {
   let best: Candidate | null = null;
   let held: Candidate | null = null;
   for (const candidate of candidates) {
+    if (candidate.key === asked && candidate.distance <= candidate.radius + KEEP) return asked;
     if (candidate.key === current && candidate.distance <= candidate.radius + KEEP) held = candidate;
     if (candidate.distance <= candidate.radius && (!best || candidate.distance < best.distance))
       best = candidate;

@@ -1,4 +1,4 @@
-import { PerspectiveCamera } from 'three';
+import { Box3, PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { content } from '../../src/content';
 import { createSight } from '../../src/world/garage/sight';
@@ -10,7 +10,7 @@ function from(position: [number, number, number], target: [number, number, numbe
   const camera = new PerspectiveCamera(55, 16 / 9, 0.1, 100);
   camera.position.set(...position);
   camera.lookAt(...target);
-  const seen = sight(camera);
+  const seen = sight.look(camera);
   return seen && new Set(seen.keys());
 }
 
@@ -42,6 +42,14 @@ describe('stanze in vista', () => {
 
   it('dalla robotica, dritti nella porta, si vede la stanza delle reti', () => {
     expect(from([5.6, 2.6, -10.8], [12, 1.4, -10.8])).toContain('network');
+  });
+
+  it('dallo Studio le finestre dell’Officina restano dietro il muro', () => {
+    const window = new Box3(new Vector3(3, 1, 8.4), new Vector3(8, 3, 8.5));
+    expect(from([-16, 2.6, 1], [-8, 1.5, 1])).toContain('hangar');
+    expect(sight.through('hangar', window)).toBe(false);
+    from([0, 2.6, 0], [5, 1.5, 8]);
+    expect(sight.through('hangar', window)).toBe(true);
   });
 
   it('attraverso due porte si vede solo ciò che sta in fila', () => {
