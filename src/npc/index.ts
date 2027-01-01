@@ -15,7 +15,6 @@ import {
   type Object3D,
 } from 'three';
 import {
-  meetsAll,
   type AnchorTarget,
   type AreaDefinition,
   type CharacterAnimation,
@@ -150,12 +149,12 @@ export default ((game) => {
   const distanceTo = (c: Character): number =>
     player ? Math.hypot(c.walker.x - player[0], c.walker.z - player[2]) : Infinity;
 
-  const isOpen = (x: number, z: number) => meetsAll(roomAt(area?.rooms, x, z)?.requires, game.save.state);
+  const isOpen = (x: number, z: number) => game.meets(roomAt(area?.rooms, x, z)?.requires);
 
   /** I varchi delle stanze ancora chiuse fermano anche i personaggi, che cambiano giro quando si aprono. */
   function updateGates(): void {
     for (const gate of area?.gates ?? [])
-      navigator?.setObstacle(gate.id, meetsAll(gate.requires, game.save.state) ? null : gate.collider);
+      navigator?.setObstacle(gate.id, game.meets(gate.requires) ? null : gate.collider);
     for (const c of characters.values()) {
       const { routine, locked } = openRoutine(c.definition, isOpen);
       if (routine.length === c.routine.length) continue;

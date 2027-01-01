@@ -31,5 +31,15 @@ export interface Simulation<State extends Json = Json> {
   goalIds: readonly Id[];
   initial(): State;
   apply(state: State, action: SimAction): SimResult<State>;
-  check(state: State, goalId: Id): GoalResult;
+  /** `params`: dal passo dell'attività. Un obiettivo accetta ogni soluzione giusta, non solo quella della dimostrazione. */
+  check(state: State, goalId: Id, params?: Json): GoalResult;
 }
+
+/** Stato di partenza di un'attività: quello della simulazione con sopra la situazione dell'attività. */
+export const startState = (
+  simulation: Simulation,
+  { setup }: { setup?: { readonly [key: string]: Json } },
+): Json => {
+  const initial = simulation.initial();
+  return setup ? { ...(initial as object), ...setup } : initial;
+};

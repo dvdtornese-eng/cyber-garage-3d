@@ -63,7 +63,71 @@ describe('salvataggio', () => {
     delete old.visited;
     expect(parseSave(old)).toMatchObject({
       status: 'ok',
-      state: { version: 2, exploredObjects: ['board'], visited: ['garage'], location: { areaId: 'garage' } },
+      state: { version: 3, exploredObjects: ['board'], visited: ['garage'], location: { areaId: 'garage' } },
+    });
+  });
+
+  it('converte la versione 2 senza perdere niente', () => {
+    const activity = {
+      activityVersion: 1,
+      simulationVersion: 1,
+      completedModules: ['conoscere'],
+      completionMode: { 'conoscere/processore': 'demo' },
+      current: null,
+      checkpoint: { powered: true },
+    };
+    const { discoveries, minigames, favours, course, settings, ...rest } = newSave();
+    expect([discoveries, minigames, favours, course]).toEqual([{}, {}, [], null]);
+    const old = {
+      ...rest,
+      version: 2,
+      savedAt: 1000,
+      settings: { ...settings, muted: true, calm: undefined },
+      activities: {
+        'led-circuit': { ...activity, completed: true },
+        'robot-arm': { ...activity, completed: false },
+      },
+      exploredObjects: ['electronics-board'],
+      visited: ['campus', 'garage', 'garage/hangar'],
+      location: { areaId: 'garage', position: [1, 0, 2], heading: 0.5 },
+      world: { flags: { 'met-ada': true }, npcs: { ada: 3 } },
+    };
+    const parsed = parseSave(JSON.parse(JSON.stringify(old)));
+    expect(parsed).toEqual({
+      status: 'ok',
+      state: {
+        ...newSave(),
+        ...JSON.parse(JSON.stringify(old)),
+        version: 3,
+        settings: { ...settings, muted: true, calm: false },
+        activities: {
+          'led-circuit': { ...activity, completed: true, times: 1, firstAt: null, lastAt: null },
+          'robot-arm': { ...activity, completed: false, times: 0, firstAt: null, lastAt: null },
+        },
+      },
+    });
+  });
+
+  it('una copia si riprende, e la partita di prima non la sporca', async () => {
+    const first = (await openSave()).session;
+    first.update((draft) => {
+      draft.discoveries['under-the-table'] = 5;
+      draft.minigames.blink = { reached: 1, best: [3], plays: 2 };
+      draft.favours.push('guide-lamp');
+    });
+    const copy = first.copy();
+    await first.reset();
+    expect(await first.restore('{')).toBe('corrupt');
+    expect(await first.restore(JSON.stringify({ ...newSave(), version: 99 }))).toBe('newer');
+    expect(await first.restore(copy)).toBe('ok');
+    first.update((draft) => draft.exploredObjects.push('board'));
+    await first.flush();
+    const { state } = (await openSave()).session;
+    expect(state).toMatchObject({
+      discoveries: { 'under-the-table': 5 },
+      minigames: { blink: { reached: 1, best: [3], plays: 2 } },
+      favours: ['guide-lamp'],
+      exploredObjects: [],
     });
   });
 

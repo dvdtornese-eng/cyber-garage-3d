@@ -1,16 +1,37 @@
-import type { Id, TextKey } from './common';
+import type { Id, Json, TextKey } from './common';
 import type { Condition } from './conditions';
+import type { Subject } from './courses';
 import type { SimAction } from './simulation';
 
-/** Attività guidata: moduli in ordine, ogni modulo fatto di passi. */
+/**
+ * guided: insegna; case: una situazione da risolvere, un solo modulo; trial: chiude un corso;
+ * favour: fatta apposta per un favore; cross: serve ciò che si sa di due materie.
+ */
+export type ActivityKind = 'guided' | 'case' | 'trial' | 'favour' | 'cross';
+
+/** Attività: moduli in ordine, ogni modulo fatto di passi. */
 export interface ActivityDefinition {
   id: Id;
   version: number;
+  /** Assente: guidata. */
+  kind?: ActivityKind;
+  subject?: Subject;
   titleKey: TextKey;
   summaryKey: TextKey;
   level: 'intro' | 'basic' | 'intermediate';
   minutes?: number;
   simulationId: Id;
+  /** Situazione di partenza: le sole voci dello stato iniziale della simulazione che cambiano. */
+  setup?: { readonly [key: string]: Json };
+  /**
+   * Postazione dove si svolge. Basta questa riga perché il banco la proponga (`activitiesAt`) e il Libretto ci porti:
+   * le stanze non si toccano.
+   */
+  stationId?: Id;
+  /** Competenze che insegna o che usa. */
+  skills?: readonly Id[];
+  /** Le frasi del finale: «adesso sai che…». */
+  learnedKeys?: readonly TextKey[];
   /** Oggetto mostrato al centro della scena, se c'è. */
   objectId?: Id;
   requires?: readonly Condition[];
@@ -38,6 +59,8 @@ export interface ActivityStep {
   hintKeys: readonly TextKey[];
   /** Obiettivo della simulazione. */
   goalId: Id;
+  /** Parametri dell'obiettivo, letti da `check` della simulazione. */
+  goalParams?: Json;
   /** Tipi di azione offerti al giocatore in questo passo. */
   actionTypes: readonly string[];
   /** Soluzione verificata dai test: le sue azioni raggiungono `goalId`. */

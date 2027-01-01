@@ -28,6 +28,7 @@ const set = (setting: string, value: string): SimAction => ({ type: 'router', se
 export default {
   id: 'network-safety',
   version: 1,
+  subject: 'network',
   titleKey: 'net.title',
   summaryKey: 'net.summary',
   level: 'basic',

@@ -1,0 +1,60 @@
+import { expect, test } from '@playwright/test';
+import type { GameContext } from '../../src/contracts';
+
+type Handle = { cyberGarage: GameContext };
+const ADDRESS = '/apps/cyber-garage-3d/?debug';
+
+test('«Portami lì» porta davanti al banco, e una copia della partita si riprende', async ({ page }) => {
+  await page.goto(ADDRESS);
+  await page.getByRole('button', { name: 'Nuova partita' }).click();
+  await expect(page.locator('.cg-minimap')).toBeVisible({ timeout: 90_000 });
+
+  const goTo = (activityId: string) =>
+    page.evaluate(async (id) => {
+      const game = (window as unknown as Handle).cyberGarage;
+      const arrived = await game.goTo({ kind: 'activity', activityId: id });
+      // Un fotogramma, perché il giocatore si sposti davvero.
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      return { arrived, at: game.locate({ kind: 'player' }) };
+    }, activityId);
+
+  // Dalla piazza; il braccio robotico è ancora dietro una porta chiusa.
+  expect((await goTo('robot-arm')).arrived).toBe(false);
+  const board = await goTo('led-circuit');
+  expect(board.arrived).toBe(true);
+  await page.evaluate(() =>
+    (window as unknown as Handle).cyberGarage.save.update((draft) => {
+      draft.activities['led-circuit'] = {
+        activityVersion: 1,
+        simulationVersion: 1,
+        completed: true,
+        times: 1,
+        firstAt: 1,
+        lastAt: 1,
+        completedModules: [],
+        completionMode: {},
+        current: null,
+        checkpoint: null,
+      };
+    }),
+  );
+  // Stessa area: si sposta senza ricaricarla.
+  const robot = await goTo('robot-arm');
+  expect(robot.arrived).toBe(true);
+  expect(robot.at).not.toEqual(board.at);
+
+  const restored = await page.evaluate(() => {
+    const { save } = (window as unknown as Handle).cyberGarage;
+    const copy = JSON.parse(save.copy());
+    copy.exploredObjects = ['electronics-board'];
+    return save.restore(JSON.stringify(copy));
+  });
+  expect(restored).toBe('ok');
+  // Uscendo, la partita di prima prova a salvarsi: non deve coprire la copia.
+  await page.goto(ADDRESS);
+  await expect(page.getByRole('button', { name: 'Continua' })).toBeVisible();
+  const explored = await page.evaluate(
+    () => (window as unknown as Handle).cyberGarage.save.state.exploredObjects,
+  );
+  expect(explored).toEqual(['electronics-board']);
+});

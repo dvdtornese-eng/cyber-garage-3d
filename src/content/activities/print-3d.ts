@@ -32,6 +32,7 @@ const defect = (where: string, how: string): SimAction[] => [
 export default {
   id: 'print-3d',
   version: 1,
+  subject: 'printing',
   titleKey: 'print.title',
   summaryKey: 'print.summary',
   level: 'basic',

@@ -11,6 +11,7 @@ import {
   openModule,
   perform,
   solve,
+  stamp,
   startSession,
   type Outcome,
 } from './session';
@@ -116,12 +117,14 @@ export function createGuide(host: HTMLElement, { game, activityId }: GuideOption
     if (completed) {
       const moduleId = completed.module.id;
       const stepId = completed.step.id;
+      const first = session.progress.times === 0;
+      if (outcome.activityCompleted) session = { ...session, progress: stamp(session.progress, Date.now()) };
       const mode = session.progress.completionMode[`${moduleId}/${stepId}`]!;
       save();
       followStep();
       game.events.emit('step:completed', { activityId, moduleId, stepId, mode });
       if (outcome.moduleCompleted) game.events.emit('module:completed', { activityId, moduleId });
-      if (outcome.activityCompleted) game.events.emit('activity:completed', { activityId });
+      if (outcome.activityCompleted) game.events.emit('activity:completed', { activityId, first });
       feedback = [...feedback, t(completed.step.successKey)];
       cheer = true;
     }

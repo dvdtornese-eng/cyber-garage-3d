@@ -10,6 +10,7 @@ function start(dialogue = hello, state: SaveState = newSave()) {
   const conversation = startConversation({
     npcId: 'guide',
     dialogue,
+    content: example,
     save: { state, update: (change) => change(state) },
     events: { emit: (type, event) => void events.push([type, event]) },
   });

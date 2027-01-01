@@ -1,6 +1,7 @@
 import type { HelpMode } from './activity';
 import type { SoundCue } from './audio';
-import type { Id, TextKey, Vec3 } from './common';
+import type { Id, Pose, TextKey, Vec3 } from './common';
+import type { Posture } from './courses';
 import type { InteractionTarget } from './world';
 
 /** Posizione a schermo in pixel CSS, dall'angolo in alto a sinistra del gioco. */
@@ -34,11 +35,27 @@ export interface GameEvents {
   'dialogue:framing': { head: Vec3; heading: number };
   /** Fa sedere il giocatore in un posto, inquadrato da `view`; si rialza al primo tasto di movimento. */
   'player:sit': { position: Vec3; heading: number; view: number };
+  /** Sposta il giocatore in un punto della stessa area: lo usa `game.goTo`. */
+  'player:place': Pose;
+  'player:posture': { posture: Posture };
   /** Frase breve detta passando, senza aprire un dialogo. */
   'npc:bark': { npcId: Id; textKey: TextKey };
   'step:completed': { activityId: Id; moduleId: Id; stepId: Id; mode: HelpMode };
   'module:completed': { activityId: Id; moduleId: Id };
-  'activity:completed': { activityId: Id };
+  /** A ogni passata finita: `first` solo la prima volta. Il salvataggio è già aggiornato. */
+  'activity:completed': { activityId: Id; first: boolean };
+  /** Con l'attività appena finita si è chiuso anche un corso. Arriva subito dopo `activity:completed`. */
+  'course:completed': { courseId: Id };
+  /** Qualcuno ha chiesto un favore e il giocatore ha detto sì. */
+  'favour:offered': { favourId: Id };
+  /** `first` falso: la si riguarda. */
+  'discovery:found': { discoveryId: Id; first: boolean };
+  /** La prima volta che si apre un minigioco. */
+  'minigame:found': { minigameId: Id };
+  /** `level` da 0. `record`: risultato migliore di prima. */
+  'minigame:finished': { minigameId: Id; level: number; won: boolean; score: number; record: boolean };
+  /** Chiede di aprire il Libretto, per esempio dal finale di un'attività. */
+  'journal:open': { courseId?: Id };
   /** Scritta a schermo. 'status' è annunciata con calma, 'alert' subito. */
   notify: { textKey: TextKey; tone: 'status' | 'alert'; seconds?: number };
   sound: { cue: SoundCue };
