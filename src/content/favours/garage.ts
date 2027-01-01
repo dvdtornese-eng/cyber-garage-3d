@@ -8,4 +8,19 @@ export default [
     summaryKey: 'favour.gino.summary',
     target: { kind: 'activity', activityId: 'gino-prop' },
   },
+  {
+    id: 'un-cassetto-di-led',
+    npcId: 'ada',
+    titleKey: 'favour.leds.title',
+    summaryKey: 'favour.leds.summary',
+    target: { kind: 'activity', activityId: 'led-drawer' },
+  },
+  {
+    // Nives sta in piazza, ma il suo vaso aspetta sul banco di Elettronica, dove c'è il sensore.
+    id: 'il-basilico-ha-sete',
+    npcId: 'nives',
+    titleKey: 'favour.basil.title',
+    summaryKey: 'favour.basil.summary',
+    target: { kind: 'activity', activityId: 'basil-water' },
+  },
 ] satisfies FavourDefinition[];

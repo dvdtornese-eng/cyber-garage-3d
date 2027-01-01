@@ -248,6 +248,41 @@ describe('il sistema dei personaggi', () => {
     expect(t.barks().map((b) => b.textKey)).toEqual(['npc.pixel.cheer.led-circuit']);
   });
 
+  it('a fine attività chi è lì vicino si volta, e parla uno solo', async () => {
+    const t = fakeGame();
+    await t.enter();
+    const [x, , z] = t.at('pixel')!;
+    // Abbastanza lontano da non farsi salutare, abbastanza vicino da essere visto.
+    const player: Vec3 = [x - 5, 0, z];
+    t.game.player = player;
+    const near = ['pixel', 'nives', 'tullio', 'miro', 'amal'].filter((id) => {
+      const [ax, , az] = t.at(id)!;
+      return Math.hypot(player[0] - ax, player[2] - az) <= 7;
+    });
+    t.game.events.emit('activity:completed', { activityId: 'led-circuit' });
+    t.run(1);
+    expect(t.barks()).toHaveLength(1);
+    for (const id of near) {
+      const [ax, , az] = t.at(id)!;
+      const person = t.scene.getObjectByName(`npc-${id}`)!;
+      const off = Math.atan2(player[0] - ax, player[2] - az) - person.rotation.y;
+      expect(Math.cos(off)).toBeGreaterThan(0.9);
+    }
+  });
+
+  it('dopo una partita persa nessuno fa i complimenti', async () => {
+    const t = fakeGame();
+    await t.enter();
+    const [x, , z] = t.at('tullio')!;
+    t.game.player = [x - 5, 0, z];
+    t.game.events.emit('minigame:finished', { minigameId: 'radio-tuner', won: false });
+    t.run(1);
+    expect(t.barks()).toEqual([]);
+    t.game.events.emit('minigame:finished', { minigameId: 'radio-tuner', won: true });
+    t.run(1);
+    expect(t.barks().map((b) => b.textKey)).toContain('npc.tullio.cheer.radio-tuner');
+  });
+
   it('segna le novità solo a una nuova visita', async () => {
     const t = fakeGame();
     await t.enter();

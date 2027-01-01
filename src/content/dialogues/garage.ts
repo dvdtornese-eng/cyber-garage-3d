@@ -1,4 +1,5 @@
 import type { Condition, DialogueChoice, DialogueDefinition } from '../../contracts';
+import { favourTalk } from '../../npc/logic/favours';
 
 const flag = (name: string): Condition => ({ kind: 'flag', flag: name });
 const ledStarted: Condition = { kind: 'activity-started', activityId: 'led-circuit' };
@@ -84,9 +85,15 @@ const byte: DialogueDefinition = {
   ],
 };
 
+const adaLeds = favourTalk('ada', 'leds', 'un-cassetto-di-led', {
+  kind: 'activity-completed',
+  activityId: 'led-drawer',
+});
+
 const ada: DialogueDefinition = {
   id: 'ada',
   entries: [
+    adaLeds.entry,
     { nodeId: 'done', when: [ledDone, flag('met-ada')] },
     { nodeId: 'wires', when: [placed, flag('met-ada')] },
     { nodeId: 'board', when: [boardSeen, flag('met-ada')] },
@@ -103,11 +110,13 @@ const ada: DialogueDefinition = {
       choices: [
         { textKey: 'dlg.ada.ask-led', next: 'led' },
         { textKey: 'dlg.ada.ask-board', next: 'board-tip' },
+        ...adaLeds.ask,
         { textKey: 'dlg.common.later', next: null },
       ],
     })),
     { id: 'led', speaker: 'ada', animation: 'talk', textKey: 'dlg.ada.led' },
     { id: 'board-tip', speaker: 'ada', animation: 'talk', textKey: 'dlg.ada.board-tip' },
+    ...adaLeds.nodes,
   ],
 };
 
