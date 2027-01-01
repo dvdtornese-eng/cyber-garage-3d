@@ -222,6 +222,49 @@ class Cantiere:
         return bpy.context.view_layer.objects.active
 
 
+def serramento(pezzo, u, w, sotto, sopra, montanti=6, nero="#23262b", davanzale=("#c9c2b4", "stone")):
+    """Infisso di una finestra dentro un vano profondo 30 cm: cornice sul muro, telaio, montanti, traverso,
+    un'anta apribile con maniglia e davanzale. `pezzo(u, y, d, misure, tinta, tipo, ...)` appoggia una scatola
+    alla parete; `d` cresce verso la stanza. Il vetro sta dietro al telaio e non si modella qui."""
+    alto, mezzo = sopra - sotto, (sotto + sopra) / 2
+
+    def cornice(a, b, giu, su, largo, d, fondo, tinta, tipo="metal", r=0.006, sotto_si=True):
+        """Quattro profili dentro il rettangolo a..b, giu..su."""
+        for x in (a + largo / 2, b - largo / 2):
+            pezzo(x, (giu + su) / 2, d, (largo, su - giu, fondo), tinta, tipo, r=r)
+        for y in (su - largo / 2, giu + largo / 2)[: 2 if sotto_si else 1]:
+            pezzo((a + b) / 2, y, d, (b - a - 2 * largo, largo, fondo), tinta, tipo, r=r)
+
+    sinistra, destra, base = u - w / 2, u + w / 2, sotto + 0.025
+    # Cornice in ferro a filo del muro, che chiude lo spigolo del vano.
+    cornice(sinistra - 0.07, destra + 0.07, base, sopra + 0.07, 0.07, 0.01, 0.02, nero, r=0.004, sotto_si=False)
+    # Telaio fisso, con il fermavetro più arretrato che fa il secondo gradino.
+    cornice(sinistra, destra, base, sopra, 0.085, -0.23, 0.12, nero, r=0.012)
+    cornice(sinistra + 0.085, destra - 0.085, base + 0.085, sopra - 0.085, 0.022, -0.262, 0.036, "#3a3f47", r=0)
+    traverso = sotto + alto * 0.68
+    pezzo(u, traverso, -0.23, (w - 0.17, 0.07, 0.11), nero, "metal", r=0.01)
+    passo = (w - 0.17) / (montanti - 1)
+    for i in range(1, montanti - 1):
+        x = sinistra + 0.085 + passo * i
+        largo = 0.06 if i % 2 == 0 else 0.038
+        pezzo(x, mezzo, -0.232, (largo, alto - 0.15, 0.1), nero, "metal", r=0.008)
+        # Il coprifilo chiaro davanti al montante prende la luce e ne fa leggere lo spessore.
+        pezzo(x, mezzo, -0.178, (0.012, alto - 0.17, 0.008), "#5b626d", "metal", r=0)
+    # L'anta che si apre: un secondo telaio nel campo basso, con maniglia e cerniere.
+    if montanti > 3:
+        a = sinistra + 0.085 + passo * 1
+        b, giu, su = a + passo, base + 0.09, traverso - 0.04
+        cornice(a + 0.026, b - 0.026, giu, su, 0.05, -0.2, 0.07, "#3a3f47", r=0.008)
+        maniglia = giu + (su - giu) * 0.46
+        pezzo(b - 0.052, maniglia, -0.158, (0.028, 0.07, 0.016), "#c7ccd4", "metal", r=0.004)
+        pezzo(b - 0.052, maniglia - 0.055, -0.14, (0.022, 0.13, 0.022), "#c7ccd4", "metal", r=0.008)
+        for y in (giu + 0.16, su - 0.16):
+            pezzo(a + 0.03, y, -0.16, (0.018, 0.09, 0.018), "#8b919c", "metal", r=0.005)
+    # Davanzale: lastra con il bordo arrotondato, che sporge, e la fascia sotto.
+    pezzo(u, sotto, -0.085, (w + 0.24, 0.05, 0.43), *davanzale, r=0.016, giri=2)
+    pezzo(u, sotto - 0.06, 0.015, (w + 0.14, 0.07, 0.03), nero, "metal", r=0.006)
+
+
 class Stanza:
     """Il guscio di una stanza: pareti, varchi, finestre, lampade sospese e piste di luce, con lo stesso disegno ovunque."""
 
@@ -270,11 +313,7 @@ class Stanza:
             q = [t(a, sotto), t(a, sotto, -fondo), t(a, sopra, -fondo), t(a, sopra)]
             self.k.lastra(q if s < 0 else q[::-1], self.CHIARO, "plaster")
         self.k.lastra([t(u - w / 2, sopra), t(u - w / 2, sopra, -fondo), t(u + w / 2, sopra, -fondo), t(u + w / 2, sopra)], self.CHIARO, "plaster")
-        self.pezzo(lato, u, sotto, -0.08, (w + 0.1, 0.05, 0.42), self.NERO, r=0.008)
-        for y in (sotto + 0.05, sotto + alto * 0.68, sopra - 0.03):
-            self.pezzo(lato, u, y, -0.22, (w, 0.055, 0.06), self.NERO, r=0.006)
-        for i in range(montanti):
-            self.pezzo(lato, u - w / 2 + 0.035 + (w - 0.07) * i / (montanti - 1), sotto + alto / 2, -0.22, (0.05, alto, 0.055), self.NERO, r=0.006)
+        serramento(lambda *a, **c: self.pezzo(lato, *a, **c), u, w, sotto, sopra, montanti, self.NERO)
 
     def portale(self, lato, u, w, alta):
         """Telaio passante in acciaio nero con il filo di luce sulle due facce."""
