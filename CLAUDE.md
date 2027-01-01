@@ -13,7 +13,8 @@ Gioco 3D educativo per computer: campus esplorabile, oggetti da smontare, attivi
 - Solo computer: mouse e tastiera. Niente lavoro su touch.
 - Gratis: niente account, pubblicità, tracciamento, server o AI durante il gioco.
 - Nessuna richiesta fuori dalla cartella del gioco, nessun WebAssembly, nessuno script nell'HTML.
-- Parole dell'interfaccia: mappa, moduli, sfide, attività. Mai «missioni».
+- Parole dell'interfaccia: mappa, moduli, sfide, attività, casi, favori (chiesti dalle persone), giochi (arcade nascosti). Mai «missioni».
+- Ogni contenuto nuovo segue la skill `nuovo-contenuto` e ha la sua riga in `docs/catalogo.tsv`.
 - Soggetti generici: «scheda elettronica». Nessun marchio o prodotto reale, nei testi e nei modelli.
 - Il nome del gioco sta solo in `app.name` (`src/content/texts/it/app.ts`) e nel titolo di `index.html`.
 - Ogni passo guidato: «Provo da solo», «Mostrami come si fa», «Completalo per me». Nessuna penalità, errori spiegati con gentilezza.

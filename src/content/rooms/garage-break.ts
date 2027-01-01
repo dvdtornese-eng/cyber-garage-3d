@@ -24,6 +24,8 @@ export const CHAIR_RADIUS = 0.25;
 export const SOFA = { x: 2.6, z: 5.35, w: 2.8, d: 0.9 };
 export const COFFEE_TABLE = { x: 2.6, z: 3.95, radius: 0.45 };
 export const FOOSBALL = { x: 2.9, z: 0.95, w: 1.3, d: 0.9 };
+/** Il mobile dei giochi, contro la parete est: fronte a ovest. */
+export const GAMES_CABINET = { x: 4.6, z: 2.6, w: 0.65, d: 0.72 };
 export const PLANTS = [
   [-4.5, -5.5],
   [4.5, -5.5],
@@ -76,7 +78,7 @@ export default {
   size: [10, 12],
   doors: [{ to: 'hangar', side: 'west', at: 3, width: 2.2 }],
   colliders: [
-    ...[...MACHINES, COUNTER, SOFA, COAT_RACK, FOOSBALL].map(({ x, z, w, d }) => ({
+    ...[...MACHINES, COUNTER, SOFA, COAT_RACK, FOOSBALL, GAMES_CABINET].map(({ x, z, w, d }) => ({
       kind: 'box' as const,
       center: [x, z] as const,
       size: [w, d] as const,

@@ -1,0 +1,16 @@
+id	tipo	nome	dove
+concept-map	guidata	La mappa dell'area pausa	Idee
+drone-build	guidata	Monta, controlla e vola	Droni
+led-circuit	guidata	Accendi il LED	Elettronica
+network-safety	guidata	Proteggi l'area pausa	Reti
+print-3d	guidata	La prima stampa	Stampa 3D
+robot-arm	guidata	Il braccio robotico	Robotica
+second-brain	guidata	Il tuo secondo cervello	Idee
+vibe-coding	guidata	Il cartello dell'area pausa	Idee
+electronics-board	oggetto	La scheda, pezzo per pezzo	Elettronica
+dal-disegno-al-pezzo	corso	Dal disegno al pezzo	Stampa 3D
+dall-appunto-al-codice	corso	Dall'appunto al codice	Idee
+il-braccio-obbedisce	corso	Il braccio obbedisce	Robotica
+la-rete-in-ordine	corso	La rete in ordine	Reti
+monta-e-fai-volare	corso	Monta e fai volare	Droni
+una-luce-che-funziona	corso	Una luce che funziona	Elettronica
