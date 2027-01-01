@@ -22,7 +22,7 @@ export const layout = {
     [-5, -1],
     [-5, -11.5],
     [5, 12],
-    [5, 6],
+    [5, 5],
     [5, -3],
     [5, -12.5],
   ] as const satisfies readonly Point[],
