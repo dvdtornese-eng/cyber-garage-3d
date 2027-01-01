@@ -3,11 +3,13 @@
 
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { disposeTree } from '../../rendering/dispose';
+import { surfaced, withSurfaces, type SurfaceKind } from '../../rendering/surfaces';
 import type { ShellContext } from '../shell/types';
 import { BALL_RADIUS, FIELD, GOALS_TO_WIN, GOAL_HALF, KICK_TIME, RODS, type Match } from './logic';
 
+// Stessi colori e stesse superfici del tavolo costruito per la stanza (scripts/stanze/pausa.py).
 const COLOR = {
   field: '#2f7a4b',
   line: '#e9e2d2',
@@ -19,67 +21,111 @@ const COLOR = {
   team: ['#1f9c9c', '#c2412d'],
   skin: '#b97f5c',
   hair: '#2a1c14',
+  shorts: '#e9e2d2',
   legs: '#2a2f38',
+  /** Il legno che affiora dove la vernice è consumata. */
+  worn: '#d2b48c',
   ball: '#f2efe6',
+  night: '#16110e',
+  rug: ['#9a4a3a', '#e9e2d2', '#24606a'],
+  diamonds: ['#3a828c', '#c99a2e', '#3a828c', '#e9e2d2'],
 } as const;
 
 const ROD_HEIGHT = 0.082;
 const WALL = { thick: 0.05, height: 0.1 } as const;
+const FLOOR = -0.76;
+/** La stanza sotto il tavolo sta in penombra: conta il campo. */
+const SHADE = 0.55;
 
-/** Venature disegnate una volta: il legno non deve sembrare plastica. */
-function grain(base: string): THREE.Texture | null {
-  if (typeof document === 'undefined') return null;
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 128;
-  const paint = canvas.getContext('2d');
-  if (!paint) return null;
-  paint.fillStyle = base;
-  paint.fillRect(0, 0, canvas.width, canvas.height);
-  for (let i = 0; i < 90; i++) {
-    const y = (i * 53) % canvas.height;
-    paint.strokeStyle = i % 2 ? 'rgba(60,30,10,0.22)' : 'rgba(255,220,180,0.13)';
-    paint.lineWidth = 1 + (i % 3);
-    paint.beginPath();
-    paint.moveTo(0, y);
-    for (let x = 64; x <= canvas.width; x += 64)
-      paint.lineTo(x, y + Math.sin((x + i * 37) / 90) * (2 + (i % 4)));
-    paint.stroke();
-  }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
-
-const standard = (color: string, roughness: number, metalness = 0, map: THREE.Texture | null = null) =>
-  new THREE.MeshStandardMaterial({ color: map ? '#ffffff' : color, roughness, metalness, map });
-
-/** Una parte dell'omino, con il suo colore nei vertici: così l'intera fila è un solo disegno. */
-function tinted(geometry: THREE.BufferGeometry, color: string, y: number, z: number): THREE.BufferGeometry {
+/**
+ * Un pezzo colorato nei vertici, con la sua superficie vera, al suo posto: le parti ferme si uniscono in un
+ * disegno solo. Le superfici si preparano prima di spostare il pezzo.
+ */
+function piece(
+  geometry: THREE.BufferGeometry,
+  kind: SurfaceKind,
+  color: string,
+  x = 0,
+  y = 0,
+  z = 0,
+  shade = 1,
+): THREE.BufferGeometry {
   const flat = geometry.index ? geometry.toNonIndexed() : geometry;
   if (flat !== geometry) geometry.dispose();
-  const { r, g, b } = new THREE.Color(color);
+  surfaced(flat, kind);
+  const { r, g, b } = new THREE.Color(color).multiplyScalar(shade);
   const count = flat.getAttribute('position').count;
   const colors = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) colors.set([r, g, b], i * 3);
   flat.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  return flat.translate(0, y, z);
+  return flat.translate(x, y, z);
 }
 
-/** Gli omini di una stecca (piede, gambe, maglia con le spalle, testa e capelli) e la manopola. Origine sull'asta. */
-function players(shirt: string, men: readonly number[], handle: THREE.BufferGeometry): THREE.BufferGeometry {
-  const parts = men.flatMap((z) => [
-    tinted(new RoundedBoxGeometry(0.026, 0.018, 0.036, 2, 0.006), COLOR.black, -0.064, z),
-    tinted(new RoundedBoxGeometry(0.018, 0.032, 0.028, 2, 0.006), COLOR.legs, -0.042, z),
-    tinted(new RoundedBoxGeometry(0.024, 0.038, 0.032, 3, 0.009), shirt, -0.008, z),
-    tinted(new RoundedBoxGeometry(0.022, 0.014, 0.05, 2, 0.006), shirt, 0.008, z),
-    tinted(new THREE.SphereGeometry(0.0115, 16, 12), COLOR.skin, 0.029, z),
-    tinted(new THREE.SphereGeometry(0.0125, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), COLOR.hair, 0.0315, z),
-  ]);
-  parts.push(handle);
-  const merged = mergeGeometries(parts);
-  for (const part of parts) part.dispose();
-  return merged;
+/**
+ * Il profilo dell'omino, tornito in un pezzo solo, dal piede ai capelli. Per ogni anello: altezza rispetto
+ * all'asta, raggio, quanto si stringe verso la porta (x) e quanto si allarga lungo l'asta (z).
+ */
+const PROFILE = [
+  [-0.074, 0, 0.8, 1.2],
+  [-0.074, 0.015, 0.8, 1.25],
+  [-0.058, 0.0165, 0.8, 1.25],
+  [-0.045, 0.01, 0.9, 1.2],
+  [-0.022, 0.0125, 0.85, 1.25],
+  [-0.008, 0.0165, 0.8, 1.25],
+  [0.013, 0.022, 0.75, 1.4],
+  [0.021, 0.007, 1, 1],
+  [0.031, 0.0115, 1, 1],
+  [0.04, 0.0095, 1, 1],
+  [0.044, 0, 1, 1],
+] as const;
+/** Fasce di vernice: da dove comincia ogni colore, salendo. La maglia è quella della squadra. */
+const BANDS = [
+  [0.039, COLOR.hair],
+  [0.019, COLOR.skin],
+  [-0.009, 'shirt'],
+  [-0.021, COLOR.shorts],
+  [-1, COLOR.legs],
+] as const;
+/** Gli spigoli che la pallina e le dita consumano: la punta del piede e le spalle. */
+const EDGES = [-0.074, -0.058, 0.013];
+
+function figurine(shirt: string): THREE.BufferGeometry {
+  const lathe = new THREE.LatheGeometry(
+    PROFILE.map(([y, radius]) => new THREE.Vector2(radius, y)),
+    8,
+  );
+  // Cucita in un pezzo solo: la luce scorre liscia, come su un omino tornito e verniciato.
+  lathe.deleteAttribute('uv');
+  lathe.deleteAttribute('normal');
+  const turned = mergeVertices(lathe);
+  lathe.dispose();
+  const ring = (y: number) =>
+    PROFILE.reduce((best, row) => (Math.abs(row[0] - y) < Math.abs(best[0] - y) ? row : best));
+  const points = turned.getAttribute('position');
+  for (let i = 0; i < points.count; i++) {
+    const [, , slim, wide] = ring(points.getY(i));
+    points.setX(i, points.getX(i) * slim);
+    points.setZ(i, points.getZ(i) * wide);
+  }
+  turned.computeVertexNormals();
+  const body = turned.toNonIndexed();
+  turned.dispose();
+  const position = body.getAttribute('position');
+  const colors = new Float32Array(position.count * 3);
+  const paint = new THREE.Color();
+  const worn = new THREE.Color(COLOR.worn);
+  for (let i = 0; i < position.count; i += 3) {
+    // Un colore per faccia: le fasce di vernice hanno il bordo netto.
+    const middle = (position.getY(i) + position.getY(i + 1) + position.getY(i + 2)) / 3;
+    const band = BANDS.find(([from]) => middle >= from)![1];
+    for (let k = i; k < i + 3; k++) {
+      paint.set(band === 'shirt' ? shirt : band);
+      if (EDGES.some((edge) => Math.abs(edge - position.getY(k)) < 0.001)) paint.lerp(worn, 0.3);
+      colors.set([paint.r, paint.g, paint.b], k * 3);
+    }
+  }
+  body.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return body;
 }
 
 export interface Table {
@@ -92,14 +138,9 @@ export interface Table {
 export function createTable({ quality, environment, canvas, reducedMotion }: ShellContext): Table {
   const scene = new THREE.Scene();
   const detail = quality.level !== 'low';
-  if (detail) {
-    scene.environment = environment('studio');
-    scene.environmentIntensity = 0.55;
-    // La stanza resta attorno, sfocata.
-    scene.background = environment('workshop');
-    scene.backgroundBlurriness = 0.35;
-    scene.backgroundIntensity = 0.4;
-  } else scene.background = new THREE.Color('#2b221a');
+  scene.environment = environment('studio');
+  scene.environmentIntensity = 0.55;
+  scene.background = new THREE.Color(COLOR.night);
 
   const sun = new THREE.DirectionalLight('#ffe2bd', 1.9);
   sun.position.set(-0.7, 1.8, 0.9);
@@ -108,17 +149,11 @@ export function createTable({ quality, environment, canvas, reducedMotion }: She
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.004;
   Object.assign(sun.shadow.camera, { left: -0.9, right: 0.9, top: 0.7, bottom: -0.7, near: 0.8, far: 3.5 });
-  const fill = new THREE.HemisphereLight('#fff1dd', '#40302a', detail ? 0.35 : 2);
+  const fill = new THREE.HemisphereLight('#fff1dd', '#40302a', detail ? 0.35 : 1.2);
   scene.add(sun, fill);
 
-  const woodMap = grain(COLOR.wood);
-  const darkMap = grain(COLOR.dark);
-  const wood = standard(COLOR.wood, 0.5, 0, woodMap);
-  const dark = standard(COLOR.dark, 0.65, 0, darkMap);
-  const chrome = standard(COLOR.chrome, 0.22, 1);
-  const black = standard(COLOR.black, 0.55);
-  const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42 });
-  const line = standard(COLOR.line, 0.8);
+  const solid = withSurfaces(new THREE.MeshStandardMaterial({ vertexColors: true }));
+  const glossy = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28 });
 
   const add = (
     geometry: THREE.BufferGeometry,
@@ -134,105 +169,206 @@ export function createTable({ quality, environment, canvas, reducedMotion }: She
     parent.add(mesh);
     return mesh;
   };
+  const fixed: THREE.BufferGeometry[] = [];
+  const box = (
+    kind: SurfaceKind,
+    color: string,
+    [w, h, d]: [number, number, number],
+    x: number,
+    y: number,
+    z: number,
+    radius = 0,
+    shade = 1,
+  ) =>
+    fixed.push(
+      piece(
+        radius ? new RoundedBoxGeometry(w, h, d, 2, radius) : new THREE.BoxGeometry(w, h, d),
+        kind,
+        color,
+        x,
+        y,
+        z,
+        shade,
+      ),
+    );
 
   // Il campo, con le righe.
   const { length, width } = FIELD;
-  add(new THREE.BoxGeometry(length, 0.02, width), standard(COLOR.field, 0.92), 0, -0.01, 0);
-  const marks = [
-    new THREE.BoxGeometry(0.008, 0.001, width),
-    new THREE.RingGeometry(0.082, 0.09, 48).rotateX(-Math.PI / 2),
-    ...[-1, 1].flatMap((end) => [
-      new THREE.BoxGeometry(0.006, 0.001, 0.3).translate(end * (length / 2 - 0.09), 0, 0),
-      new THREE.BoxGeometry(0.09, 0.001, 0.006).translate(end * (length / 2 - 0.045), 0, -0.15),
-      new THREE.BoxGeometry(0.09, 0.001, 0.006).translate(end * (length / 2 - 0.045), 0, 0.15),
-    ]),
-  ];
-  const plain = marks.map((mark) => (mark.index ? mark.toNonIndexed() : mark));
-  add(mergeGeometries(plain), line, 0, 0.001, 0);
-  for (const mark of [...marks, ...plain]) mark.dispose();
-
-  // Le parti ferme dello stesso materiale fanno un disegno solo.
-  const fused = (material: THREE.Material, pieces: THREE.BufferGeometry[]) => {
-    const flat = pieces.map((piece) => (piece.index ? piece.toNonIndexed() : piece));
-    add(mergeGeometries(flat), material, 0, 0, 0);
-    for (const piece of [...pieces, ...flat]) piece.dispose();
-  };
-  const timber: THREE.BufferGeometry[] = [];
-  const iron: THREE.BufferGeometry[] = [];
+  box('fabric', COLOR.field, [length, 0.02, width], 0, -0.01, 0);
+  box('paint', COLOR.line, [0.008, 0.001, width], 0, 0.001, 0);
+  fixed.push(
+    piece(new THREE.RingGeometry(0.082, 0.09, 48).rotateX(-Math.PI / 2), 'paint', COLOR.line, 0, 0.0016, 0),
+  );
+  for (const end of [-1, 1]) {
+    box('paint', COLOR.line, [0.006, 0.001, 0.3], end * (length / 2 - 0.09), 0.001, 0);
+    for (const z of [-0.15, 0.15])
+      box('paint', COLOR.line, [0.09, 0.001, 0.006], end * (length / 2 - 0.045), 0.001, z);
+  }
 
   // Sponde, testate con la porta, mobile e gambe.
   const half = { x: length / 2 + WALL.thick / 2, z: width / 2 + WALL.thick / 2 };
+  const rail = WALL.height / 2 - 0.02;
   for (const side of [-1, 1])
-    timber.push(
-      new RoundedBoxGeometry(length + 2 * WALL.thick, WALL.height, WALL.thick, 3, 0.012).translate(
-        0,
-        WALL.height / 2 - 0.02,
-        side * half.z,
-      ),
+    box(
+      'wood',
+      COLOR.wood,
+      [length + 2 * WALL.thick, WALL.height, WALL.thick],
+      0,
+      rail,
+      side * half.z,
+      0.012,
     );
   const post = width / 2 - GOAL_HALF;
   for (const end of [-1, 1]) {
     for (const side of [-1, 1])
-      timber.push(
-        new RoundedBoxGeometry(WALL.thick, WALL.height, post, 3, 0.012).translate(
-          end * half.x,
-          WALL.height / 2 - 0.02,
-          side * (GOAL_HALF + post / 2),
-        ),
+      box(
+        'wood',
+        COLOR.wood,
+        [WALL.thick, WALL.height, post],
+        end * half.x,
+        rail,
+        side * (GOAL_HALF + post / 2),
+        0.012,
       );
     // La bocca della porta e la traversa.
-    iron.push(new THREE.BoxGeometry(WALL.thick, 0.05, GOAL_HALF * 2).translate(end * half.x, -0.045, 0));
-    timber.push(
-      new RoundedBoxGeometry(0.02, 0.018, GOAL_HALF * 2, 2, 0.006).translate(end * half.x, 0.07, 0),
-    );
+    box('paint', COLOR.black, [WALL.thick, 0.05, GOAL_HALF * 2], end * half.x, -0.045, 0);
+    box('wood', COLOR.wood, [0.02, 0.018, GOAL_HALF * 2], end * half.x, 0.07, 0, 0.006);
   }
-  add(
-    new RoundedBoxGeometry(length + 2 * WALL.thick, 0.13, width + 2 * WALL.thick, 3, 0.02),
-    dark,
-    0,
-    -0.095,
-    0,
-  );
+  box('wood', COLOR.dark, [length + 2 * WALL.thick, 0.13, width + 2 * WALL.thick], 0, -0.095, 0, 0.02);
+  // Le gambe di metallo nero, un po' aperte, come al tavolo della stanza.
+  const up = new THREE.Vector3(0, 1, 0);
+  const lean = new THREE.Quaternion();
   for (const x of [-1, 1])
-    for (const z of [-1, 1])
-      iron.push(new THREE.CylinderGeometry(0.032, 0.026, 0.6, 14).translate(x * 0.56, -0.46, z * 0.32));
-  fused(wood, timber);
-  fused(black, iron);
-  add(
-    new THREE.CircleGeometry(2.4, 48).rotateX(-Math.PI / 2),
-    standard('#6b4a33', 0.9, 0, darkMap),
-    0,
-    -0.76,
-    0,
-  );
+    for (const z of [-1, 1]) {
+      const top = new THREE.Vector3(x * 0.52, -0.15, z * 0.27);
+      const foot = new THREE.Vector3(x * 0.6, FLOOR, z * 0.33);
+      const leg = top.clone().sub(foot);
+      lean.setFromUnitVectors(up, leg.clone().normalize());
+      const bar = new THREE.CylinderGeometry(0.03, 0.028, leg.length(), 10).applyQuaternion(lean);
+      const middle = top.add(foot).multiplyScalar(0.5);
+      fixed.push(piece(bar, 'metal', COLOR.black, middle.x, middle.y, middle.z));
+    }
 
-  // Le stecche: asta con manopola dal lato di chi la usa, e la fila degli omini.
+  // Sotto, il pavimento a doghe e il tappeto del salotto, in penombra.
+  for (let row = 0; row < 24; row++) {
+    const z = -1.68 + row * 0.14;
+    const start = -3 + ((row * 0.618) % 1) * 1.2;
+    for (let i = 0; i < 5; i++)
+      box(
+        'wood',
+        i % 2 === row % 2 ? COLOR.wood : COLOR.dark,
+        [1.19, 0.02, 0.133],
+        start + i * 1.2,
+        FLOOR - 0.01,
+        z,
+        0,
+        SHADE * (0.9 + ((row * 7 + i * 3) % 5) * 0.05),
+      );
+  }
+  const rug = { x: -0.5, z: -0.95 };
+  [
+    [2.6, 1.3],
+    [2.4, 1.1],
+    [2.2, 0.9],
+  ].forEach(([w, d], i) =>
+    box('fabric', COLOR.rug[i]!, [w!, 0.004, d!], rug.x, FLOOR + 0.002 + i * 0.002, rug.z, 0, SHADE),
+  );
+  for (let i = 0; i < 5; i++)
+    for (let j = 0; j < 2; j++)
+      fixed.push(
+        piece(
+          new THREE.BoxGeometry(0.16, 0.002, 0.16).rotateY(Math.PI / 4),
+          'fabric',
+          COLOR.diamonds[(i + j * 2) % 4]!,
+          rug.x - 0.84 + i * 0.42,
+          FLOOR + 0.008,
+          rug.z - 0.2 + j * 0.4,
+          SHADE,
+        ),
+      );
+  add(mergeGeometries(fixed), solid, 0, 0, 0);
+  for (const part of fixed) part.dispose();
+
+  // Le stecche: asta di metallo e manopola nera dal lato di chi la usa.
   const rods = RODS.map((rod) => {
     const group = new THREE.Group();
     group.position.set(rod.x, ROD_HEIGHT, 0);
     const end = rod.side === 0 ? 1 : -1;
     const reach = width + 0.34;
-    add(new THREE.CylinderGeometry(0.0065, 0.0065, reach, 12).rotateX(Math.PI / 2), chrome, 0, 0, 0, group);
-    const handle = tinted(
-      new THREE.CylinderGeometry(0.016, 0.018, 0.1, 16).rotateX((Math.PI / 2) * end),
-      COLOR.black,
-      0,
-      end * (reach / 2 + 0.03),
-    );
-    const row = add(players(COLOR.team[rod.side], rod.men, handle), paint, 0, 0, 0, group);
-    row.castShadow = true;
+    const parts = [
+      piece(
+        new THREE.CylinderGeometry(0.0065, 0.0065, reach, 12).rotateX(Math.PI / 2),
+        'metal',
+        COLOR.chrome,
+      ),
+      piece(
+        new THREE.CylinderGeometry(0.017, 0.019, 0.1, 14).rotateX((Math.PI / 2) * end),
+        'paint',
+        COLOR.black,
+        0,
+        0,
+        end * (reach / 2 + 0.03),
+      ),
+      piece(
+        new THREE.CylinderGeometry(0.021, 0.021, 0.008, 14).rotateX(Math.PI / 2),
+        'metal',
+        COLOR.chrome,
+        0,
+        0,
+        end * (reach / 2 - 0.022),
+      ),
+    ];
+    const bar = add(mergeGeometries(parts), solid, 0, 0, 0, group);
+    bar.castShadow = true;
+    for (const part of parts) part.dispose();
     scene.add(group);
     return group;
   });
 
-  const ball = add(new THREE.SphereGeometry(BALL_RADIUS, 24, 16), standard(COLOR.ball, 0.35), 0, 0, 0);
+  // Gli omini: un disegno per squadra.
+  const squads = ([0, 1] as const).map((side) => {
+    const count = RODS.reduce((sum, rod) => sum + (rod.side === side ? rod.men.length : 0), 0);
+    const mesh = new THREE.InstancedMesh(figurine(COLOR.team[side]), glossy, count);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    scene.add(mesh);
+    return mesh;
+  });
+  const place = new THREE.Matrix4();
+  const offset = new THREE.Matrix4();
+  const next = [0, 0];
+  /** Porta gli omini dove stanno le loro stecche. */
+  function line(): void {
+    next[0] = next[1] = 0;
+    for (let i = 0; i < RODS.length; i++) {
+      const { side, men } = RODS[i]!;
+      const group = rods[i]!;
+      group.updateMatrix();
+      for (const z of men) {
+        place.multiplyMatrices(group.matrix, offset.makeTranslation(0, 0, z));
+        squads[side]!.setMatrixAt(next[side]!++, place);
+      }
+    }
+    for (const squad of squads) squad.instanceMatrix.needsUpdate = true;
+  }
+
+  const ball = add(
+    new THREE.SphereGeometry(BALL_RADIUS, 24, 16),
+    new THREE.MeshStandardMaterial({ color: COLOR.ball, roughness: 0.35 }),
+    0,
+    0,
+    0,
+  );
   ball.castShadow = true;
 
   // Il segnapunti: una pallina di legno colorato per gol, sopra la testata di chi li ha fatti.
+  const chrome = new THREE.MeshStandardMaterial({ color: COLOR.chrome, roughness: 0.22, metalness: 1 });
   const beads = ([0, 1] as const).map((team) => {
     const x = (team === 0 ? -1 : 1) * half.x;
     add(new THREE.CylinderGeometry(0.004, 0.004, 0.26, 8).rotateX(Math.PI / 2), chrome, x, 0.11, -0.22);
-    const material = standard(COLOR.team[team], 0.4);
+    const material = new THREE.MeshStandardMaterial({ color: COLOR.team[team], roughness: 0.4 });
     return Array.from({ length: GOALS_TO_WIN }, (_, i) =>
       add(new THREE.SphereGeometry(0.017, 16, 12), material, x, 0.11, -0.33 + i * 0.037),
     );
@@ -268,6 +404,7 @@ export function createTable({ quality, environment, canvas, reducedMotion }: She
         const swing = team.kick > 0 ? Math.sin((1 - team.kick / KICK_TIME) * Math.PI) : 0;
         group.rotation.z = (rod.side === 0 ? 1 : -1) * swing * 0.9;
       }
+      line();
       ball.position.set(match.x, BALL_RADIUS, match.z);
       if (!reducedMotion) ball.rotation.z -= (match.vx * delta) / BALL_RADIUS;
       for (let team = 0; team < 2; team++)
@@ -276,7 +413,7 @@ export function createTable({ quality, environment, canvas, reducedMotion }: She
     dispose() {
       // Gli ambienti sono del gioco: si staccano, non si liberano.
       scene.environment = null;
-      scene.background = null;
+      for (const squad of squads) squad.dispose();
       disposeTree(scene);
     },
   };
