@@ -5,7 +5,7 @@ import { AnimationMixer, Vector3, type AnimationClip, type Object3D } from 'thre
 
 const SAMPLES = 90;
 /** Un piede è a terra finché sta così vicino al suo punto più basso, in metri. */
-const CONTACT = 0.06;
+const CONTACT = 0.015;
 /** Sotto, l'appoggio non dice niente (i piedi delle mascotte vanno avanti e indietro). */
 const MEANINGFUL = 0.3;
 const SCALE = { min: 0.5, max: 2.2 };
@@ -19,6 +19,15 @@ export function footBones(root: Object3D): Object3D[] {
   return feet;
 }
 
+/** Ciò che tocca terra: l'avampiede (ball_l, ball_r) se il modello lo ha, altrimenti il piede. */
+export function soleBones(root: Object3D): Object3D[] {
+  const balls: Object3D[] = [];
+  root.traverse((node) => {
+    if (/^ball[._]?[lr]$/i.test(node.name)) balls.push(node);
+  });
+  return balls.length === 2 ? balls : footBones(root);
+}
+
 /**
  * Metri al secondo coperti dal corpo quando l'animazione va a velocità 1: quanto il piede d'appoggio
  * arretra rispetto al modello. 0 se il modello non ha piedi riconoscibili o l'animazione non li muove.
@@ -29,7 +38,7 @@ export function gaitSpeed(
   /** Una piega del corpo applicata sopra l'animazione: accovacciati il passo è diverso. */
   pose?: { apply(): void; restore(): void },
 ): number {
-  const feet = footBones(root);
+  const feet = soleBones(root);
   if (feet.length !== 2 || clip.duration <= 0) return 0;
 
   const mixer = new AnimationMixer(root);
@@ -46,20 +55,20 @@ export function gaitSpeed(
   mixer.uncacheRoot(root);
 
   const step = clip.duration / SAMPLES;
-  let travel = 0;
-  let time = 0;
+  const backwards: number[] = [];
   let stride = 0;
   for (const foot of [0, 1]) {
     const floor = Math.min(...samples.map((s) => s[foot]!.y));
     for (let i = 0; i < SAMPLES; i++) {
       const [now, next] = [samples[i]![foot]!, samples[i + 1]![foot]!];
       if (now.y > floor + CONTACT || next.y > floor + CONTACT) continue;
-      travel += now.z - next.z;
-      time += step;
+      backwards.push((now.z - next.z) / step);
     }
   }
   for (const [left, right] of samples) stride = Math.max(stride, Math.abs(left!.z - right!.z));
-  const planted = time > 0 ? travel / time : 0;
+  // La mediana: i momenti in cui il piede si posa o si stacca non spostano la misura.
+  backwards.sort((a, b) => a - b);
+  const planted = backwards[Math.floor(backwards.length / 2)] ?? 0;
   // Di riserva: un giro di passi copre due volte la massima distanza fra i piedi.
   return planted > MEANINGFUL ? planted : (2 * stride) / clip.duration;
 }
