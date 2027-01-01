@@ -375,6 +375,10 @@ describe('le cuffie dello Studio', () => {
     expect(left.some((value, i) => Math.abs(value - right[i]!) > 0.05)).toBe(true);
   });
 
+  it('la loro scoperta esiste davvero nello Studio', () => {
+    expect(content.discoveries.has(HEADPHONES_DISCOVERY)).toBe(true);
+  });
+
   it('la musica si fa da parte finché suonano, e torna quando finiscono', async () => {
     const t = setup();
     await t.gesture();

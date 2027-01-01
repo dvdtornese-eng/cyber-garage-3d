@@ -42,7 +42,7 @@ export default {
   'decide.readings': 'Leggi',
   'decide.choices': 'Scegli',
   'decide.unread': 'Da leggere',
-  'decide.self.read': 'Guarda che cosa dicono il sensore e il cielo.',
+  'decide.self.read': 'Leggi le voci sullo schermo prima di scegliere.',
   'decide.self.choose': 'Scegli che cosa fare. Si può cambiare idea.',
 
   'basil.title': 'Il basilico ha sete?',

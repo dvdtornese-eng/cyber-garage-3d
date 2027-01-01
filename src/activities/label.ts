@@ -25,13 +25,19 @@ export function createLabel(width: number, height: number, ink = '#241a10', pape
     write(text) {
       pen.fillStyle = paper;
       pen.fillRect(0, 0, canvas.width, canvas.height);
-      let size = Math.round(canvas.height * 0.6);
+      // Un «a capo» nel testo dà più righe, tutte della stessa misura.
+      const rows = text.split('\n');
+      const widest = () => Math.max(...rows.map((row) => pen.measureText(row).width));
+      let size = Math.round((canvas.height * 0.6) / (rows.length > 1 ? rows.length * 0.75 : 1));
       do pen.font = `700 ${size}px system-ui, sans-serif`;
-      while (pen.measureText(text).width > canvas.width * 0.9 && (size -= 4) > 12);
+      while (widest() > canvas.width * 0.9 && (size -= 4) > 12);
       pen.fillStyle = ink;
       pen.textAlign = 'center';
       pen.textBaseline = 'middle';
-      pen.fillText(text, canvas.width / 2, canvas.height / 2);
+      const step = size * 1.15;
+      rows.forEach((row, i) =>
+        pen.fillText(row, canvas.width / 2, canvas.height / 2 + (i - (rows.length - 1) / 2) * step),
+      );
       texture.needsUpdate = true;
     },
   };
