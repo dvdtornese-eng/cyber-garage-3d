@@ -5,7 +5,7 @@ import { Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
 import lightUrl from '../../../../assets/rooms/break-light.webp?url';
 import light from '../../../../assets/rooms/break-light.json';
 import viewUrl from '../../../../assets/rooms/electronics-view.webp?url';
-import { MACHINES } from '../../../../content/rooms/garage-break';
+import { GAMES_CABINET, MACHINES } from '../../../../content/rooms/garage-break';
 import { bakedRoom } from '../../baked-room';
 import { Batch, canvasTexture, type RoomFactory, type Triple } from '../../kit';
 import { neonTubes } from './neon';
@@ -23,6 +23,22 @@ const WINDOWS = [
   { ...PANE, at: [2.5, 2.035, 6.42], turn: PI },
   { ...PANE, width: 1.9, at: [5.42, 2.035, 3.9], turn: -PI / 2 },
 ] as const;
+
+/** L'ombra morbida sotto un mobile che non fa parte della luce cotta della stanza. */
+function contactShadow(width: number, depth: number): Mesh {
+  const texture = canvasTexture(64, 64, (c) => {
+    c.shadowColor = 'rgba(0, 0, 0, 0.75)';
+    c.shadowBlur = 12;
+    c.shadowOffsetX = 64;
+    c.fillRect(-52, 12, 40, 40);
+  });
+  const mesh = new Mesh(
+    new PlaneGeometry(width * 1.5, depth * 1.5).rotateX(-PI / 2),
+    new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }),
+  );
+  mesh.position.y = 0.012;
+  return mesh;
+}
 
 /** Una scritta accesa su un pannello trasparente: le testate dei distributori. */
 function label(text: string, color: string, at: Triple): Mesh {
@@ -54,6 +70,15 @@ const createBreak: RoomFactory = async (tools) => {
     eye: [0, 1.5, 0.4],
   });
 
+  // Il mobile dei giochi è un modello a parte: la stanza cotta non cambia.
+  const cabinet = (await tools.models.load('prop-games-cabinet')).root;
+  cabinet.position.set(GAMES_CABINET.x, 0, GAMES_CABINET.z);
+  cabinet.rotation.y = -PI / 2;
+
+  const shadow = contactShadow(GAMES_CABINET.w, GAMES_CABINET.d);
+  shadow.position.x = GAMES_CABINET.x;
+  shadow.position.z = GAMES_CABINET.z;
+
   // Le due insegne al neon sulla parete est: i supporti e il loro alone sono già nella stanza.
   const neon = new Batch();
   const tube = (key: string, height: number, radius: number, tint: string, at: Triple) => {
@@ -77,7 +102,7 @@ const createBreak: RoomFactory = async (tools) => {
   notice.rotation.y = -PI / 2;
 
   return {
-    objects: [...objects, neon.mesh(materials.glow), ...labels, notice],
+    objects: [...objects, neon.mesh(materials.glow), ...labels, notice, cabinet, shadow],
     rim,
     trim,
     // Illuminano solo i personaggi: dove stanno le lampade vere della stanza.
