@@ -2795,10 +2795,11 @@ def vesti(F):
             guida = [np.array(a)]
             q, _ = raggio_davanti(al, s * 0.070, spalle - 0.050)
             guida.append(np.array(q))
-            for x, y in ((0.074, F.cy - 0.025), (0.070, F.cy + 0.030)):
+            for x, y in ((0.074, F.cy - 0.025), (0.070, F.cy + 0.030), (0.066, F.cy + 0.055)):
                 q = al.ray_cast(Vector((s * x, y, 2.5)), Vector((0, 0, -1)), 2)[0]
                 guida.append(np.array(q))
-            for x, zz in ((0.050, spalle - 0.085), (-0.035, vita + 0.015)):
+            # giù per la schiena a passi corti: un tratto teso passerebbe sotto le spalle e la bretella sparirebbe
+            for x, zz in ((0.060, spalle - 0.035), (0.055, spalle - 0.060), (0.050, spalle - 0.085), (-0.035, vita + 0.015)):
                 q = al.ray_cast(Vector((s * x, 1, zz)), Vector((0, -1, 0)), 2)[0]
                 guida.append(np.array(q))
             pts, nn = su_superficie(al, guida[1:], 0.010)
