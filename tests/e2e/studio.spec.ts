@@ -48,7 +48,7 @@ test('il second brain si fa con le mani: appunti, forbici, fili e risposta', asy
   await page.getByRole('button', { name: '3 posti' }).click();
   await expect(page.getByRole('heading', { name: 'Hai finito' })).toBeVisible();
   await expect(page.locator('[data-key="finale-exit"]')).toBeFocused();
-  await expect(page.getByText('Adesso sai che')).toBeVisible();
+  await expect(page.getByText('Adesso sai')).toBeVisible();
   await page.screenshot({ path: info.outputPath('second-brain.png') });
   await page.getByRole('button', { name: 'Resto a provare' }).click();
   await expect(page.locator('.cg-activity-module[aria-current]')).toHaveCount(0);

@@ -25,6 +25,8 @@ export interface PrintScene {
   group: THREE.Group;
   set(view: PrintView): void;
   animate(delta: number): void;
+  /** Finisce subito la stampa che si sta vedendo crescere. Vero se ce n'era una. */
+  finish(): boolean;
   pick(ray: THREE.Raycaster): Spot | null;
   dispose(): void;
   focus(mode: Mode): { center: THREE.Vector3; radius: number; direction: THREE.Vector3 };
@@ -134,6 +136,13 @@ export function createPrintScene(detail: Detail, printer: ModelInstance, reduced
       else if (reducedMotion || started) grown = grown || LAYERS;
       rebuild();
       placeHead();
+    },
+    finish() {
+      if (!view?.state.started || view.mode !== 'printer' || grown >= LAYERS) return false;
+      grown = LAYERS;
+      rebuild();
+      placeHead();
+      return true;
     },
     animate(delta) {
       if (!view?.state.started || view.mode !== 'printer' || grown >= LAYERS) return;
