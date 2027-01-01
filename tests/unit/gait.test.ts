@@ -1,4 +1,12 @@
-import { AnimationClip, AnimationMixer, Group, Object3D, Vector3, VectorKeyframeTrack } from 'three';
+import {
+  type AnimationAction,
+  AnimationClip,
+  AnimationMixer,
+  Group,
+  Object3D,
+  Vector3,
+  VectorKeyframeTrack,
+} from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { crossfade, takeOver } from '../../src/animation/crossfade';
 import { footBones, gaitScale, gaitSpeed } from '../../src/animation/gait';
@@ -221,28 +229,28 @@ describe('il passo', () => {
     }
   });
 
-  it('cambiare idea a metà di un passaggio non fa scattare la posa', () => {
+  it('cambiare idea a metà di un passaggio non fa scattare la posa, né affiorare quella di partenza', () => {
     const mixer = new AnimationMixer(new Group());
-    const [idle, walk] = ['idle', 'walk'].map((name) => mixer.clipAction(new AnimationClip(name, 1, [])));
-    const actions = [idle!, walk!];
-    takeOver(idle!, true);
-    takeOver(walk!, false);
-    const run = (playing: typeof idle, seconds: number) => {
+    const actions = ['idle', 'walk', 'sit'].map((name) => mixer.clipAction(new AnimationClip(name, 1, [])));
+    const [idle, walk, sit] = actions;
+    const weightOf = (a: AnimationAction) => (a.isScheduled() ? a.getEffectiveWeight() : 0);
+    const run = (playing: AnimationAction, seconds: number) => {
+      takeOver(playing, false);
       for (let t = 0; t < seconds - 1e-9; t += 0.05) {
-        const before = actions.map((a) => (a.isRunning() ? a.getEffectiveWeight() : 0));
-        crossfade(actions, playing!, 0.05, 0.25);
-        actions.forEach((a, i) =>
-          expect(Math.abs((a.isRunning() ? a.getEffectiveWeight() : 0) - before[i]!)).toBeLessThan(0.21),
-        );
+        const before = actions.map(weightOf);
+        crossfade(actions, playing, 0.05, 0.25);
+        actions.forEach((a, i) => expect(Math.abs(weightOf(a) - before[i]!)).toBeLessThan(0.21));
+        expect(actions.reduce((sum, a) => sum + weightOf(a), 0)).toBeCloseTo(1, 5);
       }
     };
-    run(walk, 0.1);
-    // Torna fermo mentre il cammino è appena partito, e subito dopo riparte.
-    takeOver(idle!, false);
-    run(idle, 0.05);
-    takeOver(walk!, false);
-    run(walk, 0.5);
+    takeOver(idle!, true);
+    run(walk!, 0.1);
+    // Tre movimenti insieme: si ferma, si siede e riparte prima che i passaggi siano finiti.
+    run(idle!, 0.05);
+    run(sit!, 0.1);
+    run(walk!, 0.5);
     expect(walk!.getEffectiveWeight()).toBe(1);
-    expect(idle!.isRunning()).toBe(false);
+    expect(idle!.isScheduled()).toBe(false);
+    expect(sit!.isScheduled()).toBe(false);
   });
 });

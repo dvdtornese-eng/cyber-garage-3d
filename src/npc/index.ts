@@ -197,7 +197,7 @@ export default ((game) => {
     if (!c) return;
     // Chi era fuori vista ha lo scheletro fermo, magari ancora in piedi: si mette in posa subito.
     c.gaze?.restore();
-    crossfade(c.actions.values(), c.playing, FADE, FADE);
+    if (c.playing) crossfade(c.actions, c.playing, FADE, FADE);
     c.mixer.update(FADE);
     c.root.updateMatrixWorld(true);
     const bone = c.root.getObjectByName('head');
@@ -394,7 +394,7 @@ export default ((game) => {
     // Fuori vista lo scheletro resta fermo: riprende da dove era quando torna inquadrato.
     if (!seen) return;
     c.gaze?.restore();
-    crossfade(c.actions.values(), c.playing, elapsed, FADE);
+    if (c.playing) crossfade(c.actions, c.playing, elapsed, FADE);
     c.mixer.update(elapsed);
     // Chi ascolta guarda da dove sta la camera del dialogo.
     c.gaze?.apply(elapsed, talking ? (game.camera?.position ?? null) : null);
