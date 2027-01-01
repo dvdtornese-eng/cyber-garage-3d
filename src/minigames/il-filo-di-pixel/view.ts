@@ -62,7 +62,7 @@ export function createLineView(
   const camera = new PerspectiveCamera(30, 16 / 9, 0.05, 400);
   // Il quaderno intero con un po' di panchina attorno; sopra c'è il cartellino, sotto i numeri.
   const wide = (PAGE.w + 7) / 100;
-  const tall = PAGE.h / 0.7 / 100;
+  const tall = PAGE.h / 0.66 / 100;
   const look = new Vector3(AT.x, AT.y, AT.z);
   camera.position.set(look.x, look.y + Math.sin(TILT) * DISTANCE, look.z + Math.cos(TILT) * DISTANCE);
   camera.lookAt(look);

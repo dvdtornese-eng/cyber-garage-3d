@@ -35,6 +35,8 @@ export const STEP = 0.2;
 /** Quanto avanti si cerca: abbastanza per non restare indietro, troppo poco per saltare a un incrocio. */
 const AHEAD = 1.4;
 const BEHIND = 1;
+/** Di quanto il centro di ogni disegno sta sotto quello del foglio. */
+const LOW = 0.6;
 
 /** Il disegno scalato alla lunghezza del livello, a passi uguali. */
 export function wire(at: number): Point[] {
@@ -54,7 +56,10 @@ export function wire(at: number): Point[] {
       points.push([ax + ((bx - ax) * d) / span, ay + ((by - ay) * d) / span]);
     carry = (carry + span) % STEP;
   }
-  return points;
+  // Un poco sotto il centro del foglio: in alto, sullo schermo, c'è il cartellino del livello.
+  const ys = points.map((point) => point[1]);
+  const down = LOW - (Math.min(...ys) + Math.max(...ys)) / 2;
+  return points.map(([x, y]): Point => [x, y + down]);
 }
 
 export interface Smudge {
