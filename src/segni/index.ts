@@ -1,100 +1,104 @@
 // Il segno sopra ogni cosa con cui il giocatore può giocare: postazioni, giochi nascosti, scoperte e persone con cui si
-// parla. Una forma per tipo, una mesh istanziata per tipo: con la luce e la geometria già al limite costa poco.
+// parla. Il disegno dice che cosa si fa (badge.ts); tutti i segni di un'area costano una chiamata sola.
 // Il muro copre il segno (profondità vera): niente sagome che attraversano le pareti.
 
-import {
-  Box3,
-  BoxGeometry,
-  Color,
-  ConeGeometry,
-  IcosahedronGeometry,
-  InstancedMesh,
-  Material,
-  Mesh,
-  MeshBasicMaterial,
-  Object3D,
-  Raycaster,
-  SphereGeometry,
-  Vector3,
-  type BufferGeometry,
-  type Scene,
-} from 'three';
+import { Box3, Mesh, Object3D, Raycaster, Vector3, type Camera, type Scene } from 'three';
 import type { AreaDefinition, AreaInstance, SystemFactory } from '../contracts';
+import { createBadges, type Badges } from './badge';
 import {
   askingNpc,
   planSigns,
-  planar,
   shows,
   sizeAt,
   stateOf,
   type PlannedSign,
-  type SignKind,
   type SignState,
+  type SignVisibility,
 } from './logic';
 
 /** Ogni quanti secondi si ricalcola lo stato (fatto, chiuso): non serve farlo a ogni fotogramma. */
 const REFRESH = 0.25;
-/** Da qui si cerca in basso ciò che sta sotto un punto: sotto il soffitto del Garage (5,05 m), così non lo prende. */
-const SCAN_TOP = 4.9;
 const DOWN = new Vector3(0, -1, 0);
 
-/** Quota della superficie più alta sotto ogni punto dell'area (pali, scaffali, pergole). Una volta sola, all'ingresso. */
-function surfacesOf(scene: Scene): (x: number, z: number) => number {
+interface Solid {
+  mesh: Mesh;
+  /** Scatola nel mondo, calcolata una volta sola dalla geometria (non rilegge i vertici). */
+  box: Box3;
+}
+
+function solidsOf(scene: Scene): Solid[] {
   scene.updateMatrixWorld(true);
-  const meshes: { mesh: Mesh; box: Box3 }[] = [];
+  const solids: Solid[] = [];
   scene.traverse((node) => {
     if (!(node instanceof Mesh) || !node.visible || node.name.startsWith('segni')) return;
-    const box = new Box3().setFromObject(node);
-    if (!box.isEmpty() && box.min.y <= SCAN_TOP) meshes.push({ mesh: node, box });
+    const { geometry } = node;
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    if (!geometry.boundingBox || geometry.boundingBox.isEmpty()) return;
+    solids.push({ mesh: node, box: new Box3().copy(geometry.boundingBox).applyMatrix4(node.matrixWorld) });
   });
+  return solids;
+}
+
+/**
+ * Quota della superficie più alta sotto (x, z) e non sopra `top` (pali, scaffali, pergole). Le mesh si leggono
+ * una volta sola, all'ingresso; ogni raggio parte da `top` e prova solo le mesh che hanno qualcosa sotto quel punto.
+ */
+function surfacesOf(scene: Scene): (x: number, z: number, top: number) => number {
+  const solids = solidsOf(scene);
   const ray = new Raycaster();
   const origin = new Vector3();
-  return (x, z) => {
-    let top = 0;
-    origin.set(x, SCAN_TOP, z);
+  return (x, z, top) => {
+    let highest = 0;
+    origin.set(x, top + 0.05, z);
     ray.set(origin, DOWN);
-    for (const { mesh, box } of meshes) {
-      if (x < box.min.x || x > box.max.x || z < box.min.z || z > box.max.z) continue;
+    for (const { mesh, box } of solids) {
+      if (box.min.y > top || x < box.min.x || x > box.max.x || z < box.min.z || z > box.max.z) continue;
       for (const hit of ray.intersectObject(mesh, false))
-        if (hit.point.y > top && hit.point.y <= SCAN_TOP) top = hit.point.y;
+        if (hit.point.y > highest && hit.point.y <= top) highest = hit.point.y;
     }
-    return top;
+    return highest;
   };
 }
 
-/** Arancione per ciò che si può fare, lime per ciò che è fatto: la stessa palette del gioco (`ui/tema.css`). */
-const PAINT: Record<SignState | 'focus', Color> = {
-  open: new Color('#fa9f0b'),
-  focus: new Color('#ffd36b'),
-  done: new Color('#8fdc14'),
-  soon: new Color('#8a8270'),
-  locked: new Color('#6b6456'),
-  idle: new Color('#fff6e2'),
-};
+/** Quanto è alta la spilla rispetto alla misura delle regole: il disegno dentro si deve leggere. */
+const BADGE = 1.5;
 
-const SHAPE: Record<SignKind, () => BufferGeometry> = {
-  activity: () => new BoxGeometry(0.7, 0.7, 0.7).rotateX(Math.PI / 4).rotateZ(Math.PI / 4),
-  play: () => new ConeGeometry(0.62, 1.1, 3).rotateZ(Math.PI),
-  discover: () => new IcosahedronGeometry(0.5, 0),
-  talk: () => new SphereGeometry(0.42, 10, 8),
-  go: () => new ConeGeometry(0.5, 0.9, 4).rotateZ(Math.PI),
-};
+/** Dove sta una persona: la si legge ogni volta, con lo stesso oggetto (niente allocazioni a ogni fotogramma). */
+const targetOf = (npcId: PlannedSign['npcId']) => (npcId ? ({ kind: 'npc', id: npcId } as const) : null);
 
 interface Sign extends PlannedSign {
-  /** Posizione nella mesh del suo tipo. */
-  slot: number;
   state: SignState;
-  painted: SignState | 'focus' | null;
+  painted: SignState | null;
+  target: ReturnType<typeof targetOf>;
 }
 
+/** Quota dello schermo (da -1 a 1) oltre cui un segno scende: sopra stanno i pulsanti e il bordo. */
+const TOP = 0.84;
+/** Di quanto può scendere al massimo, in metri: resta sempre sopra la sua cosa. */
+const DROP = 1.1;
+
 const dummy = new Object3D();
+const probe = new Vector3();
+const playerTarget = { kind: 'player' } as const;
+const visibility: SignVisibility = { state: 'open', secret: false, distance: 0, on: false, seen: true };
+
+/** Vicino a una postazione alta il segno uscirebbe dall'inquadratura: scende finché si vede. */
+function intoView(at: Vector3, tall: number, camera: Camera): void {
+  const high = probe.set(at.x, at.y + tall, at.z).project(camera).y;
+  if (probe.z > 1 || high <= TOP) return;
+  const low = probe.set(at.x, at.y + tall - DROP, at.z).project(camera).y;
+  const share = Math.min(1, (high - TOP) / Math.max(high - low, 1e-3));
+  at.y -= DROP * share;
+  // Scendendo passa davanti alla sua cosa, non dentro.
+  at.addScaledVector(probe.subVectors(camera.position, at).normalize(), 0.6 * share);
+}
 
 const createSigns: SystemFactory = (game) => {
   let scene: Scene | null = null;
+  /** L'area in cui si è: dice che cosa si vede dalla camera (`sees`). */
+  let instance: AreaInstance | null = null;
   let signs: Sign[] = [];
-  let meshes: Partial<Record<SignKind, InstancedMesh>> = {};
-  let geometries: BufferGeometry[] = [];
-  let materials: Material[] = [];
+  let badges: Badges | null = null;
   let focused: string | null = null;
   let time = 0;
   let timer = 0;
@@ -104,21 +108,15 @@ const createSigns: SystemFactory = (game) => {
   });
 
   const remove = () => {
-    for (const mesh of Object.values(meshes)) {
-      mesh?.removeFromParent();
-      mesh?.dispose();
-    }
-    for (const geometry of geometries) geometry.dispose();
-    for (const material of materials) material.dispose();
-    meshes = {};
-    geometries = [];
-    materials = [];
+    badges?.dispose();
+    badges = null;
     signs = [];
   };
 
   const build = (area: AreaInstance, definition: AreaDefinition) => {
     remove();
     scene = area.scene;
+    instance = area;
     const planned = planSigns(
       definition,
       (id) => Boolean(game.content.npcs.get(id)?.dialogueId),
@@ -126,28 +124,11 @@ const createSigns: SystemFactory = (game) => {
     );
     const list: Sign[] = planned.map((plan) => ({
       ...plan,
-      slot: 0,
       state: 'open',
       painted: null,
+      target: targetOf(plan.npcId),
     }));
-    const counts: Partial<Record<SignKind, number>> = {};
-    for (const sign of list) {
-      sign.slot = counts[sign.kind] ?? 0;
-      counts[sign.kind] = sign.slot + 1;
-    }
-    for (const kind of Object.keys(counts) as SignKind[]) {
-      const geometry = SHAPE[kind]();
-      geometries.push(geometry);
-      const material = new MeshBasicMaterial({ toneMapped: false });
-      materials.push(material);
-      const mesh = new InstancedMesh(geometry, material, counts[kind]!);
-      mesh.frustumCulled = false;
-      mesh.castShadow = false;
-      mesh.receiveShadow = false;
-      mesh.name = `segni-${kind}`;
-      meshes[kind] = mesh;
-      scene.add(mesh);
-    }
+    if (list.length) scene.add((badges = createBadges(list.length)).mesh);
     signs = list;
     timer = 0;
   };
@@ -167,9 +148,10 @@ const createSigns: SystemFactory = (game) => {
     areaLeaving() {
       remove();
       scene = null;
+      instance = null;
     },
     update(delta) {
-      if (!scene || signs.length === 0) return;
+      if (!badges) return;
       time += delta;
       timer -= delta;
       if (timer <= 0) {
@@ -179,56 +161,61 @@ const createSigns: SystemFactory = (game) => {
       // Con un gioco o un dialogo aperto il mondo si vede ma non si gioca: i segni stanno zitti.
       const on = game.save.state.settings.signs !== false && game.mode === 'world' && !game.walking;
       const still = game.reducedMotion;
-      const player = game.locate({ kind: 'player' });
+      const player = game.locate(playerTarget);
       const px = player?.[0] ?? 0;
       const pz = player?.[2] ?? 0;
       const eye = game.camera.position;
-      const touched = new Set<SignKind>();
+      const { mesh } = badges;
+      dummy.quaternion.copy(game.camera.quaternion);
 
-      for (const sign of signs) {
-        const mesh = meshes[sign.kind]!;
-        touched.add(sign.kind);
+      for (let slot = 0; slot < signs.length; slot++) {
+        const sign = signs[slot]!;
         // Una persona si muove: il segno la segue. Senza posizione, nasconde.
-        const at = sign.npcId ? game.locate({ kind: 'npc', id: sign.npcId }) : null;
-        if (sign.npcId && !at) {
+        const at = sign.target ? game.locate(sign.target) : null;
+        if (sign.target && !at) {
           dummy.scale.setScalar(0);
           dummy.updateMatrix();
-          mesh.setMatrixAt(sign.slot, dummy.matrix);
+          mesh.setMatrixAt(slot, dummy.matrix);
           continue;
         }
         const x = at ? at[0] : sign.base[0];
         const z = at ? at[2] : sign.base[1];
         const y = at ? at[1] + sign.height : sign.height;
-        const distance = planar(px, pz, [x, 0, z]);
-        const visible = shows({ state: sign.state, secret: sign.secret, distance, on });
+        const distance = Math.hypot(x - px, z - pz);
+        // Ciò che sta fra la camera e il giocatore è alle sue spalle: coprirebbe la scena.
+        const behind = Math.hypot(x - eye.x, z - eye.z) < Math.hypot(px - eye.x, pz - eye.z) - 0.4;
+        // Un muro o un'altra stanza in mezzo: il segno non conta (la porta alle spalle resta esclusa sopra).
+        const seen = instance?.sees?.(x, z) ?? true;
+        visibility.state = sign.state;
+        visibility.secret = sign.secret;
+        visibility.distance = distance;
+        visibility.on = on;
+        visibility.seen = seen;
+        const visible = !behind && shows(visibility);
         const isFocus = visible && focused === sign.key;
-        const paint: SignState | 'focus' = isFocus ? 'focus' : sign.state;
-        if (paint !== sign.painted) {
-          sign.painted = paint;
-          mesh.setColorAt(sign.slot, PAINT[paint]);
+        if (sign.state !== sign.painted) {
+          sign.painted = sign.state;
+          badges.show(slot, sign.kind, sign.state);
         }
         dummy.position.set(x, y, z);
         if (visible) {
-          // Ciò che è aperto o si guarda gira e ondeggia; ciò che è fatto o chiuso sta fermo.
+          // Ciò che è aperto o si guarda ondeggia; ciò che è fatto o chiuso sta fermo.
           const live = sign.state === 'open' || isFocus;
-          const moving = live && !still;
-          dummy.position.y += moving ? Math.sin(time * 2.2 + sign.phase) * 0.05 : 0;
-          dummy.rotation.set(0, moving ? time * 1.2 + sign.phase : 0, 0);
+          dummy.position.y += live && !still ? Math.sin(time * 2.2 + sign.phase) * 0.05 : 0;
           // La grandezza segue la distanza dalla camera, non dall'avatar: è ciò che si vede sullo schermo.
           const span = eye.distanceTo(dummy.position);
-          dummy.scale.setScalar(sizeAt(span) * (isFocus ? 1.3 : sign.state === 'done' ? 0.8 : 1));
+          const tall = sizeAt(span) * BADGE * (isFocus ? 1.3 : sign.state === 'done' ? 0.8 : 1);
+          dummy.scale.setScalar(tall);
+          // Un passo verso la camera: un palo o uno scaffale proprio sotto il punto non lo taglia a metà.
+          dummy.position.addScaledVector(probe.subVectors(eye, dummy.position).normalize(), 0.35);
+          intoView(dummy.position, tall, game.camera);
         } else {
           dummy.scale.setScalar(0);
         }
         dummy.updateMatrix();
-        mesh.setMatrixAt(sign.slot, dummy.matrix);
+        mesh.setMatrixAt(slot, dummy.matrix);
       }
-
-      for (const kind of touched) {
-        const mesh = meshes[kind]!;
-        mesh.instanceMatrix.needsUpdate = true;
-        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      }
+      mesh.instanceMatrix.needsUpdate = true;
     },
   };
 };

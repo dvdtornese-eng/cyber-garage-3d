@@ -25,14 +25,12 @@ export type SignState = 'open' | 'done' | 'soon' | 'locked' | 'idle';
 export const FAR_REACH = 30;
 export const SECRET_REACH = 15;
 /** Sopra il punto dell'etichetta (o della testa della persona), in metri. */
-const LIFT = 0.45;
-const NPC_LIFT = 0.4;
+const LIFT = 0.18;
+const NPC_LIFT = 0.1;
 /** Altezza di partenza per i punti senza `labelHeight`: la stessa del motore. */
 const DEFAULT_LABEL = 1.5;
-
-/** Distanza planare, sul pavimento: come in src/interaction. */
-export const planar = (x: number, z: number, [px, , pz]: readonly number[]): number =>
-  Math.hypot(x - px!, z - pz!);
+/** Quanto una superficie può stare sopra la scritta e ancora contare come piano di appoggio, in metri. */
+const SURFACE_REACH = 0.4;
 
 /** Il tipo si sceglie dall'azione più impegnativa: un gioco batte un'attività, un'attività una scoperta. */
 export function kindOf(actions: readonly InteractionAction[]): SignKind {
@@ -86,7 +84,7 @@ export function shows({ secret, distance, on, seen = true }: SignVisibility): bo
 
 /**
  * Grandezza del segno: cresce con la distanza, così da lontano resta leggibile e da vicino non copre la scena.
- * In metri, prima di `emphasis`.
+ * In metri.
  */
 export function sizeAt(distance: number): number {
   return Math.min(0.6, Math.max(0.12, distance * 0.04));
@@ -126,21 +124,26 @@ export interface PlannedSign {
 export function planSigns(
   definition: Pick<AreaDefinition, 'interactables' | 'npcIds'>,
   hasDialogue: (npcId: Id) => boolean,
-  /** Quota della superficie più alta sotto il punto (un palo, uno scaffale): il segno la supera sempre. */
-  topAt: (x: number, z: number) => number = () => 0,
+  /**
+   * Quota della superficie più alta sotto il punto, non sopra `top` (un palo, uno scaffale): il segno la supera sempre.
+   * Si chiede solo fino a `top`, cioè fino a 0,4 m sopra la scritta: più in alto non conta.
+   */
+  topAt: (x: number, z: number, top: number) => number = () => 0,
 ): PlannedSign[] {
   const stations = definition.interactables;
   const offsets = stackOffsets(stations.map(({ position }) => [position[0], position[2]] as const));
   const list: PlannedSign[] = stations.map((item, index) => {
     const [x, , z] = item.position;
-    const top = topAt(x, z) + LIFT;
+    const label = item.labelHeight ?? DEFAULT_LABEL;
+    const surface = topAt(x, z, label + SURFACE_REACH);
     return {
       key: `i:${item.id}`,
       kind: kindOf(item.actions),
       secret: item.secret === true,
       station: item,
       base: [x, z],
-      height: Math.max((item.labelHeight ?? DEFAULT_LABEL) + LIFT, top) + offsets[index]!,
+      // Una lampada appesa o un condotto non contano: il segno sta sulla cosa, non sul soffitto.
+      height: Math.max(label, surface <= label + SURFACE_REACH ? surface : 0) + LIFT + offsets[index]!,
       phase: index * 1.7,
     };
   });

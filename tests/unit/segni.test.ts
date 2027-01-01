@@ -106,17 +106,19 @@ describe('quando il segno si vede', () => {
 });
 
 describe('segni sullo stesso punto', () => {
-  it('un segno sta sempre sopra la superficie più alta sotto di sé (palo, scaffale)', () => {
+  it('un segno sta sopra la sua cosa, non sulla lampada appesa o sul palo che le sta sopra', () => {
     const area = {
       interactables: [station({ id: 'palo', position: [2, 0, 3], labelHeight: 1.1 })],
       npcIds: [],
     };
-    const [sign] = planSigns(
-      area,
-      () => false,
-      (x, z) => (x === 2 && z === 3 ? 3.4 : 0),
-    );
-    expect(sign!.height).toBeCloseTo(3.85);
+    const height = (surface: number) =>
+      planSigns(
+        area,
+        () => false,
+        () => surface,
+      )[0]!.height;
+    expect(height(1.4)).toBeCloseTo(1.58);
+    expect(height(3.4)).toBeCloseTo(1.28);
   });
 
   it('il secondo sale di un passo, gli altri restano dove sono', () => {
