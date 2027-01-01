@@ -2,20 +2,21 @@
 
 import { MeshStandardMaterial, type Texture } from 'three';
 
-/** Luce che il vetro trattiene guardandolo di fronte. */
+/** Luce che il vetro trattiene guardandolo di fronte: poca, o molta se è schermato. */
 const TINT = 0.08;
+const SCREENED = 0.45;
 
-export function windowGlass(room: Texture): MeshStandardMaterial {
+export function windowGlass(room: Texture, screened = false): MeshStandardMaterial {
   const glass = new MeshStandardMaterial({
     color: '#000000',
-    roughness: 0.05,
+    roughness: screened ? 0.3 : 0.05,
     envMap: room,
     envMapIntensity: 2,
     transparent: true,
     depthWrite: false,
     // Il riflesso si somma a ciò che sta dietro, non lo sostituisce.
     premultipliedAlpha: true,
-    opacity: TINT,
+    opacity: screened ? SCREENED : TINT,
   });
   glass.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(

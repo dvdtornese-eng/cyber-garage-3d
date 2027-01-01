@@ -73,6 +73,7 @@ const createBreak: RoomFactory = async (tools) => {
   const cabinet = (await tools.models.load('prop-games-cabinet')).root;
   cabinet.position.set(GAMES_CABINET.x, 0, GAMES_CABINET.z);
   cabinet.rotation.y = -PI / 2;
+  const keys = ['tasti', 'tasto-grande', 'manopola'].map((name) => cabinet.getObjectByName(name));
 
   const shadow = contactShadow(GAMES_CABINET.w, GAMES_CABINET.d);
   shadow.position.x = GAMES_CABINET.x;
@@ -103,7 +104,11 @@ const createBreak: RoomFactory = async (tools) => {
   return {
     objects: [...objects, neon.mesh(materials.glow), ...labels, notice, cabinet, shadow],
     rim,
-    trim,
+    trim(view) {
+      trim(view);
+      // Da lontano i tasti stanno in un punto.
+      for (const key of keys) if (key) key.visible = view !== 'far' && view !== 'distant';
+    },
     glass,
     // Illuminano solo i personaggi: dove stanno le lampade vere della stanza.
     lights: [

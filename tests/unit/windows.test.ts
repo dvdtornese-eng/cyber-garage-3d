@@ -10,13 +10,12 @@ import {
 } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { PlacedRoom } from '../../src/contracts';
-import { clearRooms, createLookout, outerWalls, panesOf } from '../../src/world/garage/windows';
+import { FACADES, createLookout, outerWalls, panesOf, placeOutside } from '../../src/world/garage/windows';
 
 const room = (id: string, min: [number, number], max: [number, number]) =>
   ({ id, min, max, openings: [] }) as unknown as PlacedRoom;
 // Due stanze affiancate: quella di destra sporge verso sud.
 const rooms = [room('a', [-10, -4], [0, 4]), room('b', [0, -4], [10, 8])];
-const triangles = (mesh: Mesh) => (mesh.geometry.index ?? mesh.geometry.attributes.position!).count / 3;
 
 describe('finestre', () => {
   const glass = new Mesh(new PlaneGeometry(4, 2).rotateY(Math.PI).translate(-5, 2, 4.4));
@@ -32,11 +31,11 @@ describe('finestre', () => {
     const lookout = createLookout();
     const group = new Group();
     const windows = [{ group, panes: panesOf(glass) }];
-    expect(lookout(view(-5, 0, -5, 9), windows)).toBeCloseTo(4.4);
-    expect(lookout(view(-5, 0, -5, -9), windows)).toBe(Infinity);
-    expect(lookout(view(-5, 9, -5, 0), windows)).toBe(Infinity);
+    expect(lookout(view(-5, 0, -5, 9), windows).distance).toBeCloseTo(4.4);
+    expect(lookout(view(-5, 0, -5, -9), windows).distance).toBe(Infinity);
+    expect(lookout(view(-5, 9, -5, 0), windows).distance).toBe(Infinity);
     group.visible = false;
-    expect(lookout(view(-5, 0, -5, 9), windows)).toBe(Infinity);
+    expect(lookout(view(-5, 0, -5, 9), windows).distance).toBe(Infinity);
   });
 
   it('i muri esterni guardano in fuori e non attraversano le stanze', () => {
@@ -57,20 +56,34 @@ describe('finestre', () => {
     expect(side).toBe(true);
   });
 
-  it('toglie ciò che cade nelle stanze e ciò che da dentro non si può vedere', () => {
+  it('toglie ciò che cade nelle stanze e ciò che da dentro non si può vedere, per ogni facciata', () => {
     const outside = new Group();
-    const inRoom = new Mesh(new BoxGeometry(1, 1, 1).translate(-5, 1, 0), new MeshBasicMaterial());
-    const beyond = new Mesh(new BoxGeometry(2, 2, 2).translate(-5, 1, 30), new MeshBasicMaterial());
-    const plants = new InstancedMesh(new PlaneGeometry(), new MeshBasicMaterial(), 2);
-    plants.setMatrixAt(0, new Matrix4().makeTranslation(5, 0, 5));
-    plants.setMatrixAt(1, new Matrix4().makeTranslation(5, 0, 20));
-    outside.add(inRoom, beyond, plants);
-    clearRooms(outside, rooms);
-    expect(triangles(inRoom)).toBe(0);
+    // A 27 m è nella prima stanza, a 5,2 sta dietro il Garage.
+    const near = new Mesh(new BoxGeometry(1, 1, 1).translate(-5, 1, -27), new MeshBasicMaterial());
+    const beyond = new Mesh(new BoxGeometry(2, 2, 2).translate(-5, 1, 3), new MeshBasicMaterial());
+    const plants = new InstancedMesh(new PlaneGeometry(), new MeshBasicMaterial(), 3);
+    // Fuori di poco: le foglie entrerebbero dal muro.
+    plants.setMatrixAt(2, new Matrix4().makeTranslation(5, 0, -18.3));
+    plants.setMatrixAt(0, new Matrix4().makeTranslation(5, 0, -22));
+    plants.setMatrixAt(1, new Matrix4().makeTranslation(5, 0, 0));
+    outside.add(near, beyond, plants);
+    const place = placeOutside(outside, rooms);
+    const drawn = (mesh: Mesh) => mesh.geometry.drawRange.count / 3;
+
+    place('front');
+    expect(outside.position.z).toBe(FACADES.front);
+    expect(drawn(near)).toBe(0);
     // Restano fronte, fianchi e cima: dietro e sotto no.
-    expect(triangles(beyond)).toBeLessThan(12);
-    expect(triangles(beyond)).toBeGreaterThanOrEqual(4);
+    expect(drawn(beyond)).toBeLessThan(12);
+    expect(drawn(beyond)).toBeGreaterThanOrEqual(4);
     expect(plants.count).toBe(1);
-    expect(plants.instanceMatrix.array[14]).toBe(20);
+    expect(plants.instanceMatrix.array[14]).toBe(0);
+
+    place('back');
+    expect(outside.position.z).toBe(FACADES.back);
+    expect(drawn(near)).toBeGreaterThanOrEqual(4);
+    expect(plants.instanceMatrix.array[14]).toBe(-22);
+    place('front');
+    expect(drawn(near)).toBe(0);
   });
 });
