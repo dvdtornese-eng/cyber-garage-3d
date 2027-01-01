@@ -40,6 +40,7 @@ export default {
   'ui.toast.unlocked': 'Ora è aperto: {name}',
   'ui.toast.module-done': 'Modulo completato: {title}',
   'ui.toast.activity-done': 'Attività completata: {title}',
+  'ui.toast.found': 'Hai trovato: {name}',
   'ui.toast.resume': 'Il lavoro resta qui. Riprendi da: {step}',
   'ui.dialogue.log': 'Conversazione',
   'ui.dialogue.choices': 'Risposte',

@@ -62,6 +62,18 @@
 .mg-surface:focus-visible {
   outline: none;
 }
+/* Per chi usa la tastiera basta un segno piccolo in un angolo. */
+.mg-surface:focus-visible::after {
+  content: '';
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #b8ff3a;
+  box-shadow: 0 0 8px #b8ff3a;
+}
 .mg-card,
 .mg-result {
   display: flex;

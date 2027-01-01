@@ -11,6 +11,7 @@ export default {
   'finale.next': 'Prossimo: {title}',
   'finale.stay': 'Resto a provare',
   'finale.done': 'Ho finito',
+  'finale.stamped': 'Segnato nel Libretto',
 
   'led-circuit.did': 'conosciuto la scheda, messo LED e resistenza, collegato i fili.',
   'led.learned.1': 'La corrente gira solo se il circuito si chiude.',

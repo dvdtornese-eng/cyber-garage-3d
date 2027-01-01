@@ -84,6 +84,9 @@ export function createFinale(options: FinaleOptions): { element: HTMLElement; ma
     for (const course of coursesEndedBy(activityId, game.save.state, game.content))
       words.append(make('p', 'cg-finale-news', t('finale.course', { title: t(course.titleKey) })));
 
+  // Il timbro: ciò che si è finito è già nel Libretto.
+  words.append(make('p', 'cg-finale-stamp', t('finale.stamped')));
+
   const inGarage = game.save.state.location?.areaId === 'garage';
   const main = button(
     t(inGarage ? 'finale.back' : 'finale.exit'),
@@ -97,7 +100,13 @@ export function createFinale(options: FinaleOptions): { element: HTMLElement; ma
     others.append(
       button(t('finale.next', { title: next.name }), 'finale-next', () => options.next(next.target)),
     );
-  others.append(button(t('finale.stay'), 'finale-stay', options.stay));
+  others.append(
+    button(t('journal.open'), 'finale-journal', () => {
+      game.events.emit('journal:open', {});
+      options.exit();
+    }),
+    button(t('finale.stay'), 'finale-stay', options.stay),
+  );
 
   return { element: group('cg-finale', words, main, others), main };
 }
