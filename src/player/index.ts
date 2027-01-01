@@ -17,6 +17,7 @@ import {
   clearance,
   closeUp,
   damp,
+  insideWalls,
   swing,
   type Arm,
   type CloseUp,
@@ -91,6 +92,8 @@ const createPlayer: SystemFactory = (game) => {
   let away = ZOOM.start;
   let reach = 0;
   const arm: Arm = { soft: 0, hard: 0 };
+  /** Le pareti dell'area: la camera non le attraversa mai. */
+  let walls: readonly Collider[] = [];
   const nearby: CloseUp = { lift: 0, push: 0, drop: 0, side: 0, widen: 0 };
   /** Da quale spalla si guarda quando manca lo spazio: 1 destra, -1 sinistra. */
   let shoulder = 1;
@@ -442,7 +445,10 @@ const createPlayer: SystemFactory = (game) => {
     }
     const sideX = rightX * side;
     const sideZ = rightZ * side;
-    camera.position.set(focus.x + dx * reach + sideX, y + nearby.lift, focus.z + dz * reach + sideZ);
+    const backX = dx * reach + sideX;
+    const backZ = dz * reach + sideZ;
+    const kept = insideWalls(focus.x, focus.z, focus.x + backX, focus.z + backZ, walls);
+    camera.position.set(focus.x + backX * kept, y + nearby.lift, focus.z + backZ * kept);
     // Guardare un poco sopra la testa lascia il giocatore in basso e mostra cosa c'è davanti.
     const ahead = y + Math.min(0.2, reach * 0.05) - nearby.drop;
     const onX = focus.x + sideX - dx * nearby.push;
@@ -487,6 +493,7 @@ const createPlayer: SystemFactory = (game) => {
       drag = null;
       const created = await createAvatar(game, models);
       sight = { bounds: definition.bounds, colliders: occluders(instance.scene, definition.colliders) };
+      walls = definition.colliders.filter((collider) => collider.wall);
       area = definition;
       avatar = created;
       navigator = definition.rooms ? createNavigator(definition) : null;
