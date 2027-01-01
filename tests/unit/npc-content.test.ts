@@ -170,6 +170,12 @@ describe('i dialoghi', () => {
       if (target.kind === 'activity')
         helped.activities[target.activityId] = { ...progress([], true).activities['led-circuit']! };
     saves.push(asked, helped);
+    // La radio si può sintonizzare anche prima che Tullio la chieda.
+    const tuned = meeting(newSave());
+    tuned.minigames['radio-tuner'] = { reached: 1, best: [], plays: 1 };
+    const tunedAsked = structuredClone(tuned);
+    tunedAsked.favours.push(...content.favours.keys());
+    saves.push(tuned, tunedAsked);
     const news = meeting(newSave());
     news.world.flags['campus-news'] = true;
     saves.push(news);
