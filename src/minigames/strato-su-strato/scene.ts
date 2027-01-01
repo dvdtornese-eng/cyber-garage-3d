@@ -41,12 +41,17 @@ export function createLayerScene(
   camera.near = 1.2;
   camera.updateProjectionMatrix();
   keepWidth(scene, camera, 1.35);
+  // La stanza è chiara e vicina: le luci del gioco si abbassano.
+  scene.traverse((node) => {
+    if (node instanceof THREE.Light) node.intensity *= 0.6;
+  });
   // Il piatto della stampante vera sta a quota zero, al centro.
   const removeRoom = addRoom(scene, context.models, {
     model: 'room-printing',
     light: lightUrl,
-    scale: light.scala,
+    scale: light.scala * 0.6,
     at: [-PRINTER.x, -PRINTER.bed, -PRINTER.z],
+    glow: 0.85,
     // Il vaso che la stampante sta facendo nella stanza qui non c'è: sul piatto cresce il pezzo del gioco.
     hide: ({ x, y, z }) =>
       y > PRINTER.bed + 0.006 && y < PRINTER.bed + 1 && Math.hypot(x - PRINTER.x, z - PRINTER.z) < 0.64,

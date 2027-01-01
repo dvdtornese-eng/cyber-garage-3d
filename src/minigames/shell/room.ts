@@ -37,6 +37,8 @@ export function addRoom(
     at: readonly [number, number, number];
     /** Punti (nelle misure della stanza) da non disegnare. */
     hide?: (point: THREE.Vector3) => boolean;
+    /** Quanto brillano le lampade: da vicino va abbassato. */
+    glow?: number;
   },
 ): () => void {
   let gone = false;
@@ -52,7 +54,7 @@ export function addRoom(
       sheet.anisotropy = 4;
       sheet.colorSpace = THREE.SRGBColorSpace;
       const lamps = new THREE.MeshBasicMaterial({ vertexColors: true });
-      lamps.color.setScalar(1.7);
+      lamps.color.setScalar(room.glow ?? 1.7);
       const glass = new THREE.MeshBasicMaterial({ color: '#2b3350' });
       root.updateMatrixWorld(true);
       root.traverse((node) => {
