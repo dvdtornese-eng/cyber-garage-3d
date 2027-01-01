@@ -17,7 +17,11 @@ export function createDecide(body: HTMLElement, game: GameContext, activityId: I
 
   function draw(state: DecideState, highlights: readonly string[]): void {
     if (!scene) {
-      scene = createDecideScene(game.quality.level === 'low' ? 'low' : 'high', state.look);
+      scene = createDecideScene(
+        game.quality.level === 'low' ? 'low' : 'high',
+        state.look,
+        game.reducedMotion,
+      );
       bench.stage.scene.add(scene.group);
       const { center, radius, direction } = scene.focus();
       bench.stage.frame(center, radius, direction);
@@ -26,7 +30,7 @@ export function createDecide(body: HTMLElement, game: GameContext, activityId: I
     const screen = state.readings.map((item) =>
       state.seen.includes(item.id) ? t(item.valueKey) : `${t(item.nameKey)}: ${t('decide.unread')}`,
     );
-    scene.set(state.mood, screen);
+    scene.set(state.mood, screen, state.seen);
     bench.view.dataset.mood = state.mood;
     bench.view.setAttribute('aria-label', `${t('decide.scene')}: ${screen.join('. ')}`);
 
@@ -91,6 +95,7 @@ export function createDecide(body: HTMLElement, game: GameContext, activityId: I
   return {
     view: { scene: bench.stage.scene, camera: bench.stage.camera },
     update(delta) {
+      scene?.update(delta);
       bench.stage.update(delta);
     },
     dispose() {

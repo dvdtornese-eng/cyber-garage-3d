@@ -1,14 +1,16 @@
-// La scena di «Decidi»: il vaso con il sensore (o il solo strumento) e lo schermo con le letture.
+// La scena di «Decidi»: la cosa di cui si parla, sul tappetino, e lo schermo con le letture.
 
 import * as THREE from 'three';
 import { createKit, softDisc, type Detail } from '../../explorer/kit';
 import { createLabel } from '../label';
 import { createWall } from '../workshop';
+import { createForgottenBag, createHook, createLampModels, type Prop } from './props';
 
 export interface DecideScene {
   group: THREE.Group;
   /** `screen`: una riga per lettura. `mood`: come si vede la scena. */
-  set(mood: string, screen: readonly string[]): void;
+  set(mood: string, screen: readonly string[], seen: readonly string[]): void;
+  update(delta: number): void;
   focus(): { center: THREE.Vector3; radius: number; direction: THREE.Vector3 };
 }
 
@@ -20,7 +22,16 @@ const MOODS: Record<string, { droop: number; leaf: number; soil: number; water: 
   flooded: { droop: 0.35, leaf: 0x93a23a, soil: 0x2a1d12, water: true },
 };
 
-export function createDecideScene(detail: Detail, look: string): DecideScene {
+const PROPS: Record<string, (detail: Detail) => Prop> = {
+  hook: createHook,
+  plan: createLampModels,
+  bag: createForgottenBag,
+};
+/** Quanto dura una reazione, in secondi. */
+const REACTION = 1.1;
+
+/** `calm`: con «riduci movimento» si passa subito alla posa finale. */
+export function createDecideScene(detail: Detail, look: string, calm: boolean): DecideScene {
   const high = detail === 'high';
   const group = new THREE.Group();
   const wall = createWall(detail);
@@ -133,9 +144,28 @@ export function createDecideScene(detail: Detail, look: string): DecideScene {
   halo.position.set(-0.9, 1.9, -0.6);
   if (look === 'plant') group.add(halo);
 
+  const prop = PROPS[look]?.(detail) ?? null;
+  if (prop) group.add(prop.group);
+  let now = 'start';
+  let latest = '';
+  let amount = 1;
+  let time = 0;
+  const pose = () => prop?.pose(now, amount, calm ? 0 : time, latest);
+
   return {
     group,
-    set(mood, screen) {
+    update(delta) {
+      time += delta;
+      amount = Math.min(1, amount + delta / REACTION);
+      pose();
+    },
+    set(mood, screen, seen) {
+      if (mood !== now) {
+        now = mood;
+        amount = calm ? 1 : 0;
+      }
+      latest = seen.at(-1) ?? '';
+      pose();
       const shown = MOODS[mood] ?? MOODS.dry!;
       leafMaterial.color.set(shown.leaf);
       soilMaterial.color.set(shown.soil);

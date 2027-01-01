@@ -12,13 +12,14 @@ const choice = (id: string, right = false) => ({
   id,
   nameKey: `forgottenbag.choose.${id}`,
   resultKey: `forgottenbag.choose.${id}.result`,
-  mood: 'dry',
+  // La scena reagisce alla scelta fatta.
+  mood: id,
   right,
 });
 
 const setup: Pick<DecideState, 'look' | 'mood' | 'readings' | 'choices'> = {
   look: 'bag',
-  mood: 'dry',
+  mood: 'start',
   readings: [reading('note'), reading('tie'), reading('badge')],
   choices: [choice('ada'), choice('lina', true), choice('rocco')],
 };
