@@ -119,7 +119,11 @@ describe('salvataggio', () => {
     await first.reset();
     expect(await first.restore('{')).toBe('corrupt');
     expect(await first.restore(JSON.stringify({ ...newSave(), version: 99 }))).toBe('newer');
-    expect(await first.restore(copy)).toBe('ok');
+    const restoring = first.restore(copy);
+    // Il gioco intanto va avanti: su un computer lento scrive mentre la copia si sta ancora salvando.
+    first.update((draft) => draft.exploredObjects.push('board'));
+    await first.flush();
+    expect(await restoring).toBe('ok');
     first.update((draft) => draft.exploredObjects.push('board'));
     await first.flush();
     const { state } = (await openSave()).session;

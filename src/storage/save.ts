@@ -257,16 +257,19 @@ export async function openSave(onWriteError: () => void = () => {}): Promise<Ope
       }
       const parsed = parseSave(raw);
       if (parsed.status !== 'ok') return parsed.status;
-      // Prima la scrittura: se non riesce si continua con la partita di adesso.
+      // Da subito: una scrittura della partita di adesso, arrivata dopo, coprirebbe la copia.
+      clearTimeout(timer);
+      timer = undefined;
+      sealed = true;
       try {
         await write(database, (store) => store.put(parsed.state, 'current'));
       } catch (error) {
         console.warn('Copia non scritta', error);
+        // Si continua con la partita di adesso, e si salva di nuovo.
+        sealed = false;
+        session.update(() => {});
         return 'memory';
       }
-      clearTimeout(timer);
-      timer = undefined;
-      sealed = true;
       state = parsed.state;
       return 'ok';
     },

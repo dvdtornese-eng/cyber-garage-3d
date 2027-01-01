@@ -15,6 +15,7 @@ import { CUT_HEIGHT, type PlacedRoom } from '../../contracts';
 import { wallSpans } from '../../content/join-rooms';
 import { withBakedLight } from '../../rendering/baked';
 import { withSurfaces } from '../../rendering/surfaces';
+import { windowGlass } from '../../rendering/glass';
 import { lowFirst, type LowFirst } from './low-first';
 import { Batch, type Materials, type RoomTools, type Trim, type Triple, type View } from './kit';
 import { wallsOf } from './shell';
@@ -50,8 +51,8 @@ export interface BakedRoomFiles {
   /** Foglio della luce e il suo valore pieno, da luce.json. */
   light: string;
   scale: number;
-  /** Fuori delle finestre: dove stanno e quanto è chiaro. */
-  view?: { url: string; brightness: number; panes: readonly WindowPane[] };
+  /** Fuori delle finestre: dove stanno e quanto è chiaro. Senza `url` si vede l'esterno vero. */
+  view?: { url?: string; brightness: number; panes: readonly WindowPane[] };
   /** Da dove si prendono i riflessi. */
   eye: Triple;
 }
@@ -70,12 +71,18 @@ export async function bakedRoom(
   { model, light, scale, view, eye }: BakedRoomFiles,
   /** Altri oggetti da vedere nei riflessi. */
   extra: readonly Object3D[] = [],
-): Promise<{ objects: Object3D[]; rim: Mesh; trim: Trim; moving: ReadonlyMap<string, Mesh> }> {
+): Promise<{
+  objects: Object3D[];
+  rim: Mesh;
+  trim: Trim;
+  glass: Mesh | undefined;
+  moving: ReadonlyMap<string, Mesh>;
+}> {
   const loader = new TextureLoader();
   const [{ root }, sheet, outside] = await Promise.all([
     models.load(model),
     loader.loadAsync(light),
-    view && loader.loadAsync(view.url),
+    view?.url ? loader.loadAsync(view.url) : undefined,
   ]);
   sheet.flipY = false;
   sheet.channel = 1;
@@ -107,10 +114,11 @@ export async function bakedRoom(
   });
 
   const objects: Object3D[] = [root];
-  if (view && outside) {
-    outside.colorSpace = SRGBColorSpace;
-    const material = new MeshBasicMaterial({ map: outside });
-    material.color.setScalar(view.brightness);
+  let window: Mesh | undefined;
+  if (view) {
+    if (outside) outside.colorSpace = SRGBColorSpace;
+    const material = new MeshBasicMaterial(outside ? { map: outside } : { color: '#9aa4c4' });
+    material.color.multiplyScalar(view.brightness);
     // Le finestre di una stanza in una mesh sola.
     const panes = view.panes.map(({ width, height, at, turn, mirrored }) => {
       const pane = new PlaneGeometry(width, height).rotateY(turn).translate(...at);
@@ -120,7 +128,8 @@ export async function bakedRoom(
       }
       return pane;
     });
-    objects.push(new Mesh(mergeGeometries(panes), material));
+    window = new Mesh(mergeGeometries(panes), material);
+    objects.push(window);
     for (const pane of panes) pane.dispose();
   }
 
@@ -151,6 +160,12 @@ export async function bakedRoom(
     mesh.material = material;
   }
   for (const material of baked) material.envMap = reflections;
+  // Nella foto dei riflessi basta un vetro chiaro; adesso diventa trasparente.
+  const glass = view?.url ? undefined : window;
+  if (glass) {
+    (glass.material as Material).dispose();
+    glass.material = windowGlass(reflections);
+  }
   const rim = rimOf(room, materials);
   let shown: View = 'inside';
   const trim: Trim = (view) => {
@@ -175,6 +190,7 @@ export async function bakedRoom(
     objects: [...objects, rim],
     rim,
     moving,
+    glass,
     trim,
   };
 }

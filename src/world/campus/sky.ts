@@ -9,6 +9,7 @@ import {
   MeshBasicMaterial,
   Vector3,
   type Camera,
+  type PerspectiveCamera,
   type Scene,
 } from 'three';
 import type { QualityProfile } from '../../contracts';
@@ -53,9 +54,9 @@ function dome(columns: number, rows: number): BufferGeometry {
   return geometry;
 }
 
-/** Cielo dipinto che segue la camera, nebbia del colore della foschia, sole basso di lato. */
-export function buildSky(scene: Scene, quality: () => QualityProfile, camera: Camera): () => void {
-  const art = paintSky(quality().shadowMapSize > 0 ? 4096 : 2048);
+/** La cupola del cielo: segue chi guarda. `width`: punti della tela lungo l'orizzonte. */
+export function buildDome(width: number): Mesh<BufferGeometry, MeshBasicMaterial> {
+  const art = paintSky(width);
   art.generateMipmaps = false;
   art.minFilter = LinearFilter;
   // I triangoli della cupola guardano già verso l'interno.
@@ -63,12 +64,19 @@ export function buildSky(scene: Scene, quality: () => QualityProfile, camera: Ca
     dome(48, 20),
     new MeshBasicMaterial({ map: art, fog: false, depthWrite: false, toneMapped: false }),
   );
-  sky.renderOrder = -1;
   sky.frustumCulled = false;
   sky.onBeforeRender = (_renderer, _scene, camera) => {
+    sky.scale.setScalar(((camera as PerspectiveCamera).far * 0.9) / RADIUS);
     sky.position.copy(camera.position);
     sky.updateMatrixWorld();
   };
+  return sky;
+}
+
+/** Cielo dipinto che segue la camera, nebbia del colore della foschia, sole basso di lato. */
+export function buildSky(scene: Scene, quality: () => QualityProfile, camera: Camera): () => void {
+  const sky = buildDome(quality().shadowMapSize > 0 ? 4096 : 2048);
+  sky.renderOrder = -1;
 
   const fog = new Fog(haze, 45, 120);
   scene.fog = fog;
@@ -126,7 +134,6 @@ export function buildSky(scene: Scene, quality: () => QualityProfile, camera: Ca
     sky.material.color.setScalar(level === 'high' ? 0.8 : 1);
     fog.far = distance * 1.08;
     fog.near = distance * 0.36;
-    sky.scale.setScalar((distance * 0.9) / RADIUS);
   };
   follow();
   return follow;
