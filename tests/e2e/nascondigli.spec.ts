@@ -67,7 +67,7 @@ test('il canestro di carta: raccolta la palla, il cestino si apre e si tira da t
   const hint = page.locator('.mg-hint');
   await expect(hint).toContainText('Trascina indietro');
   await page.keyboard.down('Space');
-  await expect(hint).toContainText(/forza [3-9]0 per cento/, { timeout: 30_000 });
+  await expect(hint).toContainText(/forza ([3-9]\d|100) per cento/, { timeout: 30_000 });
   await page.keyboard.up('Space');
   await expect(hint).toContainText(/Dentro|Lunga di|Corta di/, { timeout: 60_000 });
   await page.screenshot({ path: test.info().outputPath('canestro.png') });

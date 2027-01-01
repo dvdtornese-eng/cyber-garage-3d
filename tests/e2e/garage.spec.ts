@@ -154,3 +154,31 @@ test('rientrando prima che le stanze siano pronte, quella in cui si è resta int
   expect(result.left).toBeGreaterThan(0);
   expect(result.after).toEqual(result.settled);
 });
+
+test('in qualità alta il sole non brucia le superfici chiare di Stampa 3D', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/apps/cyber-garage-3d/?debug');
+  await page.getByRole('button', { name: 'Nuova partita' }).click();
+  await expect(page.getByText('Preparo l’ambiente…')).toBeHidden();
+  const burnt = await page.evaluate(async () => {
+    const { cyberGarage: game } = window as unknown as Handle;
+    game.save.update((draft) => Object.assign(draft.settings, { quality: 'high' }));
+    game.events.emit('settings:changed', {});
+    await game.enter(game.content.areas.get('garage')!, { position: [-17, 0, -10], heading: 1.9 });
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    const copy = new OffscreenCanvas(480, 270).getContext('2d')!;
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => {
+        copy.drawImage(game.renderer.domElement, 0, 0, 480, 270);
+        resolve();
+      }),
+    );
+    // Senza il soffitto, dove le lampade brillano per davvero.
+    const { data } = copy.getImageData(0, 60, 480, 170);
+    let bright = 0;
+    for (let i = 0; i < data.length; i += 4)
+      if (0.2126 * data[i]! + 0.7152 * data[i + 1]! + 0.0722 * data[i + 2]! > 230) bright++;
+    return bright / (data.length / 4);
+  });
+  expect(burnt).toBeLessThan(0.005);
+});

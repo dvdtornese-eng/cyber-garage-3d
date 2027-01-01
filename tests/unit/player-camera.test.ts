@@ -2,7 +2,7 @@ import { PerspectiveCamera, Scene } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AreaDefinition, GameContext, Vec3 } from '../../src/contracts';
 import createPlayer from '../../src/player';
-import { angleDiff, approach, armLength, swing } from '../../src/player/logic/camera';
+import { angleDiff, approach, armLength, closeUp, swing } from '../../src/player/logic/camera';
 import { glance } from '../../src/player/stations';
 
 type Listener = (event: object) => void;
@@ -269,5 +269,40 @@ describe('lo sguardo verso la postazione', () => {
     expect(look([0, 0, 0], Math.PI).weight).toBe(0);
     expect(look([0, 0, -3], 0).weight).toBe(0);
     expect(look([0, 0, 0], 0, false).weight).toBe(0);
+  });
+});
+
+describe('con le spalle al muro', () => {
+  const pose = () => ({ lift: 0, push: 0, drop: 0, side: 0, widen: 0 });
+  /** Di quanto si guarda in giù: dalla camera al punto guardato, in gradi. */
+  const down = (reach: number, free: number, lift: number) => {
+    const at = closeUp(pose(), reach, free, lift);
+    return (Math.atan2(at.lift + at.drop, reach + at.push) * 180) / Math.PI;
+  };
+
+  it('la camera non guarda più a piombo: si abbassa, guarda avanti e passa sopra la spalla', () => {
+    // Prima: 0,3 metri indietro e 2,4 sopra, cioè 83 gradi in giù.
+    expect(down(0.33, 4, 2.38)).toBeLessThan(35);
+    const at = closeUp(pose(), 0.33, 4, 2.38);
+    expect(at.side).toBeGreaterThan(0.2);
+    expect(at.lift).toBeLessThan(0.9);
+  });
+
+  it('con lo spazio che serve non cambia nulla, nemmeno se è il giocatore a guardare dall’alto', () => {
+    for (const [reach, free] of [
+      [4, 4],
+      [2, 2.4],
+      [0.9, 0.9],
+    ] as const)
+      expect(closeUp(pose(), reach, free, 1.2)).toEqual({ lift: 1.2, push: 0, drop: 0, side: 0, widen: 0 });
+  });
+
+  it('avvicinandosi al muro l’inquadratura cambia senza scatti', () => {
+    let last = down(2.4, 4, 1.16);
+    for (let reach = 2.4; reach >= 0.3; reach -= 0.02) {
+      const now = down(reach, 4, Math.max(1.16, Math.sqrt(Math.max(0, 2.4 ** 2 - reach ** 2))));
+      expect(Math.abs(now - last), `a ${reach.toFixed(2)} m`).toBeLessThan(4);
+      last = now;
+    }
   });
 });

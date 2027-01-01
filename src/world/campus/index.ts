@@ -8,6 +8,7 @@ import { buildGround } from './ground';
 import { buildLawns } from './lawns';
 import { Batch } from './kit';
 import { buildPark } from './park';
+import { buildDrainByte } from './drain-byte';
 import { watchHunts } from './hunts';
 import { buildSecrets } from './secrets';
 import { buildAmbient } from './life';
@@ -24,7 +25,7 @@ function photograph(renderer: WebGLRenderer, scene: Scene): WebGLRenderTarget {
   return target;
 }
 
-const createCampus: AreaFactory = async ({ game }) => {
+const createCampus: AreaFactory = async ({ game, models }) => {
   const scene = new Scene();
   scene.environment = game.environment('day');
   scene.environmentIntensity = 0.5;
@@ -58,6 +59,7 @@ const createCampus: AreaFactory = async ({ game }) => {
   }
 
   const hunts = watchHunts(game);
+  const drainByte = buildDrainByte(world, game, models);
   setLivePiazza({ scene, fountain });
 
   let time = 0;
@@ -65,12 +67,14 @@ const createCampus: AreaFactory = async ({ game }) => {
     scene,
     dispose() {
       hunts.dispose();
+      drainByte.dispose();
       setLivePiazza(null);
       probe.dispose();
     },
     update(delta) {
       followQuality();
       hunts.update(time, delta);
+      drainByte.update(delta);
       if (game.reducedMotion) return;
       time += delta;
       globe(time);

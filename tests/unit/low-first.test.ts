@@ -1,4 +1,4 @@
-import { BoxGeometry, BufferAttribute, BufferGeometry, Mesh, SphereGeometry } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, Mesh, SphereGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { lowFirst } from '../../src/world/garage/low-first';
 
@@ -58,6 +58,17 @@ describe('triangoli da disegnare dall’alto', () => {
     const counts = [shares.inside, shares.across, shares.distant, shares.remote].map(([, count]) => count);
     expect(counts).toEqual([...new Set(counts)].sort((a, b) => b - a));
     expect(mesh.geometry.index!.array.slice(0, before.length)).toEqual(before);
+  });
+
+  it('dalla stanza accanto gli strati di un pezzo stampato non si schiacciano lasciando fessure', () => {
+    // Uno strato alto come quelli del vaso, a ogni quota possibile rispetto alla griglia.
+    for (let shift = 0; shift < 30; shift++) {
+      const ring = new CylinderGeometry(0.4, 0.4, 0.028, 48, 1, true).translate(0, 0.5 + shift * 0.001, 0);
+      ring.deleteAttribute('uv');
+      const { shares, refine } = lowFirst(new Mesh(ring), 2);
+      refine();
+      expect(shares.distant[1]).toBe(shares.inside[1]);
+    }
   });
 
   it('tornando nel Garage il modello resta com’è: niente si riordina o si aggiunge di nuovo', () => {
