@@ -18,6 +18,7 @@ Dalla cartella `sorgenti`, con `GREZZI` e `OTTIMI` due cartelle di lavoro fuori 
 python mascotte.py GREZZI                     # byte, pixel
 python strumenti_banco.py GREZZI              # prop-oscilloscope, prop-power-supply, prop-monitor
 python smontabili.py GREZZI                   # object-drone, object-printer
+python mobile.py GREZZI                       # prop-games-cabinet
 LIBRERIE=<cartella con @gltf-transform> node ottimizza.mjs GREZZI OTTIMI
 cp OTTIMI/*.glb ..
 python definizioni.py <radice del repository> # src/content/models/*.ts
@@ -45,3 +46,10 @@ Due materiali per file (corpo e schermo), al massimo 3.000 triangoli e texture d
 Drone e stampante 3D sono originali (`smontabili.py`): ogni parte è un nodo con il perno nel suo centro, i nodi `hook-<parte>`
 segnano gli agganci e `userData.explode` la vista smontata. Gli strati del pezzo stampato sono `layer-01` … `layer-20`.
 Le definizioni `src/content/models/object-drone.ts` e `object-printer.ts` sono scritte a mano.
+
+## Mobile dei giochi
+
+`prop-games-cabinet` (`mobile.py`) ha i nodi `mobile`, `schermo`, `tasti`, `manopola` e `tasto-grande`. `schermo` ha le UV
+da 0 a 1. I 40 tasti stanno in un solo nodo: l'attributo `_index` (in three.js `geometry.attributes._index`) va da 0 a 39,
+da sinistra a destra partendo dalla fila in alto, e si accendono riscrivendo il colore dei loro vertici. `schermo` e `tasti`
+usano `mobile-luci`, che non risente delle luci di scena.
