@@ -212,6 +212,31 @@ describe('il sistema dei personaggi', () => {
     expect(body.scale.x).toBeCloseTo(2);
   });
 
+  it('chi prende in prestito un movimento non lo prende da una mascotte, che ha altre ossa', async () => {
+    const t = fakeGame();
+    const grow = (bone: string) =>
+      new AnimationClip('work', 1, [new VectorKeyframeTrack(`${bone}.scale`, [0], [2, 2, 2])]);
+    const borrower = content.npcs.get('ada')!.modelId;
+    await t.enterGarage({
+      ...models,
+      load: async (id) => {
+        const robot = id === content.npcs.get('byte')!.modelId;
+        // La mascotte arriva per prima: è il caso in cui il prestito andava storto.
+        if (!robot) await new Promise((done) => setTimeout(done));
+        const model = await models.load(id);
+        const arm = new Group();
+        arm.name = robot ? 'upperarml' : 'upperarm_l';
+        const head = new Group();
+        head.name = 'head';
+        model.root.add(arm, head);
+        const own = model.animations.filter((clip) => clip.name !== 'work');
+        return { ...model, animations: id === borrower ? own : [...own, grow(arm.name)] };
+      },
+    });
+    t.run(2);
+    expect(t.scene.getObjectByName('npc-ada')!.getObjectByName('upperarm_l')!.scale.x).toBeCloseTo(2);
+  });
+
   it('chi chiacchiera si fa sentire da chi è vicino, senza affollare lo schermo', async () => {
     const t = fakeGame();
     await t.enter();

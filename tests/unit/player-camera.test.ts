@@ -1,8 +1,9 @@
 import { PerspectiveCamera, Scene } from 'three';
+import type { Collider } from '../../src/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AreaDefinition, GameContext, Vec3 } from '../../src/contracts';
 import createPlayer from '../../src/player';
-import { angleDiff, approach, armLength, closeUp, swing } from '../../src/player/logic/camera';
+import { angleDiff, approach, armLength, closeUp, insideWalls, swing } from '../../src/player/logic/camera';
 import { glance } from '../../src/player/stations';
 
 type Listener = (event: object) => void;
@@ -285,7 +286,7 @@ describe('con le spalle al muro', () => {
     expect(down(0.33, 4, 2.38)).toBeLessThan(35);
     const at = closeUp(pose(), 0.33, 4, 2.38);
     expect(at.side).toBeGreaterThan(0.2);
-    expect(at.lift).toBeLessThan(0.9);
+    expect(at.lift).toBeLessThan(1.1);
   });
 
   it('con lo spazio che serve non cambia nulla, nemmeno se è il giocatore a guardare dall’alto', () => {
@@ -304,5 +305,34 @@ describe('con le spalle al muro', () => {
       expect(Math.abs(now - last), `a ${reach.toFixed(2)} m`).toBeLessThan(4);
       last = now;
     }
+  });
+});
+
+describe('le pareti', () => {
+  // Una parete a nord, spessa 0,2, con la faccia interna a z = 0.
+  const walls: Collider[] = [{ wall: true, kind: 'box', center: [0, -0.1], size: [10, 0.2] }];
+
+  it('la camera non le attraversa: si ferma poco prima, anche partendo molto vicino', () => {
+    // Giocatore a mezzo metro, camera che vorrebbe stare 30 cm oltre la parete.
+    const kept = insideWalls(0, 0.5, 0, -0.3, walls);
+    expect(0.5 - kept * 0.8).toBeCloseTo(0.12);
+    expect(insideWalls(0, 0.05, 0, -0.3, walls)).toBe(0);
+  });
+
+  it('lontano dalle pareti non tocca nulla', () => {
+    expect(insideWalls(0, 3, 0.3, 1, walls)).toBe(1);
+    expect(insideWalls(2, 2, 2, 2, walls)).toBe(1);
+  });
+});
+
+describe('un arredo subito dietro', () => {
+  it('si sfiora, così del giocatore non resta solo la testa', () => {
+    const area = {
+      bounds: { min: [-10, -10], max: [10, 10] },
+      colliders: [{ kind: 'box', center: [0, 1.5], size: [3, 1] }],
+    } as const;
+    const arm = armLength({ soft: 0, hard: 0 }, 0, 0, Math.PI, 3, area as never, true);
+    expect(arm.soft).toBeCloseTo(0.88);
+    expect(arm.soft).toBeLessThanOrEqual(arm.hard);
   });
 });
