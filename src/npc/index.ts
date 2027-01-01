@@ -45,6 +45,7 @@ import { createNavigator, type Navigator } from '../navigation';
 import { createGaze, type Gaze } from './gaze';
 import { preparePerson } from './skin';
 import { createKeepsakes } from './keepsakes';
+import { createTalks } from './talk';
 import { CAMPUS_KEY, NEWS_FLAG, campusFlags, evolve, readCampus } from './logic/campus';
 import {
   WALK_SPEED,
@@ -115,7 +116,6 @@ const POSTS: readonly Post[] = [...CAMPUS_POSTS, ...GARAGE_POSTS];
 interface Memory {
   manners: Manners;
   greetings: number;
-  chats: number;
   /** L'attività finita per cui deve ancora complimentarsi. */
   cheer: Id | null;
 }
@@ -169,6 +169,8 @@ interface Character {
 export default ((game) => {
   const characters = new Map<Id, Character>();
   const keepsakes = createKeepsakes(game);
+  /** La conversazione in corso fra due persone. */
+  const talks = createTalks(game);
   /** Copie ricolorate, da liberare uscendo. */
   const paints: Material[] = [];
   const memories = new Map<Id, Memory>();
@@ -217,7 +219,7 @@ export default ((game) => {
 
   function memoryOf(id: Id): Memory {
     let memory = memories.get(id);
-    if (!memory) memories.set(id, (memory = { manners: newManners(), greetings: 0, chats: 0, cheer: null }));
+    if (!memory) memories.set(id, (memory = { manners: newManners(), greetings: 0, cheer: null }));
     return memory;
   }
 
@@ -591,18 +593,27 @@ export default ((game) => {
       c.walker.animation === 'walk' && distance < (c.waiting ? ROOM_AGAIN : PERSONAL_SPACE);
     c.waiting = inTheWay;
     if (!talking) meet(c);
+    const chatting = characters.get(talks.partnerOf(c.definition.id) ?? '');
     const partner = c.meetLeft > 0 ? characters.get(c.meetWith!) : undefined;
     let animation: string;
     let heading = c.walker.heading;
     /** Il posto di lavoro, quando nessuno lo distrae. */
     let post: Post | undefined;
 
-    if (talking || c.waveLeft > 0 || inTheWay) {
+    if (talking || c.waveLeft > 0 || (inTheWay && !chatting)) {
       // La routine aspetta. Chi è seduto resta seduto e non si gira.
       if (sitting) animation = talking && lineAnimation !== 'idle' ? 'sit-talk' : 'sit';
       else animation = talking ? lineAnimation : c.waveLeft > 0 ? 'wave' : 'idle';
       if (!sitting && player) heading = headingTo(player[0] - c.walker.x, player[2] - c.walker.z);
       c.waveLeft = Math.max(0, c.waveLeft - elapsed);
+    } else if (chatting) {
+      // A turno: chi dice la battuta muove la bocca, l'altro ascolta girato verso di lui.
+      const says = talks.speaks(c.definition.id);
+      if (sitting) animation = says ? 'sit-talk' : 'sit';
+      else {
+        animation = says ? 'talk' : 'idle';
+        heading = headingTo(chatting.walker.x - c.walker.x, chatting.walker.z - c.walker.z);
+      }
     } else if (partner) {
       animation = 'talk';
       heading = headingTo(partner.walker.x - c.walker.x, partner.walker.z - c.walker.z);
@@ -642,25 +653,51 @@ export default ((game) => {
     if (!talking && c.lookLeft > 0) {
       c.lookLeft = Math.max(0, c.lookLeft - elapsed);
       if (player) target = watched.set(player[0], LOOK_HEIGHT, player[2]);
+    } else if (!talking && chatting) {
+      const head = chatting.root.getObjectByName('head');
+      target = head
+        ? head.getWorldPosition(watched)
+        : watched.set(chatting.walker.x, LOOK_HEIGHT, chatting.walker.z);
     }
     c.gaze?.apply(elapsed, target);
   }
 
-  /** Due che stanno insieme, a turno, si fanno sentire da chi passa. */
-  function chatter(): void {
+  /** Chi può mettersi a chiacchierare adesso: visibile, libero, fermo o fermato dall'incontro. */
+  const free = (c: Character): boolean =>
+    c.root.visible &&
+    c.waveLeft === 0 &&
+    talkingTo !== c.definition.id &&
+    (c.walker.animation !== 'walk' || c.meetLeft > 0);
+
+  /** Due che si sono fermati incrociandosi: solo fra loro. */
+  const meeting = (a: Character, b: Character): boolean =>
+    a.meetLeft > 0 && a.meetWith === b.definition.id && b.meetWith === a.definition.id;
+
+  /** Due che stanno insieme si parlano a turno, se chi passa li può sentire. */
+  function chatter(delta: number): void {
+    const pair = talks.pair;
+    if (pair) {
+      const a = characters.get(pair[0]);
+      const b = characters.get(pair[1]);
+      // Con una finestra aperta, o se il giocatore se ne va, si lascia perdere.
+      const heard = a && b && Math.min(distanceTo(a), distanceTo(b)) <= CHAT_HEARING + 2;
+      if (game.mode !== 'world' || !heard) talks.stop(clock);
+      else if (talks.update(delta, clock, talkingTo) === 'line') lastBark = clock;
+      if (!talks.pair) nextChat = clock + CHAT_EVERY;
+      return;
+    }
     if (clock < nextChat || game.mode !== 'world' || !canBark()) return;
     for (const a of characters.values()) {
-      if (a.walker.animation !== 'talk' || talkingTo === a.definition.id || distanceTo(a) > CHAT_HEARING)
-        continue;
+      if (!free(a) || distanceTo(a) > CHAT_HEARING) continue;
       for (const b of characters.values()) {
-        if (a === b || b.walker.animation === 'walk' || talkingTo === b.definition.id) continue;
+        if (a === b || !free(b)) continue;
+        if ((a.walker.animation === 'walk' || b.walker.animation === 'walk') && !meeting(a, b)) continue;
         if (Math.hypot(a.walker.x - b.walker.x, a.walker.z - b.walker.z) > COMPANY) continue;
-        const speaker = a.memory.chats <= b.memory.chats ? a : b;
-        const line = lineFor(has, `npc.${speaker.definition.id}.chat`, speaker.memory.chats++);
-        if (line) {
-          bark(speaker, line);
-          nextChat = clock + CHAT_EVERY;
-        }
+        if (!talks.start(a.definition.id, b.definition.id, clock)) continue;
+        // La sosta dell'incontro lascia il posto alla conversazione.
+        a.meetLeft = b.meetLeft = 0;
+        a.metAt = b.metAt = clock;
+        lastBark = clock;
         return;
       }
     }
@@ -772,6 +809,7 @@ export default ((game) => {
 
     areaLeaving() {
       keepsakes.leaving();
+      talks.stop(clock);
       generation++;
       talkingTo = speaker = null;
       for (const c of characters.values()) {
@@ -811,7 +849,7 @@ export default ((game) => {
       }
       aim(delta);
       clearView();
-      chatter();
+      chatter(delta);
     },
   };
 }) satisfies SystemFactory;
