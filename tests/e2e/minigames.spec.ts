@@ -22,10 +22,22 @@ test('i minigiochi: si trovano, si vince da tastiera, si esce senza lasciare nie
     page.evaluate((game) => (window as unknown as Handle).cyberGarage.save.state.minigames[game], id);
   const shot = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`) });
   const hint = page.locator('.mg-hint');
+  /** Quanti fotogrammi si disegnano in poco più di mezzo secondo, e con quante chiamate. */
+  const drawn = () =>
+    page.evaluate(async () => {
+      const { render } = (window as unknown as Handle).cyberGarage.renderer.info;
+      const pause = () => new Promise((resolve) => setTimeout(resolve, 600));
+      await pause();
+      const before = render.frame;
+      await pause();
+      return { frames: render.frame - before, calls: render.calls };
+    });
 
   // La sequenza: le luci si leggono nella riga in basso, si risponde con le frecce.
   await play('byte-sequence');
   await expect(page.getByText('Hai trovato un gioco!')).toBeVisible();
+  // Dietro un gioco senza scena il mondo resta fermo all'ultima immagine.
+  expect((await drawn()).frames).toBe(0);
   await page.evaluate(() => {
     const seen: string[] = [];
     (window as unknown as { seen: string[] }).seen = seen;
@@ -55,18 +67,12 @@ test('i minigiochi: si trovano, si vince da tastiera, si esce senza lasciare nie
 
   // I cavi: si apre, si prende e si rimette con Esc senza chiudere il gioco.
   await play('untangle');
-  // Dietro il gioco il mondo resta fermo all'ultima immagine.
-  const still = await page.evaluate(async () => {
-    const { render } = (window as unknown as Handle).cyberGarage.renderer.info;
-    const pause = () => new Promise((resolve) => setTimeout(resolve, 600));
-    await pause();
-    const before = render.frame;
-    await pause();
-    return render.frame - before;
-  });
-  expect(still).toBe(0);
   await page.keyboard.press('Enter');
   await expect(hint).toContainText('Cavi intrecciati');
+  // Un gioco con una scena sua si disegna: è la sua, molto più piccola del mondo.
+  const board = await drawn();
+  expect(board.frames).toBeGreaterThan(0);
+  expect(board.calls).toBeLessThan(100);
   await shot('cavi');
   // Con uno spinotto in mano Esc lo rimette: il gioco resta aperto.
   await page.keyboard.press('Enter');
