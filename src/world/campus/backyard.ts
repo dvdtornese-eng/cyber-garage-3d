@@ -46,7 +46,7 @@ function loading(solid: Batch, glow: Batch): void {
   solid.box(1.2, 0.04, 1, C.wood, -6.2, 0.12, -40.2);
 }
 
-function bicycle(solid: Batch, x: number, z: number, color: string): void {
+export function bicycle(solid: Batch, x: number, z: number, color: string): void {
   // Di taglio rispetto alla rastrelliera: ruote lungo Z.
   for (const dz of [-0.52, 0.52])
     solid.add(new TorusGeometry(0.31, 0.028, 4, 14).rotateY(Math.PI / 2), RUBBER, x, 0.34, z + dz);
@@ -61,12 +61,14 @@ function bicycle(solid: Batch, x: number, z: number, color: string): void {
   solid.box(0.42, 0.035, 0.035, RUBBER, x, 0.94, z + 0.52);
 }
 
-function bikes(solid: Batch): void {
-  const colors = ['#1f9bb5', '#c9542f', '#6f9a45', '#d8a33a'];
-  colors.forEach((color, i) => {
-    const x = 1.4 + i * 0.95;
-    solid.add(new TorusGeometry(0.34, 0.025, 4, 8, Math.PI), STEEL, x + 0.28, 0.42, -40.3);
-    bicycle(solid, x, -40.3 + (i % 2) * 0.16, color);
+export const BIKE_COLORS = ['#1f9bb5', '#c9542f', '#6f9a45', '#d8a33a'];
+
+/** Una rastrelliera con `count` biciclette, una ogni 95 cm lungo X. */
+export function bikes(solid: Batch, from: number, z: number, count: number): void {
+  Array.from({ length: count }, (_, i) => BIKE_COLORS[i % BIKE_COLORS.length]!).forEach((color, i) => {
+    const x = from + i * 0.95;
+    solid.add(new TorusGeometry(0.34, 0.025, 4, 8, Math.PI), STEEL, x + 0.28, 0.42, z);
+    bicycle(solid, x, z + (i % 2) * 0.16, color);
   });
 }
 
@@ -129,7 +131,7 @@ export function buildBackyard(
 ): (time: number) => void {
   road(solid);
   loading(solid, glow);
-  bikes(solid);
+  bikes(solid, 1.4, -40.3, 4);
   lamps(solid, glow);
   lightPlants(
     world,

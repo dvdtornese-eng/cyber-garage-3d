@@ -1,14 +1,7 @@
 // Chi passa nella piazza visto dalle finestre: figure leggere (circa 400 triangoli) che fanno il loro giro.
 
-import {
-  CapsuleGeometry,
-  CylinderGeometry,
-  Group,
-  IcosahedronGeometry,
-  InstancedMesh,
-  MeshStandardMaterial,
-  SphereGeometry,
-} from 'three';
+import { Group, InstancedMesh, MeshStandardMaterial } from 'three';
+import { leg, torso, type Look } from './figure';
 import { Batch } from './kit';
 
 /** Anello a pista: due tratti dritti lunghi `straight` uniti da due mezzi giri. */
@@ -23,7 +16,7 @@ interface Round {
   start: number;
 }
 
-export const ROUNDS: readonly (Round & { coat: string; skin: string; hair: string; bag?: string })[] = [
+export const ROUNDS: readonly (Round & Look)[] = [
   // Davanti: mai a meno di 12 metri dai vetri, da vicino sono solo sagome.
   {
     x: 10,
@@ -86,39 +79,22 @@ export function onRound({ x, z, straight, radius, along }: Round, walked: number
   return along === 'x' ? [x + u, z + v, Math.atan2(du, dv)] : [x + v, z + u, Math.atan2(dv, du)];
 }
 
-const TROUSERS = '#2b2f3a';
-const SHOES = '#d9d4c8';
-
 /** A copia unica, come il drone: le finestre tolgono i triangoli di ciò che sta fermo, non di chi cammina. */
 function part(batch: Batch): InstancedMesh {
   const { geometry, material } = batch.mesh(new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
   return new InstancedMesh(geometry, material, 1);
 }
 
-function person({ coat, skin, hair, bag }: (typeof ROUNDS)[number]) {
+function person(look: Look) {
   const figure = new Group();
-  const torso = new Batch();
-  torso.add(new CapsuleGeometry(0.19, 0.34, 2, 8).scale(1.1, 1, 0.75), coat, 0, 1.17, 0);
-  torso.add(new IcosahedronGeometry(0.135, 1), skin, 0, 1.66, 0);
-  torso.add(
-    new SphereGeometry(0.148, 8, 4, 0, Math.PI * 2, 0, Math.PI * 0.55).rotateX(-0.35),
-    hair,
-    0,
-    1.675,
-    -0.008,
-  );
-  for (const side of [-1, 1]) {
-    torso.add(new CylinderGeometry(0.052, 0.038, 0.6, 5).rotateZ(side * 0.09), coat, side * 0.27, 1.1, 0);
-    torso.add(new IcosahedronGeometry(0.043, 0), skin, side * 0.3, 0.77, 0);
-  }
-  if (bag) torso.box(0.3, 0.4, 0.14, bag, 0, 1.2, -0.21);
-  const body = new Group().add(part(torso));
+  const upper = new Batch();
+  torso(upper, look);
+  const body = new Group().add(part(upper));
 
   const legs = [-1, 1].map((side) => {
-    const leg = new Batch();
-    leg.cylinder(0.075, 0.055, 0.78, TROUSERS, 0, -0.39, 0, 6);
-    leg.box(0.11, 0.08, 0.24, SHOES, 0, -0.8, 0.04);
-    const hip = new Group().add(part(leg));
+    const batch = new Batch();
+    leg(batch);
+    const hip = new Group().add(part(batch));
     hip.position.set(side * 0.095, 0.84, 0);
     return hip;
   });

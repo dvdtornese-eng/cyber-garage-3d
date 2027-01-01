@@ -33,6 +33,7 @@ import {
   roomTexture,
   type FacadeBatches,
 } from './facade-kit';
+import { hallInterior, wingInterior } from './interiors';
 import { buildRear, type Pool } from './building-rear';
 import { Batch, C, canvasTexture, merge, random } from './kit';
 
@@ -385,8 +386,8 @@ function roof(solid: Batch, batches: FacadeBatches, glow: Batch): void {
 
 export function buildGarage(world: Group, solid: Batch, glow: Batch, title: string): Garage {
   const batches = createFacadeBatches();
-  const art = [roomTexture(3), roomTexture(8)];
-  const materials = facadeMaterials(art[1]!);
+  const wing = roomTexture(3, false, true);
+  const materials = facadeMaterials(roomTexture(8));
   const reflective = [materials.metal, materials.pane];
 
   // Piano terra: due ali con la finestra arretrata e la stanza dietro.
@@ -398,15 +399,9 @@ export function buildGarage(world: Group, solid: Batch, glow: Batch, title: stri
     cladding(solid, left, w0, 0, 4.6, 5 + side);
     cladding(solid, w1, right, 0, 4.6, 9 + side);
     cladding(solid, w0, w1, 3.45, 4.6, 13 + side);
-    room(world, solid, glow, {
-      art: art[side < 0 ? 0 : 1]!,
-      x: middle,
-      width,
-      height: 3.45,
-      front: FRONT - 0.3,
-      depth: 2.7,
-      warmth: 1.45,
-    });
+    const space = { x: middle, width, front: FRONT - 0.3, depth: 2.7 };
+    room(world, solid, glow, { ...space, art: wing, height: 3.45, warmth: 1.45 });
+    wingInterior(solid, glow, space, side);
     // Il resto dell'edificio, dietro le stanze.
     solid.box(10.25, 4.6, 6.8, C.wall, side * 7.875, 2.3, -25.6);
     solid.box(10.25, 1.1, 2.75, C.wall, side * 7.875, 4.02, -20.75);
@@ -426,15 +421,9 @@ export function buildGarage(world: Group, solid: Batch, glow: Batch, title: stri
   }
 
   // Atrio illuminato dietro la porta.
-  room(world, solid, glow, {
-    art: roomTexture(15, true),
-    x: 0,
-    width: 5.5,
-    height: 4.1,
-    front: -19.68,
-    depth: 2.9,
-    warmth: 1.8,
-  });
+  const hall = { x: 0, width: 5.5, front: -19.68, depth: 2.9 };
+  room(world, solid, glow, { ...hall, art: roomTexture(15, true, true), height: 4.1, warmth: 1.8 });
+  hallInterior(solid, glow, hall);
   solid.box(5.5, 4.6, 6.4, C.wall, 0, 2.3, -25.8);
   entrance(world, solid, batches, materials.metal, materials.pane);
 
