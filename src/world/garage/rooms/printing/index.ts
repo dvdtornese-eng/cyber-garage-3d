@@ -32,16 +32,7 @@ const createPrinting: RoomFactory = async (tools) => {
       model: 'room-printing',
       light: lightUrl,
       scale: light.scala,
-      view: {
-        brightness: 1.15,
-        panes: [-2.75, 0.6].map((z, i) => ({
-          width: 2.85,
-          height: 2.75,
-          at: [-4.42, 2.825, z] as const,
-          turn: Math.PI / 2,
-          mirrored: i === 1,
-        })),
-      },
+      view: { brightness: 1.15 },
       eye: [-1.2, 1.7, 1.6],
       gloss: 0.06,
       contrast: 1.1,
