@@ -76,7 +76,9 @@ const createDrones: RoomFactory = async (tools) => {
         ],
       },
       eye: [-2.6, 1.7, 0.4],
-      gloss: 0.24,
+      gloss: 0.12,
+      contrast: 0.92,
+      tint: '#f6fbff',
     },
     [monitors],
   );

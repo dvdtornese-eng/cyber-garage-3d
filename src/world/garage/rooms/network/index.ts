@@ -43,6 +43,8 @@ const createNetworkRoom: RoomFactory = async (tools) => {
       },
       eye: [-1, 1.7, 0.4],
       gloss: 0.36,
+      contrast: 1.35,
+      tint: '#dfeaff',
     },
     [screen, desks],
   );

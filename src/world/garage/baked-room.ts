@@ -2,6 +2,7 @@
 
 import {
   Box3,
+  Color,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -63,8 +64,11 @@ export interface BakedRoomFiles {
   view?: { url?: string; screened?: boolean; brightness: number; panes: readonly WindowPane[] };
   /** Da dove si prendono i riflessi. */
   eye: Triple;
-  /** Quanto specchia il pavimento: vedi `Mirror`. */
+  /** Quanto specchia il pavimento: vedi `RoomLook`. */
   gloss: number;
+  /** Carattere della luce: vedi `RoomLook`. */
+  contrast: number;
+  tint: string;
 }
 
 export interface WindowPane {
@@ -78,7 +82,7 @@ export interface WindowPane {
 
 export async function bakedRoom(
   { game, room, materials, models }: RoomTools,
-  { model, light, scale, view, eye, gloss }: BakedRoomFiles,
+  { model, light, scale, view, eye, gloss, contrast, tint }: BakedRoomFiles,
   /** Altri oggetti da vedere nei riflessi. */
   extra: readonly Object3D[] = [],
 ): Promise<{
@@ -100,11 +104,13 @@ export async function bakedRoom(
   sheet.colorSpace = SRGBColorSpace;
 
   const middle = [(room.min[0] + room.max[0]) / 2, (room.min[1] + room.max[1]) / 2] as const;
-  const mirror = {
+  const look = {
     min: new Vector3(room.min[0], 0, room.min[1]),
     max: new Vector3(room.max[0], new Box3().setFromObject(root).max.y, room.max[1]),
     eye: new Vector3(middle[0] + eye[0], eye[1], middle[1] + eye[2]),
     gloss,
+    contrast,
+    tint: new Color(tint),
   };
   const baked: MeshStandardMaterial[] = [];
   /** Pezzi che la stanza muove da sé, con il nome dato in Blender. */
@@ -130,12 +136,7 @@ export async function bakedRoom(
       ? withSurfaces(new MeshStandardMaterial({ vertexColors: true }))
       : ((node.material as Material).clone() as MeshStandardMaterial);
     if (painted) node.geometry.setAttribute('surface', node.geometry.getAttribute('_surface'));
-    node.material = withBakedLight(
-      material,
-      scale,
-      mirror,
-      node.name.startsWith('foglio') ? sheet : undefined,
-    );
+    node.material = withBakedLight(material, scale, node.name.startsWith('foglio') ? sheet : undefined, look);
     node.receiveShadow = true;
     baked.push(material);
   });

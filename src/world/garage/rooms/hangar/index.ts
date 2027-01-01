@@ -65,7 +65,9 @@ const createHangar: RoomFactory = async (tools) => {
       scale: light.scala,
       view: { brightness: 1.15, panes: [pane(-5.75, false), pane(5.75, true)] },
       eye: [0, 1.8, 3.4],
-      gloss: 0.26,
+      gloss: 0.2,
+      contrast: 1.15,
+      tint: '#fff0dc',
     },
     [screen],
   );

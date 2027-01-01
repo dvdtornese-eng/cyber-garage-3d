@@ -32,6 +32,8 @@ const createElectronics: RoomFactory = async (tools) => {
     },
     eye: [0, 1.5, 0.4],
     gloss: 0.12,
+    contrast: 1.3,
+    tint: '#fff6ea',
   });
 
   // Alone del LED acceso sulla basetta.
