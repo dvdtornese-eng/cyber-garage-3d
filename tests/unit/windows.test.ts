@@ -1,4 +1,5 @@
 import {
+  Box3,
   BoxGeometry,
   BufferAttribute,
   DoubleSide,
@@ -77,6 +78,18 @@ describe('finestre', () => {
     wall.material.side = DoubleSide;
     placeOutside(new Group().add(wall), rooms)('front');
     expect(wall.geometry.drawRange.count).toBe(0);
+  });
+
+  it('il terreno che passa sotto le stanze resta sotto il loro pavimento', () => {
+    const path = new Mesh(
+      new BoxGeometry(40, 0.1, 2).translate(0, 0.05, -FACADES.front),
+      new MeshBasicMaterial(),
+    );
+    const outside = new Group().add(path);
+    placeOutside(outside, rooms)('front');
+    outside.updateMatrixWorld(true);
+    expect(path.geometry.drawRange.count).toBeGreaterThan(0);
+    expect(new Box3().setFromObject(outside).max.y).toBeLessThan(0);
   });
 
   it('toglie ciò che cade nelle stanze e ciò che da dentro non si può vedere, per ogni facciata', () => {
