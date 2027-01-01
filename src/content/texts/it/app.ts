@@ -47,5 +47,6 @@ export default {
   'error.context': 'La grafica si è fermata un momento. Sto provando a riprenderla.',
   'error.area': 'Non riesco ad aprire questo ambiente. Controlla la connessione e riprova.',
   'error.experience': 'Questa esperienza non è ancora pronta.',
+  'walk.left': 'Gioco chiuso: si riprende dal suo posto.',
   'error.unexpected': 'Qualcosa non ha funzionato. Ricarica la pagina per riprovare.',
 };

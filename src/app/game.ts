@@ -240,6 +240,8 @@ export class Game implements GameContext {
 
   private async enter(definition: AreaDefinition, arrival: Pose): Promise<void> {
     if (this.travelling) return;
+    // Qui passano viaggi, «Portami lì» e la ripresa: un gioco a piedi non esce dal suo posto.
+    const left = this.leaveWalk !== null;
     this.leaveWalk?.();
     this.travelling = true;
     this.loading.hidden = false;
@@ -283,6 +285,8 @@ export class Game implements GameContext {
     this.canvas.focus({ preventScroll: true });
     this.visit(definition.id);
     this.events.emit('area:entered', { areaId: definition.id });
+    // Detto a viaggio finito, quando si può leggere.
+    if (left) this.events.emit('notify', { textKey: 'walk.left', tone: 'status' });
     // Dalla piazza si va al Garage: le sue stanze si scaricano intanto.
     if (definition.id === 'campus')
       for (const id of this.content.models.keys()) if (id.startsWith('room-')) this.models.prefetch(id);

@@ -24,6 +24,8 @@ const create: ShellFactory = (context) => {
 
   let cursor = 0;
   let over = false;
+  /** La posizione si dice solo a chi si muove coi tasti: col mouse si vede già. */
+  let keys = false;
 
   const place = (at: number) => ({ row: Math.floor(at / cols) + 1, col: (at % cols) + 1 });
   const suggestion = () => (calm || game.moves >= least + HELP_AFTER ? helpAt(game) : -1);
@@ -34,11 +36,11 @@ const create: ShellFactory = (context) => {
     view.suggest(suggestion());
   }
 
-  /** Detto a voce per chi non vede la pulsantiera: dove si è, e il consiglio quando c'è. */
+  /** Come si gioca, o dove si è per chi usa la tastiera; più il consiglio quando c'è. */
   function say(): void {
     const state = t(game.lit & (1 << cursor) ? 'mg-lights.on' : 'mg-lights.off');
     const help = suggestion();
-    const words = t('mg-lights.at', { ...place(cursor), state });
+    const words = keys ? t('mg-lights.at', { ...place(cursor), state }) : t('mg-lights.how');
     hint(help < 0 ? words : `${words} ${t('mg-lights.help', place(help))}`);
   }
 
@@ -75,6 +77,7 @@ const create: ShellFactory = (context) => {
   const onDown = (event: PointerEvent) => {
     const at = under(event);
     if (event.button !== 0 || at < 0) return;
+    keys = false;
     cursor = at;
     view.cursor(-1);
     push(at);
@@ -90,6 +93,7 @@ const create: ShellFactory = (context) => {
     if (!step && !pushing) return;
     event.preventDefault();
     if (over) return;
+    keys = true;
     if (step) {
       const row = Math.max(0, Math.min(rows - 1, Math.floor(cursor / cols) + step[0]));
       const col = Math.max(0, Math.min(cols - 1, (cursor % cols) + step[1]));
