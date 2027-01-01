@@ -1,4 +1,12 @@
-import { AnimationClip, BoxGeometry, Group, Mesh, Scene, VectorKeyframeTrack } from 'three';
+import {
+  AnimationClip,
+  BoxGeometry,
+  Group,
+  Mesh,
+  PerspectiveCamera,
+  Scene,
+  VectorKeyframeTrack,
+} from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   CHARACTER_ANIMATIONS,
@@ -235,6 +243,37 @@ describe('il sistema dei personaggi', () => {
     });
     t.run(2);
     expect(t.scene.getObjectByName('npc-ada')!.getObjectByName('upperarm_l')!.scale.x).toBeCloseTo(2);
+  });
+
+  it('chi è fuori dall’inquadratura è già in posa, non a braccia aperte', async () => {
+    const t = fakeGame();
+    // Guarda dalla parte opposta al campus: nessuno è inquadrato.
+    const camera = new PerspectiveCamera();
+    camera.position.set(0, 2, 500);
+    camera.rotateY(Math.PI);
+    Object.assign(t.game, { camera });
+    await t.enterGarage({
+      ...models,
+      load: async (id) => {
+        const model = await models.load(id);
+        const arm = new Group();
+        arm.name = 'upperarm_l';
+        model.root.add(arm);
+        const turned = (name: string, value: number) =>
+          new AnimationClip(name, 1, [
+            new VectorKeyframeTrack('upperarm_l.scale', [0], [value, value, value]),
+          ]);
+        const poses = model.animations.map(({ name }) => turned(name, name === 'wave' ? 3 : 2));
+        return { ...model, animations: poses };
+      },
+    });
+    const arm = () => t.scene.getObjectByName('npc-ada')!.getObjectByName('upperarm_l')!.scale.x;
+    expect(arm()).toBeCloseTo(2);
+    // Saluta chi le arriva accanto, anche se la telecamera guarda altrove.
+    const [x, , z] = t.at('ada')!;
+    t.game.player = [x + 1, 0, z];
+    t.run(1);
+    expect(arm()).toBeCloseTo(3);
   });
 
   it('chi chiacchiera si fa sentire da chi è vicino, senza affollare lo schermo', async () => {

@@ -242,15 +242,20 @@ export default ((game) => {
     if (seat) game.events.emit('player:sit', seat.guest);
   }
 
+  /** Mette subito lo scheletro nella posa di ciò che sta facendo, senza passaggi. */
+  function pose(c: Character): void {
+    c.gaze?.restore();
+    c.gesturer?.restore();
+    if (c.playing) crossfade(c.actions, c.playing, SIT_FADE, SIT_FADE);
+    c.mixer.update(FADE);
+  }
+
   /** Dice alla camera dov'è il viso di chi parla e da che parte si girerà. */
   function showSpeaker(id: Id): void {
     const c = characters.get(id);
     if (!c) return;
     // Chi era fuori vista ha lo scheletro fermo, magari ancora in piedi: si mette in posa subito.
-    c.gaze?.restore();
-    c.gesturer?.restore();
-    if (c.playing) crossfade(c.actions, c.playing, SIT_FADE, SIT_FADE);
-    c.mixer.update(FADE);
+    pose(c);
     c.root.updateMatrixWorld(true);
     const bone = c.root.getObjectByName('head');
     const head = bone
@@ -545,12 +550,15 @@ export default ((game) => {
     c.root.position.set(c.walker.x, 0, c.walker.z);
     const from = c.playing?.getClip().name ?? '';
     play(c, animation);
-    // Fuori vista lo scheletro resta fermo: riprende da dove era quando torna inquadrato.
-    if (!seen) return;
+    const to = c.playing?.getClip().name ?? '';
+    if (!seen) {
+      // Fuori vista lo scheletro resta fermo, ma nella posa giusta: una foto può riprenderlo da un altro lato.
+      if (to !== from) pose(c);
+      return;
+    }
     // Si rimette a posto al contrario di come si è aggiunto.
     c.gaze?.restore();
     c.gesturer?.restore();
-    const to = c.playing?.getClip().name ?? '';
     if (to !== from) c.fade = to.startsWith('sit') || from.startsWith('sit') ? SIT_FADE : FADE;
     if (c.playing) crossfade(c.actions, c.playing, elapsed, c.fade);
     c.mixer.update(elapsed);
@@ -677,6 +685,7 @@ export default ((game) => {
       );
       if (current !== generation) return;
       lend();
+      for (const c of characters.values()) pose(c);
       updateMarks();
     },
 
