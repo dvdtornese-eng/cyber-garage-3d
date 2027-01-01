@@ -102,7 +102,9 @@ export function createLookout() {
 }
 
 /** Ciò che sta più basso di così è terreno: la piazza si abbassa di tanto e lo copre il pavimento delle stanze. */
-const FLAT = 0.12;
+const FLAT = 0.15;
+/** Un marciapiede a filo del pavimento lo bucherebbe: sotto deve restare almeno questo margine. */
+const BELOW = -0.02;
 /** Più in alto di così la camera non sale. */
 const EYES = 5;
 /** Lato sotto il quale, a un metro di distanza, un triangolo sta in un punto dello schermo. */
@@ -130,7 +132,7 @@ export function placeOutside(outside: Object3D, rooms: readonly PlacedRoom[]): (
   /** L'aria delle stanze: un triangolo grande può attraversarla anche con il centro fuori. */
   const air = rooms.map(
     ({ min, max }) =>
-      new Box3(new Vector3(min[0] + 0.1, 0, min[1] + 0.1), new Vector3(max[0] - 0.1, EYES, max[1] - 0.1)),
+      new Box3(new Vector3(min[0] + 0.1, BELOW, min[1] + 0.1), new Vector3(max[0] - 0.1, EYES, max[1] - 0.1)),
   );
   const triangle = new Triangle();
   const { a, b, c } = triangle;
@@ -175,7 +177,7 @@ export function placeOutside(outside: Object3D, rooms: readonly PlacedRoom[]): (
       );
       const far = away((a.x + b.x + c.x) / 3, (a.z + b.z + c.z) / 3);
       const size = Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a));
-      if (far === 0 ? Math.max(a.y, b.y, c.y) >= 0 : size < far * POINT) continue;
+      if (far === 0 ? Math.max(a.y, b.y, c.y) >= BELOW : size < far * POINT) continue;
       if (far < size && air.some((box) => box.intersectsTriangle(triangle))) continue;
       plane.setFromCoplanarPoints(a, b, c);
       if (oneSided && eyes.every((eye) => plane.distanceToPoint(eye) <= 0)) continue;
