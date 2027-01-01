@@ -163,7 +163,7 @@ const createBreak: RoomFactory = async (tools) => {
 
   // La pallina del calcio balilla, rotolata sotto il tavolino: sparisce quando la si raccoglie.
   const ball = new Mesh(
-    new SphereGeometry(0.024, 20, 14),
+    new SphereGeometry(0.024, 12, 8),
     new MeshStandardMaterial({ color: '#f2efe6', roughness: 0.35, emissive: '#3a372e' }),
   );
   // Sopra il tappeto, che è spesso.
@@ -216,6 +216,7 @@ const createBreak: RoomFactory = async (tools) => {
     rim,
     trim(view) {
       trim(view);
+      bin.visible = binShadow.visible = view !== 'far';
       // Da lontano i tasti stanno in un punto.
       for (const key of keys) if (key) key.visible = view !== 'far' && view !== 'distant';
     },
