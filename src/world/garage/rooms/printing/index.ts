@@ -1,7 +1,16 @@
 // Stampa 3D: la stanza arriva intera da Blender, con la sua luce (scripts/stanze/stampa.py).
 // Qui si muove la testina della stampante grande, e la parte di vaso che manca è disegnata di luce.
 
-import { CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
+import {
+  CatmullRomCurve3,
+  CylinderGeometry,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  PlaneGeometry,
+  TubeGeometry,
+  Vector3,
+} from 'three';
 import lightUrl from '../../../../assets/rooms/printing-light.webp?url';
 import light from '../../../../assets/rooms/printing-light.json';
 import { PRINTER, TEST_BENCH } from '../../../../content/rooms/garage-printing';
@@ -50,6 +59,35 @@ const createPrinting: RoomFactory = async (tools) => {
     .box([0.1, 0.05, 0.1], '#2b3038', [0, 1.395, 0])
     .add(new CylinderGeometry(0.026, 0.006, 0.105, 10), '#d7b35a', [0, top + 0.055, 0])
     .mesh(tools.materials.matte);
+  // Ciò che si vede solo da vicino: ventolina sul fronte, viti agli angoli e il cavo che sale.
+  const small = new Batch()
+    .cyl(0.047, 0.047, 0.012, '#20242b', [0, 1.488, 0.079], [Math.PI / 2, 0, 0], 20)
+    .cyl(0.013, 0.013, 0.01, '#c9ced6', [0, 1.488, 0.089], [Math.PI / 2, 0, 0], 12);
+  for (let blade = 0; blade < 5; blade++) {
+    const turn = (blade / 5) * Math.PI * 2;
+    small.box(
+      [0.03, 0.011, 0.003],
+      '#6d7683',
+      [0.027 * Math.cos(turn), 1.488 + 0.027 * Math.sin(turn), 0.086],
+      [0, 0, turn + 0.5],
+    );
+  }
+  for (const x of [-0.052, 0.052]) {
+    for (const y of [1.44, 1.548]) {
+      small.cyl(0.008, 0.008, 0.008, '#c9ced6', [x, y, 0.077], [Math.PI / 2, 0, 0], 10);
+    }
+  }
+  const wire = new CatmullRomCurve3(
+    [
+      [0.03, 1.58, -0.03],
+      [0.07, 1.68, -0.05],
+      [0.17, 1.7, -0.05],
+      [0.25, 1.62, -0.03],
+      [0.28, 1.54, -0.02],
+    ].map((point) => new Vector3(...point)),
+  );
+  const details = small.add(new TubeGeometry(wire, 14, 0.008, 5), '#1d2025').mesh(tools.materials.matte);
+  head.add(details);
   const layers = missingLayers();
   layers.position.y = PRINTER.bed;
   const printer = new Group().add(beam, head, layers);
@@ -66,6 +104,7 @@ const createPrinting: RoomFactory = async (tools) => {
     trim(view) {
       trim(view);
       beam.visible = head.visible = view !== 'far';
+      details.visible = view !== 'far' && view !== 'distant';
     },
     // Illuminano solo i personaggi e la testina: dove stanno le lampade vere della stanza.
     lights: [
