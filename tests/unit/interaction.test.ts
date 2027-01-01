@@ -27,6 +27,11 @@ describe('scelta del bersaglio', () => {
     expect(select([c('n:guida', distance, 2.2)], null)).toBe('n:guida');
   });
 
+  it('ciò che si è chiesto vince su chi è più vicino, finché è a portata', () => {
+    expect(select([c('n:ada', 0.5), c('i:banco', 1.4)], 'n:ada', 'i:banco')).toBe('i:banco');
+    expect(select([c('n:ada', 0.5), c('i:banco', 2.4)], null, 'i:banco')).toBe('n:ada');
+  });
+
   it('un bersaglio non più disponibile si perde subito', () => {
     expect(select([c('b', 1)], 'a')).toBe('b');
   });
