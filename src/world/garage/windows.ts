@@ -8,11 +8,14 @@ import {
   Frustum,
   InstancedBufferAttribute,
   InstancedMesh,
+  Line,
   Matrix4,
   Mesh,
   MeshStandardMaterial,
   Plane,
   PlaneGeometry,
+  Points,
+  Sphere,
   Triangle,
   Vector3,
   type BufferAttribute,
@@ -190,7 +193,13 @@ export function placeOutside(outside: Object3D, rooms: readonly PlacedRoom[]): (
   };
 
   const meshes: Mesh[] = [];
-  outside.traverse((node) => node instanceof Mesh && meshes.push(node));
+  /** Linee e punti luminosi, come il globo: non hanno facce da togliere, o si vedono interi o niente. */
+  const glows: (Line | Points)[] = [];
+  outside.traverse((node) => {
+    if (node instanceof Mesh) meshes.push(node);
+    else if (node instanceof Line || node instanceof Points) glows.push(node);
+  });
+  const sphere = new Sphere();
   const indices = new Map(meshes.map((mesh) => [mesh, (mesh.geometry as BufferGeometry).index]));
   const shared = new Map<Mesh, number[]>();
   const show: Record<Facade, (() => void)[]> = { front: [], back: [] };
@@ -198,6 +207,12 @@ export function placeOutside(outside: Object3D, rooms: readonly PlacedRoom[]): (
   for (const facade of ['front', 'back'] as const) {
     outside.position.z = FACADES[facade];
     outside.updateMatrixWorld(true);
+    for (const glow of glows) {
+      glow.geometry.computeBoundingSphere();
+      sphere.copy(glow.geometry.boundingSphere!).applyMatrix4(glow.matrixWorld);
+      const clear = !air.some((box) => box.intersectsSphere(sphere));
+      show[facade].push(() => (glow.visible = clear));
+    }
     for (const mesh of meshes) {
       if (mesh instanceof InstancedMesh) {
         show[facade].push(trees(mesh));
@@ -226,6 +241,9 @@ export function placeOutside(outside: Object3D, rooms: readonly PlacedRoom[]): (
 /** Lato dei pannelli di cemento, come sulla facciata, e fondo scuro dei giunti. */
 const PANEL = 1.4;
 const JOINT = '#6c655a';
+
+/** Dietro il cortile di Elettronica, sopra il muretto, si vedono cielo e campus: lì niente muro. */
+const OPEN = [{ x: [-13, -10], z: [-16.4, -8.4] }] as const;
 
 /** I muri visti da fuori, solo dove non c'è un'altra stanza. Guardano in fuori: da dentro non si disegnano. */
 export function outerWalls(rooms: readonly PlacedRoom[]): Mesh {
@@ -264,6 +282,7 @@ export function outerWalls(rooms: readonly PlacedRoom[]): Mesh {
           const [a, b] = [cuts[i - 1]!, cuts[i]!];
           const [x, z] = along === 0 ? [(a + b) / 2, wall] : [wall, (a + b) / 2];
           if (along === 0 ? inRoom(x, z + out * 0.05) : inRoom(x + out * 0.05, z)) continue;
+          if (OPEN.some((o) => x > o.x[0] && x < o.x[1] && z > o.z[0] && z < o.z[1])) continue;
           const turn = along === 0 ? (out > 0 ? 0 : Math.PI) : (out * Math.PI) / 2;
           add(b - a, HEIGHT, JOINT, (plane) => plane.rotateY(turn).translate(x, HEIGHT / 2, z));
           const columns = Math.max(1, Math.round((b - a) / PANEL));
