@@ -48,6 +48,7 @@ spegni-le-spie	gioco	Spegni le spie	Officina
 salta-la-canalina	gioco	Salta la canalina	Piazza
 la-canalina	scoperta	La canalina	Piazza
 una-linea-sola	gioco	Una linea sola	Piazza
+il-filo-di-pixel	gioco	Il filo di PIXEL	Piazza
 il-giro-del-robot	scoperta	Il giro del robot	Piazza
 le-cuffie-dello-studio	scoperta	Le cuffie dello Studio	Idee
 le-luci-dei-server	scoperta	Le luci dei server	Reti
@@ -55,4 +56,3 @@ la-lampadina-colpevole	gioco	La lampadina colpevole	Piazza
 la-fila-spenta	scoperta	La fila spenta	Piazza
 il-labirinto-di-luce	gioco	Il labirinto di luce	Piazza
 la-pista-al-neon	scoperta	La pista al neon	Piazza
-il-filo-di-pixel	gioco	Il filo di PIXEL	Piazza
