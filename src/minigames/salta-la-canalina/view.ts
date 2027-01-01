@@ -83,24 +83,24 @@ function puddleTexture(): CanvasTexture {
   const shape = new Path2D();
   for (let i = 0; i <= 64; i++) {
     const a = (i / 64) * Math.PI * 2;
-    const reach = 112 + Math.sin(a * 3 + 1) * 10 + Math.sin(a * 5 + 4) * 6;
+    const reach = 96 + Math.sin(a * 2 + 2) * 12 + Math.sin(a * 3 + 1) * 11 + Math.sin(a * 7 + 4) * 7;
     const x = 128 + Math.cos(a) * reach;
     const y = 128 + Math.sin(a) * reach;
     if (i) shape.lineTo(x, y);
     else shape.moveTo(x, y);
   }
   const sky = ctx.createLinearGradient(0, 0, 0, 256);
-  sky.addColorStop(0, '#8fb6e8');
-  sky.addColorStop(0.45, '#3f6ea8');
-  sky.addColorStop(1, '#14263f');
+  sky.addColorStop(0, '#46688f');
+  sky.addColorStop(0.45, '#22405f');
+  sky.addColorStop(1, '#0a1424');
   ctx.fillStyle = sky;
   ctx.fill(shape);
   ctx.save();
   ctx.clip(shape);
   for (const [x, wide, color] of [
-    [70, 22, 'rgba(255, 176, 92, 0.9)'],
-    [172, 10, 'rgba(255, 214, 150, 0.75)'],
-    [200, 16, 'rgba(110, 220, 255, 0.55)'],
+    [78, 16, 'rgba(255, 170, 90, 0.7)'],
+    [170, 7, 'rgba(255, 214, 150, 0.5)'],
+    [194, 11, 'rgba(110, 220, 255, 0.35)'],
   ] as const) {
     const streak = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
     streak.addColorStop(0, color);
@@ -113,8 +113,8 @@ function puddleTexture(): CanvasTexture {
     ctx.restore();
   }
   ctx.restore();
-  ctx.strokeStyle = 'rgba(190, 225, 255, 0.7)';
-  ctx.lineWidth = 4;
+  ctx.strokeStyle = 'rgba(170, 205, 240, 0.4)';
+  ctx.lineWidth = 3;
   ctx.stroke(shape);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
@@ -341,7 +341,8 @@ export function createDrainView(
         hole.group.position.x = at.x;
         const water = !gap.leaves && i % 3 === 1;
         hole.puddle.visible = water;
-        hole.puddle.scale.set(gap.width * 1.18 + 0.12, 1, 1.25);
+        // Larga e bassa lungo la canalina: da lontano deve sembrare acqua per terra, non una cosa tonda.
+        hole.puddle.scale.set(gap.width * 1.2 + 0.28, 1, 0.9);
         hole.dark.visible = hole.cover.visible = !water;
         for (const edge of hole.edges) edge.visible = !water;
         hole.dark.scale.x = gap.width;

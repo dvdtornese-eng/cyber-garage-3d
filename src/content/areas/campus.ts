@@ -57,7 +57,7 @@ export const layout = {
     /** Sgabello con la vecchia radio, oltre il capo della panchina di Tullio. */
     radio: [6, -5.7] as Point,
     /** Dove BYTE saltella sulla canalina, dopo che la si è seguita. */
-    drainByte: [3.6, 8.6] as Point,
+    drainByte: [-2, 8.6] as Point,
     /** Schermo del portatile lasciato acceso sulla pedana a est. */
     laptop: { x: 24.14, z: 10.66, turn: 2.2 },
     /** Segno per terra sotto la ronda del drone. */
