@@ -28,6 +28,23 @@ await doc.transform(
     quantizeGeneric: 8,
   }),
 );
+// I vetri restano in metri: il motore ne legge gli angoli per sapere da dove si guarda fuori.
+for (const node of root.listNodes()) {
+  if (!node.getName().startsWith('vetro')) continue;
+  const matrix = node.getWorldMatrix();
+  for (const prim of node.getMesh().listPrimitives()) {
+    const stored = prim.getAttribute('POSITION');
+    const metres = new Float32Array(stored.getCount() * 3);
+    for (let i = 0; i < stored.getCount(); i++) {
+      const [x, y, z] = stored.getElement(i, []);
+      for (let k = 0; k < 3; k++)
+        metres[i * 3 + k] = matrix[k] * x + matrix[4 + k] * y + matrix[8 + k] * z + matrix[12 + k];
+    }
+    prim.setAttribute('POSITION', stored.clone().setNormalized(false).setArray(metres));
+  }
+  node.setTranslation([0, 0, 0]).setRotation([0, 0, 0, 1]).setScale([1, 1, 1]);
+}
+await doc.transform(prune({ keepAttributes: true }));
 for (const material of root.listMaterials()) {
   for (const extension of material.listExtensions()) material.setExtension(extension.extensionName, null);
 }

@@ -277,6 +277,17 @@ def serramento(pezzo, u, w, sotto, sopra, montanti=6, nero="#23262b", davanzale=
     fine(u, sotto, -0.36, (w, 0.045, 0.13), "#8f8a80", "stone", r=0.01)
 
 
+def sguancio(k, t, u, w, sotto, sopra, tinta):
+    """Le tre facce del vano. Oltre il telaio sono fuori: prendono il cielo pieno, quindi hanno una tinta più scura."""
+    for da, a, colore, tipo in ((0, -0.29, tinta, "plaster"), (-0.29, -0.42, "#4a4640", "stone")):
+        for s in (-1, 1):
+            x = u + s * w / 2
+            q = [t(x, sotto, da), t(x, sotto, a), t(x, sopra, a), t(x, sopra, da)]
+            k.lastra(q if s < 0 else q[::-1], colore, tipo)
+        sinistra, destra = u - w / 2, u + w / 2
+        k.lastra([t(sinistra, sopra, da), t(sinistra, sopra, a), t(destra, sopra, a), t(destra, sopra, da)], colore, tipo)
+
+
 class Stanza:
     """Il guscio di una stanza: pareti, varchi, finestre, lampade sospese e piste di luce, con lo stesso disegno ovunque."""
 
@@ -285,6 +296,7 @@ class Stanza:
     def __init__(self, k, luci, x, z, alto, vani):
         """`vani` per lato: (centro, larghezza, sotto, sopra); con `sotto` 0 è una porta."""
         self.k, self.luci, self.alto, self.vani, self.z = k, luci, alto, vani, z
+        self.vetri = []  # i quadri di vetro delle finestre, da passare a `cuoci_stanza`
         self.lati = {
             "nord": (lambda u, y, d=0: (u, y, -z + d), x),
             "sud": (lambda u, y, d=0: (-u, y, z - d), x),
@@ -318,14 +330,12 @@ class Stanza:
                     self.pezzo(lato, (a + b) / 2, 1.15, 0.015, (b - a, 0.035, 0.03), self.NERO, r=0.004)
                     self.pezzo(lato, (a + b) / 2, 1.178, 0.012, (b - a, 0.012, 0.016), self.CIANO, dove=self.luci, r=0)
 
-    def finestra(self, lato, u, w, sotto, sopra, montanti=6, fondo=0.42):
-        t, alto = self.lati[lato][0], sopra - sotto
-        for s in (-1, 1):
-            a = u + s * w / 2
-            q = [t(a, sotto), t(a, sotto, -fondo), t(a, sopra, -fondo), t(a, sopra)]
-            self.k.lastra(q if s < 0 else q[::-1], self.CHIARO, "plaster")
-        self.k.lastra([t(u - w / 2, sopra), t(u - w / 2, sopra, -fondo), t(u + w / 2, sopra, -fondo), t(u + w / 2, sopra)], self.CHIARO, "plaster")
+    def finestra(self, lato, u, w, sotto, sopra, montanti=6):
+        sguancio(self.k, self.lati[lato][0], u, w, sotto, sopra, self.CHIARO)
         serramento(lambda *a, **c: self.pezzo(lato, *a, **c), u, w, sotto, sopra, montanti, self.NERO)
+        t = self.lati[lato][0]
+        a, b, giu, su = u - w / 2 + 0.06, u + w / 2 - 0.06, sotto + 0.08, sopra - 0.06
+        self.vetri.append([t(a, giu, -0.255), t(b, giu, -0.255), t(b, su, -0.255), t(a, su, -0.255)])
 
     def portale(self, lato, u, w, alta):
         """Telaio passante in acciaio nero con il filo di luce sulle due facce."""

@@ -77,12 +77,8 @@ for lato, (t, meta) in LATI.items():
             pezzo(lato, (a + b) / 2, 0.128, 0.018, (b - a, 0.01, 0.012), AMBRA, dove=luci, r=0)
 vetri = []
 for u, w, sotto, sopra in VANI["sud"]:
-    t, fondo = LATI["sud"][0], 0.42
-    for s in (-1, 1):
-        a = u + s * w / 2
-        q = [t(a, sotto), t(a, sotto, -fondo), t(a, sopra, -fondo), t(a, sopra)]
-        k.lastra(q if s < 0 else q[::-1], CALCE, "plaster")
-    k.lastra([t(u - w / 2, sopra), t(u - w / 2, sopra, -fondo), t(u + w / 2, sopra, -fondo), t(u + w / 2, sopra)], CALCE, "plaster")
+    t = LATI["sud"][0]
+    sguancio(k, t, u, w, sotto, sopra, CALCE)
     serramento(lambda *q, **c: pezzo("sud", *q, **c), u, w, sotto, sopra, 5, NERO, (QUERCIA, "wood"))
     # Il vetro, dietro al telaio: oltre, il vano è aperto fino a fuori.
     a, b, giu, su = u - w / 2 + 0.06, u + w / 2 - 0.06, sotto + 0.08, sopra - 0.06
