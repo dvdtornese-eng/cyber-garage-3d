@@ -55,7 +55,7 @@ export const layout = {
   /** Cose nascoste: scoperte e giochi. Scena, ostacoli ed etichette partono da questi punti. */
   secrets: {
     /** Sgabello con la vecchia radio, oltre il capo della panchina di Tullio. */
-    radio: [6, -6.4] as Point,
+    radio: [6, -5.7] as Point,
     /** Schermo del portatile lasciato acceso sulla pedana a est. */
     laptop: { x: 24.14, z: 10.66, turn: 2.2 },
     /** Segno per terra sotto la ronda del drone. */
