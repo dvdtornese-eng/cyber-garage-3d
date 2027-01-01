@@ -54,22 +54,13 @@ function rotors(): Mesh {
 
 const createDrones: RoomFactory = async (tools) => {
   const monitors = screens();
-  const pane = (x: number) => ({
-    width: 2.65,
-    height: 3.2,
-    at: [x, 2.8, -3.92] as const,
-    turn: 0,
-  });
   const { objects, rim, trim, glass, moving } = await bakedRoom(
     tools,
     {
       model: 'room-drones',
       light: lightUrl,
       scale: light.scala,
-      view: {
-        brightness: 1.15,
-        panes: [pane(2.75), pane(5.55), { width: 4.75, height: 3.2, at: [7.42, 2.8, 0], turn: -Math.PI / 2 }],
-      },
+      view: { brightness: 1.15 },
       eye: [-2.6, 1.7, 0.4],
       gloss: 0.12,
       contrast: 0.92,
