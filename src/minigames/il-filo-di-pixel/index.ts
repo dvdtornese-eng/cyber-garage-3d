@@ -5,15 +5,11 @@ import './line.css';
 import { make } from '../shell/dom';
 import type { ShellContext, ShellFactory } from '../shell/types';
 import type { Point } from './figures';
-import { canStart, clean, lift, move, SMUDGES, startRun, worst } from './logic';
+import { canStart, clean, hand, lift, move, SMUDGES, startRun, steer, touch, worst } from './logic';
 import { createLineView } from './view';
 
 /** Secondi per guardare il disegno prima del risultato. */
 const REST = 1.5;
-/** Da tastiera: centimetri al secondo della punta e della correzione. */
-const PACE = 2.6;
-const NUDGE = 0.9;
-
 const ARROWS: Record<string, readonly [number, number]> = {
   ArrowUp: [0, -1],
   ArrowDown: [0, 1],
@@ -31,8 +27,7 @@ const create: ShellFactory = (context: ShellContext) => {
   );
   const show = { pen: run.wire[0]! as Point, down: false };
   const keys = new Set<string>();
-  /** Lo scarto della mano da tastiera rispetto al filo, in centimetri. */
-  const drift = { x: 0, y: 0, clock: context.seed % 97 };
+  const drift = hand(context.seed);
   let byKeys = false;
 
   const blots = make('p');
@@ -70,6 +65,7 @@ const create: ShellFactory = (context: ShellContext) => {
     if (!canStart(run, at)) return context.hint(t('mg-filo.restart'));
     show.down = true;
     show.pen = at;
+    touch(run);
     drift.x = drift.y = 0;
   }
 
@@ -123,24 +119,15 @@ const create: ShellFactory = (context: ShellContext) => {
   words();
   view.draw(run, show, 0);
 
-  /** La mano da tastiera: segue il filo un poco avanti, tremando; le frecce la riportano. */
-  function steer(delta: number): void {
-    drift.clock += delta;
-    const room = run.width;
-    drift.x += Math.sin(drift.clock * 2.3) * 0.35 * delta;
-    drift.y += Math.cos(drift.clock * 1.7) * 0.35 * delta;
+  /** Da tastiera la punta avanza da sola e le frecce la riportano sulla linea. */
+  function advance(delta: number): void {
+    let x = 0;
+    let y = 0;
     for (const code of keys) {
-      drift.x += ARROWS[code]![0] * NUDGE * delta;
-      drift.y += ARROWS[code]![1] * NUDGE * delta;
+      x += ARROWS[code]![0];
+      y += ARROWS[code]![1];
     }
-    drift.x = Math.max(-room, Math.min(room, drift.x));
-    drift.y = Math.max(-room, Math.min(room, drift.y));
-    const aim = run.wire[Math.min(run.wire.length - 1, run.tip + 3)]!;
-    const [x, y] = show.pen;
-    const [dx, dy] = [aim[0] + drift.x - x, aim[1] + drift.y - y];
-    const far = Math.hypot(dx, dy);
-    const step = Math.min(1, (PACE * delta) / (far || 1));
-    go([x + dx * step, y + dy * step]);
+    go(steer(run, drift, show.pen, [x, y], delta));
   }
 
   function verdict(): string {
@@ -158,7 +145,7 @@ const create: ShellFactory = (context: ShellContext) => {
   return {
     view,
     update(delta: number) {
-      if (show.down && byKeys && run.state === 'playing') steer(delta);
+      if (show.down && byKeys && run.state === 'playing') advance(delta);
       view.draw(run, show, delta);
       if (over || run.state === 'playing') return;
       rest += delta;
