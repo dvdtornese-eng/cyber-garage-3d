@@ -15,6 +15,7 @@ const WHOLE = 20;
 /** Oltre queste distanze dalla camera i puntini, e poi i dettagli, di una stanza non si distinguono, in metri. */
 const CLOSE = 5.5;
 const DISTANT = 10;
+const REMOTE = 18;
 /** Lo stesso per la vista dall'alto con tutta la pianta. */
 const OVERVIEW = 11;
 /** Chi sta su una soglia sporge nella stanza accanto, in metri. */
@@ -106,7 +107,7 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
       lights.update(delta);
       const cut = cutaway.constant <= CUT_HEIGHT + 0.05;
       lights.cover(cut || !here ? undefined : here);
-      seen = cut ? null : sight(game.camera);
+      seen = cut ? null : sight.look(game.camera);
       for (const room of rooms) {
         const away = Math.max(room.box.distanceToPoint(game.camera.position), seen?.get(room.id) ?? 0);
         const view = cut
@@ -117,14 +118,16 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
             ? 'inside'
             : away < DISTANT
               ? 'across'
-              : 'distant';
+              : away < REMOTE
+                ? 'distant'
+                : 'remote';
         if (view !== room.view) room.trim?.(view);
         room.view = view;
         room.rim.visible = cut;
         for (const glass of room.glass ?? []) glass.visible = !cut;
         room.group.visible = !seen || seen.has(room.id);
       }
-      const { distance, facade } = lookout(game.camera, rooms);
+      const { distance, facade } = lookout(game.camera, rooms, sight.through);
       outside.visible = !cut && distance < Infinity;
       outlook.details.visible = distance < CLEAR;
       if (outside.visible) place(facade);

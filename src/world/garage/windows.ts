@@ -77,19 +77,22 @@ export function createLookout() {
   const out: Lookout = { distance: Infinity, facade: 'front' };
   return (
     camera: PerspectiveCamera,
-    rooms: readonly { group: Object3D; panes: readonly Pane[]; facade?: Facade | undefined }[],
+    rooms: readonly { id: string; group: Object3D; panes: readonly Pane[]; facade?: Facade | undefined }[],
+    /** Se dai varchi attraversati quel vetro si vede. */
+    through: (id: string, box: Box3) => boolean,
   ): Readonly<Lookout> => {
     const { x, y, z } = camera.position;
     matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(matrix);
     out.distance = Infinity;
-    for (const { group, panes, facade } of rooms)
+    for (const { id, group, panes, facade } of rooms)
       if (group.visible)
         for (const { box, inward, at } of panes)
           // Da dietro un vetro non si guarda: lo copre il suo muro.
           if (
             inward.x * (x - at.x) + inward.y * (y - at.y) + inward.z * (z - at.z) > 0 &&
-            frustum.intersectsBox(box)
+            frustum.intersectsBox(box) &&
+            through(id, box)
           ) {
             const distance = box.distanceToPoint(camera.position);
             if (distance < out.distance) {
