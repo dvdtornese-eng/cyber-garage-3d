@@ -113,6 +113,20 @@ describe('il sistema dei personaggi', () => {
     expect(drawn).toContain('npc-miro-rete');
   });
 
+  it('chi è coperto dai muri non si disegna', async () => {
+    const t = fakeGame();
+    const garage = content.areas.get('garage')!;
+    const sees = (x: number, z: number) => roomAt(garage.rooms, x, z)?.id === 'break';
+    await t.npcSystem.areaEntered!({ scene: t.scene, sees }, garage, garage.spawns.default, models);
+    t.run(0.1);
+    const drawn = t.scene.children.filter((c) => c.visible).map((c) => c.name);
+    expect(drawn).toContain('npc-lina');
+    for (const name of drawn) {
+      const [x, , z] = t.at(name.slice('npc-'.length))!;
+      expect(sees(x, z)).toBe(true);
+    }
+  });
+
   it('chi ha il posto dietro una porta chiusa sta fuori, e ci entra quando si apre', async () => {
     const t = fakeGame();
     await t.enterGarage();

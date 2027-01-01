@@ -14,9 +14,11 @@ const files = import.meta.glob<RoomFactory>('./rooms/*/index.ts', { import: 'def
 const WHOLE = 20;
 /** Oltre queste distanze dalla camera i puntini, e poi i dettagli, di una stanza non si distinguono, in metri. */
 const CLOSE = 5.5;
-const DISTANT = 15;
+const DISTANT = 10;
 /** Lo stesso per la vista dall'alto con tutta la pianta. */
 const OVERVIEW = 11;
+/** Chi sta su una soglia sporge nella stanza accanto, in metri. */
+const BODY = 0.6;
 /** Oltre questa distanza dal vetro i dettagli della piazza non si disegnano, in metri. */
 const CLEAR = 14;
 /** Oltre l'orizzonte che si vede dalle finestre, in metri. */
@@ -83,10 +85,18 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
 
   const sight = createSight(places, (id) => game.meets(places.find((place) => place.id === id)?.requires));
   let time = 0;
+  /** Stanze in vista; null: tutte, dall'alto. */
+  let seen: ReadonlyMap<string, number> | null = null;
   return {
     scene,
     cutaway,
     reach: OUTSIDE,
+    sees: (x, z) =>
+      !seen ||
+      places.some(
+        ({ id, min, max }) =>
+          seen!.has(id) && x > min[0] - BODY && x < max[0] + BODY && z > min[1] - BODY && z < max[1] + BODY,
+      ),
     update(delta) {
       const player = game.locate({ kind: 'player' });
       const here = player && roomAt(places, player[0], player[2]);
@@ -95,7 +105,7 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
       lights.shadows(game.quality.shadowMapSize);
       lights.update(delta);
       const cut = cutaway.constant <= CUT_HEIGHT + 0.05;
-      const seen = cut ? null : sight(game.camera);
+      seen = cut ? null : sight(game.camera);
       for (const room of rooms) {
         const away = Math.max(room.box.distanceToPoint(game.camera.position), seen?.get(room.id) ?? 0);
         const view = cut

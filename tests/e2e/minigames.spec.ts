@@ -22,7 +22,7 @@ test('i minigiochi: si trovano, si vince da tastiera, si esce senza lasciare nie
     page.evaluate((game) => (window as unknown as Handle).cyberGarage.save.state.minigames[game], id);
   const shot = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`) });
   const hint = page.locator('.mg-hint');
-  /** Quanti fotogrammi si disegnano in poco più di mezzo secondo, e con quante chiamate. */
+  /** Quanti fotogrammi si disegnano in poco più di mezzo secondo, e con quanti triangoli. */
   const drawn = () =>
     page.evaluate(async () => {
       const { render } = (window as unknown as Handle).cyberGarage.renderer.info;
@@ -30,7 +30,7 @@ test('i minigiochi: si trovano, si vince da tastiera, si esce senza lasciare nie
       await pause();
       const before = render.frame;
       await pause();
-      return { frames: render.frame - before, calls: render.calls };
+      return { frames: render.frame - before, triangles: render.triangles };
     });
 
   // La sequenza: le luci si leggono nella riga in basso, si risponde con le frecce.
@@ -72,7 +72,7 @@ test('i minigiochi: si trovano, si vince da tastiera, si esce senza lasciare nie
   // Un gioco con una scena sua si disegna: è la sua, molto più piccola del mondo.
   const board = await drawn();
   expect(board.frames).toBeGreaterThan(0);
-  expect(board.calls).toBeLessThan(100);
+  expect(board.triangles).toBeLessThan(100_000);
   await shot('cavi');
   // Con uno spinotto in mano Esc lo rimette: il gioco resta aperto.
   await page.keyboard.press('Enter');

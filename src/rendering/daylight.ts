@@ -4,7 +4,7 @@
 import { Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, type Object3D, type Vector3 } from 'three';
 
 const SUN = new Color('#ffbd74').multiplyScalar(1.45);
-const SKY = new Color('#8fa6e0').multiplyScalar(0.42);
+const SKY = new Color('#8fa6e0').multiplyScalar(0.6);
 const GROUND = new Color('#7d6256').multiplyScalar(0.3);
 
 function daylight(from: MeshStandardMaterial, sun: Vector3): MeshBasicMaterial {

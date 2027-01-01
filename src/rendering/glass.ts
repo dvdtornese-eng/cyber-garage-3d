@@ -19,11 +19,17 @@ export function windowGlass(room: Texture, screened = false): MeshStandardMateri
     opacity: screened ? SCREENED : TINT,
   });
   glass.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <premultiplied_alpha_fragment>',
-      `float edge = pow(1.0 - saturate(dot(normal, geometryViewDir)), 5.0);
-      gl_FragColor.a = mix(gl_FragColor.a, 1.0, edge * 0.8);`,
-    );
+    shader.fragmentShader = shader.fragmentShader
+      // Le lampade della scena servono ai personaggi: sul vetro farebbero una palla bianca. Resta il riflesso della stanza.
+      .replace(
+        '#include <lights_fragment_maps>',
+        'reflectedLight.directSpecular = vec3(0.0);\n#include <lights_fragment_maps>',
+      )
+      .replace(
+        '#include <premultiplied_alpha_fragment>',
+        `float edge = pow(1.0 - saturate(dot(normal, geometryViewDir)), 5.0);
+        gl_FragColor.a = mix(gl_FragColor.a, 1.0, edge * 0.8);`,
+      );
   };
   glass.customProgramCacheKey = () => 'window-glass';
   return glass;

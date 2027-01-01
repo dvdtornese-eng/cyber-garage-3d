@@ -59,15 +59,18 @@ type Quad = [Point3, Point3, Point3, Point3];
 /** Aggiunge un pezzo alla mesh di pietra, legno e metallo. */
 type Piece = (geometry: BufferGeometry, color: string, kind: SurfaceKind) => void;
 
-/** `court`: anche il cortile dietro il Garage, che si vede solo dalle finestre. */
-export function buildGround(world: Group, _solid: Batch, court = false): void {
+/**
+ * `near` solo per ciò che si vede dalle finestre: lì vanno erba alta, cordoli e ferri, che da lontano non si
+ * distinguono, e in più c'è il cortile dietro il Garage.
+ */
+export function buildGround(world: Group, _solid: Batch, near?: Group): void {
   const maps = textures();
   const built: BufferGeometry[] = [];
   const led: BufferGeometry[] = [];
   const piece: Piece = (geometry, color, kind) => built.push(paint(geometry, color, kind));
 
   lawn(world, maps);
-  paving(world, maps, court);
+  paving(world, maps, near !== undefined);
   stoneRings(piece);
   kerbs(piece);
   pathEdges(piece);
@@ -76,7 +79,7 @@ export function buildGround(world: Group, _solid: Batch, court = false): void {
   manholeRound(piece, -3.9, 11.2, Y.plaza);
   manholeSquare(piece, 1.3, 5.2, Y.avenue);
   ledLines(piece, led);
-  tufts(world);
+  tufts(near ?? world);
 
   const details = new Mesh(
     merge(built),
@@ -87,7 +90,8 @@ export function buildGround(world: Group, _solid: Batch, court = false): void {
   // Il rosso resta quasi a zero, così il ciano non sbianca.
   const light = new Color().setRGB(0.015, 1.15, 1.9);
   // Senza mappa dei toni resta ciano anche quando si disegna direttamente.
-  world.add(details, new Mesh(merge(led), new MeshBasicMaterial({ color: light, toneMapped: false })));
+  (near ?? world).add(details);
+  world.add(new Mesh(merge(led), new MeshBasicMaterial({ color: light, toneMapped: false })));
 }
 
 /* ---------------------------------------------------------------- geometrie */
