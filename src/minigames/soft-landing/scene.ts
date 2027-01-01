@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { ShellContext } from '../shell/types';
-import { createStage, painted } from '../shell/stage';
+import { createStage, keepWidth, painted } from '../shell/stage';
 
 const WIDTH = 2.5;
 const HEIGHT = 1.4;
@@ -22,11 +22,16 @@ const keyboard = () =>
     c.fillRect(176, 184, 160, 62);
   });
 
-export function createLaptopScene(context: Pick<ShellContext, 'environment'>, display: HTMLCanvasElement) {
+export function createLaptopScene(
+  context: Pick<ShellContext, 'environment' | 'quality'>,
+  display: HTMLCanvasElement,
+) {
   const stage = createStage(context);
   const { camera, scene, mesh, standard, keep } = stage;
   camera.position.set(0, 1.5, 3.85);
   camera.lookAt(0, 0.8, -0.2);
+  // Lo schermo del portatile si deve vedere tutto.
+  keepWidth(scene, camera, 1.28);
 
   const metal = standard('#8d8a83', 0.35, 0.85);
   const dark = standard('#1a1815', 0.4, 0.5);

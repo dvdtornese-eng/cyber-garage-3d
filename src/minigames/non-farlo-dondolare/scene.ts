@@ -6,7 +6,7 @@ import lightUrl from '../../assets/rooms/robotics-light.webp?url';
 import light from '../../assets/rooms/robotics-light.json';
 import { CELL } from '../../content/rooms/garage-robotics';
 import { addRoom } from '../shell/room';
-import { createStage, painted } from '../shell/stage';
+import { createStage, keepWidth, painted } from '../shell/stage';
 import type { ShellContext } from '../shell/types';
 import { GATE_LIMIT, type Rules } from './logic';
 
@@ -14,7 +14,7 @@ const RAIL = 2.35;
 const RIM = 0.36;
 /** Il cavo più lungo si accorcia un poco a schermo: sotto deve restare la cassa. */
 const LONGEST = 1.5;
-export const CLEAR = 2.5;
+const CLEAR = 2.5;
 
 const stripes = () =>
   painted(64, 256, (c) => {
@@ -31,14 +31,20 @@ const stripes = () =>
     }
   });
 
-export function createSwayScene(context: Pick<ShellContext, 'environment' | 'models'>, rules: Rules) {
+export function createSwayScene(
+  context: Pick<ShellContext, 'environment' | 'models' | 'quality'>,
+  rules: Rules,
+) {
   const stage = createStage(context, true);
   const { scene, camera, mesh, standard, keep } = stage;
   camera.position.set(0, 1.95, 7.8);
   camera.lookAt(0, 1.4, 0);
-  // Ciò che sta fra la camera e il gioco (il muro della porta, uno sgabello) non si disegna.
+  // Ciò che sta fra la camera e il gioco (il muro della porta, uno sgabello) non si disegna. Nelle finestre
+  // strette si vede più pavimento, e il taglio arretra.
   camera.near = camera.position.z - CLEAR;
-  camera.updateProjectionMatrix();
+  keepWidth(scene, camera, 1.35, (narrow) => {
+    camera.near = camera.position.z - (narrow ? CLEAR + 1 : CLEAR);
+  });
   // Dietro c'è la cella del braccio: il carrello sta appena fuori dalla barriera.
   const removeRoom = addRoom(scene, context.models, {
     model: 'room-robotics',

@@ -3,6 +3,9 @@ import type { GameContext } from '../../src/contracts';
 
 type Handle = { cyberGarage: GameContext };
 
+// La stanza vera pesa: senza scheda grafica si prova in una finestra piccola e in qualità bassa.
+test.use({ viewport: { width: 640, height: 360 } });
+
 test('il peso del braccio: si trova a braccio finito, il peso dondola e si posa', async ({ page }, info) => {
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
@@ -22,6 +25,7 @@ test('il peso del braccio: si trova a braccio finito, il peso dondola e si posa'
   await page.keyboard.press('Escape');
   await page.evaluate(() =>
     (window as unknown as Handle).cyberGarage.save.update((draft) => {
+      draft.settings.quality = 'low';
       for (const id of ['led-circuit', 'robot-arm'])
         draft.activities[id] = {
           activityVersion: 1,
@@ -47,7 +51,7 @@ test('il peso del braccio: si trova a braccio finito, il peso dondola e si posa'
   const at = (meters: number) =>
     box.x + box.width / 2 + (meters / (2 * 7.8 * Math.tan(Math.PI / 12))) * box.height;
   await page.mouse.move(at(1.2), box.y + box.height * 0.6);
-  await expect(count).toContainText('Casse: 1 di 3', { timeout: 120_000 });
+  await expect(count).toContainText('Casse: 1 di 3');
   await page.screenshot({ path: info.outputPath('posato.png') });
   await page.keyboard.press('Escape');
   await expect(page.locator('.mg')).toHaveCount(0);

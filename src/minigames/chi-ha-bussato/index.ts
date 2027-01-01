@@ -152,12 +152,6 @@ const create: ShellFactory = (context) => {
   return {
     view: { scene: view.scene, camera: view.camera },
     update(delta) {
-      // Su finestre strette l'inquadratura arretra.
-      const wide = Math.max(1, 1.6 / view.camera.aspect);
-      if (view.camera.fov !== 30 * wide) {
-        view.camera.fov = 30 * wide;
-        view.camera.updateProjectionMatrix();
-      }
       time += Math.min(delta, 0.1);
       if (phase === 'arrive') {
         view.arrive(Math.min(1, time / ARRIVE));

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { make } from '../shell/dom';
 import type { ShellFactory } from '../shell/types';
 import { CRATES, GATE_LIMIT, LEVELS, rigAt, STEP, step, swing, target, weightX, type Drive } from './logic';
-import { CLEAR, createSwayScene } from './scene';
+import { createSwayScene } from './scene';
 import './view.css';
 
 /** Secondi per calare il pezzo prima della cassa dopo. */
@@ -94,13 +94,6 @@ const create: ShellFactory = (context) => {
   return {
     view: { scene: view.scene, camera: view.camera },
     update(delta) {
-      // Su finestre strette l'inquadratura arretra: il binario si vede tutto.
-      const distance = 7.8 * Math.max(1, 1.6 / view.camera.aspect);
-      if (distance !== view.camera.position.z) {
-        view.camera.position.z = distance;
-        view.camera.near = distance - CLEAR;
-        view.camera.updateProjectionMatrix();
-      }
       if (resting > 0) {
         resting -= delta;
         view.lower(Math.min(1, (LOWER - resting) / (LOWER * 0.6)));
@@ -113,8 +106,9 @@ const create: ShellFactory = (context) => {
         return;
       }
       if (!started) return;
-      pending += Math.min(delta, 0.1);
-      time += Math.min(delta, 0.1);
+      // Anche a pochi fotogrammi il gioco non va al rallentatore.
+      pending += Math.min(delta, 0.2);
+      time += Math.min(delta, 0.2);
       while (pending >= STEP) {
         pending -= STEP;
         const event = step(rig, rules, drive, calm);

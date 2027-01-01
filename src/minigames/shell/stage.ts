@@ -63,10 +63,32 @@ const wood = () =>
     for (let x = 0; x < 512; x += 128) c.fillRect(x, 0, 2, 512);
   });
 
+/**
+ * Nelle finestre più strette di `design` l'inquadratura si allarga: ai lati non si perde niente. Vale dal primo
+ * disegno, quindi anche dietro la regola.
+ */
+export function keepWidth(
+  scene: THREE.Scene,
+  camera: THREE.PerspectiveCamera,
+  design = 1.6,
+  changed?: (narrow: boolean) => void,
+): void {
+  const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  let aspect = 0;
+  scene.onBeforeRender = () => {
+    if (camera.aspect === aspect) return;
+    aspect = camera.aspect;
+    const wide = Math.max(1, design / aspect);
+    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(tangent * wide));
+    changed?.(wide > 1);
+    camera.updateProjectionMatrix();
+  };
+}
+
 export type Stage = ReturnType<typeof createStage>;
 
 /** `bare`: solo luci e camera, per i giochi che portano dietro il posto vero. */
-export function createStage(context: Pick<ShellContext, 'environment'>, bare = false) {
+export function createStage(context: Pick<ShellContext, 'environment' | 'quality'>, bare = false) {
   const owned: { dispose(): void }[] = [];
   const keep = <T extends { dispose(): void }>(item: T): T => (owned.push(item), item);
 
@@ -79,7 +101,8 @@ export function createStage(context: Pick<ShellContext, 'environment'>, bare = f
   scene.add(new THREE.HemisphereLight('#cfd8ff', '#3a2a1c', 0.6));
   const sun = new THREE.DirectionalLight('#ffd2a4', 2.4);
   sun.position.set(-2.4, 3.2, 2.4);
-  sun.castShadow = true;
+  // In qualità bassa niente ombre: sui computer modesti contano i fotogrammi.
+  sun.castShadow = context.quality.shadowMapSize > 0;
   sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.5, far: 10 });
   sun.shadow.bias = -0.0004;

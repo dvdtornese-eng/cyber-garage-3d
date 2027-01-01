@@ -28,7 +28,9 @@ const face = (signal: number) =>
     c.stroke(new Path2D(ICONS[SIGNALS[signal]!]));
   });
 
-export function createByteScene(context: Pick<ShellContext, 'environment' | 'models' | 'reducedMotion'>) {
+export function createByteScene(
+  context: Pick<ShellContext, 'environment' | 'models' | 'reducedMotion' | 'quality'>,
+) {
   const stage = createStage(context);
   const { camera, scene, mesh, standard, keep } = stage;
   camera.position.set(0, 2.3, 4.6);

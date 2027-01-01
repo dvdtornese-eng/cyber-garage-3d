@@ -3,6 +3,9 @@ import type { GameContext } from '../../src/contracts';
 
 type Handle = { cyberGarage: GameContext };
 
+// La stanza vera pesa: senza scheda grafica si prova in una finestra piccola e in qualità bassa.
+test.use({ viewport: { width: 640, height: 360 } });
+
 test('chi ha bussato: si legge il cartellino, si risponde con le frecce, l’errore si spiega', async ({
   page,
 }, info) => {
@@ -13,6 +16,11 @@ test('chi ha bussato: si legge il cartellino, si risponde con le frecce, l’err
   await page.goto('/apps/cyber-garage-3d/?debug');
   await page.getByRole('button', { name: 'Nuova partita' }).click();
   await expect(page.getByText('Preparo l’ambiente…')).toBeHidden();
+  await page.evaluate(() =>
+    (window as unknown as Handle).cyberGarage.save.update((draft) => {
+      draft.settings.quality = 'low';
+    }),
+  );
   await page.evaluate(() =>
     (window as unknown as Handle).cyberGarage.open({ kind: 'play', minigameId: 'chi-ha-bussato' }),
   );

@@ -7,7 +7,7 @@ import lightUrl from '../../assets/rooms/network-light.webp?url';
 import light from '../../assets/rooms/network-light.json';
 import { DESKS } from '../../content/rooms/garage-network';
 import { addRoom } from '../shell/room';
-import { createStage, painted } from '../shell/stage';
+import { createStage, keepWidth, painted } from '../shell/stage';
 import type { ShellContext } from '../shell/types';
 
 /** Dove il pacchetto aspetta, e da dove arriva e se ne va. */
@@ -42,13 +42,14 @@ const network = (width: number, height: number) =>
     }
   });
 
-export function createKnockScene(context: Pick<ShellContext, 'environment' | 'models'>) {
+export function createKnockScene(context: Pick<ShellContext, 'environment' | 'models' | 'quality'>) {
   const stage = createStage(context, true);
   const { scene, camera, mesh, standard, keep } = stage;
   camera.position.set(0, 2.25, 3.9);
   camera.lookAt(0, 1.05, -0.9);
   camera.near = 2.4;
   camera.updateProjectionMatrix();
+  keepWidth(scene, camera);
   // La stanza è spostata: il centro della plancia sta in x = 0.
   const removeRoom = addRoom(scene, context.models, {
     model: 'room-network',
