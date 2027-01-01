@@ -1,5 +1,6 @@
 import { AnimationClip, AnimationMixer, Group, Object3D, Vector3, VectorKeyframeTrack } from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { crossfade, takeOver } from '../../src/animation/crossfade';
 import { footBones, gaitScale, gaitSpeed } from '../../src/animation/gait';
 import type { GameContext, ModelScope } from '../../src/contracts';
 
@@ -180,5 +181,68 @@ describe('il passo', () => {
     stance.dip = 1;
     expect(step(0.15)).toBeLessThan(up - 0.03);
     expect(step(0.7)).toBeCloseTo(up, 1);
+  });
+
+  it('fra passo e corsa le gambe continuano ad aprirsi, senza incrociarsi a metà', async () => {
+    const { scene, animations } = await loadModel('avatar-male');
+    vi.stubGlobal('document', {
+      createElement: () => ({
+        getContext: () => ({
+          createRadialGradient: () => ({ addColorStop: () => {} }),
+          fillRect: () => {},
+        }),
+      }),
+    });
+    const colors = { skin: '#c98', hair: '#321', shirt: '#f70', trousers: '#222', shoes: '#111' };
+    const game = {
+      content: { models: new Map([['avatar-male', {}]]) },
+      quality: { shadows: false },
+      save: { state: { avatar: { body: 'male', hair: 'short', colors } } },
+    } as unknown as GameContext;
+    const models = {
+      load: async () => ({ root: scene, animations, placeholder: false }),
+    } as unknown as ModelScope;
+    const avatar = await createAvatar(game, models);
+    vi.unstubAllGlobals();
+
+    // A metà fra le due andature, per qualche secondo: la massima apertura fra i piedi resta ampia.
+    const feet = footBones(scene);
+    const gaps: number[] = [];
+    for (let i = 0; i < 240; i++) {
+      avatar.animate(1 / 60, 1, 3.85, false, false);
+      scene.updateMatrixWorld(true);
+      const [left, right] = feet.map((foot) => scene.worldToLocal(foot.getWorldPosition(new Vector3())).z);
+      gaps.push(left! - right!);
+    }
+    for (let from = 0; from < 240; from += 60) {
+      const second = gaps.slice(from, from + 60);
+      expect(Math.max(...second)).toBeGreaterThan(0.45);
+      expect(Math.min(...second)).toBeLessThan(-0.45);
+    }
+  });
+
+  it('cambiare idea a metà di un passaggio non fa scattare la posa', () => {
+    const mixer = new AnimationMixer(new Group());
+    const [idle, walk] = ['idle', 'walk'].map((name) => mixer.clipAction(new AnimationClip(name, 1, [])));
+    const actions = [idle!, walk!];
+    takeOver(idle!, true);
+    takeOver(walk!, false);
+    const run = (playing: typeof idle, seconds: number) => {
+      for (let t = 0; t < seconds - 1e-9; t += 0.05) {
+        const before = actions.map((a) => (a.isRunning() ? a.getEffectiveWeight() : 0));
+        crossfade(actions, playing!, 0.05, 0.25);
+        actions.forEach((a, i) =>
+          expect(Math.abs((a.isRunning() ? a.getEffectiveWeight() : 0) - before[i]!)).toBeLessThan(0.21),
+        );
+      }
+    };
+    run(walk, 0.1);
+    // Torna fermo mentre il cammino è appena partito, e subito dopo riparte.
+    takeOver(idle!, false);
+    run(idle, 0.05);
+    takeOver(walk!, false);
+    run(walk, 0.5);
+    expect(walk!.getEffectiveWeight()).toBe(1);
+    expect(idle!.isRunning()).toBe(false);
   });
 });

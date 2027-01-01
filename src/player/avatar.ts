@@ -1,5 +1,6 @@
 import {
   AnimationMixer,
+  type AnimationAction,
   Bone,
   BufferAttribute,
   CanvasTexture,
@@ -26,7 +27,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createBend } from '../animation/bend';
-import { gaitScale, gaitSpeed } from '../animation/gait';
+import { gaitLead, gaitScale, gaitSpeed } from '../animation/gait';
 import { allowForPoses } from '../animation/pose-bounds';
 import {
   AVATAR_MATERIALS,
@@ -244,6 +245,12 @@ const SIT_FADE = 0.25;
 /** Secondi di dissolvenza in entrata e in uscita dei movimenti che si fanno una volta sola. */
 const ONCE = { in: 0.06, out: 0.14 };
 
+/** Porta `follower` allo stesso punto del giro di `leader`, spostato di `offset`. */
+function align(follower: AnimationAction, leader: AnimationAction, offset: number): void {
+  const turn = leader.time / leader.getClip().duration + offset;
+  follower.time = (turn - Math.floor(turn)) * follower.getClip().duration;
+}
+
 /** Modello GLB, se c'è: materiali clonati per ricolorarli, cammino e corsa al passo giusto. */
 async function load(look: AvatarAppearance, models: ModelScope): Promise<Avatar | null> {
   const { root, animations, placeholder } = await models.load(`avatar-${look.body}`);
@@ -274,6 +281,11 @@ async function load(look: AvatarAppearance, models: ModelScope): Promise<Avatar 
     return clip ? gaitSpeed(root, clip) : 0;
   };
   const pace = { walk: natural('walk'), run: natural('run') };
+  const leadOf = (name: string) => {
+    const clip = animations.find((candidate) => candidate.name === name);
+    return clip ? gaitLead(root, clip) : 0;
+  };
+  const leads = { walk: leadOf('walk'), run: leadOf('run'), sneak: leadOf('crouch-walk') };
   const sit = play('sit')?.setEffectiveWeight(0);
   // Movimenti del modello, se li ha; altrimenti si piega il corpo sopra il cammino.
   const crouch = play('crouch-idle')?.setEffectiveWeight(0);
@@ -353,8 +365,20 @@ async function load(look: AvatarAppearance, models: ModelScope): Promise<Avatar 
       idle?.setEffectiveWeight(tall * (1 - blend));
       const jog = run ? Math.min(1, Math.max(0, (speed - JOG.from) / (JOG.to - JOG.from))) : 0;
       walk?.setEffectiveWeight(tall * blend * (1 - jog));
-      walk?.setEffectiveTimeScale(gaitScale(speed, pace.walk + (slow - pace.walk) * low));
-      run?.setEffectiveWeight(tall * blend * jog).setEffectiveTimeScale(gaitScale(speed, pace.run));
+      const walkScale = gaitScale(speed, pace.walk + (slow - pace.walk) * low);
+      walk?.setEffectiveTimeScale(walkScale);
+      run?.setEffectiveWeight(tall * blend * jog);
+      if (walk && run) {
+        // Passo e corsa fanno lo stesso giro, con lo stesso piede avanti: mentre si accelera le gambe non si
+        // incrociano.
+        const stepping = walk.getClip().duration;
+        const running = run.getClip().duration;
+        const turns = (walkScale / stepping) * (1 - jog) + (gaitScale(speed, pace.run) / running) * jog;
+        walk.setEffectiveTimeScale(turns * stepping);
+        run.setEffectiveTimeScale(turns * running);
+        align(run, walk, leads.run - leads.walk);
+      }
+      if (walk && sneak) align(sneak, walk, leads.sneak - leads.walk);
       mixer.update(delta);
       if (!stance) return;
       const folded = crouch && sneak ? 0 : low;
