@@ -3,6 +3,8 @@ import type { Navigator, Waypoint } from '../../navigation';
 
 /** Passo di un personaggio, in metri al secondo. */
 export const WALK_SPEED = 1.2;
+/** Secondi per alzarsi: chi era seduto si rimette in piedi prima di partire, senza scivolare sul posto. */
+export const RISE = 0.6;
 
 export interface Walker {
   x: number;
@@ -14,6 +16,8 @@ export interface Walker {
   index: number;
   /** Secondi già trascorsi in una sosta. */
   elapsed: number;
+  /** Secondi che mancano per essere in piedi. */
+  rise: number;
   /** Tappe del cammino in corso, se calcolate, e la prossima da raggiungere. */
   path: readonly Waypoint[] | null;
   next: number;
@@ -44,6 +48,7 @@ export function createWalker(npc: Pick<NpcDefinition, 'start' | 'routine'>, plan
     animation: 'idle',
     index: 0,
     elapsed: 0,
+    rise: 0,
     path: null,
     next: 0,
   };
@@ -69,6 +74,13 @@ export function advance(
     const before = left;
     const step = routine[walker.index % routine.length]!;
     if (step.kind === 'walk') {
+      if (walker.rise > 0) {
+        walker.animation = 'idle';
+        const up = Math.min(left, walker.rise);
+        walker.rise -= up;
+        left -= up;
+        if (walker.rise > 0) return;
+      }
       if (!walker.path) {
         const after = routine[(walker.index + 1) % routine.length]!;
         const goal = { x: step.to[0], z: step.to[2] };
@@ -104,6 +116,8 @@ export function advance(
       }
       left -= remaining;
       walker.elapsed = 0;
+      if (step.animation === 'sit' && routine[(walker.index + 1) % routine.length]!.kind === 'walk')
+        walker.rise = RISE;
     }
     walker.index = (walker.index + 1) % routine.length;
     stalled = left < before ? 0 : stalled + 1;
