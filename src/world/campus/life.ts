@@ -32,9 +32,11 @@ const ROUTE = { from: 6.5, to: 16.2, z: -15.6, speed: 0.75 };
 const droneAngle = (time: number) => time * 0.16 + 0.9;
 
 /** Dove sta il drone sulla pianta, dopo tanti secondi di ronda. */
-export function droneAt(time: number): [number, number] {
+export function droneAt(time: number, out: [number, number] = [0, 0]): [number, number] {
   const a = droneAngle(time);
-  return [Math.sin(a) * 9, -5 + Math.cos(a) * 7];
+  out[0] = Math.sin(a) * 9;
+  out[1] = -5 + Math.cos(a) * 7;
+  return out;
 }
 
 export function droneParts(): { body: Mesh; lights: Mesh; rotors: Mesh } {

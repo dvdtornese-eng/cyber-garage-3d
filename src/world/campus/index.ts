@@ -16,6 +16,7 @@ import { buildFountain, buildGlobe } from './features';
 import { buildBanners, buildFurniture } from './furniture';
 import { buildBackyard } from './backyard';
 import { buildGround } from './ground';
+import { buildLawns } from './lawns';
 import { Batch } from './kit';
 import { buildPark } from './park';
 import { watchHunts } from './hunts';
@@ -52,6 +53,7 @@ const createCampus: AreaFactory = async ({ game }) => {
   const garage = buildGarage(world, solid, glow, game.text('area.garage'));
   buildFurniture(solid, glow);
   const yard = buildBackyard(world, solid, glow);
+  buildLawns(solid, glow);
   const secrets = buildSecrets(world, solid, glow, game.camera.position);
   const fountain = buildFountain(world, solid, glass, glow);
   const globe = buildGlobe(world);
