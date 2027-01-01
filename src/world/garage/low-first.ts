@@ -28,8 +28,8 @@ const ALL: Range = [0, Infinity];
 
 /** Con tutto il Garage in vista un pixel copre circa 6 cm. */
 const CELL = 0.075;
-/** E da dietro una porta lontana. */
-const DOOR_CELL = 0.03;
+/** E attraverso le porte, dalla stanza accanto alla più lontana: due o tre pixel. */
+const DOOR_CELLS = { across: 0.015, distant: 0.03, remote: 0.06 };
 
 /** I modelli restano in memoria fra una visita e l'altra: ogni geometria si riordina e si sfoltisce una volta sola. */
 const known = new WeakMap<BufferGeometry, LowFirst>();
@@ -44,7 +44,10 @@ export function lowFirst(mesh: Mesh, height: number): LowFirst {
   if (done) return done;
   const { index } = geometry;
   if (!index)
-    return { shares: { inside: ALL, across: ALL, distant: ALL, near: ALL, far: ALL }, refine: () => {} };
+    return {
+      shares: { inside: ALL, across: ALL, distant: ALL, remote: ALL, near: ALL, far: ALL },
+      refine: () => {},
+    };
   mesh.updateWorldMatrix(true, false);
   const twoSided = (mesh.material as Material).side === DoubleSide;
   const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()];
@@ -81,6 +84,7 @@ export function lowFirst(mesh: Mesh, height: number): LowFirst {
     inside: [0, source.length],
     across: [0, specks],
     distant: [0, details],
+    remote: [0, details],
     near: [visible, hidden - visible],
     far: seen,
   };
@@ -89,10 +93,13 @@ export function lowFirst(mesh: Mesh, height: number): LowFirst {
     shares,
     refine() {
       if (!refined) {
-        const whole = index.array.slice(0, details);
+        const whole = index.array.slice(0, specks);
         if (seen[1])
-          shares.far = appendIndices(geometry, coarse(geometry, whole.slice(visible), CELL, points));
-        shares.distant = appendIndices(geometry, coarse(geometry, whole, DOOR_CELL, points));
+          shares.far = appendIndices(geometry, coarse(geometry, whole.slice(visible, details), CELL, points));
+        for (const view of ['across', 'distant', 'remote'] as const) {
+          const drawn = view === 'across' ? whole : whole.slice(0, details);
+          shares[view] = appendIndices(geometry, coarse(geometry, drawn, DOOR_CELLS[view], points));
+        }
       }
       refined = true;
     },

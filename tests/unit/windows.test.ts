@@ -33,12 +33,12 @@ describe('finestre', () => {
   it('si vede fuori solo guardando un vetro da dentro, in una stanza in vista', () => {
     const lookout = createLookout();
     const group = new Group();
-    const windows = [{ group, panes: panesOf(glass) }];
-    expect(lookout(view(-5, 0, -5, 9), windows).distance).toBeCloseTo(4.4);
-    expect(lookout(view(-5, 0, -5, -9), windows).distance).toBe(Infinity);
-    expect(lookout(view(-5, 9, -5, 0), windows).distance).toBe(Infinity);
+    const windows = [{ id: 'a', group, panes: panesOf(glass) }];
+    expect(lookout(view(-5, 0, -5, 9), windows, () => true).distance).toBeCloseTo(4.4);
+    expect(lookout(view(-5, 0, -5, -9), windows, () => true).distance).toBe(Infinity);
+    expect(lookout(view(-5, 9, -5, 0), windows, () => true).distance).toBe(Infinity);
     group.visible = false;
-    expect(lookout(view(-5, 0, -5, 9), windows).distance).toBe(Infinity);
+    expect(lookout(view(-5, 0, -5, 9), windows, () => true).distance).toBe(Infinity);
   });
 
   it('legge i vetri anche da un modello con le posizioni compresse', () => {

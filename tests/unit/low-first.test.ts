@@ -54,6 +54,9 @@ describe('triangoli da disegnare dall’alto', () => {
     expect(shares.far[0]).toBe(before.length);
     expect(shares.far[1]).toBeGreaterThan(0);
     expect(shares.far[1]).toBeLessThan(far[1] / 2);
+    // Più la stanza è lontana, meno se ne disegna.
+    const counts = [shares.inside, shares.across, shares.distant, shares.remote].map(([, count]) => count);
+    expect(counts).toEqual([...new Set(counts)].sort((a, b) => b - a));
     expect(mesh.geometry.index!.array.slice(0, before.length)).toEqual(before);
   });
 
