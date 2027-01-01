@@ -127,7 +127,13 @@ export function placeOutside(outside: Object3D, rooms: readonly PlacedRoom[]): (
       [min[0], max[0]].flatMap((x) => [min[1], max[1]].map((z) => new Vector3(x, y, z))),
     ),
   );
-  const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()];
+  /** L'aria delle stanze: un triangolo grande può attraversarla anche con il centro fuori. */
+  const air = rooms.map(
+    ({ min, max }) =>
+      new Box3(new Vector3(min[0] + 0.1, FLAT, min[1] + 0.1), new Vector3(max[0] - 0.1, EYES, max[1] - 0.1)),
+  );
+  const triangle = new Triangle();
+  const { a, b, c } = triangle;
   const plane = new Plane();
 
   const trees = (mesh: InstancedMesh): (() => void) => {
@@ -170,6 +176,7 @@ export function placeOutside(outside: Object3D, rooms: readonly PlacedRoom[]): (
       const far = away((a.x + b.x + c.x) / 3, (a.z + b.z + c.z) / 3);
       const size = Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a));
       if (far === 0 ? Math.max(a.y, b.y, c.y) >= FLAT : size < far * POINT) continue;
+      if (far < size && air.some((box) => box.intersectsTriangle(triangle))) continue;
       plane.setFromCoplanarPoints(a, b, c);
       if (oneSided && eyes.every((eye) => plane.distanceToPoint(eye) <= 0)) continue;
       kept.push(...corners);
