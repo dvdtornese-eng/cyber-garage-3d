@@ -13,6 +13,7 @@ import bpy
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
+from mathutils import Vector
 from officina import *  # noqa: E402,F403
 
 RIDOTTI, CIELO, USCITA, MODO = sys.argv[sys.argv.index("--") + 1 :]
@@ -92,74 +93,121 @@ for u, w in FINESTRE:
     vetri.append([t(a, giu, -0.255), t(b, giu, -0.255), t(b, su, -0.255), t(a, su, -0.255)])
 
 # ---------------------------------------------------------------- il cortile di là dai vetri
-# Un cortile chiuso, largo due metri: mattoni, una parete verde, una lampada, la panca e il pluviale. Lo guarda solo chi sta dentro.
+# Un cortile chiuso, largo due metri: un muretto di mattoni con la copertina di pietra, un rampicante fitto, una lampada,
+# la panca e il pluviale. Sopra il muro si vede il fuori vero; due chiome scavalcano il muretto. Lo guarda solo chi sta dentro.
 cortile = Cantiere("cortile")
 caso = random.Random(21)
-V, F, NORD, SUD, SU = -X - 0.43, -X - 2.53, -3.9, 3.5, 3.6  # filo del muro di casa, muro di fondo, fianchi, altezza
+V, F, NORD, SUD, SU = -X - 0.43, -X - 1.9, -3.9, 3.5, 2.2  # filo del muro di casa, muro di fondo, fianchi, altezza
+MATTONE, FIANCO, PIETRA = "#6e3d2f", "#663a2e", "#a8a194"
 
 
 def scurita(tinta, quanto):
     return "#" + "".join(f"{min(255, int(int(tinta[i : i + 2], 16) * quanto)):02x}" for i in (1, 3, 5))
 
 
-def griglia(angolo, passo_u, passo_v, colonne, righe, tinta, tipo, ombra=False):
-    """Parete a riquadri: la luce sta nei vertici, un quadro solo verrebbe piatto. `ombra`: più scura in basso."""
+def griglia(angolo, passo_u, passo_v, colonne, righe, tinta, tipo, vario=0.035):
+    """Parete a riquadri piccoli: la luce sta nei vertici e cambia da un riquadro all'altro."""
     for c in range(colonne):
         for r in range(righe):
             q = [tuple(angolo[i] + passo_u[i] * (c + dc) + passo_v[i] * (r + dr) for i in range(3)) for dc, dr in ((0, 0), (1, 0), (1, 1), (0, 1))]
-            quanto = (0.62 + 0.38 * min(1, (r + 0.5) / righe * 1.8) if ombra else 1.0) * caso.uniform(0.95, 1.05)
-            cortile.lastra(q, scurita(tinta, quanto), tipo)
+            cortile.lastra(q, scurita(tinta, caso.uniform(1 - vario, 1 + vario)), tipo)
 
 
 lungo = SUD - NORD
-griglia((F, 0, SUD), (0, 0, -lungo / 10), (0, SU / 6, 0), 10, 6, "#93503a", "brick", True)
-griglia((F, 0, NORD), ((V - F) / 3, 0, 0), (0, SU / 6, 0), 3, 6, "#8a4a37", "brick", True)
-griglia((V, 0, SUD), (-(V - F) / 3, 0, 0), (0, SU / 6, 0), 3, 6, "#8a4a37", "brick", True)
-griglia((F, 0.001, SUD), ((V - F) / 3, 0, 0), (0, 0, -lungo / 10), 3, 10, "#9a948a", "paving")
-cortile.scatola((F + 0.03, SU + 0.03, (NORD + SUD) / 2), (0.14, 0.07, lungo), "#b9b2a4", "stone", r=0)
+griglia((F, 0, SUD), (0, 0, -lungo / 30), (0, SU / 9, 0), 30, 9, MATTONE, "brick")
+griglia((F, 0, NORD), ((V - F) / 8, 0, 0), (0, SU / 9, 0), 8, 9, FIANCO, "brick")
+griglia((V, 0, SUD), (-(V - F) / 8, 0, 0), (0, SU / 9, 0), 8, 9, FIANCO, "brick")
+griglia((F, 0.001, SUD), ((V - F) / 6, 0, 0), (0, 0, -lungo / 20), 6, 20, "#8a857c", "paving")
+cortile.scatola((F + 0.02, SU + 0.035, (NORD + SUD) / 2), (0.15, 0.07, lungo + 0.12), PIETRA, "stone", r=0)
+for z in (NORD, SUD):
+    cortile.scatola(((V + F) / 2, SU + 0.035, z), (V - F, 0.07, 0.15), PIETRA, "stone", r=0)
 
 
-def foglia(x, y, z, lato, tinta):
-    """Un rombo inclinato: due triangoli."""
-    a, b = caso.uniform(-0.5, 0.5), caso.uniform(0, math.tau)
-    du, dv = (math.sin(a) * lato, math.cos(b) * lato, math.sin(b) * lato), (math.sin(a) * lato * 0.6, -math.sin(b) * lato * 0.6, math.cos(b) * lato * 0.6)
-    q = [(x - du[0], y - du[1], z - du[2]), (x + dv[0], y + dv[1], z + dv[2]), (x + du[0], y + du[1], z + du[2]), (x - dv[0], y - dv[1], z - dv[2])]
+def foglia(punto, verso, fuori, lungo_, tinta):
+    """Una foglia con la punta: dall'attacco `punto`, lunga `lungo_` lungo `verso`, sollevata di `fuori` dalla parete."""
+    d = Vector(verso).normalized()
+    di = Vector((1.0, 0.0, 0.0)) * fuori + Vector((0, d.z, -d.y)).normalized()
+    di = (di - d * di.dot(d)).normalized() * lungo_ * 0.34
+    base = Vector(punto)
+    pancia = base + d * lungo_ * 0.42
+    q = [base, pancia + di, base + d * lungo_ + Vector((fuori * lungo_ * 0.3, 0, 0)), pancia - di]
+    normale = (q[1] - q[0]).cross(q[2] - q[0])
     # Il gioco disegna una faccia sola: ogni foglia guarda verso la stanza.
-    u_, w_ = [q[1][i] - q[0][i] for i in range(3)], [q[2][i] - q[0][i] for i in range(3)]
-    cortile.lastra(q if u_[1] * w_[2] - u_[2] * w_[1] > 0 else q[::-1], tinta, "grass")
+    cortile.lastra([tuple(v) for v in (q if normale.x > 0 else q[::-1])], tinta, "grass")
 
 
-VERDI = ("#4f7a32", "#6b9440", "#3d6630", "#7da84a", "#557f3c", "#8fae52")
-# La parete verde: un fondo scuro, le vasche e i ciuffi che sporgono.
-for za, zb in ((-3.3, -1.4), (0.45, 2.55)):
-    griglia((F + 0.02, 0.55, zb), (0, 0, -(zb - za) / 3), (0, 2.4 / 3, 0), 3, 3, "#2f4426", "grass")
-    for riga in range(4):
-        cortile.scatola((F + 0.09, 0.62 + riga * 0.6, (za + zb) / 2), (0.14, 0.1, zb - za + 0.06), "#3b3732", "metal", r=0)
-        # A ciuffi, non sparse: quattro foglie piccole attorno a un centro.
-        for i in range(int((zb - za) * 7)):
-            cy, cz, tono = 0.76 + riga * 0.6 + caso.uniform(-0.05, 0.2), za + (i + caso.random()) / 7, caso.randrange(5)
-            for _ in range(4):
-                foglia(F + caso.uniform(0.08, 0.26), cy + caso.uniform(-0.09, 0.09), cz + caso.uniform(-0.09, 0.09), caso.uniform(0.045, 0.085), VERDI[tono + caso.randrange(2)])
-# Panca di legno sotto la finestra di destra.
+def verso_a_caso(giu=0.6):
+    return (caso.uniform(-0.15, 0.25), caso.uniform(-1, 1) - giu, caso.uniform(-1, 1))
+
+
+SCURE, CHIARE = ("#243d1e", "#2f4a24", "#35522a"), ("#4f7a32", "#6b9440", "#5d8a38", "#7da84a", "#8fae52")
+# Il rampicante: fondo scuro, foglie scure dietro e chiare davanti, bordo irregolare e tralci che pendono.
+for za, zb, alto in ((-3.4, -1.35, 2.12), (0.35, 2.75, 1.98)):
+    for strato, quante, tinte, dentro, fin in ((0, 330, SCURE, 0.02, 0.07), (1, 230, CHIARE, 0.09, 0.16)):
+        for _ in range(quante):
+            z = caso.uniform(za, zb)
+            cima = alto + 0.2 * math.sin(z * 4.3) + 0.12 * math.sin(z * 11.0)
+            y = caso.uniform(0.46 + 0.12 * math.sin(z * 6.1), cima if strato else cima - 0.15)
+            foglia((F + dentro + caso.uniform(0, fin), y, z), verso_a_caso(), caso.uniform(0.2, 0.9), caso.uniform(0.11, 0.17) if strato else caso.uniform(0.17, 0.25), tinte[caso.randrange(len(tinte))])
+    # Tralci sopra la copertina e giù dal bordo di sotto.
+    for i in range(9):
+        z, y = za + (i + caso.random()) * (zb - za) / 9, caso.uniform(0.55, 0.95) if i % 3 else caso.uniform(1.9, 2.32)
+        for passo in range(caso.randrange(4, 8)):
+            foglia((F + 0.17 + 0.05 * math.sin(passo + i), y - passo * 0.065, z + 0.04 * math.sin(passo * 1.7 + i)), verso_a_caso(1.2), caso.uniform(0.3, 1.0), caso.uniform(0.07, 0.11), CHIARE[caso.randrange(5)])
+# Due chiome a cavallo del muretto.
+for cz, cy, ry_, rz_ in ((-2.5, 2.75, 0.75, 1.0), (2.3, 2.55, 0.55, 0.8)):
+    for _ in range(150):
+        a, b, quanto = caso.uniform(0, math.tau), math.acos(caso.uniform(-1, 1)), caso.uniform(0.55, 1.0)
+        y, z = cy + math.cos(b) * ry_ * quanto, cz + math.sin(b) * math.cos(a) * rz_ * quanto
+        davanti = math.sin(b) * math.sin(a) * quanto
+        foglia((F + 0.12 + davanti * 0.2, y, z), verso_a_caso(0.2), caso.uniform(0.3, 1.0), caso.uniform(0.17, 0.27), (CHIARE if davanti > 0.25 and y > cy else SCURE)[caso.randrange(3)])
+# Panca di legno sotto la finestra di destra, con l'annaffiatoio.
 for i in range(3):
     cortile.scatola((F + 0.36 + i * 0.13, 0.45, 1.3), (0.11, 0.035, 1.5), "#a7784c", "wood", r=0)
 for i in range(2):
     cortile.scatola((F + 0.27, 0.66 + i * 0.16, 1.3), (0.035, 0.11, 1.5), "#a7784c", "wood", r=0)
 for z in (0.65, 1.95):
     cortile.scatola((F + 0.49, 0.22, z), (0.42, 0.44, 0.05), NERO, "metal", r=0)
+ax, az = F + 0.55, 0.85
+cortile.cilindro((ax, 0.565, az), 0.1, 0.09, 0.19, "#8397a3", "metal", lati=14, r=0)
+cortile.tubo([(ax, 0.52, az + 0.09), (ax, 0.66, az + 0.24), (ax, 0.7, az + 0.3)], 0.014, "#8397a3", "metal", 6)
+cortile.cilindro((ax, 0.705, az + 0.31), 0.03, 0.03, 0.025, "#8397a3", "metal", lati=10, r=0, rx=1.0)
+cortile.tubo([(ax, 0.65, az + 0.04), (ax, 0.74, az - 0.04), (ax, 0.7, az - 0.14), (ax, 0.56, az - 0.1)], 0.012, "#8397a3", "metal", 6, curva=0.05)
 # Vasi a terra con le loro piante.
 for x, z, r in ((F + 0.4, -2.3, 0.24), (F + 0.75, -2.75, 0.17), (F + 0.35, 3.0, 0.2)):
-    cortile.cilindro((x, r, z), r * 0.75, r, r * 2, "#b0603f", "concrete", lati=12, r=0)
-    for i in range(34):
-        foglia(x + caso.uniform(-r, r), 2 * r + caso.uniform(0, r * 2.2), z + caso.uniform(-r, r), caso.uniform(0.06, 0.12), VERDI[caso.randrange(6)])
+    cortile.cilindro((x, r, z), r * 0.75, r, r * 2, "#9c5238", "concrete", lati=12, r=0)
+    for i in range(44):
+        a, h = caso.uniform(0, math.tau), caso.random()
+        foglia((x + math.cos(a) * r * 0.5, 2 * r - 0.03 + h * r * 1.8, z + math.sin(a) * r * 0.5), (math.cos(a), 0.9 - h * 0.6, math.sin(a)), caso.uniform(0.2, 0.8), caso.uniform(0.11, 0.18), CHIARE[caso.randrange(5)] if h > 0.35 else SCURE[caso.randrange(3)])
 # Pluviale d'angolo con i collari.
 cortile.tubo([(F + 0.14, SU, -3.55), (F + 0.14, 0.28, -3.55), (F + 0.3, 0.12, -3.55)], 0.055, "#7c8288", "metal", 10, curva=0.08)
-for y in (0.7, 1.9, 3.1):
+for y in (0.7, 1.8):
     cortile.cilindro((F + 0.14, y, -3.55), 0.068, 0.068, 0.04, "#5d6268", "metal", 10, r=0)
-# La lanterna accesa tra le due pareti verdi.
-cortile.scatola((F + 0.06, 2.4, -1.1), (0.08, 0.26, 0.16), NERO, "metal", r=0)
-cortile.scatola((F + 0.17, 2.52, -1.1), (0.2, 0.03, 0.2), NERO, "metal", r=0)
-luci.scatola((F + 0.17, 2.39, -1.1), (0.13, 0.2, 0.13), "#ffcf8a", r=0)
+# La lanterna accesa tra le due macchie di verde.
+LANTERNA = (F + 0.17, 1.68, -0.5)
+cortile.scatola((F + 0.06, 1.69, -0.5), (0.08, 0.26, 0.16), NERO, "metal", r=0)
+cortile.scatola((F + 0.17, 1.81, -0.5), (0.2, 0.03, 0.2), NERO, "metal", r=0)
+luci.scatola(LANTERNA, (0.13, 0.2, 0.13), "#ffcf8a", r=0)
+
+
+def pozzo_di_luce(ob):
+    """Il sole del tramonto entra solo dall'alto, con un taglio netto; sotto è ombra fredda, più fonda negli angoli.
+    La luce cotta del cielo è quasi piatta: il carattere sta nel colore dei vertici."""
+    colori = ob.data.attributes["Color"].data
+    centro = P(*LANTERNA)
+    for faccia in ob.data.polygons:
+        # Una faccia sta tutta di qua o di là del taglio.
+        _, meno_z, quota = faccia.center
+        al_sole = quota > 1.46 + 0.13 * meno_z
+        for i in faccia.vertices:
+            punto = ob.data.vertices[i].co
+            angolo = min(1.0, max(0.0, min(-punto.y - NORD, SUD + punto.y)) / 0.8)
+            buio = (0.5 + 0.5 * angolo) * (0.72 + 0.28 * min(1.0, punto.z / 0.9))
+            tinta = (1.75, 1.3, 0.85) if al_sole else (0.7 * buio, 0.74 * buio, 0.86 * buio)
+            alone = max(0.0, 1 - (punto - centro).length / 0.9) ** 2
+            tinta = [t + alone * a for t, a in zip(tinta, (2.4, 1.5, 0.6))]
+            c = colori[i].color
+            colori[i].color = (min(1.0, c[0] * tinta[0]), min(1.0, c[1] * tinta[1]), min(1.0, c[2] * tinta[2]), 1.0)
 
 # Travi a doppia T e impianti a vista.
 for z in (-2.7, 0, 2.7):
@@ -488,6 +536,7 @@ fuori.oggetto(materiale_luce("hangar", 0.7))
 # Il cortile non fa ombra e non rimbalza luce: la stanza resta illuminata com'era, dal cielo.
 parte = cortile.oggetto(materiale_colori("cortile_colori"))
 parte.name = parte.data.name = "cortile"
+pozzo_di_luce(parte)
 parte.visible_shadow = parte.visible_diffuse = parte.visible_glossy = False
 
 if MODO == "prova":

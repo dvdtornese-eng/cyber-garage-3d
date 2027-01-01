@@ -227,6 +227,9 @@ export function placeOutside(outside: Object3D, rooms: readonly PlacedRoom[]): (
 const PANEL = 1.4;
 const JOINT = '#6c655a';
 
+/** Dietro il cortile di Elettronica, sopra il muretto, si vedono cielo e campus: lì niente muro. */
+const OPEN = [{ x: [-13, -10], z: [-16.4, -8.4] }] as const;
+
 /** I muri visti da fuori, solo dove non c'è un'altra stanza. Guardano in fuori: da dentro non si disegnano. */
 export function outerWalls(rooms: readonly PlacedRoom[]): Mesh {
   const inRoom = (x: number, z: number) =>
@@ -264,6 +267,7 @@ export function outerWalls(rooms: readonly PlacedRoom[]): Mesh {
           const [a, b] = [cuts[i - 1]!, cuts[i]!];
           const [x, z] = along === 0 ? [(a + b) / 2, wall] : [wall, (a + b) / 2];
           if (along === 0 ? inRoom(x, z + out * 0.05) : inRoom(x + out * 0.05, z)) continue;
+          if (OPEN.some((o) => x > o.x[0] && x < o.x[1] && z > o.z[0] && z < o.z[1])) continue;
           const turn = along === 0 ? (out > 0 ? 0 : Math.PI) : (out * Math.PI) / 2;
           add(b - a, HEIGHT, JOINT, (plane) => plane.rotateY(turn).translate(x, HEIGHT / 2, z));
           const columns = Math.max(1, Math.round((b - a) / PANEL));

@@ -67,7 +67,8 @@ const createElectronics: RoomFactory = async (tools) => {
     rim,
     trim,
     glass,
-    courtyard: true,
+    // Sopra il muretto del cortile si vede la piazza vera.
+    facade: 'back',
     // Illuminano solo i personaggi: dove stanno le lampade vere della stanza.
     lights: [
       { color: '#fff0de', intensity: 5, distance: 7, at: [0, 2.7, -1.9] },
