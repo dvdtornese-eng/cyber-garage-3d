@@ -1,0 +1,122 @@
+// «Spegni tutto. Ogni tasto cambia anche i vicini.» Un clic, oppure frecce e Spazio. Non si perde.
+
+import * as THREE from 'three';
+import { make } from '../shell/dom';
+import type { ShellFactory } from '../shell/types';
+import { count, createGame, HELP_AFTER, helpAt, press, type Game } from './logic';
+import { createLightsScene } from './scene';
+import './view.css';
+
+const STEPS: Readonly<Record<string, readonly [row: number, col: number]>> = {
+  ArrowUp: [-1, 0],
+  ArrowDown: [1, 0],
+  ArrowLeft: [0, -1],
+  ArrowRight: [0, 1],
+};
+
+const create: ShellFactory = (context) => {
+  const { level, seed, calm, reducedMotion, host, canvas, t, sound, hint, finish, tone } = context;
+  const game: Game = createGame(level, seed);
+  const { rows, cols, moves: least } = game.level;
+  const view = createLightsScene(context, game.level);
+  const counter = make('p', 'lo-count');
+  host.append(counter);
+
+  let cursor = 0;
+  let over = false;
+
+  const place = (at: number) => ({ row: Math.floor(at / cols) + 1, col: (at % cols) + 1 });
+  const suggestion = () => (calm || game.moves >= least + HELP_AFTER ? helpAt(game) : -1);
+
+  function show(): void {
+    counter.textContent = t('mg-lights.count', { lit: count(game.lit), moves: game.moves });
+    view.light(game.lit);
+    view.suggest(suggestion());
+  }
+
+  /** Detto a voce per chi non vede la pulsantiera: dove si è, e il consiglio quando c'è. */
+  function say(): void {
+    const state = t(game.lit & (1 << cursor) ? 'mg-lights.on' : 'mg-lights.off');
+    const help = suggestion();
+    const words = t('mg-lights.at', { ...place(cursor), state });
+    hint(help < 0 ? words : `${words} ${t('mg-lights.help', place(help))}`);
+  }
+
+  function push(at: number): void {
+    if (over) return;
+    press(game, at);
+    if (!reducedMotion) view.dip(at);
+    tone(game.lit & (1 << at) ? 620 : 380, 0.07);
+    sound('ui-select');
+    show();
+    if (game.lit) return say();
+    over = true;
+    view.cursor(-1);
+    const line = t(game.moves === least ? 'mg-lights.line' : 'mg-lights.line.more', {
+      n: game.moves,
+      min: least,
+    });
+    // Arrivati in fondo al terzo livello si dice che cosa si è scoperto.
+    finish({ won: true, score: game.moves, line: level === 2 ? `${line} ${t('mg-lights.lesson')}` : line });
+  }
+
+  const ray = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  /** Il tasto sotto il mouse; -1 se è altrove. */
+  const under = (event: PointerEvent) => {
+    const box = canvas.getBoundingClientRect();
+    pointer.set(
+      ((event.clientX - box.left) / box.width) * 2 - 1,
+      -((event.clientY - box.top) / box.height) * 2 + 1,
+    );
+    ray.setFromCamera(pointer, view.camera);
+    return view.pick(ray);
+  };
+  const onDown = (event: PointerEvent) => {
+    const at = under(event);
+    if (event.button !== 0 || at < 0) return;
+    cursor = at;
+    view.cursor(-1);
+    push(at);
+  };
+  const onMove = (event: PointerEvent) => {
+    const at = under(event);
+    if (!over) view.cursor(at);
+    if (at >= 0) cursor = at;
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    const step = STEPS[event.key];
+    const pushing = event.key === ' ' || event.key === 'Enter';
+    if (!step && !pushing) return;
+    event.preventDefault();
+    if (over) return;
+    if (step) {
+      const row = Math.max(0, Math.min(rows - 1, Math.floor(cursor / cols) + step[0]));
+      const col = Math.max(0, Math.min(cols - 1, (cursor % cols) + step[1]));
+      cursor = row * cols + col;
+      say();
+    } else if (!event.repeat) push(cursor);
+    if (!over) view.cursor(cursor);
+  };
+  host.addEventListener('pointerdown', onDown);
+  host.addEventListener('pointermove', onMove);
+  host.addEventListener('keydown', onKeyDown);
+
+  show();
+  say();
+
+  return {
+    view: { scene: view.scene, camera: view.camera },
+    update(delta) {
+      view.update(delta);
+    },
+    dispose() {
+      host.removeEventListener('pointerdown', onDown);
+      host.removeEventListener('pointermove', onMove);
+      host.removeEventListener('keydown', onKeyDown);
+      view.dispose();
+    },
+  };
+};
+
+export default create;

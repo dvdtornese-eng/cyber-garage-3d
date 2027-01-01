@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import {
+  count,
+  createGame,
+  helpAt,
+  LEVELS,
+  press,
+  solve,
+  touched,
+} from '../../src/minigames/spegni-le-spie/logic';
+
+describe('Spegni le spie', () => {
+  it('ogni livello parte da una figura che si spegne con le mosse scritte, non meno', () => {
+    LEVELS.forEach((board, level) => {
+      for (let seed = 1; seed <= 60; seed++) {
+        const game = createGame(level, seed);
+        expect(count(solve(board, game.lit))).toBe(board.moves);
+      }
+    });
+  });
+
+  it('seguendo il consiglio si arriva al buio con il minimo delle mosse', () => {
+    LEVELS.forEach((board, level) => {
+      const game = createGame(level, 7);
+      while (game.lit && game.moves <= board.moves) press(game, helpAt(game));
+      expect(game).toMatchObject({ lit: 0, moves: board.moves });
+      expect(helpAt(game)).toBe(-1);
+    });
+  });
+
+  it('premere due volte lo stesso tasto non cambia nulla, e ai bordi non si esce', () => {
+    const game = createGame(5, 3);
+    const before = game.lit;
+    press(game, 7);
+    press(game, 7);
+    expect(game.lit).toBe(before);
+    // Un angolo cambia tre spie, il centro cinque.
+    expect(count(touched(LEVELS[0]!, 0))).toBe(3);
+    expect(count(touched(LEVELS[0]!, 4))).toBe(5);
+    expect(touched(LEVELS[0]!, 2) & (1 << 3)).toBe(0);
+  });
+
+  it('lo stesso seme dà la stessa partita', () => {
+    expect(createGame(4, 99)).toEqual(createGame(4, 99));
+  });
+});
