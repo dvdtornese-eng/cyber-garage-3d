@@ -58,9 +58,9 @@
   font-family: var(--font-readout);
   touch-action: none;
 }
+/* La superficie tiene il fuoco per i tasti: non è un comando, non si incornicia. */
 .mg-surface:focus-visible {
-  outline: 3px solid var(--on-display);
-  outline-offset: -4px;
+  outline: none;
 }
 .mg-card,
 .mg-result {
