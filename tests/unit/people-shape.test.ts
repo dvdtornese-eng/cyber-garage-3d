@@ -210,3 +210,18 @@ describe('la figura', () => {
     expect(sharp.length / shared.length).toBeLessThan(0.05);
   });
 });
+
+describe('la crocchia di Ada', () => {
+  it('sta affondata nei capelli: non sporge oltre un palmo sopra il collo', async () => {
+    const { scene } = await loadModel('npc-ada');
+    scene.updateMatrixWorld(true);
+    let top = -Infinity;
+    scene.traverse((node) => {
+      if (!(node instanceof SkinnedMesh)) return;
+      for (let i = 0; i < node.geometry.attributes.position!.count; i++)
+        top = Math.max(top, node.getVertexPosition(i, new Vector3()).applyMatrix4(node.matrixWorld).y);
+    });
+    // L'osso della testa è alla base del cranio; con la crocchia appoggiata sopra si arrivava a 28 cm.
+    expect(top - scene.getObjectByName('head')!.getWorldPosition(new Vector3()).y).toBeLessThan(0.25);
+  });
+});

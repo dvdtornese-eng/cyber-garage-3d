@@ -1493,7 +1493,8 @@ class Chioma:
             out = [out[i] for i in idx]
         return out
 
-    def calotta(self, stacco, triangoli, linea=None, tono=0.9, asse=(0.02, 0.55, 0.83), solchi=0.0030, giri=9):
+    def calotta(self, stacco, triangoli, linea=None, tono=0.9, asse=(0.02, 0.55, 0.83), solchi=0.0030, giri=9,
+                fuori=0.0016, bordo=None):
         """Volume di base: segue la testa, sfuma all'attaccatura, con solchi e striature nel verso dei capelli."""
         F = self.F
         linea = linea or self.linea
@@ -1517,9 +1518,11 @@ class Chioma:
         m = decima(m, int(triangoli * MISURA * max(DETTAGLIO, 0.3)), simmetria=True)
         u, teta, fi = flusso(m.v)
         sfuma = 0.25 + 0.75 * gradino(u[:, 2] - linea(u), 0.0, 0.28)
+        if bordo is not None:
+            sfuma = sfuma * bordo(u)
         onda = np.abs(np.sin(fi * giri / 2 + teta * 3.0 + 1.5 * rumore(m.v, 25, self.rng.integers(100))))
         m.gonfia((stacco + solchi * (onda - 0.5) * 2) * sfuma)
-        m.fuori_da(F.albero_testa, 0.0016)
+        m.fuori_da(F.albero_testa, fuori)
         gira = np.abs((fi / (2 * math.pi) * giri) % 2 - 1)
         m.uv = np.stack([0.502 + 0.246 * gira, 0.752 + 0.246 * np.clip(teta / 2.6, 0, 1)], axis=1)
         m.col = tono * (0.90 + 0.10 * onda)
@@ -1736,9 +1739,23 @@ def capelli_corti(F, nome="hair-short", seme=1, radi=False):
     ch = Chioma(F, seme)
     if radi:  # corona intorno alla testa, cima rada
         linea = lambda u: attaccatura(u) + 0.02
-        ch.calotta(0.0055, 620, lambda u: np.where((u[..., 2] > 0.62) & (u[..., 1] < 0.55), 9.0, linea(u)), 0.95,
-                   solchi=0.0012)
-        radici = ch.radici(quante(62), filtro=lambda u: not (u[2] > 0.55 and u[1] < 0.6))
+        # sotto le ciocche una base più scura e staccata quanto basta: fra i capelli non deve affiorare la pelle
+        cima_calva = lambda u: 0.64 + 0.40 * gradino(u[..., 1] - 0.45, 0.0, 0.2)
+        # la fronte resta libera fino alle tempie: lì una striscia di capelli sembrava una fascetta
+        ch.calotta(0.0078, 820, lambda u: np.where((u[..., 2] > cima_calva(u)) | ((u[..., 1] < -0.52) & (u[..., 2] > 0.25)),
+                                                   9.0, linea(u)), 0.70,
+                   solchi=0.0008, fuori=0.0030,
+                   bordo=lambda u: (0.3 + 0.7 * gradino(cima_calva(u) - u[..., 2], 0.0, 0.16))
+                   * (0.35 + 0.65 * gradino(u[..., 1] + 0.52, 0.0, 0.18)))
+        radici = ch.radici(quante(96), filtro=lambda u: not (u[2] > 0.55 and u[1] < 0.6))
+        # ciocche sottili lungo il bordo in basso: l'attaccatura sfuma invece di finire netta
+        for fi_ in np.linspace(0.9, 5.4, 30):
+            zz = float(linea(np.array((math.sin(fi_), -math.cos(fi_), 0.0)))) + 0.05
+            q = math.sqrt(max(0, 1 - zz * zz))
+            u = np.array((math.sin(fi_) * q, -math.cos(fi_) * q, zz))
+            verso = np.array((ch.rng.normal(0, 0.3), 0.5, -0.8))
+            punti, norm = ch.cammina(u, lambda p: verso, ch.rng.uniform(0.028, 0.042), 4, (0.003, 0.007, 0.007, 0.005))
+            ch.ciocca(punti, norm, 0.008, 0.002, ch.rng.uniform(0.74, 0.92), profilo=(0.3, 0.9, 0.7, 0.06))
         # poche ciocche leggere in cima
         pass  # cima liscia: poche ciocche isolate sembravano coriandoli
     else:
@@ -1766,7 +1783,7 @@ def capelli_corti(F, nome="hair-short", seme=1, radi=False):
             d /= np.linalg.norm(d) + 1e-9
             return d + np.array((0.30 if cima else 0.0, 0, -0.55))
 
-        lung = ch.rng.uniform(0.060, 0.085) * (0.62 if radi else 1.0)
+        lung = ch.rng.uniform(0.060, 0.085) * (0.80 if radi else 1.0)
         passi = (0.0036, 0.0103, 0.0084, 0.0021) if radi else (0.010, 0.0180, 0.0170, 0.0090) if not F.c.get("carte") else (0.011, 0.0185, 0.0165, 0.0075)
         punti, norm = ch.cammina(u, verso, lung, 4, passi,
                                  ferma=lambda q: (ch.unitarie(q)[1] < -0.55 and ch.unitarie(q)[2] < 0.50)
@@ -1774,8 +1791,8 @@ def capelli_corti(F, nome="hair-short", seme=1, radi=False):
                                  or (not radi and ch.unitarie(q)[1] < -0.05
                                      and ch.unitarie(q)[2] < float(ch.linea(ch.unitarie(q))) + 0.14))
         if len(punti) > 2:
-            ch.ciocca(punti, norm, ch.rng.uniform(0.026, 0.036), 0.0038, ch.rng.uniform(0.92, 1.0),
-                      profilo=(0.15, 1.0, 0.75, 0.08))
+            largo = ch.rng.uniform(0.016, 0.022) if radi else ch.rng.uniform(0.026, 0.036)
+            ch.ciocca(punti, norm, largo, 0.0038, ch.rng.uniform(0.92, 1.0), profilo=(0.15, 1.0, 0.75, 0.08))
     if not radi:  # ciuffo: parte dalla fronte, si alza e va indietro di lato
         for fi in np.linspace(-0.68, 0.68, 11):
             zz = float(ch.linea(np.array((math.sin(fi), -math.cos(fi), 0.0)))) + ch.rng.uniform(0.050, 0.085)
@@ -1875,39 +1892,73 @@ def capelli_coda(F, albero_corpo, nome="hair-ponytail", seme=3):
 
 
 def capelli_puff(F, nome="hair-puff", seme=33):
-    """Capelli ricci raccolti in alto in una nuvola: calotta aderente, ciocche corte e ricce."""
+    """Capelli tirati in una crocchia alta e un poco schiacciata, con le ciocche che le girano intorno."""
     ch = Chioma(F, seme)
     ch.calotta(0.0080, 700, asse=(0.0, 0.55, 0.83), solchi=0.0026, giri=16)
     base, nn = ch.sul_cranio(np.array((0.0, 0.62, 0.78)), 0.010)
-    c = base + nn * 0.052
-    cuore = ellissoide(c, (0.078, 0.075, 0.068), 32, 22)
-    fuori = (cuore.v - c) / 0.074
-    # crocchia liscia, attorcigliata: poche onde larghe nel verso dei capelli, stessa tinta della calotta
     e1 = np.cross(nn, (1.0, 0, 0))
     e1 /= np.linalg.norm(e1)
-    d = cuore.v - c
+    e2 = np.cross(e1, nn)
+    c = base + nn * 0.015  # affonda nei capelli: non è una palla appoggiata
+    semi = np.array((0.074, 0.070, 0.046))
+    assi = np.stack([e2, e1, nn], axis=1)
+    cuore = ellissoide(c, semi, 22, 14, rot=assi)
+    d = (cuore.v - c) @ assi / semi
     d /= np.linalg.norm(d, axis=1, keepdims=True)
-    teta = np.arccos(np.clip(d @ nn, -1, 1))
-    fi = np.arctan2(d @ np.cross(nn, e1), d @ e1)
+    teta = np.arccos(np.clip(d[:, 2], -1, 1))
+    fi = np.arctan2(d[:, 1], d[:, 0])
     onda = np.abs(np.sin(fi * 3 + teta * 3.5)) * np.clip(np.sin(teta) * 2, 0, 1)
-    cuore.v = cuore.v + fuori * (0.0045 * (onda - 0.6))[:, None]
     gira = np.abs((fi / (2 * math.pi) * 10 + teta * 1.2) % 2 - 1)
     cuore.uv = np.stack([0.502 + 0.246 * gira, 0.752 + 0.246 * np.clip(teta / 2.6, 0, 1)], axis=1)
-    cuore.col = 0.86 + 0.10 * onda
+    cuore.col = 0.58 + 0.10 * onda
     ch.parti.append(cuore.osso("head"))
+    def avvolta(th0, th1, da, giro, largo, alza, tono):
+        punti, norm = [], []
+        for t in np.linspace(0, 1, 8):
+            th, a = th0 + (th1 - th0) * t, da + giro * t
+            q = np.array((math.sin(th) * math.cos(a), math.sin(th) * math.sin(a), math.cos(th)))
+            n = assi @ (q / semi)
+            n /= np.linalg.norm(n)
+            punti.append(c + assi @ (q * semi) + n * (0.001 + alza * math.sin(math.pi * t)))
+            norm.append(n)
+        ch.ciocca(punti, norm, largo, 0.004, tono, profilo=(0.15, 0.9, 1.0, 0.75, 0.1))
+
+    for i in range(18):  # ciocche attorcigliate: salgono girando dal bordo verso la cima
+        su_ = 0.45 + 1.35 * ((i * 0.618) % 1)
+        avvolta(su_, su_ - 0.75, i * 2.39996, 2.1, 0.020, 0.0065, (0.78, 1.45, 1.05)[i % 3])
+    for i in range(6):  # il giro alla base, che lega la crocchia ai capelli
+        avvolta(1.86 + 0.10 * (i % 2), 1.70 + 0.10 * (i % 2), i * math.pi / 3, 1.5, 0.022, 0.006, (1.35, 0.85)[i % 2])
     ch.attacco(28, 1.45)
+    for fi_ in np.linspace(-1.5, 1.5, 34):  # capelli corti e sottili sull'attaccatura
+        zz = float(ch.linea(np.array((math.sin(fi_), -math.cos(fi_), 0.0)))) + ch.rng.uniform(0.012, 0.03)
+        q = math.sqrt(max(0, 1 - zz * zz))
+        u = np.array((math.sin(fi_) * q, -math.cos(fi_) * q, zz))
+        verso = np.array((math.sin(fi_) * 0.4 + ch.rng.normal(0, 0.35), 0.8, 0.5))
+        punti, norm = ch.cammina(u, lambda p: verso, ch.rng.uniform(0.018, 0.030), 3, (0.0030, 0.0085, 0.0070))
+        ch.ciocca(punti, norm, 0.011, 0.002, ch.rng.uniform(0.75, 0.95), profilo=(0.5, 0.8, 0.06))
     for u in ch.radici(quante(56), margine=0.05):
         p0, _ = ch.sul_cranio(u, 0.004)
         punti, norm = ch.cammina(u, lambda p: base - p, min(0.075, np.linalg.norm(base - p0)), 3, (0.004, 0.012, 0.013),
                                  ferma=lambda q: np.linalg.norm(q - base) < 0.022)
         if len(punti) > 2:
             ch.ciocca(punti, norm, 0.030, 0.003, ch.rng.uniform(0.85, 1.08))
-    fascia = [base + nn * 0.010 + 0.040 * (np.array((math.cos(a), 0, 0)) + np.cross(nn, (1.0, 0, 0)) * math.sin(a))
-              for a in np.linspace(0, 6.283, 16, endpoint=False)]
-    e = tubo_lungo(fascia, 0.0065, lati=5, chiuso=True)
-    e.uv = np.tile((0.63, 0.8), (len(e.v), 1))
-    e.col = np.full(len(e.v), 3.0)
-    ch.parti.append(e.osso("head"))
+    for s in (1, -1):  # due ciuffi sfuggiti, sulla nuca
+        fi_ = s * (math.pi - 0.42)
+        zz = float(ch.linea(np.array((math.sin(fi_), -math.cos(fi_), 0.0)))) + 0.10
+        q = math.sqrt(max(0, 1 - zz * zz))
+        radice, _ = ch.sul_cranio(np.array((math.sin(fi_) * q, -math.cos(fi_) * q, zz)), 0.006)
+        for k, (lung, lato) in enumerate(((0.062, 0.004), (0.044, -0.007))):  # un ricciolo a elica
+            punti, norm = [], []
+            for t in np.linspace(0, 1, 11):
+                g, r = t * 11.0 + k * 2.0, 0.0065 * min(1.0, t * 3)
+                p = radice + np.array((s * lato * t + r * math.sin(g), 0.004 * t + r * math.cos(g) * 0.6, -lung * t))
+                co, n, _, _ = F.albero_vestito.find_nearest(Vector(p))
+                co, n = np.array(co), np.array(n)
+                if (p - co) @ n < 0.005:
+                    p = co + n * 0.005
+                punti.append(p)
+                norm.append(n)
+            ch.ciocca(punti, norm, 0.0095, 0.002, ch.rng.uniform(0.95, 1.2), profilo=(0.9, 1.0, 0.85, 0.6, 0.08))
     return ch.fine(nome)
 
 
@@ -2085,6 +2136,48 @@ def anello_attorno(albero, centro_y, z, stacco, quanti_=28):
             p = Vector((0, centro_y, z)) + d * 0.15
         punti.append(np.array(p + d * stacco))
     return np.array(punti)
+
+
+def cappuccio_giu(F, cam, zc, largo=0.140, alto=0.218):
+    """Cappuccio abbassato: un lembo a U sulla schiena, gonfio al centro, con pieghe, bordo e cucitura."""
+    al, kd = cam.bvh(), albero_punti(cam.v)
+    nu, nv = 12, 8
+
+    def punto(s, t, stacco):
+        x = s * largo * math.sqrt(max(0.0, 1 - 0.88 * t ** 2.4)) * (0.74 + 0.26 * min(1.0, t / 0.34))  # il fondo si chiude tondo
+        quota = zc + 0.006 - 0.034 * s ** 4 * (1 - t) - alto * t * (1 - 0.16 * s * s)
+        colpo = al.ray_cast(Vector((x, 1.0, quota)), Vector((0, -1, 0)), 2.0)[0]
+        if colpo is None:
+            colpo = al.find_nearest(Vector((x, F.cy + 0.1, quota)))[0]
+        return np.array((x, colpo.y + stacco, quota))
+
+    def gonfio(s, t):
+        mezzo = max(0.0, 1 - s * s)
+        corpo = 0.004 + 0.042 * mezzo ** 0.8 * math.sin(math.pi * min(1.0, 0.18 + 0.72 * t)) * min(1.0, 0.15 + 2.4 * t)
+        pieghe = 0.017 * math.cos(s * math.pi * 3) * math.sqrt(mezzo) * (1 - t) ** 0.7 * min(1.0, t * 4)  # dal collo
+        conca = 0.022 * math.exp(-((t - 0.52 + 0.22 * s * s) / 0.10) ** 2) * mezzo
+        return max(0.003, corpo + pieghe - conca)
+
+    v = np.array([[punto(i / nu * 2 - 1, j / nv, gonfio(i / nu * 2 - 1, j / nv)) for i in range(nu + 1)]
+                  for j in range(nv + 1)])
+    for _ in range(3):  # stoffa tesa: nessuno scalino dove la spalla cambia pendenza (senza affondare)
+        y = v[:, :, 1]
+        media = y.copy()
+        media[1:-1] = (y[:-2] + y[2:]) / 2
+        media[:, 1:-1] = (media[:, 1:-1] + (y[:, :-2] + y[:, 2:]) / 2) / 2
+        v[:, :, 1] = np.maximum(y, media)
+    f = [[p, p + nu + 1, p + nu + 2, p + 1] for j in range(nv) for p in (j * (nu + 1) + i for i in range(nu))]
+    t = M(v.reshape(-1, 3), None, f)
+    if (t.normali()[:, 1]).sum() < 0:
+        t.f = [q[::-1] for q in t.f]
+    t.orlo(0.008)
+    giro_ = [v[j, 0] for j in range(1, nv)] + [v[nv, i] for i in range(0, nu + 1, 2)] + [v[j, nu] for j in range(nv - 1, 0, -1)]
+    bordo = tubo_lungo(giro_, np.r_[0.0012, 0.0025, np.full(len(giro_) - 4, 0.0045), 0.0025, 0.0012], lati=4)
+    centro = tubo_lungo([v[j, nu // 2] + (0, 0.001, 0) for j in range(nv + 1)], 0.0024, lati=3)
+    for m in (t, bordo, centro):
+        m.uv = None
+        m.w = trasferisci(kd, cam.w, m.v, 3)
+        F.metti("hoodie", m, "shirt", "abiti")
 
 
 def pesi_gonna(F, v, w, forza=0.8):
@@ -2626,33 +2719,42 @@ def vesti(F):
         occhiali(F)
     elif abito == "miro":
         orlo = z["anca"] - 0.005
-        m = capo_alto(F, 0.022, orlo, lunga, scollo(F.corpo, 0.020, 0.022, 0.085), T(1750), drappeggio=0.25,
+        m = capo_alto(F, 0.022, orlo, lunga, scollo(F.corpo, 0.020, 0.022, 0.085), T(1380), drappeggio=0.25,
                       raggio_manica=(0.066, 0.056, 0.042), fondo_largo=-0.06, pieghe_amp=1.35)
         cam = rifinisci(F, "shirt", m, "shirt", [(bordo_collo(F), 0.012, 0.004), (bordo_polso(F, 1), 0.010, 0.001),
                                                 (bordo_polso(F, -1), 0.010, 0.001), (bordo_fondo(F), 0.012, 0.0)])
-        p = pantaloni(F, 0.008, T(1150), tieni_sotto=orlo + 0.075, raggi=(0.080, 0.060, 0.052))
+        p = pantaloni(F, 0.008, T(800), tieni_sotto=orlo + 0.075, raggi=(0.080, 0.060, 0.052))
         g_calzoni = rifinisci(F, "trousers", p, "trousers", spessore=0.008)
         coperti(g_calzoni, cam, orlo - 0.015, lambda v: v[:, 2] < orlo + 0.2, 0.012)
         # cappuccio abbassato sulla schiena, tasca a marsupio e cordini
         zc = z["collo"]
-        toppa_su(F, cam, [(-0.055, z["petto"] + 0.010), (0.055, z["petto"] + 0.010), (0.100, zc - 0.022), (-0.100, zc - 0.022)],
-                 9, 7, lambda u, v: 0.008 + 0.058 * math.sin(math.pi * u) ** 0.6 * math.sin(math.pi * min(1, v * 0.72 + 0.08)),
-                 "hoodie", "shirt", dietro=True, spessore=0.010)
+
+        cappuccio_giu(F, cam, zc)
         al = cam.bvh()
         arco = []
-        for a in np.linspace(-0.3, math.pi + 0.3, 13):
+        for a in np.linspace(-0.25, math.pi + 0.25, 15):
             x, y = 0.082 * math.cos(a), F.cy + 0.016 + 0.070 * math.sin(a)
             q = al.ray_cast(Vector((x, y, 2.5)), Vector((0, 0, -1)), 2)[0]
             q = np.array(q) if q is not None else np.array((x, y, zc))
             q[2] = min(q[2], zc + 0.02) + 0.014
             arco.append(q)
-        raggi = 0.010 + 0.022 * np.sin(np.linspace(0, math.pi, 13)) ** 0.7
-        t = tubo_lungo(arco, raggi, lati=8 if DETTAGLIO >= 0.8 else 5)
-        t.uv = None
-        t.w = F.corpo.pesi_in(t.v)
-        t.w[:, IO["chest"]] += t.w[:, IO["head"]]
-        t.w[:, IO["head"]] = 0
-        F.metti("hoodie", t, "shirt", "abiti")
+        arco = np.array(arco)
+        for _ in range(6):  # il bordo è stoffa tesa: senza gradini né punte ai lati
+            arco[1:-1] = (arco[:-2] + 2 * arco[1:-1] + arco[2:]) / 4
+        arco[[0, -1], 2] -= 0.012  # le due estremità si infilano nella stoffa: niente punte
+        raggi = 0.003 + 0.025 * np.sin(np.linspace(0, math.pi, 15)) ** 0.8
+        cucitura = []
+        for q, r in zip(arco, raggi):
+            fuori = np.array((q[0], q[1] - F.cy - 0.016, 0.0))
+            fuori /= np.linalg.norm(fuori) + 1e-9
+            cucitura.append(q + (fuori * 0.80 + np.array((0, 0, 0.52))) * r)
+        for t in (tubo_lungo(arco, raggi, lati=8 if DETTAGLIO >= 0.8 else 5, schiaccia=0.78),
+                  tubo_lungo(cucitura, 0.0022, lati=4)):
+            t.uv = None
+            t.w = F.corpo.pesi_in(t.v)
+            t.w[:, IO["chest"]] += t.w[:, IO["head"]]
+            t.w[:, IO["head"]] = 0
+            F.metti("hoodie", t, "shirt", "abiti")
         toppa_su(F, cam, [(-0.125, orlo + 0.035), (0.125, orlo + 0.035), (0.078, orlo + 0.165), (-0.078, orlo + 0.165)],
                  7, 5, 0.012, "hoodie", "shirt", spessore=0.009)
         al = cam.bvh()
@@ -2661,13 +2763,13 @@ def vesti(F):
             for x, zz in ((0.030, zc - 0.030), (0.036, zc - 0.075), (0.040, zc - 0.125), (0.038, zc - 0.175)):
                 q, _ = raggio_davanti(al, s * x, zz)
                 guida.append(np.array(q) + (0, -0.010, 0))
-            t = tubo_lungo(guida, 0.0036, lati=5)
-            t.uv = None
-            t.w = F.corpo.pesi_in(t.v)
-            F.metti("hoodie", t, "cord", "varie")
-            punta = ellissoide(guida[-1] + (0, 0, -0.010), (0.0055, 0.0055, 0.014), 6, 4)
-            punta.w = F.corpo.pesi_in(punta.v)
-            F.metti("hoodie", punta, "metal", "varie")
+            nodino = ellissoide(guida[-1], (0.0058, 0.0058, 0.0058), 6, 4)
+            puntale = tubo_lungo([guida[-1] + (0, 0, -0.004), guida[-1] + (0, -0.002, -0.028)], [0.0048, 0.0040], lati=6)
+            for t, materiale in ((tubo_lungo(guida, 0.0040, lati=5), "cord"), (nodino, "cord"), (puntale, "metal")):
+                t.uv = None
+                t.w = F.corpo.pesi_in(t.v)
+                F.metti("hoodie", t, materiale, "varie")
+            occhiello(F, guida[0] + np.array((0, 0.004, 0.002)), 0.0085, "metal", "hoodie")
         mani(F, T(620), lunga)
         scarpe(F, "sneaker")
         berretto(F)
@@ -3053,9 +3155,33 @@ def dipingi_pelle(F, P, N):
         u = (P - F.CT) / F.RT
         cap = gradino(u[:, 2] - attaccatura(u), 0.02, 0.16) * (zz > z["occhi"] - 0.05) * (np.linalg.norm(u, axis=1) < 1.35)
         scurisci(col, cap * (0.14 + 0.05 * rumore(P, 800, 9)), (1.0, 1.05, 1.1))
-    # unghie
-    unghie = gradino(np.abs(x), F.x_polso + 0.150, F.x_polso + 0.166) * gradino(N[:, 2], 0.55, 0.8) * (zz > z["petto"])
-    col = col + (np.array((1.0, 0.95, 0.95)) - col) * (unghie * 0.6)[:, None]
+    # unghie: sul dorso dell'ultima falange di ogni dito, con il loro contorno
+    J = F.corpo.J
+    for lato in "lr":
+        dorsale = np.cross(np.array(J[f"{lato}-finger-5-1"]) - np.array(J[f"{lato}-finger-2-1"]),
+                           np.array(J[f"{lato}-finger-3-4"]) - np.array(J[f"{lato}-finger-3-1"]))
+        dorsale *= np.sign(dorsale[2]) / np.linalg.norm(dorsale)
+        for dito in range(1, 6):
+            da, a_ = np.array(J[f"{lato}-finger-{dito}-3"]), np.array(J[f"{lato}-finger-{dito}-4"])
+            asse = a_ - da
+            lung = np.linalg.norm(asse)
+            asse /= lung
+            su = dorsale
+            if dito == 1:  # il pollice è girato: la sua unghia guarda in fuori
+                fuori_ = np.array(J[f"{lato}-finger-1-3"]) - np.array(J[f"{lato}-finger-2-1"])
+                su = fuori_ / np.linalg.norm(fuori_) + dorsale * 0.6
+            su = su - asse * (su @ asse)
+            su /= np.linalg.norm(su)
+            rel = P - (da + asse * lung * 0.66)
+            lungo = rel @ asse
+            fianco = np.linalg.norm(rel - lungo[:, None] * asse, axis=1)
+            r = np.hypot(lungo / 0.0085, np.maximum(0, fianco - 0.002) / 0.0085)
+            dorso = gradino(N @ su, 0.35, 0.65)
+            unghia = (1 - gradino(r, 0.75, 1.0)) * dorso * (fianco < 0.018)
+            orlo = gradino(r, 0.75, 1.0) * (1 - gradino(r, 1.05, 1.35)) * dorso * (fianco < 0.020)
+            col = col + (np.array((1.10, 0.90, 0.92)) - col) * (unghia * 0.9)[:, None]
+            col = col * (1 - 0.34 * orlo)[:, None]
+            h += unghia * 0.0004
     return col, h
 
 
