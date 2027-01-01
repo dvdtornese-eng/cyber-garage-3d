@@ -26,14 +26,15 @@ const createRobotics: RoomFactory = async (tools) => {
     {
       model: 'room-robotics',
       light: lightUrl,
-      scale: light.scala,
+      // Più luce e ombre più aperte: scaffali e lamiera si leggono anche lontano dalle lampade.
+      scale: light.scala * 1.3,
       view: {
         screened: true,
         brightness: 1.15,
       },
       eye: [0, 1.7, 1.6],
       gloss: 0.24,
-      contrast: 1.25,
+      contrast: 0.82,
       tint: '#eef6ff',
     },
     [screen, monitor],
