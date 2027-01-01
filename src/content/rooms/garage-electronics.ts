@@ -15,6 +15,9 @@ const circle = (x: number, z: number, radius: number): Collider => ({
 /** Il banco del LED, al centro della parete nord. */
 export const LED_BENCH = { x: 0, z: -3.5, w: 3.5, d: 0.95 };
 
+/** Il quadro elettrico sul muro est, con lo sportello aperto: centro dell'interno. */
+export const POWER_BOX = { x: 4.98, y: 1.75, z: -2.9 };
+
 export default {
   id: 'electronics',
   areaId: 'garage',
@@ -56,6 +59,17 @@ export default {
         { labelKey: 'action.explore-board', kind: 'explore', objectId: 'electronics-board' },
         { labelKey: 'action.build-circuit', kind: 'activity', activityId: 'led-circuit' },
       ],
+    },
+    {
+      id: 'power-box',
+      labelKey: 'station.power-box',
+      position: [4.6, 0, POWER_BOX.z],
+      radius: 1.5,
+      labelHeight: 2.25,
+      highlightNode: 'power-box',
+      availability: 'ready',
+      secret: true,
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'untangle' }],
     },
   ],
   npcIds: ['ada'],

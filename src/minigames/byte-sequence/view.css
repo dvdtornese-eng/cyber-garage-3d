@@ -1,0 +1,137 @@
+/* Il visore: metallo intorno, vetro nero con un riflesso. */
+.bs-visor {
+  position: relative;
+  width: min(30rem, 92%);
+  aspect-ratio: 1.45;
+  border: 12px solid #3b3833;
+  border-radius: 38% / 44%;
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 0.14) 0 22%, transparent 38%),
+    radial-gradient(circle at 50% 55%, #1a2413, #050704 70%);
+  box-shadow:
+    0 0 0 3px #77716a,
+    0 14px 30px rgb(0 0 0 / 0.6),
+    inset 0 0 38px rgb(0 0 0 / 0.9);
+}
+.bs-visor[data-glow='0'] {
+  box-shadow:
+    0 0 0 3px #77716a,
+    0 -8px 30px var(--case),
+    inset 0 20px 38px rgb(250 159 11 / 0.45);
+}
+.bs-visor[data-glow='1'] {
+  box-shadow:
+    0 0 0 3px #77716a,
+    8px 0 30px var(--case),
+    inset -20px 0 38px rgb(250 159 11 / 0.45);
+}
+.bs-visor[data-glow='2'] {
+  box-shadow:
+    0 0 0 3px #77716a,
+    0 8px 30px var(--case),
+    inset 0 -20px 38px rgb(250 159 11 / 0.45);
+}
+.bs-visor[data-glow='3'] {
+  box-shadow:
+    0 0 0 3px #77716a,
+    -8px 0 30px var(--case),
+    inset 20px 0 38px rgb(250 159 11 / 0.45);
+}
+.bs-eye {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 22%;
+  height: 12%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #d7ff8a, #5a8f10 60%, transparent 72%);
+  opacity: 0.75;
+}
+.bs-pad {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 21%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px solid rgb(182 255 58 / 0.35);
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 30%, #22291b, #0a0d07);
+  color: var(--on-display-soft);
+  cursor: pointer;
+  /* Lo scambio di posto si vede. */
+  transition:
+    top 800ms cubic-bezier(0.77, 0, 0.175, 1),
+    left 800ms cubic-bezier(0.77, 0, 0.175, 1),
+    scale 120ms ease-out;
+  translate: -50% -50%;
+}
+.mg-still .bs-pad {
+  transition-duration: 0s;
+}
+.bs-pad[data-side='0'] {
+  top: 20%;
+  left: 50%;
+}
+.bs-pad[data-side='1'] {
+  top: 50%;
+  left: 82%;
+}
+.bs-pad[data-side='2'] {
+  top: 80%;
+  left: 50%;
+}
+.bs-pad[data-side='3'] {
+  top: 50%;
+  left: 18%;
+}
+.bs-icon {
+  width: 62%;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bs-pad.bs-lit {
+  scale: 1.18;
+  border-color: #fff;
+  background: radial-gradient(circle at 50% 45%, #fff6e2, var(--case) 70%);
+  color: var(--accent-outline);
+  box-shadow: 0 0 30px 8px rgb(250 159 11 / 0.75);
+}
+.bs-pad:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.bs-twice {
+  position: absolute;
+  top: -0.3rem;
+  right: -1.1rem;
+  font: 700 1.3rem var(--font-title);
+  color: #fff;
+}
+.bs-ticks {
+  display: flex;
+  gap: 0.5rem;
+  margin: 1.1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.bs-ticks li {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--on-display-soft);
+  border-radius: 6px;
+  color: var(--on-display);
+}
+.bs-ticks li.bs-done {
+  background: var(--accent-main);
+  color: var(--accent-outline);
+}
+.bs-side {
+  min-height: 2.8rem;
+  margin-top: 0.5rem;
+}
