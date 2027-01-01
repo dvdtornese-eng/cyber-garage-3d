@@ -1,16 +1,5 @@
-import {
-  Color,
-  Group,
-  MeshBasicMaterial,
-  MeshStandardMaterial,
-  PMREMGenerator,
-  Scene,
-  type WebGLRenderer,
-  type WebGLRenderTarget,
-  Vector3,
-} from 'three';
+import { Group, PMREMGenerator, Scene, type WebGLRenderer, type WebGLRenderTarget, Vector3 } from 'three';
 import type { AreaFactory } from '../../contracts';
-import { withSurfaces } from '../../rendering/surfaces';
 import { buildGarage } from './building';
 import { buildFountain, buildGlobe } from './features';
 import { buildBanners, buildFurniture } from './furniture';
@@ -24,10 +13,8 @@ import { buildSecrets } from './secrets';
 import { buildAmbient } from './life';
 import { buildSky } from './sky';
 import { buildSurroundings } from './surroundings';
+import { sealBatches, setLivePiazza } from './stage';
 import { buildVegetation } from './vegetation';
-
-/** Oltre 1 è luce: nella qualità alta lascia un alone. */
-const LAMP = new Color().setScalar(1.7);
 
 /** La piazza fotografata una volta da davanti all'ingresso: è ciò che vetri e metalli riflettono. */
 function photograph(renderer: WebGLRenderer, scene: Scene): WebGLRenderTarget {
@@ -62,20 +49,7 @@ const createCampus: AreaFactory = async ({ game }) => {
   buildSurroundings(world);
   const ambient = buildAmbient(world, game.camera.position);
   buildPark(world, glow);
-  world.add(
-    solid.mesh(withSurfaces(new MeshStandardMaterial({ vertexColors: true }))),
-    glass.mesh(
-      new MeshStandardMaterial({
-        vertexColors: true,
-        roughness: 0.18,
-        metalness: 0.15,
-        emissive: '#16405e',
-        flatShading: true,
-      }),
-      'receive',
-    ),
-    glow.mesh(new MeshBasicMaterial({ vertexColors: true, color: LAMP }), 'none'),
-  );
+  sealBatches(world, solid, glass, glow);
 
   const probe = photograph(game.renderer, scene);
   for (const material of garage.reflective) {
@@ -84,21 +58,23 @@ const createCampus: AreaFactory = async ({ game }) => {
   }
 
   const hunts = watchHunts(game);
+  setLivePiazza({ scene, fountain });
 
   let time = 0;
   return {
     scene,
     dispose() {
       hunts.dispose();
+      setLivePiazza(null);
       probe.dispose();
     },
     update(delta) {
       followQuality();
-      hunts.update(time);
+      hunts.update(time, delta);
       if (game.reducedMotion) return;
       time += delta;
       globe(time);
-      fountain(time);
+      fountain(time, hunts.jets);
       banners(time);
       garage.update(time);
       ambient(time, delta);

@@ -167,6 +167,18 @@ export default {
       actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'radio-tuner' }],
     },
     {
+      // La fontana: il gioco si apre solo dopo che i getti hanno fatto la loro domanda.
+      id: 'fountain-jets',
+      labelKey: 'station.fountain-jets',
+      position: at(layout.fountain),
+      radius: 4.3,
+      labelHeight: 1.9,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'discovered', discoveryId: 'la-fontana-chiede' }],
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'getti-a-tempo' }],
+    },
+    {
       id: 'lawn-laptop',
       labelKey: 'station.lawn-laptop',
       position: at([layout.secrets.laptop.x, layout.secrets.laptop.z]),

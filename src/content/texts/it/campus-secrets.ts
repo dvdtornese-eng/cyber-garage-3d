@@ -1,5 +1,9 @@
 // Nascondigli e scoperte della piazza.
 export default {
+  'station.fountain-jets': 'I getti aspettano',
+  'disc-jets.title': 'La fontana chiede',
+  'disc-jets.clue': 'C’è chi dice che la fontana parli, a chi sa stare fermo sul bordo.',
+  'disc-jets.story': 'Tre spinte d’acqua, poi silenzio. Di nuovo. Era una domanda, e aspettava te.',
   'station.tullio-radio': 'Una voce nel fruscio',
   'station.lawn-laptop': 'Qualcuno ha lasciato una partita aperta',
   'station.pixel-notebook': 'Un quaderno dimenticato',
