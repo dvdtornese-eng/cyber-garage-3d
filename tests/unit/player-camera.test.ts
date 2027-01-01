@@ -49,7 +49,7 @@ describe('la camera alle spalle', () => {
       mode: 'world',
       reducedMotion,
       quality: { shadows: false },
-      content: { models: new Map() },
+      content: { models: new Map(), npcs: new Map() },
       events: {
         on: (type: string, listener: Listener) => listen(`game:${type}`, listener),
         emit: () => {},
