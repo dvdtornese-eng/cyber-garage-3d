@@ -8,11 +8,14 @@ import {
   Frustum,
   InstancedBufferAttribute,
   InstancedMesh,
+  Line,
   Matrix4,
   Mesh,
   MeshStandardMaterial,
   Plane,
   PlaneGeometry,
+  Points,
+  Sphere,
   Triangle,
   Vector3,
   type BufferAttribute,
@@ -190,7 +193,13 @@ export function placeOutside(outside: Object3D, rooms: readonly PlacedRoom[]): (
   };
 
   const meshes: Mesh[] = [];
-  outside.traverse((node) => node instanceof Mesh && meshes.push(node));
+  /** Linee e punti luminosi, come il globo: non hanno facce da togliere, o si vedono interi o niente. */
+  const glows: (Line | Points)[] = [];
+  outside.traverse((node) => {
+    if (node instanceof Mesh) meshes.push(node);
+    else if (node instanceof Line || node instanceof Points) glows.push(node);
+  });
+  const sphere = new Sphere();
   const indices = new Map(meshes.map((mesh) => [mesh, (mesh.geometry as BufferGeometry).index]));
   const shared = new Map<Mesh, number[]>();
   const show: Record<Facade, (() => void)[]> = { front: [], back: [] };
@@ -198,6 +207,12 @@ export function placeOutside(outside: Object3D, rooms: readonly PlacedRoom[]): (
   for (const facade of ['front', 'back'] as const) {
     outside.position.z = FACADES[facade];
     outside.updateMatrixWorld(true);
+    for (const glow of glows) {
+      glow.geometry.computeBoundingSphere();
+      sphere.copy(glow.geometry.boundingSphere!).applyMatrix4(glow.matrixWorld);
+      const clear = !air.some((box) => box.intersectsSphere(sphere));
+      show[facade].push(() => (glow.visible = clear));
+    }
     for (const mesh of meshes) {
       if (mesh instanceof InstancedMesh) {
         show[facade].push(trees(mesh));

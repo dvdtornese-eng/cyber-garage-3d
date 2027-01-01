@@ -5,11 +5,14 @@ import {
   DoubleSide,
   Group,
   InstancedMesh,
+  LineSegments,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
   PerspectiveCamera,
   PlaneGeometry,
+  Points,
+  SphereGeometry,
 } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { PlacedRoom } from '../../src/contracts';
@@ -91,6 +94,17 @@ describe('finestre', () => {
     expect(path.geometry.drawRange.count).toBeGreaterThan(0);
     // Un marciapiede è alto 12 cm: a filo del pavimento si vedrebbe.
     expect(new Box3().setFromObject(outside).max.y).toBeLessThan(-0.01);
+  });
+
+  it('linee e punti luminosi che cadrebbero in una stanza spariscono, sull’altra facciata restano', () => {
+    // A 27 m è nella prima stanza, a 5,2 sta dietro il Garage.
+    const globe = new SphereGeometry(1).translate(-5, 2, -27);
+    const outside = new Group().add(new Points(globe), new LineSegments(globe));
+    const place = placeOutside(outside, rooms);
+    place('front');
+    expect(outside.children.map(({ visible }) => visible)).toEqual([false, false]);
+    place('back');
+    expect(outside.children.map(({ visible }) => visible)).toEqual([true, true]);
   });
 
   it('toglie ciò che cade nelle stanze e ciò che da dentro non si può vedere, per ogni facciata', () => {
