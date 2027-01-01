@@ -285,6 +285,7 @@ export default {
   'npc.teo.hello.3': 'Il record del cestino è mio. Nessuno lo ha mai visto, ma è mio.',
   'npc.teo.cheer': 'Ben fatto! Io intanto aspetto la stampa.',
   'npc.teo.cheer.canestro-di-carta': 'Quante ne hai messe? Il mio record ha appena tremato.',
+  'npc.teo.cheer.la-moneta': 'La mia moneta! Dal primo semestre. Il resto, però, è mio.',
   'npc.teo.cheer.table-football': 'La stecca di mezzo tira a sinistra. Te lo dico da amico.',
   'npc.teo.cheer.led-circuit': 'Circuito acceso? Bella! Io intanto aspetto la stampa.',
   'npc.teo.cheer.print-3d': 'Il tuo pezzo è venuto dritto. Il mio primo sembrava un nodo.',

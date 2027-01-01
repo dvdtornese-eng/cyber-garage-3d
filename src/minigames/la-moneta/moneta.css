@@ -1,0 +1,6 @@
+/* «Da capo» sta in un angolo della scena, lontano dalle fessure. */
+.mg-surface .mg-corner {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
