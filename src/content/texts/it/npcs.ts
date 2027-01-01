@@ -27,6 +27,8 @@ export default {
   'npc.nives.hello.1': 'Buongiorno! Occhio al vaso, che sta ascoltando.',
   'npc.nives.hello.2': 'Ciao. Il basilico ti saluta, a modo suo.',
   'npc.nives.hello.3': 'La fontana ha un ritmo. Chi resta fermo sul bordo lo sente.',
+  // Indizio per un gioco nascosto.
+  'npc.nives.hello.4': 'Sulla canalina BYTE fa le corse. Io la scavalco con molta calma.',
   'npc.nives.cheer': 'Bel lavoro! Si vede dalla faccia.',
   'npc.nives.cheer.basil-water': 'Le foglie sono già più alte. Hai la mano giusta.',
   'npc.nives.cheer.led-circuit': 'Ho visto quella luce: gran bella idea!',
@@ -55,6 +57,8 @@ export default {
   'npc.amal.role': 'Designer',
   'npc.amal.hello.1': 'Ciao! Sto cercando la curva giusta.',
   'npc.amal.hello.2': 'Ehi. Se vedi una matita, è quasi certamente mia.',
+  // Indizio per un gioco nascosto.
+  'npc.amal.hello.3': 'Il robot delle consegne ha un giro disegnato sul coperchio. Lo ripasserei a matita.',
   'npc.amal.chat.1': 'Prima il disegno, Miro. Poi il motorino.',
   'npc.amal.chat.2': 'Quel pezzo lo stampiamo cavo, pesa meno.',
   'npc.amal.chat.3': 'No, a forma di anguria non si può. Forse.',
@@ -76,6 +80,8 @@ export default {
   'npc.rocco.role': 'Appassionato di droni',
   'npc.rocco.hello.1': 'Ciao! Hai visto una vite piccolissima?',
   'npc.rocco.hello.2': 'Ti presento Gino. Gino è il drone. Gino riposa.',
+  // Indizio per un gioco nascosto.
+  'npc.rocco.hello.3': 'A braccio finito resta un peso. Tirarlo su è facile, è posarlo che balla.',
   'npc.rocco.locked': 'Robotica è chiusa: si apre con un LED acceso.',
   'npc.rocco.cheer': 'Forte! Gino ha visto tutto e approva.',
   'npc.rocco.cheer.led-circuit': 'Luce accesa! Magari una la metto anche a Gino.',
@@ -251,6 +257,8 @@ export default {
 
   'npc.miro-rete.hello.1': 'Attenzione, sto parlando in codice. Bip.',
   'npc.miro-rete.hello.2': 'Ciao! La mia password è lunghissima. L’ho dimenticata.',
+  // Indizio per un gioco nascosto.
+  'npc.miro-rete.hello.3': 'La spia sulla plancia lampeggia. Secondo me c’è qualcuno che bussa.',
   'npc.miro-rete.locked': 'Rete chiusa! Prima il braccio di Robotica.',
   'npc.miro-rete.cheer': 'Ben fatto! Inventerò un applauso automatico.',
   'npc.miro-rete.cheer.network-safety': 'La rete è chiusa bene. Ho bussato col cappello: niente.',
@@ -275,6 +283,8 @@ export default {
   'npc.lina.hello.2': 'Ehi. Pausa anche tu?',
   // Indizio per un gioco nascosto.
   'npc.lina.hello.3': 'Al calcetto manca la pallina. È rotolata verso il divano.',
+  // Indizio per un gioco nascosto.
+  'npc.lina.hello.4': 'Il distributore si è tenuto la moneta di Teo. Si vede ancora, dietro il vetro.',
   'npc.lina.cheer': 'Hai finito? Brindiamo col tè!',
   'npc.lina.cheer.table-football': 'Rivincita quando vuoi. La prossima ti guardo davvero.',
   'npc.lina.cheer.led-circuit': 'Ho sentito che ti si è accesa la luce. Brindiamo col tè!',
@@ -283,6 +293,8 @@ export default {
   'npc.teo.hello.1': 'Ciao! Il divano è grande, c’è posto.',
   'npc.teo.hello.2': 'La mia stampa finisce fra poco. Credo.',
   'npc.teo.hello.3': 'Il record del cestino è mio. Nessuno lo ha mai visto, ma è mio.',
+  // Indizio per un gioco nascosto.
+  'npc.teo.hello.4': 'La stampante grande non si ferma più. Uno strato sopra l’altro, e nessuno guarda.',
   'npc.teo.cheer': 'Ben fatto! Io intanto aspetto la stampa.',
   'npc.teo.cheer.canestro-di-carta': 'Quante ne hai messe? Il mio record ha appena tremato.',
   'npc.teo.cheer.la-moneta': 'La mia moneta! Dal primo semestre. Il resto, però, è mio.',
