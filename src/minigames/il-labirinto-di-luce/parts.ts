@@ -94,7 +94,7 @@ export function buildBoard({ mirrors, walls, source, target, cell, at, reach }: 
     if (i % 2 === 0) {
       put(black, new BoxGeometry(cell * 0.76, cell * 0.76, 0.04), x, y, 0.01);
       for (let fin = -2; fin <= 2; fin++)
-        put(steel, new BoxGeometry(cell * 0.07, cell * 0.66, 0.13), x + fin * cell * 0.145, y, -0.07);
+        put(steel, new BoxGeometry(cell * 0.06, cell * 0.66, 0.05), x + fin * cell * 0.15, y, -0.035);
       for (const side of [-1, 1]) {
         put(edge, new BoxGeometry(cell * 0.78, cell * 0.022, 0.01), x, y + side * cell * 0.39, -0.015);
         put(edge, new BoxGeometry(cell * 0.022, cell * 0.78, 0.01), x + side * cell * 0.39, y, -0.015);
