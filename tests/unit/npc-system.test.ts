@@ -52,6 +52,7 @@ function fakeGame(maxNpcs = 8) {
       return () => {};
     },
     player: [0, 0, 25] as Vec3,
+    text: (key: string) => key,
     locate(): Vec3 | null {
       return this.player;
     },
@@ -108,7 +109,7 @@ describe('il sistema dei personaggi', () => {
     const [x, , z] = t.at('miro-rete')!;
     t.game.player = [x, 0, z];
     t.run(0.1);
-    const drawn = t.scene.children.filter((c) => c.visible).map((c) => c.name);
+    const drawn = t.scene.children.filter((c) => c.visible && c.name.startsWith('npc-')).map((c) => c.name);
     expect(drawn).toHaveLength(2);
     expect(drawn).toContain('npc-miro-rete');
   });

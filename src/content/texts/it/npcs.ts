@@ -26,6 +26,7 @@ export default {
   'npc.nives.role': 'Giardiniera inventrice',
   'npc.nives.hello.1': 'Buongiorno! Occhio al vaso, che sta ascoltando.',
   'npc.nives.hello.2': 'Ciao. Il basilico ti saluta, a modo suo.',
+  'npc.nives.hello.3': 'La fontana ha un ritmo. Chi resta fermo sul bordo lo sente.',
   'npc.nives.cheer': 'Bel lavoro! Si vede dalla faccia.',
   'npc.nives.cheer.basil-water': 'Le foglie sono già più alte. Hai la mano giusta.',
   'npc.nives.cheer.led-circuit': 'Ho visto quella luce: gran bella idea!',
@@ -327,4 +328,39 @@ export default {
   'room.garage.break.drinks': 'FRIZZO',
   'room.garage.break.snacks': 'SGRANOCCHI',
   'room.garage.break.menu': 'CAFFÈ · TÈ · CACAO',
+  'npc.rocco.found.il-pulsante-rosso': 'Grazie! È lì apposta: nel dubbio, si ferma.',
+  // Favori di Miro, Amal, Teo e Lina.
+  'dlg.miro.ask-help': 'Posso darti una mano?',
+  'dlg.miro.yes': 'Ci penso io.',
+  'dlg.miro.holder-ask':
+    'Il porta-niente regge benissimo il niente. Ora voglio appenderci qualcosa, in piazza. Quanto tiene? Mi aiuti?',
+  'dlg.miro.holder-yes': 'Magnifico! Il limite del gancio si legge sul banco di Elettronica.',
+  'dlg.miro.ask-holder': 'Dove lo provo?',
+  'dlg.miro.holder-where':
+    'Sul banco di Elettronica, dentro il Garage. Trattalo bene: è fragile di carattere.',
+  'dlg.miro.holder-thanks': 'Lo appendo subito in piazza, guarda! Un porta-qualcosa: che scandalo.',
+  'dlg.amal.ask-help': 'Posso darti una mano?',
+  'dlg.amal.yes': 'Ci penso io.',
+  'dlg.amal.lamp-ask':
+    'Ho diciotto disegni per il lampione e devo sceglierne uno. Di sera tira vento. Mi aiuti?',
+  'dlg.amal.lamp-yes': 'Grazie. I tre rimasti sono sulla parete dello Studio, dentro il Garage.',
+  'dlg.amal.ask-lamp': 'Dove sono i disegni?',
+  'dlg.amal.lamp-where': 'Nello Studio idee, alla parete delle mappe. Ho tenuto i tre meno strani.',
+  'dlg.amal.lamp-thanks': 'Base larga e peso in basso: sta su. Il primo prototipo è già in piazza, guarda!',
+  'dlg.teo.ask-help': 'Posso darti una mano?',
+  'dlg.teo.yes': 'Ci penso io.',
+  'dlg.teo.bag-ask':
+    'C’è uno zaino a terra da stamattina e non è mio. Capisci di chi è, così glielo riporto?',
+  'dlg.teo.bag-yes': 'Grande. È vicino al primo tavolino. Guarda, ma senza frugare.',
+  'dlg.teo.ask-bag': 'Dov’è lo zaino?',
+  'dlg.teo.bag-where': 'Per terra nell’area pausa, vicino al tavolino con il portatile.',
+  'dlg.teo.bag-thanks': 'Era di Lina! Ecco perché cercava il caricatore. Glielo ho appena portato.',
+  'dlg.lina.ask-help': 'Posso darti una mano?',
+  'dlg.lina.yes': 'Ci penso io.',
+  'dlg.lina.turns-ask':
+    'Il divano ha due posti e siamo in cinque. Ci litighiamo la pausa. Metti in ordine i turni?',
+  'dlg.lina.turns-yes': 'Sei un tesoro. I biglietti sono sul tavolino davanti al divano.',
+  'dlg.lina.ask-turns': 'Dove sono i biglietti?',
+  'dlg.lina.turns-where': 'Sul tavolino davanti al divano: un biglietto per ciascuno.',
+  'dlg.lina.turns-thanks': 'Turni scritti e nessuno discute. Teo ci ha provato, ma il cartello non mente.',
 };
