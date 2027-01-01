@@ -1,6 +1,8 @@
 import type { AreaDefinition, Collider } from '../../contracts';
 
 export const PLAYER_RADIUS = 0.35;
+/** L'ingombro di una persona del posto. */
+export const PERSON_RADIUS = 0.28;
 
 /** Punto sul piano XZ, modificato sul posto: niente oggetti nuovi a ogni fotogramma. */
 export interface Point {
@@ -70,4 +72,27 @@ export function resolve(
     point.z = clamp(point.z, min[1] + radius, max[1] - radius);
     if (!moved) return;
   }
+}
+
+/**
+ * Nessuno si attraversa: il giocatore resta fuori dalle persone, scivolando loro attorno.
+ * `people`: le posizioni (x, altezza, z); chi non c'è vale `null`.
+ */
+export function keepApart(
+  point: Point,
+  people: readonly (readonly [number, number, number] | null)[],
+): boolean {
+  const gap = PLAYER_RADIUS + PERSON_RADIUS;
+  let moved = false;
+  for (const person of people) {
+    if (!person) continue;
+    const dx = point.x - person[0];
+    const dz = point.z - person[2];
+    const distance = Math.hypot(dx, dz);
+    if (distance >= gap) continue;
+    point.x = person[0] + (distance > 0 ? dx / distance : 0) * gap;
+    point.z = person[2] + (distance > 0 ? dz / distance : 1) * gap;
+    moved = true;
+  }
+  return moved;
 }
