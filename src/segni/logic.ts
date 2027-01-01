@@ -21,9 +21,9 @@ export type SignKind = 'activity' | 'play' | 'discover' | 'talk' | 'go';
  */
 export type SignState = 'open' | 'done' | 'soon' | 'locked' | 'idle';
 
-/** Metri entro cui un segno compare. I giochi nascosti si trovano girando: compaiono solo da vicino. */
+/** Metri entro cui un segno compare. I giochi nascosti si trovano girando: compaiono da più vicino. */
 export const FAR_REACH = 30;
-export const SECRET_REACH = 9;
+export const SECRET_REACH = 15;
 /** Sopra il punto dell'etichetta (o della testa della persona), in metri. */
 const LIFT = 0.45;
 const NPC_LIFT = 0.4;
@@ -68,12 +68,19 @@ export interface SignVisibility {
   distance: number;
   /** Impostazione «Segni sugli oggetti». */
   on: boolean;
+  /**
+   * Si vede dal punto in cui è la camera (`AreaInstance.sees`): un muro in mezzo o un'altra stanza non contano.
+   * Senza `sees` nell'area (il campus) si vede tutto. Assente: si considera visto.
+   */
+  seen?: boolean;
 }
 
-/** Un segno compare da lontano; un gioco nascosto solo da vicino; uno chiuso e nascosto non compare. */
-export function shows({ state, secret, distance, on }: SignVisibility): boolean {
-  if (!on) return false;
-  if (state === 'locked' && secret) return false;
+/**
+ * Un segno compare da lontano se si vede; un gioco nascosto compare da più vicino, anche chiuso (spento, con la
+ * lente), così chi gira sa che lì c'è qualcosa.
+ */
+export function shows({ secret, distance, on, seen = true }: SignVisibility): boolean {
+  if (!on || !seen) return false;
   return distance <= (secret ? SECRET_REACH : FAR_REACH);
 }
 

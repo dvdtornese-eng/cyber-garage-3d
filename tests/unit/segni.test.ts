@@ -82,18 +82,20 @@ describe('persone', () => {
 });
 
 describe('quando il segno si vede', () => {
-  const base = { state: 'open' as const, secret: false, on: true };
+  const base = { state: 'open' as const, secret: false, on: true, seen: true };
 
   it('da lontano i segni normali, da vicino quelli nascosti', () => {
     expect(shows({ ...base, distance: FAR_REACH - 1 })).toBe(true);
     expect(shows({ ...base, distance: FAR_REACH + 1 })).toBe(false);
     expect(shows({ ...base, secret: true, distance: SECRET_REACH - 1 })).toBe(true);
     expect(shows({ ...base, secret: true, distance: SECRET_REACH + 1 })).toBe(false);
+    expect(SECRET_REACH).toBeLessThan(FAR_REACH);
   });
 
-  it('un gioco nascosto chiuso non compare, e con l’impostazione spenta nessun segno compare', () => {
-    expect(shows({ ...base, secret: true, state: 'locked', distance: 1 })).toBe(false);
+  it('un gioco nascosto chiuso compare spento da più vicino; con l’impostazione spenta o dietro un muro nessun segno compare', () => {
+    expect(shows({ ...base, secret: true, state: 'locked', distance: 1 })).toBe(true);
     expect(shows({ ...base, on: false, distance: 1 })).toBe(false);
+    expect(shows({ ...base, seen: false, distance: 1 })).toBe(false);
   });
 
   it('cresce con la distanza, ma resta entro limiti', () => {
