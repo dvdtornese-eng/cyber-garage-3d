@@ -102,7 +102,8 @@ export function withBakedLight<T extends MeshStandardMaterial>(
           vec3 baked = vBaked * bakedScale;
         #endif
         #ifdef ROOM_LOOK
-          baked *= tint * pow(max(dot(baked, vec3(0.2126, 0.7152, 0.0722)), 0.01), contrast - 1.0);
+          // Scava le ombre e basta: dove la luce è già piena non ne aggiunge, o i banchi si brucerebbero.
+          baked *= tint * pow(clamp(dot(baked, vec3(0.2126, 0.7152, 0.0722)), 0.01, 1.0), contrast - 1.0);
         #endif
         baked *= mix(${(1 - SHADE).toFixed(2)}, 1.0, getShadowMask());
         irradiance = baked;
