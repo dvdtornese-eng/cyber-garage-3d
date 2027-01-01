@@ -120,3 +120,37 @@ export function armLength(
 /** Un passo verso `arm.soft`: svelto a stringere, calmo ad allargare, mai oltre `arm.hard`. */
 export const approach = (reach: number, arm: Arm, delta: number): number =>
   Math.min(arm.hard, reach + (arm.soft - reach) * damp(arm.soft < reach ? 12 : 3, delta));
+
+export interface CloseUp {
+  /** Altezza della camera sopra lo sguardo. */
+  lift: number;
+  /** Di quanto il punto guardato va avanti e giù. */
+  push: number;
+  drop: number;
+  /** Di quanto camera e punto guardato si spostano di lato: si guarda da sopra la spalla. */
+  side: number;
+  /** Gradi in più di obiettivo. */
+  widen: number;
+}
+
+/** Sotto questa distanza, se è un ostacolo a imporla, l'inquadratura cambia. */
+const SNUG = 1.9;
+const SNUGGEST = 0.4;
+const PRESSED = { lift: 0.72, push: 1.9, drop: 0.4, side: 0.32, widen: 10 };
+
+/**
+ * Con le spalle al muro non c'è spazio per stare dietro: salire soltanto porta a guardare il giocatore a piombo.
+ * La camera allora si abbassa, si sposta sopra la spalla e guarda avanti nella stanza.
+ * `reach` e `free`: dove la camera è arrivata e dove sarebbe senza ostacoli. Scrive in `out`.
+ */
+export function closeUp(out: CloseUp, reach: number, free: number, lift: number): CloseUp {
+  const tight = Math.min(1, Math.max(0, (Math.min(free, SNUG) - reach) / (SNUG - SNUGGEST)));
+  // Comincia piano, così lo sfiorare un arredo non si nota.
+  const t = tight * tight * (3 - 2 * tight);
+  out.lift = lift + (Math.min(lift, PRESSED.lift) - lift) * t;
+  out.push = PRESSED.push * t;
+  out.drop = PRESSED.drop * t;
+  out.side = PRESSED.side * t;
+  out.widen = PRESSED.widen * t;
+  return out;
+}
