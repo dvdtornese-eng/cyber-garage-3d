@@ -108,8 +108,11 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
       const cut = cutaway.constant <= CUT_HEIGHT + 0.05;
       lights.cover(cut || !here ? undefined : here);
       seen = cut ? null : sight.look(game.camera);
+      // A qualità bassa ciò che non è nella stanza si semplifica a metà distanza.
+      const coarse = game.quality.level === 'low' ? 2 : 1;
       for (const room of rooms) {
-        const away = Math.max(room.box.distanceToPoint(game.camera.position), seen?.get(room.id) ?? 0);
+        const away =
+          coarse * Math.max(room.box.distanceToPoint(game.camera.position), seen?.get(room.id) ?? 0);
         const view = cut
           ? away < OVERVIEW
             ? 'near'
@@ -129,7 +132,7 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
       }
       const { distance, facade } = lookout(game.camera, rooms, sight.through);
       outside.visible = !cut && distance < Infinity;
-      outlook.details.visible = distance < CLEAR;
+      outlook.details.visible = coarse * distance < CLEAR;
       if (outside.visible) place(facade);
       for (const { object, requires } of gates) object.visible = !game.meets(requires);
       if (game.reducedMotion) return;

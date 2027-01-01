@@ -5,9 +5,7 @@ import {
   AdditiveBlending,
   CanvasTexture,
   CircleGeometry,
-  DirectionalLight,
   Group,
-  HemisphereLight,
   InstancedMesh,
   Mesh,
   MeshBasicMaterial,
@@ -16,7 +14,6 @@ import {
   PerspectiveCamera,
   QuadraticBezierCurve3,
   Scene,
-  SkinnedMesh,
   SphereGeometry,
   Sprite,
   SpriteMaterial,
@@ -30,7 +27,7 @@ import type { QualityProfile, TextKey } from '../../contracts';
 import { layout } from '../../content/areas/campus';
 import { jetGeometry, nozzleAt, waterMaterial } from '../../world/campus/features-fountain';
 import { canvasTexture, random } from '../../world/campus/kit';
-import { piazzaStage } from '../../world/campus/stage';
+import { clearPeople, dimPiazza, piazzaStage } from '../../world/campus/stage';
 import { NOZZLES, type Chart, type JetsState } from './logic';
 
 /** Da che parte stanno gli ugelli del gioco, in radianti dal lato di chi guarda: sinistra e destra, a coppie. */
@@ -106,22 +103,9 @@ export function createJetsView(
 
   const piazza = piazzaStage({ camera, ...setup });
   const scene = piazza.scene;
-  // È sera: si abbassa la luce della piazza, così vetrine, lampioni e getti staccano. Alla fine torna.
-  const dimmed: [DirectionalLight | HemisphereLight, number][] = [];
-  scene.traverse((node) => {
-    if (node instanceof DirectionalLight || node instanceof HemisphereLight)
-      dimmed.push([node, node.intensity]);
-  });
-  for (const [lamp, full] of dimmed) lamp.intensity = full * 0.4;
-  const reflected = scene.environmentIntensity;
-  scene.environmentIntensity = reflected * 0.65;
-  // Chi sta fra l'obiettivo e la fontana si fa da parte finché si gioca.
-  const people: SkinnedMesh[] = [];
-  scene.traverse((node) => {
-    if (node instanceof SkinnedMesh) people.push(node);
-  });
-  const shown = people.map((person) => person.visible);
-  const spot = new Vector3();
+  // È sera: vetrine, lampioni e getti staccano. Chi sta fra l'obiettivo e la fontana si fa da parte.
+  const relight = dimPiazza(scene, 0.4);
+  const crowd = clearPeople(scene, (x, z) => Math.abs(x - fx) < 6 && z > fz - 2 && z < fz + AWAY);
 
   const halo = keep(haloTexture());
   const light = (color: string, size: number) => {
@@ -283,10 +267,7 @@ export function createJetsView(
       const now = state.elapsed;
       // I getti fissi della fontana tacciono: parlano solo quelli del gioco.
       piazza.fountain(reducedMotion ? 0 : now, 0);
-      for (const person of people) {
-        person.getWorldPosition(spot);
-        if (Math.abs(spot.x - fx) < 6 && spot.z > fz - 2 && spot.z < fz + AWAY) person.visible = false;
-      }
+      crowd.update();
       (stream.uniforms.uTime as { value: number }).value = reducedMotion ? 0 : now;
 
       let used = 0;
@@ -368,9 +349,8 @@ export function createJetsView(
       bright.dispose();
       dim.dispose();
       for (const texture of textures) texture.dispose();
-      people.forEach((person, i) => (person.visible = shown[i]!));
-      for (const [lamp, full] of dimmed) lamp.intensity = full;
-      scene.environmentIntensity = reflected;
+      crowd.restore();
+      relight();
       piazza.release();
     },
   };

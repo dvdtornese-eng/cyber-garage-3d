@@ -33,7 +33,13 @@ import type {
 import { createEvents } from '../core/events';
 import { disposeTree } from '../rendering/dispose';
 import { createModelCache } from '../rendering/models';
-import { createAutoQuality, profileFor, startingLevel, type QualityLevel } from '../rendering/quality';
+import {
+  createAutoQuality,
+  pixelRatioFor,
+  profileFor,
+  startingLevel,
+  type QualityLevel,
+} from '../rendering/quality';
 import { createEnvironments, createPhotographer } from '../rendering/environment';
 import { createFinish, type Finish } from '../rendering/finish';
 import { loadSurfaces } from '../rendering/surfaces';
@@ -539,7 +545,7 @@ export class Game implements GameContext {
   private resize(): void {
     const { clientWidth: width, clientHeight: height } = this.canvas;
     if (width === 0 || height === 0) return;
-    this.renderer.setPixelRatio(Math.min(this.quality.pixelRatio, devicePixelRatio));
+    this.renderer.setPixelRatio(pixelRatioFor(this.quality, width, height));
     this.renderer.setSize(width, height, false);
     this.stale = true;
     this.finish?.resize(width, height, this.renderer.getPixelRatio());
