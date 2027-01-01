@@ -10,6 +10,7 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   OctahedronGeometry,
+  PropertyBinding,
   Quaternion,
   Sphere,
   Vector3,
@@ -314,7 +315,11 @@ export default ((game) => {
     );
   }
 
-  /** Chi non ha un movimento che gli serve lo prende da chi lo ha: lo scheletro è lo stesso per tutti. */
+  /** Le mascotte hanno altre ossa: un loro movimento lascerebbe una persona a braccia aperte. */
+  const fits = (clip: AnimationClip, root: Object3D): boolean =>
+    clip.tracks.every(({ name }) => root.getObjectByName(PropertyBinding.parseTrackName(name).nodeName));
+
+  /** Chi non ha un movimento che gli serve lo prende da chi lo ha, se lo scheletro è lo stesso. */
   function lend(): void {
     for (const c of characters.values()) {
       if (!c.gaze) continue;
@@ -325,7 +330,7 @@ export default ((game) => {
       for (const name of needed) {
         if (c.actions.has(name)) continue;
         for (const donor of characters.values()) {
-          const clip = donor.gaze && donor.clips.find((item) => item.name === name);
+          const clip = donor.gaze && donor.clips.find((item) => item.name === name && fits(item, c.root));
           if (!clip) continue;
           c.actions.set(name, c.mixer.clipAction(clip));
           break;
