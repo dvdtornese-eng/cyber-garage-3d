@@ -26,6 +26,10 @@ export const COFFEE_TABLE = { x: 2.6, z: 3.95, radius: 0.45 };
 export const FOOSBALL = { x: 2.9, z: 0.95, w: 1.3, d: 0.9 };
 /** La pallina persa: sotto il tavolino, dalla parte di chi arriva, fra una gamba e l'altra. */
 export const BALL = [COFFEE_TABLE.x + 0.17, COFFEE_TABLE.z - 0.24] as const;
+/** Il cestino di carta, accanto alla testata nord del bancone. */
+export const BASKET = [3.6, -4.1] as const;
+/** La palla di carta che lo ha mancato, per terra dall'altra testata. */
+export const PAPER = [3.4, -0.5] as const;
 /** Il mobile dei giochi, contro la parete est: fronte a ovest. */
 export const GAMES_CABINET = { x: 4.6, z: 2.6, w: 0.65, d: 0.72 };
 export const PLANTS = [
@@ -90,6 +94,7 @@ export default {
     ...CHAIRS.map((center) => circle(center, CHAIR_RADIUS)),
     circle([COFFEE_TABLE.x, COFFEE_TABLE.z], COFFEE_TABLE.radius),
     ...PLANTS.map((center) => circle(center, PLANT_RADIUS)),
+    circle(BASKET, 0.2),
   ],
   interactables: [
     {
@@ -119,6 +124,26 @@ export default {
       availability: 'ready',
       requires: [{ kind: 'discovered', discoveryId: 'la-pallina-sparita' }],
       actions: [{ labelKey: 'action.play-football', kind: 'play', minigameId: 'table-football' }],
+    },
+    {
+      id: 'paper-ball',
+      labelKey: 'station.paper-ball',
+      position: [PAPER[0], 0, PAPER[1]],
+      radius: 1,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'not', condition: { kind: 'discovered', discoveryId: 'la-palla-di-carta' } }],
+      actions: [{ labelKey: 'action.take-paper', kind: 'discover', discoveryId: 'la-palla-di-carta' }],
+    },
+    {
+      id: 'paper-basket',
+      labelKey: 'station.paper-basket',
+      position: [BASKET[0], 0, BASKET[1]],
+      radius: 1.3,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'discovered', discoveryId: 'la-palla-di-carta' }],
+      actions: [{ labelKey: 'action.play-basket', kind: 'play', minigameId: 'canestro-di-carta' }],
     },
   ],
   npcIds: ['lina', 'teo'],

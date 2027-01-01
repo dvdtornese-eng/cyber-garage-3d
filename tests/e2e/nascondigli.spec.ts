@@ -34,3 +34,44 @@ test('i giochi nascosti si trovano, si aprono e restano nel salvataggio', async 
   expect(found).toEqual(['byte-sequence', 'untangle']);
   expect(problems).toEqual([]);
 });
+
+test('il canestro di carta: raccolta la palla, il cestino si apre e si tira da tastiera', async ({
+  page,
+}) => {
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  page.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
+  await page.goto('/apps/cyber-garage-3d/?debug');
+  await page.getByRole('button', { name: 'Nuova partita' }).click();
+  await expect(page.locator('.cg-minimap')).toBeVisible({ timeout: 90_000 });
+
+  expect(
+    await page.evaluate(() =>
+      (window as unknown as Handle).cyberGarage.goTo({ kind: 'discover', discoveryId: 'la-palla-di-carta' }),
+    ),
+  ).toBe(true);
+  await page.keyboard.press('e');
+  await page.waitForFunction(() => {
+    const game = (window as unknown as Handle).cyberGarage;
+    return 'la-palla-di-carta' in game.save.state.discoveries;
+  });
+  expect(
+    await page.evaluate(() =>
+      (window as unknown as Handle).cyberGarage.goTo({ kind: 'play', minigameId: 'canestro-di-carta' }),
+    ),
+  ).toBe(true);
+  await expect(page.getByText('Premi E per giocare')).toBeVisible();
+  await page.keyboard.press('e');
+  await expect(page.getByRole('heading', { name: 'Canestro di carta' })).toBeVisible();
+  await page.getByRole('button', { name: /Comincia/ }).click();
+  const hint = page.locator('.mg-hint');
+  await expect(hint).toContainText('Trascina indietro');
+  await page.keyboard.down('Space');
+  await expect(hint).toContainText(/forza [3-9]0 per cento/, { timeout: 30_000 });
+  await page.keyboard.up('Space');
+  await expect(hint).toContainText(/Dentro|Lunga di|Corta di/, { timeout: 60_000 });
+  await page.screenshot({ path: test.info().outputPath('canestro.png') });
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => (window as unknown as Handle).cyberGarage.mode === 'world');
+  expect(problems).toEqual([]);
+});

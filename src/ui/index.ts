@@ -341,8 +341,12 @@ function createHud(game: GameContext) {
   let locked = new Map<string, string>();
   const announceUnlocked = () => {
     const now = lockedPlaces(game.content.areas.values(), game.save.state, game.content);
-    for (const [place, nameKey] of locked)
-      if (!now.has(place)) notify({ text: t('ui.toast.unlocked', { name: t(nameKey) }), tone: 'success' });
+    // Un avviso solo, con tutto ciò che si è aperto: lo stesso elenco della scheda «Hai finito».
+    const names = [...locked].filter(([place]) => !now.has(place)).map(([, nameKey]) => t(nameKey));
+    if (names.length) {
+      const name = new Intl.ListFormat('it').format(names);
+      notify({ text: t('ui.toast.unlocked', { name }), tone: 'success' });
+    }
     locked = now;
   };
 
