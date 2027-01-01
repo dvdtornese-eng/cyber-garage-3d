@@ -56,6 +56,8 @@ import {
   UNSEEN_INTERVAL,
   WAVE_SECONDS,
   REACT_DISTANCE,
+  LOOK_SECONDS,
+  LOOK_HEIGHT,
   cheerFor,
   canGreet,
   greeted,
@@ -103,6 +105,8 @@ interface Character {
   height: number;
   memory: Memory;
   waveLeft: number;
+  /** Secondi in cui guarda chi ha appena finito qualcosa. */
+  lookLeft: number;
   /** Tempo non ancora applicato, per chi è lontano o fuori vista. */
   pending: number;
   /** Segno arancione sopra la testa: ha un favore da chiedere. */
@@ -142,6 +146,8 @@ export default ((game) => {
   const frustum = new Frustum();
   const projection = new Matrix4();
   const body = new Sphere(new Vector3(), 1.2);
+  /** Dove guarda chi osserva il giocatore. */
+  const watched = new Vector3();
   const markShape = new OctahedronGeometry(0.075);
   const markPaint = new MeshBasicMaterial({ color: '#ff9d14', toneMapped: false });
 
@@ -272,7 +278,9 @@ export default ((game) => {
   game.events.on('dialogue:ended', () => (talkingTo = null));
   game.events.on('favour:offered', updateMarks);
   // Dopo una partita commenta solo chi ha qualcosa da dire proprio su quel gioco.
-  game.events.on('minigame:finished', ({ minigameId }) => {
+  game.events.on('minigame:finished', ({ minigameId, won }) => {
+    // I complimenti vanno a chi ce l'ha fatta.
+    if (!won) return;
     justDone = minigameId;
     for (const id of game.content.npcs.keys())
       if (has(`npc.${id}.cheer.${minigameId}`)) {
@@ -319,11 +327,19 @@ export default ((game) => {
     c.waveLeft = WAVE_SECONDS;
   }
 
-  /** Appena si torna nel Garage, chi è più vicino dice la sua, senza aspettare di essere raggiunto. */
+  /**
+   * Appena si torna nel Garage, chi è lì vicino si volta a guardare e il più vicino dice la sua,
+   * senza aspettare di essere raggiunto.
+   */
   function react(): void {
     let nearest: Character | null = null;
-    for (const c of characters.values())
-      if (c.memory.cheer && distanceTo(c) <= (nearest ? distanceTo(nearest) : REACT_DISTANCE)) nearest = c;
+    for (const c of characters.values()) {
+      if (distanceTo(c) > REACT_DISTANCE) continue;
+      // Chi muove la testa continua quello che fa e guarda; gli altri salutano.
+      if (c.gaze) c.lookLeft = LOOK_SECONDS;
+      else c.waveLeft = WAVE_SECONDS;
+      if (c.memory.cheer && (!nearest || distanceTo(c) < distanceTo(nearest))) nearest = c;
+    }
     if (nearest) greet(nearest);
     justDone = null;
   }
@@ -441,8 +457,13 @@ export default ((game) => {
     c.gaze?.restore();
     if (c.playing) crossfade(c.actions, c.playing, elapsed, FADE);
     c.mixer.update(elapsed);
-    // Chi ascolta guarda da dove sta la camera del dialogo.
-    c.gaze?.apply(elapsed, talking ? (game.camera?.position ?? null) : null);
+    // Chi ascolta guarda da dove sta la camera del dialogo; dopo un'attività, chi è vicino guarda il giocatore.
+    let target = talking ? (game.camera?.position ?? null) : null;
+    if (!talking && c.lookLeft > 0) {
+      c.lookLeft = Math.max(0, c.lookLeft - elapsed);
+      if (player) target = watched.set(player[0], LOOK_HEIGHT, player[2]);
+    }
+    c.gaze?.apply(elapsed, target);
   }
 
   /** Due che stanno insieme, a turno, si fanno sentire da chi passa. */
@@ -526,6 +547,7 @@ export default ((game) => {
             height: (Number.isFinite(height) && height > 0 ? height : 1.7) + 0.25,
             memory: memoryOf(npc.id),
             waveLeft: 0,
+            lookLeft: 0,
             pending: 0,
             mark,
             asking: false,

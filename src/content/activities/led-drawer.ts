@@ -41,8 +41,8 @@ export default {
   learnedKeys: ['leddrawer.learned.1', 'leddrawer.learned.2'],
   level: 'intro',
   minutes: 3,
-  // Si apre quando il favore viene chiesto: finché non c'è il dialogo, il banco non lo propone.
-  requires: [{ kind: 'flag', flag: 'favour.led-drawer' }],
+  // Il banco lo propone dopo il sì.
+  requires: [{ kind: 'favour-offered', favourId: 'un-cassetto-di-led' }],
   stationId: 'electronics-bench',
   simulationId: 'sort',
   setup,

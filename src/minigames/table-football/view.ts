@@ -26,6 +26,8 @@ const COLOR = {
   /** Il legno che affiora dove la vernice è consumata. */
   worn: '#d2b48c',
   ball: '#f2efe6',
+  /** Il pavimento dell'area pausa (pausa.py). */
+  floor: '#a08266',
   night: '#16110e',
   rug: ['#9a4a3a', '#e9e2d2', '#24606a'],
   diamonds: ['#3a828c', '#c99a2e', '#3a828c', '#e9e2d2'],
@@ -254,15 +256,16 @@ export function createTable({ quality, environment, canvas, reducedMotion }: She
     const z = -1.68 + row * 0.14;
     const start = -3 + ((row * 0.618) % 1) * 1.2;
     for (let i = 0; i < 5; i++)
+      // Doghe accostate, quasi dello stesso tono: il pavimento non deve rubare l'occhio al campo.
       box(
         'wood',
-        i % 2 === row % 2 ? COLOR.wood : COLOR.dark,
-        [1.19, 0.02, 0.133],
+        COLOR.floor,
+        [1.2, 0.02, 0.14],
         start + i * 1.2,
         FLOOR - 0.01,
         z,
         0,
-        SHADE * (0.9 + ((row * 7 + i * 3) % 5) * 0.05),
+        SHADE * (0.97 + ((row * 7 + i * 3) % 5) * 0.015),
       );
   }
   const rug = { x: -0.5, z: -0.95 };

@@ -7,6 +7,9 @@ export const GREET_COOLDOWN = 90;
 export const WAVE_SECONDS = 1.8;
 /** Chi sta entro questa distanza commenta subito un'attività appena finita. */
 export const REACT_DISTANCE = 7;
+/** Per quanto chi è lì vicino guarda chi ha appena finito, in secondi, e a che altezza. */
+export const LOOK_SECONDS = 2.5;
+export const LOOK_HEIGHT = 1.55;
 /** Pausa minima fra due fumetti, di chiunque siano. */
 export const BARK_GAP = 5;
 export const CHAT_EVERY = 14;

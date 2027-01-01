@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  activitiesAt,
   newSave,
   meetsAll,
   type AreaDefinition,
@@ -26,6 +27,21 @@ const npcs = places.flatMap(([, list]) => list);
 const dialogues = npcs.map((npc) => content.dialogues.get(npc.dialogueId!)!);
 
 describe('i personaggi', () => {
+  it('il banco propone l’attività di un favore solo dopo il sì', () => {
+    for (const favour of content.favours.values()) {
+      if (favour.target.kind !== 'activity') continue;
+      const { activityId } = favour.target;
+      const { stationId } = content.activities.get(activityId)!;
+      const save = newSave();
+      const offered = () => activitiesAt(stationId!, save, content).some((a) => a.id === activityId);
+      // L’elica di Gino ha una postazione sua, che compare con il favore.
+      if (stationId === 'gino') continue;
+      expect(offered(), favour.id).toBe(false);
+      save.favours.push(favour.id);
+      expect(offered(), favour.id).toBe(true);
+    }
+  });
+
   it('hanno un saluto', () => {
     for (const npc of npcs) expect(content.texts.has(`npc.${npc.id}.hello.1`), npc.id).toBe(true);
   });
@@ -150,7 +166,9 @@ describe('i dialoghi', () => {
     const asked = meeting(newSave());
     asked.favours.push(...content.favours.keys());
     const helped = structuredClone(asked);
-    helped.activities['gino-prop'] = { ...progress([], true).activities['led-circuit']! };
+    for (const { target } of content.favours.values())
+      if (target.kind === 'activity')
+        helped.activities[target.activityId] = { ...progress([], true).activities['led-circuit']! };
     saves.push(asked, helped);
     const news = meeting(newSave());
     news.world.flags['campus-news'] = true;

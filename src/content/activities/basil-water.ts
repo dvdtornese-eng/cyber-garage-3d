@@ -29,8 +29,8 @@ export default {
   learnedKeys: ['basil.learned.1', 'basil.learned.2'],
   level: 'intro',
   minutes: 3,
-  // Si apre quando il favore viene chiesto: finché non c'è il dialogo, il banco non lo propone.
-  requires: [{ kind: 'flag', flag: 'favour.basil-water' }],
+  // Il banco lo propone dopo il sì.
+  requires: [{ kind: 'favour-offered', favourId: 'il-basilico-ha-sete' }],
   stationId: 'electronics-bench',
   simulationId: 'decide',
   setup,
