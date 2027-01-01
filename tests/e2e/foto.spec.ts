@@ -141,6 +141,8 @@ test('la foto giusta: E è solo «da qui», e al livello 3 ci si accovaccia senz
   await page.keyboard.press('KeyE');
   await expect(said).toContainText('Il posto è giusto.');
   await page.keyboard.press('KeyC');
+  // Ci si abbassa al fotogramma dopo il tasto.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   await page.keyboard.press('KeyE');
   await expect(page.getByText('Era proprio qui', { exact: false })).toBeVisible();
 });
