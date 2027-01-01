@@ -2,6 +2,7 @@
 // possono spegnere. Il filo sta con la pergola; il gioco «La lampadina colpevole» ne appende di sue qui.
 
 import {
+  AdditiveBlending,
   Color,
   CylinderGeometry,
   Group,
@@ -9,12 +10,14 @@ import {
   Matrix4,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  PlaneGeometry,
   SphereGeometry,
   TorusGeometry,
   Vector3,
 } from 'three';
 import type { GameContext } from '../../contracts';
 import { layout } from '../../content/areas/campus';
+import { canvasTexture } from './kit';
 
 const [cx, cz] = layout.lounge.center;
 
@@ -112,9 +115,38 @@ export function buildBulbs(count: number, size = 1): Bulbs {
 
 /** La fila della piazza: mezza spenta finché non si è vinta una partita. */
 export function buildFila(game: GameContext): { group: Group; dispose(): void } {
-  const bulbs = buildBulbs(9, 1.35);
+  const bulbs = buildBulbs(9, 1.8);
+  // Da seduti sono lontane: l'alone, rivolto verso la pergola, fa vedere quali sono accese.
+  const texture = canvasTexture(64, 64, (paint) => {
+    const glow = paint.createRadialGradient(32, 32, 0, 32, 32, 32);
+    glow.addColorStop(0, 'rgba(255,190,90,0.9)');
+    glow.addColorStop(0.3, 'rgba(255,165,60,0.4)');
+    glow.addColorStop(1, 'rgba(255,165,60,0)');
+    paint.fillStyle = glow;
+    paint.fillRect(0, 0, 64, 64);
+  });
+  const halos = new InstancedMesh(
+    new PlaneGeometry(0.75, 0.75).rotateY(-Math.PI / 2),
+    new MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    }),
+    9,
+  );
+  bulbs.group.add(halos);
+  const matrix = new Matrix4();
+  const none = new Matrix4().makeScale(0, 0, 0);
   const light = (repaired: boolean) => {
-    for (let i = 0; i < 9; i++) bulbs.set(i, repaired || i < 4);
+    for (let i = 0; i < 9; i++) {
+      // La mezza fila buia è quella a sinistra di chi è seduto, dove non ci sono altre lampadine.
+      const lit = repaired || i >= 5;
+      bulbs.set(i, lit);
+      halos.setMatrixAt(i, lit ? matrix.makeTranslation(bulbs.points[i]!) : none);
+    }
+    halos.instanceMatrix.needsUpdate = true;
   };
   light((game.save.state.minigames['la-lampadina-colpevole']?.reached ?? 0) > 0);
   const off = game.events.on('minigame:finished', ({ minigameId, won }) => {
@@ -125,6 +157,10 @@ export function buildFila(game: GameContext): { group: Group; dispose(): void } 
     dispose() {
       off();
       bulbs.dispose();
+      halos.geometry.dispose();
+      halos.material.dispose();
+      halos.dispose();
+      texture.dispose();
     },
   };
 }

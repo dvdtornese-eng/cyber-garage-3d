@@ -98,7 +98,7 @@ export function buildPergola({ solid, glow, body, fine, shade }: Sinks): void {
   string(corner(0, 3.8), corner(4.6, 3.8), 7, 0.2);
   // Lato est: qui solo il filo, le lampadine si spengono una per una (fila.ts).
   string(corner(4.8, 3.6), corner(4.8, -3.6), 0, 0.3);
-  string(corner(-4.6, 3.6), corner(0, -3.6), 11, 0.4);
+  string(corner(-4.8, 3.6), corner(-4.8, -3.6), 9, 0.3);
 
   // Fusti del rampicante su tre montanti.
   for (const [px, pz, phase] of [

@@ -60,8 +60,8 @@ export const layout = {
     drainByte: [-2, 8.6] as Point,
     /** Schermo del portatile lasciato acceso sulla pedana a est. */
     laptop: { x: 24.14, z: 10.66, turn: 2.2 },
-    /** Davanti al divano ovest della pergola: ci si siede e si alza lo sguardo. */
-    pergola: [-17.3, 10.4] as Point,
+    /** Accanto alla sedia che guarda la fila di lampadine, sotto la pergola. */
+    pergola: [-13.3, 7.9] as Point,
     /** Segno per terra sotto la ronda del drone. */
     droneMark: [9, -5] as Point,
     notebook: [5.9, 10.4] as Point,

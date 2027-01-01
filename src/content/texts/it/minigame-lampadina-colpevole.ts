@@ -1,10 +1,11 @@
 // La lampadina colpevole.
 export default {
-  'station.pergola-seat': 'Un divano sotto la pergola',
+  'station.pergola-seat': 'Una sedia sotto la pergola',
   'station.pergola-string': 'La fila sotto la pergola',
   'action.sit': 'Siediti',
   'disc-string.title': 'La fila spenta',
-  'disc-string.clue': 'Sotto la pergola c’è un divano comodo. Chi si siede, prima o poi alza gli occhi.',
+  'disc-string.clue':
+    'Sotto la pergola c’è una sedia rivolta alle lampadine. Chi si siede, prima o poi alza gli occhi.',
   'disc-string.story':
     'Mezza fila è buia. «Ne basta una per spegnerle tutte», dice Nives. «Un po’ come me al mattino.»',
 

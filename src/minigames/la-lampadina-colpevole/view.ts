@@ -153,10 +153,16 @@ export function createBulbView(
   for (let i = 0; i < tests; i++) pegs.setMatrixAt(i, hidden);
 
   const ring = new Mesh(
-    new TorusGeometry(0.05 + 0.028 * size, 0.008, 8, 28).rotateY(Math.PI / 2),
+    new TorusGeometry(0.05 + 0.028 * size, 0.016, 8, 28).rotateY(Math.PI / 2),
     new MeshBasicMaterial({ color: new Color(ORANGE).multiplyScalar(1.5) }),
   );
-  world.add(halos, caps, plug, clip, pegs, ring);
+  // Se si sbaglia, un cerchio ben spesso dice dov'era.
+  const found = new Mesh(
+    new TorusGeometry(0.08 + 0.03 * size, 0.032, 10, 32).rotateY(Math.PI / 2),
+    ring.material,
+  );
+  found.visible = false;
+  world.add(halos, caps, plug, clip, pegs, ring, found);
 
   const state = new Int8Array(count).fill(-1);
   const light = (index: number, on: boolean): void => {
@@ -171,7 +177,6 @@ export function createBulbView(
   const spot = new Vector3();
   let aspect = 0;
   let flow = 0;
-  let clock = 0;
   let probed = 0;
 
   /** Il punto del filo fra la lampadina `at` e la successiva. */
@@ -202,19 +207,14 @@ export function createBulbView(
         camera.updateProjectionMatrix();
       }
       people.update();
-      clock += delta;
 
-      // La corrente arriva fin dove si sa che è sano; con la risposta giusta, fino in fondo.
-      let want = run.low;
+      // La corrente arriva fin dove si sa che è sano. Trovata la colpevole si ripara e va fino in fondo;
+      // sbagliando si vede fin dove arrivava davvero: lì davanti, e dopo buio.
+      const want = ending === null ? run.low : ending ? count : run.broken;
       const last = run.probes[run.probes.length - 1];
-      if (ending !== null) want = count;
       flow = reducedMotion ? want : Math.min(want, flow + FLOW * delta);
-      const blink = reducedMotion || Math.floor(clock * 4) % 2 === 0;
       for (let i = 0; i < count; i++) {
-        let on = i < flow;
-        // La colpevole: riparata se si è trovata, altrimenti lampeggia.
-        if (ending === false && i === run.broken) on = blink && clock < 60;
-        light(i, on);
+        light(i, i < flow);
         const out = calm && ending === null && i > run.high;
         caps.setMatrixAt(
           i,
@@ -241,8 +241,10 @@ export function createBulbView(
       }
       if (ending !== null) clip.visible = false;
 
-      ring.visible = ending === null || (ending && clock < 60);
+      ring.visible = ending !== false;
       ring.position.copy(bulbs.points[ending ? run.broken : cursor]!);
+      found.visible = ending === false;
+      found.position.copy(bulbs.points[run.broken]!);
     },
     dispose() {
       people.restore();
@@ -255,6 +257,7 @@ export function createBulbView(
         (mesh.material as MeshBasicMaterial).dispose();
         mesh.dispose();
       }
+      found.geometry.dispose();
       for (const mesh of [box, led, jaw, eye, ring]) {
         mesh.geometry.dispose();
         mesh.material.dispose();

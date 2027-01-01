@@ -7,14 +7,10 @@ import { droneAt } from './life';
 
 const SECTORS = 8;
 
-/** Il posto sul divano ovest della pergola, rivolto a est. */
+/** La sedia sotto la pergola che guarda a est, verso la fila di lampadine. */
 const PERGOLA_SEAT = {
-  position: [
-    layout.lounge.center[0] + layout.sofas[0]![0] + 0.1,
-    0,
-    layout.lounge.center[1] + layout.sofas[0]![1],
-  ],
-  heading: Math.PI / 2,
+  position: [-12.45, 0, 7.88],
+  heading: 2.01,
   view: Math.PI / 2,
 } satisfies { position: [number, number, number]; heading: number; view: number };
 /** Riusato a ogni fotogramma. */
