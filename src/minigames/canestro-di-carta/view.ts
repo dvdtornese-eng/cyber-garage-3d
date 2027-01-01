@@ -7,7 +7,7 @@ import { BASKET } from '../../content/rooms/garage-break';
 import { disposeTree } from '../../rendering/dispose';
 import { addBreakRoom } from '../break-room';
 import type { ShellContext } from '../shell/types';
-import { BALL_RADIUS, RIM, THROW_HEIGHT, basketAt, type Game } from './logic';
+import { BALL_RADIUS, RIM, THROW_HEIGHT, basketAt, trace, type Game, type Level } from './logic';
 
 const COLOR = {
   night: '#16110e',
@@ -23,7 +23,9 @@ const COLOR = {
 /** Il cestino è disegnato con questo raggio; i livelli lo stringono. */
 const RADIUS = 0.17;
 const TRAIL = 60;
-const AIM = 7;
+const AIM = 40;
+/** Secondi di volo fra un puntino e l'altro della mira. */
+const AIM_GAP = 0.05;
 
 const ring = (radius: number, thick: number, y: number) =>
   new THREE.TorusGeometry(radius, thick, 4, 20).rotateX(Math.PI / 2).translate(0, y, 0);
@@ -88,14 +90,10 @@ export interface Scene {
   dispose(): void;
 }
 
-export function createScene({
-  quality,
-  environment,
-  canvas,
-  reducedMotion,
-  calm,
-  models,
-}: ShellContext): Scene {
+export function createScene(
+  { quality, environment, canvas, reducedMotion, calm, models }: ShellContext,
+  level: Level,
+): Scene {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(COLOR.night);
 
@@ -180,6 +178,14 @@ export function createScene({
   );
   edge.scale.setScalar(1.25);
   ball.add(edge);
+  // Un po' più grande del vero: è la cosa da prendere, e si guarda da lontano.
+  ball.scale.setScalar(1.35);
+  // Il cerchio che chiama il dito: c'è solo finché la pallina aspetta.
+  const call = new THREE.Mesh(
+    new THREE.TorusGeometry(0.13, 0.008, 6, 40),
+    new THREE.MeshBasicMaterial({ color: COLOR.aim, toneMapped: false }),
+  );
+  scene.add(call);
 
   const dots = (count: number, color: string, size: number) => {
     const material = new THREE.MeshBasicMaterial({ color, toneMapped: false });
@@ -195,7 +201,8 @@ export function createScene({
 
   // Di fianco, ad altezza occhi: chi tira a sinistra, il cestino a destra, bancone e distributori dietro.
   const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.05, 30);
-  const look = new THREE.Vector3(BASKET[0] - 1.6, 1, BASKET[1]);
+  // Chi tira e il cestino stanno nel riquadro con poco margine: nei livelli corti si guarda da più vicino.
+  const look = new THREE.Vector3(BASKET[0] - level.distance / 2, 0.98, BASKET[1]);
   const from = new THREE.Vector3(0, 0.2, 1).normalize();
   let aspect = 0;
   function frame(): void {
@@ -203,7 +210,7 @@ export function createScene({
     if (ratio === aspect) return;
     aspect = camera.aspect = ratio;
     const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-    const distance = Math.max(2.55 / (tangent * ratio), 1.25 / tangent);
+    const distance = Math.max((level.distance / 2 + 0.7) / (tangent * ratio), 1.08 / tangent);
     camera.position.copy(from).multiplyScalar(distance).add(look);
     camera.lookAt(look);
     camera.updateProjectionMatrix();
@@ -215,13 +222,19 @@ export function createScene({
   let flying: Game['flight'] = null;
   let mark = 0;
   let clock = 0;
+  /** L'ultima mira disegnata: i puntini si rifanno solo quando cambia. */
+  const aimed = { angle: 0, force: 0 };
+
+  const dot = (x: number, y: number) => {
+    if (guide.count < AIM) guide.setMatrixAt(guide.count++, place.makeTranslation(start + x, y, BASKET[1]));
+  };
 
   return {
     view: { scene, camera, contact: 0.05 },
     sync(game, delta) {
       frame();
       clock += delta;
-      const { level, flight } = game;
+      const { flight } = game;
       start = BASKET[0] - level.distance;
       basket.position.x = start + basketAt(game);
       basket.scale.set(level.radius / RADIUS, 1, level.radius / RADIUS);
@@ -256,23 +269,22 @@ export function createScene({
           }
         }
       } else ball.position.set(start, THROW_HEIGHT, BASKET[1]);
+      if (!reducedMotion) call.scale.setScalar(1 + Math.sin(clock * 4) * 0.12);
     },
     aim(shot) {
-      guide.count = 0;
-      if (!shot) return;
+      call.visible = shot !== null && shot.force === 0;
+      if (!shot) {
+        guide.count = 0;
+        return;
+      }
       // La prossima pallina è già in mano.
       ball.position.set(start, THROW_HEIGHT, BASKET[1]);
-      const radians = (shot.angle * Math.PI) / 180;
-      const reach = 0.16 + shot.force * 0.75;
-      for (let i = 0; i < AIM; i++) {
-        const along = 0.09 + (reach * i) / AIM;
-        place.makeTranslation(
-          start + Math.cos(radians) * along,
-          THROW_HEIGHT + Math.sin(radians) * along,
-          BASKET[1],
-        );
-        guide.setMatrixAt(guide.count++, place);
-      }
+      call.position.copy(ball.position);
+      if (guide.count && shot.angle === aimed.angle && shot.force === aimed.force) return;
+      guide.count = 0;
+      aimed.angle = shot.angle;
+      aimed.force = shot.force;
+      trace(level, shot.angle, shot.force, AIM_GAP, calm ? 1 : level.aim, dot);
       guide.instanceMatrix.needsUpdate = true;
     },
     dispose() {

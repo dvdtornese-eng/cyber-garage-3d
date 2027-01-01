@@ -8,6 +8,7 @@ import {
   createGame,
   isOver,
   launch,
+  trace,
   type Game,
 } from '../../src/minigames/canestro-di-carta/logic';
 
@@ -50,6 +51,35 @@ function noisy(level: number, angle: number, force: number): number {
 }
 
 describe('canestro di carta', () => {
+  it('i puntini della mira passano dove passa la pallina, anche col vento', () => {
+    for (const [index, level] of LEVELS.entries()) {
+      const game = createGame(index);
+      const shown: [number, number][] = [];
+      trace(level, 50, 0.4, 0.05, 1, (x, y) => shown.push([x, y]));
+      expect(shown.length).toBeGreaterThan(5);
+      launch(game, 50, 0.4);
+      const flown: [number, number][] = [];
+      // Si guarda solo il primo tratto, lontano dal cestino e dal suo bordo.
+      for (let i = 0; i < 60; i++) {
+        advance(game, 1 / 120, true);
+        flown.push([game.flight!.x, game.flight!.y]);
+      }
+      for (const [x, y] of shown.slice(0, 5))
+        expect(Math.min(...flown.map(([a, b]) => Math.hypot(a - x, b - y)))).toBeLessThan(0.03);
+    }
+  });
+
+  it('più si va avanti, meno strada si vede', () => {
+    const count = (part: number) => {
+      let n = 0;
+      trace(LEVELS[0]!, 50, 0.5, 0.05, part, () => n++);
+      return n;
+    };
+    expect(LEVELS[0]!.aim).toBe(1);
+    expect(LEVELS.every((level, i) => !i || level.aim <= LEVELS[i - 1]!.aim)).toBe(true);
+    expect(count(0.5)).toBeLessThan(count(1));
+  });
+
   const rates = LEVELS.map((_, level) => {
     const { angle, force, margin } = aim(level);
     return { margin, rate: noisy(level, angle, force) };
