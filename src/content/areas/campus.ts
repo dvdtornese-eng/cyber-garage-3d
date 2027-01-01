@@ -69,10 +69,11 @@ export const layout = {
   ] as const satisfies readonly Point[],
   /** Muretti al bordo dei prati, con varchi per passare. */
   walls: [
-    [17.2, -17, 0.5, 8],
+    // I due più vicini al Garage si fermano prima del muro: più lunghi entrerebbero nelle stanze viste da dentro.
+    [17.2, -16.5, 0.5, 7],
     [17.2, -4, 0.5, 10],
     [17.2, 12, 0.5, 12],
-    [-20.2, -17, 0.5, 8],
+    [-20.2, -16.5, 0.5, 7],
     [-20.2, -3, 0.5, 12],
     [-20.2, 19, 0.5, 8],
   ] as const,

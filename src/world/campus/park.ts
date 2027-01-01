@@ -256,13 +256,14 @@ function deck(kit: Kit, x: number, z: number, turn: number, plaid: string): void
   pool(kit, lx, lz, 2.4, 0.9, 0.075);
 }
 
-export function buildPark(world: Group, glow: Batch): void {
+/** `lookout`: visto dalle finestre, dove ai lati del Garage la pavimentazione della piazza arriva fino al muro. */
+export function buildPark(world: Group, glow: Batch, lookout = false): void {
   const kit: Kit = { solid: new Batch(), glow, pools: [] };
 
   // Marciapiede di servizio lungo i fianchi e il retro del garage.
   const { garage } = layout;
   const half = garage.width / 2;
-  for (const s of [-1, 1])
+  for (const s of lookout ? [] : [-1, 1])
     kit.solid.box(1.5, 0.02, 10.2, '#9c9282', s * (half + 0.75), -0.004, garage.back + 4.9);
   kit.solid.box(garage.width + 3, 0.02, 1.4, '#9c9282', 0, -0.006, garage.back - 0.65);
 
