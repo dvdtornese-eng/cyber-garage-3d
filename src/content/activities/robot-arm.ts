@@ -28,6 +28,7 @@ const move = (joint: string, by: number, times = 1): SimAction[] =>
 export default {
   id: 'robot-arm',
   version: 1,
+  subject: 'robotics',
   titleKey: 'robot.title',
   summaryKey: 'robot.summary',
   level: 'basic',

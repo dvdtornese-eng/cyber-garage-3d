@@ -1,9 +1,12 @@
 import { button, el, openDialog } from '../app/dom';
 import {
-  meetsAll,
+  activitiesAt,
   type AreaDefinition,
   type InteractableDefinition,
+  type DiscoveryDefinition,
+  type InteractionAction,
   type InteractionTarget,
+  type Posture,
   type SystemFactory,
   type Vec3,
 } from '../contracts';
@@ -11,6 +14,8 @@ import { createHighlight, type Highlight } from './highlight';
 import { planar, select, type Candidate } from './logic/select';
 
 const NPC_RADIUS = 2.2;
+/** Secondi fra un controllo e l'altro. */
+const CHECK = 0.1;
 /** L'anello sta sempre a terra, qualunque altezza abbia il bersaglio. */
 const RING_Y = 0.03;
 
@@ -72,7 +77,7 @@ const createInteraction: SystemFactory = (game) => {
     const z = player[2];
     candidates.length = 0;
     for (const { key, item } of stations)
-      if (meetsAll(item.requires, game.save.state)) consider(key, item.position, x, z, item.radius);
+      if (game.meets(item.requires)) consider(key, item.position, x, z, item.radius);
     for (const { key, id } of npcs) {
       const position = game.locate({ kind: 'npc', id });
       if (position) consider(key, position, x, z, NPC_RADIUS);
@@ -99,7 +104,23 @@ const createInteraction: SystemFactory = (game) => {
     void game.open(target);
   };
 
-  const chooser = (item: InteractableDefinition) => {
+  /** Le azioni fisse, precedute da ciò che i contenuti propongono a questa postazione. */
+  const actionsOf = (item: InteractableDefinition): readonly InteractionAction[] => {
+    const offered = activitiesAt(item.id, game.save.state, game.content);
+    if (offered.length === 0) return item.actions;
+    return [
+      ...offered.map(({ id, titleKey }) => ({
+        labelKey: titleKey,
+        kind: 'activity' as const,
+        activityId: id,
+      })),
+      ...item.actions.filter(
+        (action) => action.kind !== 'activity' || !offered.some(({ id }) => id === action.activityId),
+      ),
+    ];
+  };
+
+  const chooser = (item: InteractableDefinition, actions: readonly InteractionAction[]) => {
     const label = game.text(item.labelKey);
     const dialog = openDialog('sheet', label);
     dialog.append(
@@ -107,7 +128,7 @@ const createInteraction: SystemFactory = (game) => {
       el(
         'div',
         { class: 'stack' },
-        ...item.actions.map((action, index) =>
+        ...actions.map((action, index) =>
           button(
             game.text(action.labelKey),
             () => {
@@ -135,9 +156,40 @@ const createInteraction: SystemFactory = (game) => {
     if (!item) return false;
     if (item.availability === 'soon')
       game.events.emit('notify', { textKey: 'interaction.soon', tone: 'status' });
-    else if (item.actions.length === 1) run(item.actions[0]!);
-    else chooser(item);
+    else {
+      const actions = actionsOf(item);
+      if (actions.length === 1) run(actions[0]!);
+      else chooser(item, actions);
+    }
     return true;
+  };
+
+  // Le scoperte che si trovano stando in un posto, o quando valgono certe condizioni.
+  let posture: Posture = 'stand';
+  game.events.on('player:posture', (event) => (posture = event.posture));
+  const waiting = [...game.content.discoveries.values()].filter(({ trigger }) => trigger.kind !== 'found');
+  const stayed = new Map<string, number>();
+  const ripe = ({ id, trigger }: DiscoveryDefinition, x: number, z: number): boolean => {
+    if (trigger.kind === 'when') return game.meets(trigger.conditions);
+    if (trigger.kind === 'found') return false;
+    const here =
+      trigger.areaId === area?.id &&
+      (trigger.posture ?? posture) === posture &&
+      planar(x, z, trigger.position) <= trigger.radius;
+    const time = here ? (stayed.get(id) ?? 0) + CHECK : 0;
+    stayed.set(id, time);
+    return here && time >= (trigger.seconds ?? 0);
+  };
+  const look = () => {
+    const player = game.locate({ kind: 'player' });
+    if (!player || !active()) return;
+    const [x, , z] = player;
+    for (const discovery of waiting)
+      if (!(discovery.id in game.save.state.discoveries) && ripe(discovery, x, z)) {
+        game.discover(discovery.id);
+        // Una alla volta: la prossima al giro dopo.
+        return;
+      }
   };
 
   addEventListener('keydown', (event) => {
@@ -184,8 +236,9 @@ const createInteraction: SystemFactory = (game) => {
       if (!area) return;
       wait -= delta;
       if (wait <= 0 || game.mode !== 'world') {
-        wait = 0.1;
+        wait = CHECK;
         focus(choose());
+        look();
       }
       // Un personaggio cammina: l'anello lo segue.
       if (focused?.startsWith('n:')) {

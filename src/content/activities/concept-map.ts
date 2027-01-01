@@ -31,6 +31,7 @@ const module = (id: string, steps: ActivityStep[]) => ({
 export default {
   id: 'concept-map',
   version: 1,
+  subject: 'ideas',
   titleKey: 'cmap.title',
   summaryKey: 'cmap.summary',
   level: 'intro',

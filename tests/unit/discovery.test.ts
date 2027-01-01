@@ -31,15 +31,15 @@ describe('scoperta della mappa', () => {
   it('dice che cosa serve per aprire, e si accorge di quando si apre', () => {
     const save = newSave();
     const requires = [{ kind: 'activity-completed', activityId: 'led-circuit' }] as const;
-    const [need] = missing(requires, save);
+    const [need] = missing(requires, save, content);
     const title = t(content.activities.get('led-circuit')!.titleKey);
     expect(requirementText(need!, content, t)).toBe(`Si apre completando «${title}»`);
     expect(requirementText({ kind: 'flag', flag: 'x' }, content, t)).toBe('Si apre più avanti');
 
     const garage = content.areas.get('garage')!;
     const closed = { ...garage, rooms: garage.rooms!.map((room) => ({ ...room, requires })) };
-    expect(lockedPlaces([closed], save).size).toBe(closed.rooms.length);
+    expect(lockedPlaces([closed], save, content).size).toBe(closed.rooms.length);
     save.activities['led-circuit'] = { completed: true } as never;
-    expect(lockedPlaces([closed], save).size).toBe(0);
+    expect(lockedPlaces([closed], save, content).size).toBe(0);
   });
 });

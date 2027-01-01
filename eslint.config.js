@@ -15,7 +15,7 @@ export default tseslint.config(
   { rules: { '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }] } },
   {
     files: PURE,
-    ignores: ['src/contracts/runtime.ts'],
+    ignores: ['src/contracts/runtime.ts', 'src/contracts/minigame.ts'],
     rules: { 'no-restricted-imports': ['error', { patterns: ['three', 'three/*'] }] },
   },
 );

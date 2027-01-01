@@ -30,6 +30,7 @@ const module = (id: string, steps: ActivityStep[]) => ({
 export default {
   id: 'led-circuit',
   version: 1,
+  subject: 'electronics',
   titleKey: 'led.title',
   summaryKey: 'led.summary',
   level: 'intro',

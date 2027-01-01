@@ -1,11 +1,12 @@
 import type { AnimationClip, Object3D, PerspectiveCamera, Plane, Scene, Texture, WebGLRenderer } from 'three';
+import type { Condition } from './conditions';
 import type { GameContent } from './content';
 import type { Id, Pose, TextKey, Vec3 } from './common';
 import type { AnchorTarget, GameEvents, ScreenAnchor } from './events';
 import type { SaveState } from './save';
 import type { AreaDefinition, InteractionTarget } from './world';
 
-/** Tutto ciò che un modulo può usare. L'unico contratto, con ModelInstance, che conosce Three.js. */
+/** Tutto ciò che un modulo può usare. Con ModelInstance e i minigiochi, l'unico contratto che conosce Three.js. */
 export interface GameContext {
   readonly renderer: WebGLRenderer;
   readonly canvas: HTMLCanvasElement;
@@ -30,6 +31,17 @@ export interface GameContext {
   text(key: TextKey, values?: Readonly<Record<string, string | number>>): string;
   travel(areaId: Id, spawnId?: Id): Promise<void>;
   open(target: InteractionTarget): Promise<void>;
+  /** Le condizioni valgono adesso. */
+  meets(conditions: readonly Condition[] | undefined): boolean;
+  /**
+   * «Portami lì»: mette il giocatore davanti alla postazione o alla persona. Falso se non ci si può ancora arrivare.
+   * Solo dal mondo: prima si chiude la finestra da cui lo si chiede.
+   */
+  goTo(target: InteractionTarget): Promise<boolean>;
+  /** Segna una scoperta e lo annuncia con `discovery:found`. */
+  discover(discoveryId: Id): void;
+  /** Mette un favore nel Libretto e lo annuncia con `favour:offered`. */
+  offer(favourId: Id): void;
   /** Registra chi sa dove si trova un personaggio, una postazione o una parte. Restituisce la funzione che annulla. */
   provideAnchor(kind: AnchorTarget['kind'], locate: (id: Id) => Vec3 | null): () => void;
   /** Posizione nel mondo, dagli stessi fornitori di `provideAnchor`. */
@@ -55,6 +67,13 @@ export interface SaveSession {
   /** Scrive subito ciò che è in attesa. */
   flush(): Promise<void>;
   reset(): Promise<void>;
+  /** La partita come testo, da scaricare come copia di sicurezza. */
+  copy(): string;
+  /**
+   * Sostituisce la partita con una copia. Se va bene il salvataggio si chiude: si ricarica subito la pagina.
+   * 'memory': qui il browser non salva, quindi non si può riprendere.
+   */
+  restore(copy: string): Promise<'ok' | 'corrupt' | 'newer' | 'memory'>;
 }
 
 export interface QualityProfile {
@@ -116,12 +135,13 @@ export interface GameSystem {
 }
 
 /**
- * Esperienza aperta da una postazione: src/{explorer,activities,dialogue}/index.ts,
+ * Esperienza aperta da una postazione: src/{explorer,activities,dialogue,minigames}/index.ts,
  * `export default` di una ExperienceFactory.
  */
 export type ExperienceFactory = (setup: {
   game: GameContext;
   targetId: Id;
+  target: InteractionTarget;
   models: ModelScope;
   /** Pannello HTML accessibile già aperto, con titolo, tasto Chiudi, Esc e focus gestiti dal motore. */
   panel: ExperiencePanel;
@@ -131,7 +151,8 @@ export interface ExperiencePanel {
   /** Copre tutta l'area di gioco sotto il titolo: qui vanno i comandi e si ascolta il mouse (per esempio per ruotare). */
   readonly body: HTMLElement;
   setTitle(title: string): void;
-  close(): void;
+  /** `next`: ciò che si apre subito dopo, per esempio la prossima attività. */
+  close(next?: InteractionTarget): void;
 }
 
 export interface ExperienceInstance {
