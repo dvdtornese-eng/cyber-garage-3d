@@ -17,6 +17,8 @@ import { buildBanners, buildFurniture } from './furniture';
 import { buildGround } from './ground';
 import { Batch } from './kit';
 import { buildPark } from './park';
+import { watchHunts } from './hunts';
+import { buildSecrets } from './secrets';
 import { buildAmbient } from './life';
 import { buildSky } from './sky';
 import { buildSurroundings } from './surroundings';
@@ -48,6 +50,7 @@ const createCampus: AreaFactory = async ({ game }) => {
   buildGround(world, solid);
   const garage = buildGarage(world, solid, glow, game.text('area.garage'));
   buildFurniture(solid, glow);
+  const secrets = buildSecrets(world, solid, glow, game.camera.position);
   const fountain = buildFountain(world, solid, glass, glow);
   const globe = buildGlobe(world);
   const banners = buildBanners(world);
@@ -76,12 +79,18 @@ const createCampus: AreaFactory = async ({ game }) => {
     material.needsUpdate = true;
   }
 
+  const hunts = watchHunts(game);
+
   let time = 0;
   return {
     scene,
-    dispose: () => probe.dispose(),
+    dispose() {
+      hunts.dispose();
+      probe.dispose();
+    },
     update(delta) {
       followQuality();
+      hunts.update(time);
       if (game.reducedMotion) return;
       time += delta;
       globe(time);
@@ -89,6 +98,7 @@ const createCampus: AreaFactory = async ({ game }) => {
       banners(time);
       garage.update(time);
       ambient(time, delta);
+      secrets(time);
     },
   };
 };

@@ -133,7 +133,9 @@ describe('mappa', () => {
 
   it('nella piazza ogni luogo ha il suo nome sulla mappa', () => {
     const view = createProjection(campus.bounds, false);
-    const spots = campus.interactables.map(({ position, labelKey }) => ({
+    // I nascondigli non stanno sulla mappa.
+    const shown = campus.interactables.filter((item) => !('secret' in item));
+    const spots = shown.map(({ position, labelKey }) => ({
       x: view.x(position[0]),
       y: view.y(position[2]),
       text: worldTexts[labelKey as keyof typeof worldTexts],

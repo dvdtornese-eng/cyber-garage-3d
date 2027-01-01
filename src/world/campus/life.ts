@@ -29,6 +29,14 @@ const ALU = '#aeb8c4';
 /** Il robot fa avanti e indietro davanti all'ala destra del Garage. */
 const ROUTE = { from: 6.5, to: 16.2, z: -15.6, speed: 0.75 };
 
+const droneAngle = (time: number) => time * 0.16 + 0.9;
+
+/** Dove sta il drone sulla pianta, dopo tanti secondi di ronda. */
+export function droneAt(time: number): [number, number] {
+  const a = droneAngle(time);
+  return [Math.sin(a) * 9, -5 + Math.cos(a) * 7];
+}
+
 function droneParts(): { body: Mesh; lights: Mesh; rotors: Mesh } {
   const body = new Batch();
   const lights = new Batch();
@@ -177,8 +185,9 @@ export function buildAmbient(world: Group, viewer: Vector3): (time: number, delt
   const length = ROUTE.to - ROUTE.from;
   const move = (time: number, delta: number) => {
     // Un ovale largo sopra la piazza, alto più di lampioni e alberi.
-    const a = time * 0.16 + 0.9;
-    drone.position.set(Math.sin(a) * 9, 7.6 + Math.sin(time * 1.3) * 0.12, -5 + Math.cos(a) * 7);
+    const a = droneAngle(time);
+    const [x, z] = droneAt(time);
+    drone.position.set(x, 7.6 + Math.sin(time * 1.3) * 0.12, z);
     drone.rotation.set(0.06, Math.atan2(Math.sin(a) * 7, Math.cos(a) * 9), Math.sin(time * 0.9) * 0.05);
 
     const near = Math.hypot(viewer.x - rover.position.x, viewer.z - rover.position.z) < 6.5;
