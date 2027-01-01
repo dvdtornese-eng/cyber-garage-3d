@@ -51,8 +51,11 @@ export interface BakedRoomFiles {
   /** Foglio della luce e il suo valore pieno, da luce.json. */
   light: string;
   scale: number;
-  /** Fuori delle finestre: dove stanno e quanto è chiaro. Senza `url` si vede l'esterno vero. */
-  view?: { url?: string; brightness: number; panes: readonly WindowPane[] };
+  /**
+   * Fuori delle finestre: dove stanno e quanto è chiaro. Senza `url` si vede l'esterno vero. I vetri modellati nella
+   * stanza (mesh `vetro` e `vetro-satinato`) prendono il posto di `panes`.
+   */
+  view?: { url?: string; screened?: boolean; brightness: number; panes: readonly WindowPane[] };
   /** Da dove si prendono i riflessi. */
   eye: Triple;
 }
@@ -75,7 +78,7 @@ export async function bakedRoom(
   objects: Object3D[];
   rim: Mesh;
   trim: Trim;
-  glass: Mesh | undefined;
+  glass: readonly Mesh[];
   moving: ReadonlyMap<string, Mesh>;
 }> {
   const loader = new TextureLoader();
@@ -92,9 +95,14 @@ export async function bakedRoom(
   const baked: MeshStandardMaterial[] = [];
   /** Pezzi che la stanza muove da sé, con il nome dato in Blender. */
   const moving = new Map<string, Mesh>();
+  const glass: Mesh[] = [];
   const lows: ({ mesh: Mesh } & LowFirst)[] = [];
   root.traverse((node) => {
     if (!(node instanceof Mesh)) return;
+    if (node.name.startsWith('vetro')) {
+      glass.push(node);
+      return;
+    }
     // Ciò che si muove non ha facce nascoste per sempre: si disegna sempre intero.
     const part = /^vertici-mobile-(.+)-colori$/.exec(node.name)?.[1];
     if (part) moving.set(part, node);
@@ -114,13 +122,14 @@ export async function bakedRoom(
   });
 
   const objects: Object3D[] = [root];
-  let window: Mesh | undefined;
+  const modelled = glass.length > 0;
   if (view) {
     if (outside) outside.colorSpace = SRGBColorSpace;
     const material = new MeshBasicMaterial(outside ? { map: outside } : { color: '#9aa4c4' });
     material.color.multiplyScalar(view.brightness);
+    for (const pane of glass) pane.material = material;
     // Le finestre di una stanza in una mesh sola.
-    const panes = view.panes.map(({ width, height, at, turn, mirrored }) => {
+    const panes = (modelled ? [] : view.panes).map(({ width, height, at, turn, mirrored }) => {
       const pane = new PlaneGeometry(width, height).rotateY(turn).translate(...at);
       if (mirrored) {
         const uv = pane.getAttribute('uv');
@@ -128,8 +137,11 @@ export async function bakedRoom(
       }
       return pane;
     });
-    window = new Mesh(mergeGeometries(panes), material);
-    objects.push(window);
+    if (!modelled) {
+      const window = new Mesh(mergeGeometries(panes), material);
+      objects.push(window);
+      glass.push(window);
+    }
     for (const pane of panes) pane.dispose();
   }
 
@@ -137,7 +149,7 @@ export async function bakedRoom(
   const reflections = game.photograph(model, eye, () => {
     // Nei riflessi bastano colore e luce: con i materiali veri ogni stanza farebbe compilare una seconda serie di shader.
     root.traverse((node) => {
-      if (!(node instanceof Mesh) || node.name === 'luci') return;
+      if (!(node instanceof Mesh) || node.name === 'luci' || glass.includes(node)) return;
       const material = node.material as MeshStandardMaterial;
       finished.set(node, material);
       const plain = new MeshBasicMaterial({
@@ -161,11 +173,11 @@ export async function bakedRoom(
   }
   for (const material of baked) material.envMap = reflections;
   // Nella foto dei riflessi basta un vetro chiaro; adesso diventa trasparente.
-  const glass = view?.url ? undefined : window;
-  if (glass) {
-    (glass.material as Material).dispose();
-    glass.material = windowGlass(reflections);
-  }
+  if (!view?.url)
+    for (const pane of glass) {
+      (pane.material as Material).dispose();
+      pane.material = windowGlass(reflections, view?.screened || pane.name === 'vetro-satinato');
+    }
   const rim = rimOf(room, materials);
   let shown: View = 'inside';
   const trim: Trim = (view) => {
@@ -190,7 +202,7 @@ export async function bakedRoom(
     objects: [...objects, rim],
     rim,
     moving,
-    glass,
+    glass: view?.url ? [] : glass,
     trim,
   };
 }

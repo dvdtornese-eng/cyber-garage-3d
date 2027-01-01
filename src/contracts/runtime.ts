@@ -178,6 +178,8 @@ export interface ExperienceInstance {
   /** Il motore tiene aggiornate le proporzioni della camera. */
   /** `contact`: raggio delle ombre di contatto in metri, circa un decimo del soggetto. */
   view?: { scene: Scene; camera: PerspectiveCamera; contact?: number };
+  /** Il pannello copre quasi tutto: il mondo dietro resta fermo all'ultima immagine e non si ridisegna. */
+  still?: boolean;
   update?(delta: number): void;
   dispose?(): void;
 }

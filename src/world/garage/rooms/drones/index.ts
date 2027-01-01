@@ -4,7 +4,6 @@
 import { CircleGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import lightUrl from '../../../../assets/rooms/drones-light.webp?url';
-import viewUrl from '../../../../assets/rooms/hangar-view.webp?url';
 import light from '../../../../assets/rooms/drones-light.json';
 import { BUILD_BENCH, CONSOLE } from '../../../../content/rooms/garage-drones';
 import { bakedRoom } from '../../baked-room';
@@ -62,14 +61,13 @@ const createDrones: RoomFactory = async (tools) => {
     turn: 0,
     mirrored,
   });
-  const { objects, rim, trim, moving } = await bakedRoom(
+  const { objects, rim, trim, glass, moving } = await bakedRoom(
     tools,
     {
       model: 'room-drones',
       light: lightUrl,
       scale: light.scala,
       view: {
-        url: viewUrl,
         brightness: 1.15,
         panes: [
           pane(2.75, false),
@@ -106,6 +104,8 @@ const createDrones: RoomFactory = async (tools) => {
   return {
     objects: [...objects, monitors, drone, bench],
     rim,
+    glass,
+    facade: 'back',
     trim(view) {
       trim(view);
       discs.visible = view !== 'far';
