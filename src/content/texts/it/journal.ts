@@ -30,6 +30,7 @@ export default {
   'journal.favour': '{title} ({name})',
   'journal.diary.empty': 'Qui si scrive da solo ciò che finisci.',
   'journal.before': 'prima del Libretto',
+  'journal.diary.favour': 'Un favore per {name}',
   'journal.games': 'Giochi trovati',
   'journal.games.level': 'Livello {n} superato',
   'journal.games.found': 'Trovato',

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '../../src/content';
+import { newMinigame } from '../../src/contracts/minigame';
 import { newSave, type ActivityProgress } from '../../src/contracts';
-import { continueWith, diary, districts, opensAfter } from '../../src/ui/journal/model';
+import { continueWith, diary, districts, favoursWon, opensAfter } from '../../src/ui/journal/model';
 
 const done = (lastAt: number | null): ActivityProgress => ({
   activityVersion: 1,
@@ -51,5 +52,15 @@ describe('Libretto', () => {
   it('ciò che si sa fare continua la frase dopo «So»', () => {
     const texts = [...content.activities.values()].flatMap((activity) => activity.learnedKeys ?? []);
     expect(texts.filter((key) => !/^\p{Ll}/u.test(content.texts.get(key)!))).toEqual([]);
+  });
+
+  it('un favore chiuso con un gioco ha la sua riga nel Diario, solo se è stato chiesto', () => {
+    const save = newSave();
+    save.minigames['radio-tuner'] = { ...newMinigame(), reached: 1 };
+    expect(favoursWon(save, content)).toEqual([]);
+    save.favours = ['una-voce-nel-fruscio'];
+    expect(favoursWon(save, content).map((favour) => favour.id)).toEqual(['una-voce-nel-fruscio']);
+    save.minigames = {};
+    expect(favoursWon(save, content)).toEqual([]);
   });
 });
