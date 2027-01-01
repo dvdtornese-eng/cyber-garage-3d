@@ -39,7 +39,6 @@ const createNetworkRoom: RoomFactory = async (tools) => {
       view: {
         screened: true,
         brightness: 1.15,
-        panes: [{ width: 3.6, height: 2.8, at: [5.17, 2.7, -0.4], turn: -Math.PI / 2, mirrored: true }],
       },
       eye: [-1, 1.7, 0.4],
       gloss: 0.22,

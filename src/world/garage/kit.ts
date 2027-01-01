@@ -233,8 +233,6 @@ export interface RoomInstance {
   glass?: readonly Mesh[];
   /** Da che parte danno: la piazza davanti, se non si dice altro. */
   facade?: Facade;
-  /** I vetri danno su un cortile modellato nella stanza stessa: la piazza non si disegna. */
-  courtyard?: boolean;
   /** Al massimo tre. */
   lights: readonly RoomLight[];
   /** Movimento delle parti decorative; `time` in secondi. */
