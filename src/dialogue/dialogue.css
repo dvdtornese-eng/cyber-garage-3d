@@ -178,8 +178,22 @@
   .cg-dialogue .cg-choices {
     gap: 0.4em;
   }
+  .cg-dialogue .cg-choices button {
+    min-height: 40px;
+  }
   .cg-dialogue button {
     padding: 0.25em 0.75em;
+  }
+  /* Il ruolo sotto il nome e il volto piccolo lasciano spazio alla battuta. */
+  .cg-dialogue .cg-who span {
+    display: none;
+  }
+  .cg-dialogue .cg-faced {
+    padding-left: 3.2rem;
+  }
+  .cg-dialogue .cg-faced .cg-mascot {
+    width: 2.6rem;
+    height: 2.6rem;
   }
   .cg-dialogue .cg-tip {
     display: none;
