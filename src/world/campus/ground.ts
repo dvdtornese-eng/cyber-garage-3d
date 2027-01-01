@@ -59,14 +59,15 @@ type Quad = [Point3, Point3, Point3, Point3];
 /** Aggiunge un pezzo alla mesh di pietra, legno e metallo. */
 type Piece = (geometry: BufferGeometry, color: string, kind: SurfaceKind) => void;
 
-export function buildGround(world: Group, _solid: Batch): void {
+/** `court`: anche il cortile dietro il Garage, che si vede solo dalle finestre. */
+export function buildGround(world: Group, _solid: Batch, court = false): void {
   const maps = textures();
   const built: BufferGeometry[] = [];
   const led: BufferGeometry[] = [];
   const piece: Piece = (geometry, color, kind) => built.push(paint(geometry, color, kind));
 
   lawn(world, maps);
-  paving(world, maps);
+  paving(world, maps, court);
   stoneRings(piece);
   kerbs(piece);
   pathEdges(piece);
@@ -190,7 +191,7 @@ function onPath(x: number, z: number, margin: number): boolean {
 /* ------------------------------------------------------------------- lastre */
 
 /** Le lastre di piazza, viale, vialetti e la soglia scura davanti all'ingresso. */
-function paving(world: Group, maps: Maps): void {
+function paving(world: Group, maps: Maps, court: boolean): void {
   /** Coordinate delle lastre prese dal mondo: i pezzi combaciano fra loro. */
   const flat = (
     w: number,
@@ -212,6 +213,7 @@ function paving(world: Group, maps: Maps): void {
     flat(28, 3, 0, Y.plaza, -22.5),
     flat(13.4, 3, 0, Y.inlay, -16, '#a7a29c'),
   ];
+  if (court) parts.push(flat(25.5, 7.6, 7, Y.inlay, -25.4, '#c9c3bd'));
   // Vialetti: le lastre seguono la curva.
   const steps = 32;
   const wide = (PATH_HALF * 2) / PLAZA_M;
