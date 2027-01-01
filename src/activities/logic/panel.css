@@ -295,6 +295,7 @@
   font-weight: 700;
 }
 /* Finito il lavoro, i comandi attorno alla scena si tolgono. */
-dialog.cg-ending :is(.bench-controls, .robot-controls, .net-tray, .vibe-cards, .workspace-toolbar, .bench-keys) {
+dialog.cg-ending
+  :is(.bench-controls, .robot-controls, .net-tray, .vibe-cards, .workspace-toolbar, .bench-keys) {
   visibility: hidden;
 }
