@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import lightUrl from '../../assets/rooms/ideas-light.webp?url';
 import light from '../../assets/rooms/ideas-light.json';
-import { LAMP, TABLE } from '../../content/rooms/garage-ideas';
+import { LAMP, TABLE, WALL_MAP } from '../../content/rooms/garage-ideas';
+import { mapTexture } from '../../world/garage/rooms/ideas/screens';
 import { addRoom } from '../shell/room';
 import { createStage, keepWidth } from '../shell/stage';
 import type { ShellContext } from '../shell/types';
@@ -26,7 +27,7 @@ const LOOKS: Record<Look, [color: string, roughness: number, metalness: number]>
 };
 
 export function createShadowScene(
-  context: Pick<ShellContext, 'environment' | 'models' | 'quality'>,
+  context: Pick<ShellContext, 'environment' | 'models' | 'quality' | 't'>,
   parts: readonly Part[],
   shape: Solid,
   target: Pose,
@@ -43,6 +44,19 @@ export function createShadowScene(
     at: [-TABLE.x, 0, -TABLE.z],
     glow: 0.9,
   });
+
+  // La lavagna della stanza, abbassata: è quella vera e non ruba lo sguardo al telo.
+  const map = mapTexture(
+    context.t('ideas.map.idea'),
+    ['notes', 'links', 'project', 'code', 'try', 'friends'].map((id) => context.t(`ideas.map.${id}`)),
+  );
+  const board = mesh(
+    new THREE.PlaneGeometry(WALL_MAP.w, WALL_MAP.h),
+    new THREE.MeshBasicMaterial({ map, color: new THREE.Color().setScalar(0.18) }),
+    [-4.974 - TABLE.x, WALL_MAP.y, WALL_MAP.z - TABLE.z],
+  );
+  board.rotation.y = Math.PI / 2;
+  board.castShadow = board.receiveShadow = false;
 
   const metal = standard('#3a3f47', 0.42, 0.7);
   const brass = standard('#c9a56a', 0.35, 0.8);
@@ -111,9 +125,38 @@ export function createShadowScene(
   mesh(new THREE.SphereGeometry(0.032, 16, 12), shell, [0, -0.035, 0], hood);
   const bulb = keep(new THREE.MeshBasicMaterial({ color: '#ffe2ad' }));
   mesh(new THREE.SphereGeometry(0.028, 16, 12), bulb, [0, 0.035, 0], hood).castShadow = false;
-  const beam = new THREE.PointLight('#ffd9a0', 0.08, 2.4);
-  beam.position.copy(head).addScaledVector(aim, 0.24);
+  // Il bordo del cappuccio prende la luce della lampadina: anche da dietro si vede che è accesa.
+  const lip = mesh(
+    new THREE.TorusGeometry(0.073, 0.005, 8, 40).rotateX(Math.PI / 2),
+    bulb,
+    [0, 0.075, 0],
+    hood,
+  );
+  lip.castShadow = false;
+  const beam = new THREE.PointLight('#ffd9a0', 0.3, 2.4);
+  beam.position.copy(head).addScaledVector(aim, 0.16);
   scene.add(beam);
+  const air = keep(new THREE.CylinderGeometry(0.2, 0.07, 0.36, 40, 1, true).translate(0, 0.255, 0));
+  const fade = new Float32Array(air.getAttribute('position').count * 3);
+  for (let i = 0; i < fade.length / 3; i++)
+    fade.fill(0.435 - air.getAttribute('position').getY(i), i * 3, i * 3 + 3);
+  air.setAttribute('color', new THREE.BufferAttribute(fade, 3));
+  const glow = mesh(
+    air,
+    new THREE.MeshBasicMaterial({
+      color: '#ffd9a0',
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.32,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      fog: false,
+    }),
+    [0, 0, 0],
+    hood,
+  );
+  glow.castShadow = glow.receiveShadow = false;
 
   // Il telo davanti alla lavagna, con la sua asta di legno sopra e sotto.
   const shadow = createShadow(shape, target);
@@ -172,6 +215,7 @@ export function createShadowScene(
     dispose(): void {
       removeRoom();
       shadow.dispose();
+      map.dispose();
       stage.dispose();
     },
   };

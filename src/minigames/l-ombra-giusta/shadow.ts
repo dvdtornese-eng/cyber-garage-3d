@@ -5,8 +5,10 @@ import { project, type Pose, type Solid } from './logic';
 
 const WIDE = 768;
 const HIGH = 576;
-/** Il quadrato in cui cade l'ombra, al centro del telo. */
-const SIDE = 500;
+/** Il quadrato in cui cade l'ombra: sta in basso, sotto il cartellino del livello anche nelle finestre piccole. */
+const SIDE = 460;
+const LEFT = (WIDE - SIDE) / 2;
+const TOP = HIGH - SIDE - 12;
 
 /** Tutti i triangoli girati nello stesso verso, così riempiti insieme fanno una macchia sola. */
 function trace(c: CanvasRenderingContext2D, flat: Float32Array): void {
@@ -59,7 +61,7 @@ export function createShadow(shape: Solid, target: Pose) {
   const cloth = canvas(WIDE, HIGH);
   const back = cloth.getContext('2d');
   if (back) {
-    const pool = back.createRadialGradient(WIDE / 2, HIGH / 2, 60, WIDE / 2, HIGH / 2, 520);
+    const pool = back.createRadialGradient(WIDE / 2, TOP + SIDE / 2, 60, WIDE / 2, TOP + SIDE / 2, 520);
     pool.addColorStop(0, '#f1e6d2');
     pool.addColorStop(0.6, '#d2c4ac');
     pool.addColorStop(1, '#8d8172');
@@ -80,7 +82,7 @@ export function createShadow(shape: Solid, target: Pose) {
       if (!paint) return;
       paint.drawImage(cloth, 0, 0);
       paint.save();
-      paint.translate((WIDE - SIDE) / 2, (HIGH - SIDE) / 2);
+      paint.translate(LEFT, TOP);
       project(shape, pose, SIDE, flat);
       trace(paint, flat);
       paint.fillStyle = 'rgba(46, 28, 18, 0.64)';
