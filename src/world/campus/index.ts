@@ -14,6 +14,7 @@ import { withSurfaces } from '../../rendering/surfaces';
 import { buildGarage } from './building';
 import { buildFountain, buildGlobe } from './features';
 import { buildBanners, buildFurniture } from './furniture';
+import { buildBackyard } from './backyard';
 import { buildGround } from './ground';
 import { Batch } from './kit';
 import { buildPark } from './park';
@@ -50,6 +51,7 @@ const createCampus: AreaFactory = async ({ game }) => {
   buildGround(world, solid);
   const garage = buildGarage(world, solid, glow, game.text('area.garage'));
   buildFurniture(solid, glow);
+  const yard = buildBackyard(world, solid, glow);
   const secrets = buildSecrets(world, solid, glow, game.camera.position);
   const fountain = buildFountain(world, solid, glass, glow);
   const globe = buildGlobe(world);
@@ -99,6 +101,7 @@ const createCampus: AreaFactory = async ({ game }) => {
       garage.update(time);
       ambient(time, delta);
       secrets(time);
+      yard(time);
     },
   };
 };

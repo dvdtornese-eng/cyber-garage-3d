@@ -97,16 +97,14 @@ function roof(shell: Shell, rand: () => number, { x, z, w }: Building, y: number
 }
 
 function building(shell: Shell, rand: () => number, spec: Building, tone: number): void {
-  const { x, z, w, d, floors, style, crown } = spec;
+  const { x, w, d, floors, style, crown } = spec;
   const top = LOBBY + floors * FLOOR;
   const seen = faces(spec);
   const main = seen.reduce((best, face) => (facing(face) > facing(best) ? face : best));
-  // Dietro il garage il piede non si vede: restano solo le vetrine spente.
-  const hidden = z < -30 && Math.abs(x) < 16;
   for (const face of seen) {
     const [fx, fz, turn, width] = face;
     shell.face(fx, fz, turn);
-    const role: Role = hidden ? 'back' : face === main ? 'main' : 'side';
+    const role: Role = face === main ? 'main' : 'side';
     base(shell, rand, { width, role, tone, turn, banner: style !== 'terrace' }, tone);
     MODULES[style](shell, rand, { style, width, from: LOBBY, floors, tone });
     // Coronamento sottile e parapetto della terrazza.

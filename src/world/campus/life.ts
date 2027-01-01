@@ -37,7 +37,7 @@ export function droneAt(time: number): [number, number] {
   return [Math.sin(a) * 9, -5 + Math.cos(a) * 7];
 }
 
-function droneParts(): { body: Mesh; lights: Mesh; rotors: Mesh } {
+export function droneParts(): { body: Mesh; lights: Mesh; rotors: Mesh } {
   const body = new Batch();
   const lights = new Batch();
   const rotors = new Batch();
