@@ -137,6 +137,9 @@ const colliders: Collider[] = [
 
 const at = ([x, z]: Point): [number, number, number] => [x, 0, z];
 
+/** Dove sta il robot delle consegne: la piazza lo aggiorna mentre si muove (src/world/campus/life.ts). */
+export const roverSpot: [number, number, number] = [8.5, 0, -15.6];
+
 export default {
   id: 'campus',
   nameKey: 'area.campus',
@@ -191,6 +194,18 @@ export default {
       secret: true,
       requires: [{ kind: 'discovered', discoveryId: 'la-canalina' }],
       actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'salta-la-canalina' }],
+    },
+    {
+      // Il robot delle consegne: si rigioca da lui, dovunque si sia fermato.
+      id: 'delivery-rover',
+      labelKey: 'station.delivery-rover',
+      position: roverSpot,
+      radius: 2.6,
+      labelHeight: 1.3,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'discovered', discoveryId: 'il-giro-del-robot' }],
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'una-linea-sola' }],
     },
     {
       id: 'lawn-laptop',

@@ -2,7 +2,7 @@
 // i getti della fontana che «chiedono» a chi resta sul bordo e la canalina seguita fino in fondo.
 
 import type { GameContext, Posture } from '../../contracts';
-import { layout } from '../../content/areas/campus';
+import { layout, roverSpot } from '../../content/areas/campus';
 import { droneAt } from './life';
 
 const SECTORS = 8;
@@ -91,6 +91,9 @@ export function watchHunts(game: GameContext) {
       last[1] = z;
       still = moved || !onRim(x, z) ? 0 : still + delta;
       if (still >= STILL && !found('la-fontana-chiede')) game.discover('la-fontana-chiede');
+      // Chi si avvicina al robot fermo legge il suo coperchio.
+      if (!found('il-giro-del-robot') && Math.hypot(x - roverSpot[0], z - roverSpot[2]) < 2.2)
+        game.discover('il-giro-del-robot');
       if (!found('la-canalina')) {
         const along = followDrain(drain, x, z);
         if (along === 'done') game.discover('la-canalina');
