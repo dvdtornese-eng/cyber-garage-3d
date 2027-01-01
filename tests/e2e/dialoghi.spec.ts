@@ -60,6 +60,8 @@ for (const area of ['campus', 'garage']) {
   test(`${area}: chi parla resta in vista, a tre grandezze di schermo`, async ({ page }) => {
     const problems: string[] = [];
     page.on('pageerror', (error) => problems.push(error.message));
+    // Uno shader che non compila si vede solo in console.
+    page.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
     await page.goto('/apps/cyber-garage-3d/?debug');
     await page.getByRole('button', { name: 'Nuova partita' }).click();
     await expect(page.getByText('Preparo l’ambiente…')).toBeHidden();

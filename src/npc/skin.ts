@@ -19,7 +19,9 @@ if (metalnessFactor > 0.08 && metalnessFactor < 0.55) {
 const FILL = `{
   IncidentLight faceLight;
   faceLight.direction = normalize(vec3(-0.45, 0.3, 0.84));
-  faceLight.color = faceFill;
+  // Una stoffa bianca ne prende quanta basta: di più brillerebbe come una lampada.
+  float pale = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+  faceLight.color = faceFill * min(1.0, 0.35 / max(0.01, pale * faceFill.g));
   RE_Direct(faceLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
 }`;
 
