@@ -27,6 +27,7 @@ export default {
   'npc.nives.hello.1': 'Buongiorno! Occhio al vaso, che sta ascoltando.',
   'npc.nives.hello.2': 'Ciao. Il basilico ti saluta, a modo suo.',
   'npc.nives.cheer': 'Bel lavoro! Si vede dalla faccia.',
+  'npc.nives.cheer.basil-water': 'Le foglie sono già più alte. Hai la mano giusta.',
   'npc.nives.cheer.led-circuit': 'Ho visto quella luce: gran bella idea!',
 
   'npc.tullio.name': 'Tullio',
@@ -67,6 +68,7 @@ export default {
   'npc.ada.hello.3': 'Dal quadro sul muro esce una luce calda. Dentro i cavi sono annodati, lo so.',
   'npc.ada.cheer': 'Ottimo lavoro. Rimetti gli attrezzi a posto, poi festeggia.',
   'npc.ada.cheer.untangle': 'Il quadro senza nodi. Lasciami godere il momento.',
+  'npc.ada.cheer.led-drawer': 'Un cassetto in ordine! Non lo vedevo da settembre.',
   'npc.ada.cheer.led-circuit': 'Circuito chiuso e luce accesa. Ottimo lavoro!',
 
   'npc.rocco.name': 'Rocco',
@@ -77,6 +79,7 @@ export default {
   'npc.rocco.cheer': 'Forte! Gino ha visto tutto e approva.',
   'npc.rocco.cheer.led-circuit': 'Luce accesa! Magari una la metto anche a Gino.',
   'npc.rocco.cheer.robot-arm': 'Il braccio ha preso la scatola al primo colpo. Gino, impara.',
+  'npc.rocco.cheer.gino-prop': 'Gino vola! Lo sapevo che era solo un’elica.',
   'npc.rocco.cheer.drone-build': 'È decollato! Gino è geloso.',
 
   'campus.ask': 'Che cosa state combinando?',
@@ -193,7 +196,7 @@ export default {
   'dlg.ada.ask-board': 'Che cos’è quella scheda?',
   'dlg.ada.board-tip': 'Un piccolo computer senza il vestito. Se la smonti con gli occhi, fa meno paura.',
 
-  'dlg.rocco.hello': 'Piacere, Rocco. Questo è Gino, il mio drone. Non vola. Ancora.',
+  'dlg.rocco.hello': 'Piacere, Rocco. Ho un drone, Gino. Non vola. Ancora.',
   'dlg.rocco.again': 'Ciao! Gino manda i suoi saluti da terra.',
   'dlg.rocco.open': 'Luce accesa, quindi Robotica è aperta! Il braccio aspetta al banco di prova.',
   'dlg.rocco.done': 'Il braccio obbedisce! Ora si è aperta Sicurezza e reti: di là c’è Miro.',
@@ -206,7 +209,7 @@ export default {
   'dlg.rocco.ask-help': 'Ti serve una mano?',
   'dlg.rocco.gino-ask': 'Gino non si alza e io non vedo più niente. Gli dai un’occhiata alle eliche?',
   'dlg.rocco.yes': 'Ci provo io.',
-  'dlg.rocco.gino-yes': 'Grandioso. È sul banco dei droni, qui in Officina. Io tengo il fiato.',
+  'dlg.rocco.gino-yes': 'Grandioso. È sul banco dei droni, in Officina. Io tengo il fiato.',
   'dlg.rocco.ask-gino': 'Dov’è Gino?',
   'dlg.rocco.gino-where': 'Sul banco dei droni in Officina, a fare il broncio.',
   'dlg.rocco.gino-thanks': 'Ho visto Gino per aria! Era davanti a destra, eh? Non lo dico a nessuno.',
