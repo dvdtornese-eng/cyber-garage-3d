@@ -173,17 +173,17 @@ test('dalla piazza si entra nel garage con E, i muri tengono e la posizione rest
   const [, y, z] = await camera(page);
   expect(z).toBeLessThanOrEqual(8.06);
   expect(y).toBeLessThanOrEqual(4.41);
-  // Poi di lato attraverso il varco dell'area pausa, fino alla sua parete est.
+  // Poi di lato attraverso il varco dell'area pausa, fino al mobile dei giochi contro la sua parete est.
   // La camera è tornata alle spalle di chi indietreggiava: «indietro» ora riporta verso il centro.
   await steady(page);
   await hold(page, ['KeyS'], (at) => at[2]! < 3);
   await steady(page);
-  // Di corsa: è il tratto più lungo, e la parete deve tenere anche a chi corre.
+  // Di corsa: è il tratto più lungo, e l'ostacolo deve tenere anche a chi corre.
   await page.keyboard.down('ShiftLeft');
   await page.keyboard.down('ArrowRight');
   await expect
     .poll(async () => (await player(page))[0], { timeout: process.env.CI ? 180_000 : 30_000 })
-    .toBeCloseTo(20.05, 2);
+    .toBeCloseTo(19.325, 2);
   await page.keyboard.up('ArrowRight');
   await page.keyboard.up('ShiftLeft');
   await settled(page);
