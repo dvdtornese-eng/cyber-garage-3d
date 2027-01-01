@@ -267,6 +267,36 @@ const student = (id: string, topic: string): DialogueDefinition => ({
   ],
 });
 
+const teoBag = favourTalk('teo', 'bag', 'lo-zaino-dimenticato', {
+  kind: 'activity-completed',
+  activityId: 'forgotten-bag',
+});
+
+const linaTurns = favourTalk('lina', 'turns', 'il-divano-occupato', {
+  kind: 'activity-completed',
+  activityId: 'break-turns',
+});
+
+/** Aggiunge il discorso di un favore a chi ha già il suo: la richiesta sta fra le scelte di ogni saluto. */
+function withFavour(
+  dialogue: DialogueDefinition,
+  favour: ReturnType<typeof favourTalk>,
+  greetings: readonly string[],
+): DialogueDefinition {
+  return {
+    ...dialogue,
+    entries: [favour.entry, ...dialogue.entries],
+    nodes: [
+      ...dialogue.nodes.map((node) =>
+        greetings.includes(node.id) && node.choices
+          ? { ...node, choices: [...favour.ask, ...node.choices] }
+          : node,
+      ),
+      ...favour.nodes,
+    ],
+  };
+}
+
 /** Teo è di casa in Stampa 3D: prima un consiglio, poi i complimenti. */
 const teo: DialogueDefinition = {
   id: 'teo',
@@ -333,7 +363,7 @@ export default [
   rocco,
   amalStudio,
   miroNet,
-  ballTalk(student('lina', 'notes')),
-  teo,
+  withFavour(ballTalk(student('lina', 'notes')), linaTurns, ['hello', 'again', 'done']),
+  withFavour(teo, teoBag, ['hello', 'again', 'done', 'printed']),
   tullioDrones,
 ] satisfies DialogueDefinition[];

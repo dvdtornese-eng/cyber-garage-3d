@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ModelDefinition } from '../../src/contracts';
 import { disposeTree } from '../../src/rendering/dispose';
 import { createModelCache } from '../../src/rendering/models';
-import { createAutoQuality, startingLevel } from '../../src/rendering/quality';
+import { createAutoQuality, pixelRatioFor, startingLevel } from '../../src/rendering/quality';
 
 const setup = () => {
   const geometry = new BoxGeometry();
@@ -78,7 +78,20 @@ describe('qualità di partenza', () => {
   it('è alta sui computer capaci e scende su quelli lenti', () => {
     expect(startingLevel('ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro)', 12)).toBe('high');
     expect(startingLevel('ANGLE (NVIDIA GeForce GTX 1650 Direct3D11)', 8)).toBe('high');
-    expect(startingLevel('ANGLE (Intel(R) UHD Graphics 620 Direct3D11)', 8)).toBe('medium');
+    expect(startingLevel('ANGLE (AMD Radeon RX 6600 Direct3D11)', 12)).toBe('high');
+    for (const gpu of [
+      'Intel(R) Iris(R) Xe Graphics',
+      'AMD Radeon(TM) Graphics',
+      'AMD Radeon(TM) Vega 8 Graphics',
+    ])
+      expect(startingLevel(`ANGLE (${gpu} Direct3D11)`, 8)).toBe('medium');
+    expect(startingLevel('ANGLE (Intel(R) UHD Graphics 620 Direct3D11)', 8)).toBe('low');
     expect(startingLevel('ANGLE (Google, Vulkan (SwiftShader Device))', 8)).toBe('low');
+  });
+
+  it('su uno schermo grande non disegna più punti del dovuto', () => {
+    const low = { level: 'low', pixelRatio: 1 } as const;
+    expect(pixelRatioFor(low, 1280, 720)).toBe(1);
+    expect(pixelRatioFor(low, 3840, 2160) ** 2 * 3840 * 2160).toBeCloseTo(1.2e6);
   });
 });

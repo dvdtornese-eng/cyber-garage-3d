@@ -41,6 +41,7 @@ import { POSTS as GARAGE_POSTS, STYLES } from '../content/npcs/garage';
 import { SEATS } from '../content/rooms/garage-break';
 import { createNavigator, type Navigator } from '../navigation';
 import { createGaze, type Gaze } from './gaze';
+import { createKeepsakes } from './keepsakes';
 import { CAMPUS_KEY, NEWS_FLAG, campusFlags, evolve, readCampus } from './logic/campus';
 import {
   WALK_SPEED,
@@ -142,6 +143,7 @@ interface Character {
 
 export default ((game) => {
   const characters = new Map<Id, Character>();
+  const keepsakes = createKeepsakes(game);
   /** Copie ricolorate, da liberare uscendo. */
   const paints: Material[] = [];
   const memories = new Map<Id, Memory>();
@@ -351,6 +353,13 @@ export default ((game) => {
   });
   game.events.on('dialogue:ended', () => (talkingTo = null));
   game.events.on('favour:offered', updateMarks);
+  // Chi tiene a una scoperta fatta lì vicino la commenta.
+  game.events.on('discovery:found', ({ discoveryId }) => {
+    for (const c of characters.values()) {
+      const line = `npc.${c.definition.id}.found.${discoveryId}`;
+      if (has(line) && distanceTo(c) <= REACT_DISTANCE) bark(c, line);
+    }
+  });
   // Dopo una partita commenta solo chi ha qualcosa da dire proprio su quel gioco.
   game.events.on('minigame:finished', ({ minigameId, won }) => {
     // I complimenti vanno a chi ce l'ha fatta.
@@ -582,6 +591,7 @@ export default ((game) => {
       plan = plannerFor(navigator);
       updateGates();
       touchCampus();
+      keepsakes.entered(definition.id, instance.scene, instance.sees?.bind(instance));
 
       // All'aperto si vedono tutti insieme, quindi ne entrano quanti ne regge la qualità. Tra le stanze
       // entrano tutti, e il tetto vale per chi si disegna.
@@ -666,6 +676,7 @@ export default ((game) => {
     },
 
     areaLeaving() {
+      keepsakes.leaving();
       generation++;
       talkingTo = null;
       for (const c of characters.values()) {
@@ -682,7 +693,9 @@ export default ((game) => {
 
     update(delta) {
       // Dietro il menu il campus sta fermo.
-      if (game.mode === 'menu' || characters.size === 0) return;
+      if (game.mode === 'menu') return;
+      keepsakes.update(delta, game.locate(PLAYER));
+      if (characters.size === 0) return;
       clock += delta;
       heartbeat += delta;
       if (heartbeat >= HEARTBEAT) {

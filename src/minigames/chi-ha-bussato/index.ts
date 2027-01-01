@@ -1,0 +1,191 @@
+// «Leggi il cartellino: fai entrare solo chi può.» Un pacchetto per volta, sinistra fuori e destra dentro.
+
+import { key, make } from '../shell/dom';
+import type { ShellFactory } from '../shell/types';
+import { createGame, current, decide, ERRORS_ALLOWED, isOver, openPorts, worst, type Packet } from './logic';
+import { createKnockScene } from './scene';
+import './view.css';
+
+/** Secondi: arrivo, uscita, errore da leggere, avviso di metà partita. */
+const ARRIVE = 0.45;
+const LEAVE = 0.4;
+const EXPLAIN = 1.6;
+const NOTICE = 3;
+
+type Phase = 'arrive' | 'wait' | 'explain' | 'leave' | 'notice';
+
+const create: ShellFactory = (context) => {
+  const { level, seed, calm, host, t, sound, hint, finish, tone } = context;
+  const game = createGame(level, seed);
+  const { rules, fields, seconds, later } = game.level;
+  const view = createKnockScene(context);
+
+  const card = make('div', 'kn-rules');
+  const list = make('ol');
+  card.append(make('p', 'kn-head', t('mg-knock.card')), list);
+  if (rules.length > 1) card.append(make('p', 'kn-first', t('mg-knock.first')));
+  const tag = make('div', 'kn-tag');
+  const count = make('p', 'kn-count');
+  const values = make('dl');
+  const timer = make('div', 'kn-timer');
+  const bar = make('span');
+  timer.append(bar);
+  timer.hidden = calm;
+  tag.append(count, values, timer);
+  // Chi non vede la stanza sente da qui ogni pacchetto e ogni errore.
+  tag.setAttribute('aria-live', 'polite');
+  const errors = make('p', 'kn-errors');
+  const out = key(t('mg-knock.out'), 'out', () => answer(false), 'cg-btn kn-key');
+  const into = key(t('mg-knock.in'), 'in', () => answer(true), 'cg-btn kn-key');
+  const keys = make('div', 'kn-keys');
+  keys.append(out, errors, into);
+  host.append(card, tag, keys);
+
+  let phase: Phase = 'arrive';
+  let time = 0;
+  let enters = false;
+
+  const ports = () => {
+    const [a, b] = openPorts(game);
+    return t('mg-knock.or', { a: a!, b: b! });
+  };
+
+  function drawRules(): void {
+    list.replaceChildren(...rules.map((id) => make('li', '', t(`mg-knock.r.${id}`, { ports: ports() }))));
+    list.append(make('li', 'kn-rest', t('mg-knock.r.none')));
+  }
+
+  const fieldsOf = (packet: Packet) =>
+    fields.map((field): [string, string] => {
+      if (field === 'badge') return [t('mg-knock.f.badge'), packet.badge ?? t('mg-knock.f.nobadge')];
+      if (field === 'port') return [t('mg-knock.f.port'), String(packet.port)];
+      if (field === 'invite')
+        return [t('mg-knock.f.invite'), t(packet.invited ? 'mg-knock.f.yes' : 'mg-knock.f.no')];
+      const tags = [
+        packet.tech ? t('mg-knock.f.tech') : '',
+        packet.listed ? t('mg-knock.f.listed') : '',
+      ].filter(Boolean);
+      return [t('mg-knock.f.tags'), tags.join(', ') || t('mg-knock.f.plain')];
+    });
+
+  /** Il prossimo pacchetto parte: cartellino, etichetta e voce dicono le stesse cose. */
+  function bring(): void {
+    const packet = current(game)!;
+    const pairs = fieldsOf(packet);
+    const head = t('mg-knock.packet', { n: game.index + 1, total: game.queue.length });
+    count.textContent = head;
+    values.replaceChildren(
+      ...pairs.flatMap(([name, value]) => [make('dt', '', name), make('dd', '', value)]),
+    );
+    view.print(packet.badge ?? '—', String(fields.includes('port') ? packet.port : ''));
+    view.door('wait');
+    view.arrive(0);
+    for (const item of list.children) item.classList.remove('kn-decided');
+    hint('');
+    bar.style.transform = 'scaleX(1)';
+    phase = 'arrive';
+    time = 0;
+  }
+
+  /** A metà partita del quarto livello le porte cambiano, e lo si dice prima. */
+  function next(): void {
+    if (later && game.index === game.level.packets / 2) {
+      drawRules();
+      card.classList.add('kn-changed');
+      values.replaceChildren();
+      count.textContent = t('mg-knock.change', { ports: ports() });
+      sound('try-again');
+      phase = 'notice';
+      time = 0;
+      return;
+    }
+    bring();
+  }
+
+  function answer(wanted: boolean | null): void {
+    // Si risponde anche mentre il pacchetto sta ancora arrivando.
+    if (phase !== 'wait' && phase !== 'arrive') return;
+    view.arrive(1);
+    const packet = current(game)!;
+    const result = decide(game, wanted);
+    const { right, why, rule } = result;
+    // La scatola va dove doveva andare, anche se si è sbagliato.
+    enters = result.enters;
+    errors.textContent = t('mg-knock.errors', { n: game.errors, max: ERRORS_ALLOWED });
+    view.door(right ? 'right' : 'wrong');
+    time = 0;
+    if (right) {
+      tone(enters ? 720 : 420, 0.08);
+      phase = 'leave';
+      return;
+    }
+    sound('try-again');
+    (list.children[rule < 0 ? rules.length : rule] as HTMLElement).classList.add('kn-decided');
+    const words = t(`mg-knock.why.${why}`, { n: rule + 1, port: packet.port, badge: packet.badge ?? '' });
+    count.textContent = wanted === null ? `${t('mg-knock.late')} ${words}` : words;
+    phase = 'explain';
+  }
+
+  function finished(): void {
+    const won = game.errors <= ERRORS_ALLOWED;
+    const n = game.queue.length;
+    const line = !won
+      ? t(`mg-knock.lose.${worst(game)}`)
+      : game.errors === 0
+        ? t('mg-knock.line', { n })
+        : t(game.errors === 1 ? 'mg-knock.line.one' : 'mg-knock.line.two', { n });
+    out.disabled = into.disabled = true;
+    finish({ won, score: game.best, line });
+  }
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.repeat || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
+    event.preventDefault();
+    answer(event.key === 'ArrowRight');
+  };
+  host.addEventListener('keydown', onKeyDown);
+
+  errors.textContent = t('mg-knock.errors', { n: 0, max: ERRORS_ALLOWED });
+  drawRules();
+  bring();
+
+  return {
+    view: { scene: view.scene, camera: view.camera },
+    update(delta) {
+      time += Math.min(delta, 0.1);
+      if (phase === 'arrive') {
+        view.arrive(Math.min(1, time / ARRIVE));
+        if (time >= ARRIVE) {
+          phase = 'wait';
+          time = 0;
+        }
+      } else if (phase === 'wait') {
+        if (calm) return;
+        bar.style.transform = `scaleX(${Math.max(0, 1 - time / seconds)})`;
+        if (time >= seconds) answer(null);
+      } else if (phase === 'explain') {
+        if (time >= EXPLAIN) {
+          phase = 'leave';
+          time = 0;
+        }
+      } else if (phase === 'leave') {
+        view.leave(enters, Math.min(1, time / LEAVE));
+        if (time < LEAVE) return;
+        if (isOver(game)) {
+          phase = 'notice';
+          time = -Infinity;
+          finished();
+        } else next();
+      } else if (time >= NOTICE) {
+        card.classList.remove('kn-changed');
+        bring();
+      }
+    },
+    dispose() {
+      host.removeEventListener('keydown', onKeyDown);
+      view.dispose();
+    },
+  };
+};
+
+export default create;

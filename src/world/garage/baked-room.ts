@@ -8,7 +8,9 @@ import {
   MeshStandardMaterial,
   PlaneGeometry,
   SRGBColorSpace,
+  type Texture,
   TextureLoader,
+  TextureSource,
   Vector3,
   type Material,
   type Object3D,
@@ -46,7 +48,7 @@ function rimOf(room: PlacedRoom, materials: Materials): Mesh {
 
 /** Safari non ha `requestIdleCallback`. */
 const whenIdle = (run: () => void) =>
-  'requestIdleCallback' in globalThis ? requestIdleCallback(run, { timeout: 2000 }) : setTimeout(run, 50);
+  'requestIdleCallback' in globalThis ? requestIdleCallback(run, { timeout: 200 }) : setTimeout(run, 50);
 
 /** Quanto le lampade dei riflessi sono più forti di come si disegnano. */
 const LAMPS = 6;
@@ -98,6 +100,14 @@ export async function bakedRoom(
     loader.loadAsync(light),
     view?.url ? loader.loadAsync(view.url) : undefined,
   ]);
+  if (game.quality.level === 'low') {
+    // Un quarto della memoria. shortcut: chi cambia qualità dentro il Garage la trova rientrando.
+    const { width, height } = sheet.image;
+    const half = { resizeWidth: width / 2, resizeHeight: height / 2, resizeQuality: 'high' } as const;
+    (sheet as Texture<unknown>).source = new TextureSource<unknown>(
+      await createImageBitmap(sheet.image, half),
+    );
+  }
   sheet.flipY = false;
   sheet.channel = 1;
   sheet.anisotropy = 4;

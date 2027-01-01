@@ -86,6 +86,8 @@ const WHISKERS = [-0.55, -0.4, -0.27, -0.14, 0.14, 0.27, 0.4, 0.55];
 const WIDEST = 0.68;
 /** Il poco che resta fra la camera e un arredo quando proprio lo sfiora. */
 const SKIN = 0.12;
+/** Sotto questa distanza del giocatore si vede solo la testa: pur di arrivarci gli arredi si sfiorano. */
+const ROOM = 1;
 
 export interface Arm {
   /** Distanza a cui conviene andare. */
@@ -113,10 +115,66 @@ export function armLength(
     // Più il raggio è di lato, meno pesa: l'avvicinamento comincia piano e cresce.
     if (free < wanted) soft = Math.min(soft, free + ((wanted - free) * Math.abs(offset)) / WIDEST);
   }
-  out.soft = soft;
+  out.soft = Math.max(soft, Math.min(out.hard, ROOM));
   return out;
 }
 
 /** Un passo verso `arm.soft`: svelto a stringere, calmo ad allargare, mai oltre `arm.hard`. */
 export const approach = (reach: number, arm: Arm, delta: number): number =>
   Math.min(arm.hard, reach + (arm.soft - reach) * damp(arm.soft < reach ? 12 : 3, delta));
+
+export interface CloseUp {
+  /** Altezza della camera sopra lo sguardo. */
+  lift: number;
+  /** Di quanto il punto guardato va avanti e giù. */
+  push: number;
+  drop: number;
+  /** Di quanto camera e punto guardato si spostano di lato: si guarda da sopra la spalla. */
+  side: number;
+  /** Gradi in più di obiettivo. */
+  widen: number;
+}
+
+/** Sotto questa distanza, se è un ostacolo a imporla, l'inquadratura cambia. */
+const SNUG = 1.9;
+const SNUGGEST = 0.4;
+const PRESSED = { lift: 1, push: 1.9, drop: 0.45, side: 0.24, widen: 16 };
+
+/**
+ * Con le spalle al muro non c'è spazio per stare dietro: salire soltanto porta a guardare il giocatore a piombo.
+ * La camera allora si abbassa, si sposta sopra la spalla e guarda avanti nella stanza.
+ * `reach` e `free`: dove la camera è arrivata e dove sarebbe senza ostacoli. Scrive in `out`.
+ */
+export function closeUp(out: CloseUp, reach: number, free: number, lift: number): CloseUp {
+  const tight = Math.min(1, Math.max(0, (Math.min(free, SNUG) - reach) / (SNUG - SNUGGEST)));
+  // Comincia piano, così lo sfiorare un arredo non si nota.
+  const t = tight * tight * (3 - 2 * tight);
+  out.lift = lift + (Math.min(lift, PRESSED.lift) - lift) * t;
+  out.push = PRESSED.push * t;
+  out.drop = PRESSED.drop * t;
+  out.side = PRESSED.side * t;
+  out.widen = PRESSED.widen * t;
+  return out;
+}
+
+/** Quanto si resta davanti a una parete. */
+const FACE = 0.12;
+
+/**
+ * Quale parte del segmento dal giocatore (x, z) alla camera (tx, tz) si può percorrere senza attraversare
+ * una parete, da 0 a 1. Vale per ogni parete, anche quella che non si vede o che è più bassa dello sguardo.
+ */
+export function insideWalls(
+  x: number,
+  z: number,
+  tx: number,
+  tz: number,
+  walls: readonly Collider[],
+): number {
+  const length = Math.hypot(tx - x, tz - z);
+  if (length < 1e-3) return 1;
+  let free = length;
+  for (const wall of walls)
+    free = Math.min(free, hit(x, z, (tx - x) / length, (tz - z) / length, wall) - FACE);
+  return Math.max(0, free) / length;
+}

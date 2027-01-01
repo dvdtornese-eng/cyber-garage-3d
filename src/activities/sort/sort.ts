@@ -48,7 +48,9 @@ export function createSort(body: HTMLElement, game: GameContext, activityId: Id)
     const items = state.items.map((item) => {
       const n = (seen.get(item.nameKey) ?? 0) + 1;
       seen.set(item.nameKey, n);
-      const name = `${t(item.nameKey)} ${n}`;
+      // Il numero serve solo a distinguere i pezzi che si chiamano uguale.
+      const twins = state.items.filter((other) => other.nameKey === item.nameKey).length > 1;
+      const name = twins ? `${t(item.nameKey)} ${n}` : t(item.nameKey);
       const placed = state.placed[item.id] !== undefined;
       const node = button(name, `item-${item.id}`, () => choose(item.id));
       node.setAttribute('aria-pressed', String(item.id === (shown ?? selected)));

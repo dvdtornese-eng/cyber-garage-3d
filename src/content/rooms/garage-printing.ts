@@ -55,6 +55,17 @@ export default {
       availability: 'ready',
       actions: [{ labelKey: 'print.open', kind: 'activity', activityId: 'print-3d' }],
     },
+    {
+      // Davanti alla stampante grande: l'ugello non torna a posto.
+      id: 'printing-layers',
+      labelKey: 'station.printing-layers',
+      position: [PRINTER.x, 0, PRINTER.z + PRINTER.size / 2 + 0.35],
+      radius: 1.2,
+      labelHeight: 1.6,
+      availability: 'ready',
+      secret: true,
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'strato-su-strato' }],
+    },
   ],
   npcIds: [],
 } satisfies RoomDefinition;

@@ -2,6 +2,7 @@
 
 import {
   BufferGeometry,
+  CanvasTexture,
   CircleGeometry,
   Color,
   CylinderGeometry,
@@ -14,11 +15,13 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   Object3D,
+  PlaneGeometry,
+  SRGBColorSpace,
   TorusGeometry,
   type Vector3,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { layout } from '../../content/areas/campus';
+import { layout, roverSpot } from '../../content/areas/campus';
 import { Batch, random } from './kit';
 
 const SHELL = '#dfe4ea';
@@ -78,7 +81,45 @@ export function droneParts(): { body: Mesh; lights: Mesh; rotors: Mesh } {
   };
 }
 
-function robot(): Group {
+/** Lo schermo sul coperchio: il giro di oggi, con una strada fatta due volte. */
+function routeScreen(): Mesh {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 96;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#06101a';
+  ctx.fillRect(0, 0, 128, 96);
+  const stops = [
+    [20, 72],
+    [30, 22],
+    [78, 16],
+    [108, 52],
+    [68, 76],
+  ] as const;
+  const road = (a: number, b: number, color: string, shift = 0) => {
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(stops[a]![0], stops[a]![1] + shift);
+    ctx.lineTo(stops[b]![0], stops[b]![1] + shift);
+    ctx.stroke();
+  };
+  ctx.lineWidth = 5;
+  for (let i = 0; i < stops.length; i++) road(i, (i + 1) % stops.length, '#a8f030');
+  road(1, 4, '#a8f030');
+  road(1, 4, '#ff7a3d', 8);
+  ctx.fillStyle = '#ffffff';
+  for (const [x, y] of stops) ctx.fillRect(x - 5, y - 5, 10, 10);
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  const screen = new Mesh(
+    new PlaneGeometry(0.46, 0.34).rotateX(-Math.PI / 2),
+    new MeshBasicMaterial({ map }),
+  );
+  screen.position.set(-0.05, 0.605, 0);
+  return screen;
+}
+
+export function robot(): Group {
   const body = new Batch();
   const lights = new Batch();
   body.add(new RoundedBoxGeometry(0.72, 0.36, 0.5, 2, 0.11), SHELL, 0, 0.36, 0);
@@ -180,6 +221,7 @@ export function buildAmbient(world: Group, viewer: Vector3): (time: number, delt
   const { body, lights, rotors } = droneParts();
   drone.add(body, lights, rotors);
   const rover = robot();
+  rover.add(routeScreen());
   const leaves = fallingLeaves();
   world.add(drone, rover, leaves.mesh);
 
@@ -192,11 +234,12 @@ export function buildAmbient(world: Group, viewer: Vector3): (time: number, delt
     drone.position.set(x, 7.6 + Math.sin(time * 1.3) * 0.12, z);
     drone.rotation.set(0.06, Math.atan2(Math.sin(a) * 7, Math.cos(a) * 9), Math.sin(time * 0.9) * 0.05);
 
-    const near = Math.hypot(viewer.x - rover.position.x, viewer.z - rover.position.z) < 6.5;
+    const near = Math.hypot(viewer.x - rover.position.x, viewer.z - rover.position.z) < 8.5;
     if (!near) travelled = (travelled + delta * ROUTE.speed) % (length * 2);
     const back = travelled > length;
     rover.position.set(ROUTE.from + (back ? length * 2 - travelled : travelled), 0, ROUTE.z);
     rover.rotation.y = back ? Math.PI : 0;
+    roverSpot[0] = rover.position.x;
     leaves.move(time);
   };
   move(0, 0);

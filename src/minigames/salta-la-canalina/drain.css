@@ -1,0 +1,22 @@
+/* Salta la canalina: due targhette in basso e il velo del cambio di lato col movimento ridotto. */
+.sc-veil {
+  position: absolute;
+  inset: 0;
+  background: var(--display);
+  opacity: 0;
+  pointer-events: none;
+}
+.sc-hud {
+  position: absolute;
+  inset: auto 0 0.6rem;
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+.sc-hud p {
+  margin: 0;
+  padding: 0.3rem 0.8rem;
+  border-radius: var(--radius-key);
+  background: var(--display);
+}

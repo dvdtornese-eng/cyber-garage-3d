@@ -4,6 +4,16 @@ export default {
   'disc-jets.title': 'La fontana chiede',
   'disc-jets.clue': 'C’è chi dice che la fontana parli, a chi sa stare fermo sul bordo.',
   'disc-jets.story': 'Tre spinte d’acqua, poi silenzio. Di nuovo. Era una domanda, e aspettava te.',
+  'station.drain-byte': 'BYTE saltella sulla canalina',
+  'disc-drain.title': 'La canalina',
+  'disc-drain.clue':
+    'Una fessura di metallo attraversa la piazza. Chi la segue fino in fondo trova compagnia.',
+  'disc-drain.story': 'Arrivi in fondo e BYTE è già lì che saltella: «Scommetto che io non la tocco mai».',
+  'station.delivery-rover': 'Il giro di oggi non torna',
+  'disc-route.title': 'Il giro del robot',
+  'disc-route.clue': 'Il robot delle consegne si ferma se gli vai vicino. Guardagli il coperchio.',
+  'disc-route.story':
+    'Sul coperchio c’è il giro di oggi, con una strada fatta due volte. Il robot aspetta un’idea migliore.',
   'station.tullio-radio': 'Una voce nel fruscio',
   'station.lawn-laptop': 'Qualcuno ha lasciato una partita aperta',
   'station.pixel-notebook': 'Un quaderno dimenticato',

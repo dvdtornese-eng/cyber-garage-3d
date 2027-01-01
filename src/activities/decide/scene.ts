@@ -1,14 +1,16 @@
-// La scena di «Decidi»: il vaso con il sensore (o il solo strumento) e lo schermo con le letture.
+// La scena di «Decidi»: la cosa di cui si parla, sul tappetino, e lo schermo con le letture.
 
 import * as THREE from 'three';
 import { createKit, softDisc, type Detail } from '../../explorer/kit';
 import { createLabel } from '../label';
 import { createWall } from '../workshop';
+import { createForgottenBag, createHook, createLampModels, type Prop } from './props';
 
 export interface DecideScene {
   group: THREE.Group;
   /** `screen`: una riga per lettura. `mood`: come si vede la scena. */
-  set(mood: string, screen: readonly string[]): void;
+  set(mood: string, screen: readonly string[], seen: readonly string[]): void;
+  update(delta: number): void;
   focus(): { center: THREE.Vector3; radius: number; direction: THREE.Vector3 };
 }
 
@@ -20,7 +22,16 @@ const MOODS: Record<string, { droop: number; leaf: number; soil: number; water: 
   flooded: { droop: 0.35, leaf: 0x93a23a, soil: 0x2a1d12, water: true },
 };
 
-export function createDecideScene(detail: Detail, look: string): DecideScene {
+const PROPS: Record<string, (detail: Detail) => Prop> = {
+  hook: createHook,
+  plan: createLampModels,
+  bag: createForgottenBag,
+};
+/** Quanto dura una reazione, in secondi. */
+const REACTION = 1.1;
+
+/** `calm`: con «riduci movimento» si passa subito alla posa finale. */
+export function createDecideScene(detail: Detail, look: string, calm: boolean): DecideScene {
   const high = detail === 'high';
   const group = new THREE.Group();
   const wall = createWall(detail);
@@ -119,9 +130,9 @@ export function createDecideScene(detail: Detail, look: string): DecideScene {
   still.box([2.05, 1.18, 0.04], 0x11160c, [1.4, 0.84, 0.34], 'matte', 0.02);
   still.cylinder(0.08, 0.06, 0x221e19, [0.6, 0.15, 0.34], 'gloss', 20);
   group.add(still.build('banco'));
-  const lines = [0, 1].map((i) => {
+  const lines = [0, 1, 2].map(() => {
     const line = createLabel(1.9, 0.34, '#b8ff3a', '#11160c');
-    line.mesh.position.set(1.4, 1.08 - i * 0.46, 0.37);
+    line.mesh.position.set(1.4, 0.84, 0.37);
     group.add(line.mesh);
     return line;
   });
@@ -133,15 +144,41 @@ export function createDecideScene(detail: Detail, look: string): DecideScene {
   halo.position.set(-0.9, 1.9, -0.6);
   if (look === 'plant') group.add(halo);
 
+  const prop = PROPS[look]?.(detail) ?? null;
+  if (prop) group.add(prop.group);
+  let now = 'start';
+  let latest = '';
+  let amount = 1;
+  let time = 0;
+  const pose = () => prop?.pose(now, amount, calm ? 0 : time, latest);
+
   return {
     group,
-    set(mood, screen) {
+    update(delta) {
+      time += delta;
+      amount = Math.min(1, amount + delta / REACTION);
+      pose();
+    },
+    set(mood, screen, seen) {
+      if (mood !== now) {
+        now = mood;
+        amount = calm ? 1 : 0;
+      }
+      latest = seen.at(-1) ?? '';
+      pose();
       const shown = MOODS[mood] ?? MOODS.dry!;
       leafMaterial.color.set(shown.leaf);
       soilMaterial.color.set(shown.soil);
       if (water) water.visible = shown.water;
       for (const leaf of leaves) leaf.rotation.z = -shown.droop;
-      lines.forEach((line, i) => line.write(screen[i] ?? ''));
+      // Le letture stanno al centro dello schermo: due larghe, tre più vicine.
+      const gap = screen.length > 2 ? 0.36 : 0.46;
+      lines.forEach((line, i) => {
+        line.mesh.visible = i < screen.length;
+        if (!line.mesh.visible) return;
+        line.mesh.position.y = 0.85 + ((screen.length - 1) / 2 - i) * gap;
+        line.write(screen[i]!);
+      });
     },
     focus: () => ({
       center: new THREE.Vector3(0.1, 1, 0),

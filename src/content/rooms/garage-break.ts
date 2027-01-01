@@ -30,6 +30,8 @@ export const BALL = [COFFEE_TABLE.x + 0.17, COFFEE_TABLE.z - 0.24] as const;
 export const BASKET = [3.6, -4.1] as const;
 /** La palla di carta che lo ha mancato, per terra dall'altra testata. */
 export const PAPER = [3.4, -0.5] as const;
+/** Lo zaino lasciato a terra, accanto al primo tavolino: è nella stanza di Blender. */
+export const BAG = [TABLES[0][0] - 1.55, TABLES[0][1] + 0.32] as const;
 /** Il mobile dei giochi, contro la parete est: fronte a ovest. */
 export const GAMES_CABINET = { x: 4.6, z: 2.6, w: 0.65, d: 0.72 };
 export const PLANTS = [
@@ -144,6 +146,32 @@ export default {
       secret: true,
       requires: [{ kind: 'discovered', discoveryId: 'la-palla-di-carta' }],
       actions: [{ labelKey: 'action.play-basket', kind: 'play', minigameId: 'canestro-di-carta' }],
+    },
+    {
+      // Compare quando Teo ha chiesto di chi è.
+      id: 'teo-backpack',
+      labelKey: 'station.teo-backpack',
+      position: [BAG[0], 0, BAG[1]],
+      radius: 1,
+      availability: 'ready',
+      requires: [
+        { kind: 'favour-offered', favourId: 'lo-zaino-dimenticato' },
+        { kind: 'not', condition: { kind: 'activity-completed', activityId: 'forgotten-bag' } },
+      ],
+      actions: [{ labelKey: 'forgottenbag.title', kind: 'activity', activityId: 'forgotten-bag' }],
+    },
+    {
+      // Compare quando Lina ha chiesto i turni.
+      id: 'break-turns',
+      labelKey: 'station.break-turns',
+      position: [COFFEE_TABLE.x - 0.4, 0, COFFEE_TABLE.z],
+      radius: 1,
+      availability: 'ready',
+      requires: [
+        { kind: 'favour-offered', favourId: 'il-divano-occupato' },
+        { kind: 'not', condition: { kind: 'activity-completed', activityId: 'break-turns' } },
+      ],
+      actions: [{ labelKey: 'breakturns.title', kind: 'activity', activityId: 'break-turns' }],
     },
   ],
   npcIds: ['lina', 'teo'],

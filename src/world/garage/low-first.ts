@@ -28,8 +28,8 @@ const ALL: Range = [0, Infinity];
 
 /** Con tutto il Garage in vista un pixel copre circa 6 cm. */
 const CELL = 0.075;
-/** E attraverso le porte, dalla stanza accanto alla più lontana: due o tre pixel. */
-const DOOR_CELLS = { across: 0.015, distant: 0.03, remote: 0.06 };
+/** E attraverso le porte, dalla stanza accanto alla più lontana. `distant` resta sotto gli strati del vaso stampato (2,8 cm). */
+const DOOR_CELLS = { across: 0.015, distant: 0.018, remote: 0.06 };
 
 /** I modelli restano in memoria fra una visita e l'altra: ogni geometria si riordina e si sfoltisce una volta sola. */
 const known = new WeakMap<BufferGeometry, LowFirst>();

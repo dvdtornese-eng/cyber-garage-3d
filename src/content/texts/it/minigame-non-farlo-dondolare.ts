@@ -1,0 +1,15 @@
+export default {
+  'mg-sway.title': 'Non farlo dondolare',
+  'mg-sway.rule': 'Porta il peso sulla cassa e posalo fermo.',
+  'mg-sway.place': 'Il peso del braccio, in Robotica',
+  'mg-sway.record': 'Tre casse in {n} secondi',
+  'mg-sway.count': 'Casse: {n} di {total} · oscilla {deg}°',
+  'mg-sway.wait': 'Sposta il carrello con il mouse o con le frecce.',
+  'mg-sway.where': 'Oscilla di {deg} gradi. Alla cassa mancano {left} cm.',
+  'mg-sway.over': 'Sei sopra la cassa: ora tienilo fermo.',
+  'mg-sway.swinging': 'Sei sopra la cassa, ma oscilla di {deg} gradi: si posa sotto {max}.',
+  'mg-sway.posed': 'Posato. Casse da fare: {n}.',
+  'mg-sway.gate': 'Urtato il passaggio a {deg} gradi: lì si passa sotto {max}. Rallenta prima.',
+  'mg-sway.line': 'Tre casse, nessun graffio. Rocco ha chiesto se vuoi il suo posto.',
+  'mg-sway.line.bumps': 'Tre casse, con {n} urti al passaggio. Rocco sta controllando i graffi.',
+};

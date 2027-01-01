@@ -9,6 +9,7 @@ import type { AreaDefinition } from '../../src/contracts/world';
 import { content } from '../../src/content';
 import { AMBIENCE, bedLevel, bedsFor } from '../../src/audio/ambience';
 import { AMBIENCE_LOOPS } from '../../src/audio/ambience-loops';
+import { HEADPHONES_DISCOVERY, HEADPHONES_SECONDS, renderHeadphones } from '../../src/audio/headphones';
 import { LOOPS } from '../../src/audio/loops';
 import { channelVolume, cueVariants, decodeDataUrl, musicFor, pickVariant } from '../../src/audio/logic';
 import { createAudioSystem, DUCK, type AudioEnvironment } from '../../src/audio/system';
@@ -114,6 +115,10 @@ function setup() {
       const node = { gain: param(), connect: vi.fn(), disconnect: vi.fn() };
       gains.push(node);
       return node;
+    },
+    createBuffer(_channels: number, length: number) {
+      const sides = [new Float32Array(length), new Float32Array(length)];
+      return { url: 'cuffie', getChannelData: (side: number) => sides[side]! };
     },
     createBufferSource() {
       const node = {
@@ -357,5 +362,35 @@ describe('sistema audio', () => {
     expect(t.context.close).toHaveBeenCalled();
     expect(t.listeners.size).toBe(0);
     expect(t.handlers.size).toBe(0);
+  });
+});
+
+describe('le cuffie dello Studio', () => {
+  it('suonano un brano in stereo, intero e senza distorsioni', () => {
+    const [left, right] = renderHeadphones(8000);
+    expect(left.length).toBe(Math.ceil(HEADPHONES_SECONDS * 8000));
+    let peak = 0;
+    for (const side of [left, right]) for (const value of side) peak = Math.max(peak, Math.abs(value));
+    expect(peak).toBeCloseTo(0.6, 3);
+    expect(left.some((value, i) => Math.abs(value - right[i]!) > 0.05)).toBe(true);
+  });
+
+  it('la loro scoperta esiste davvero nello Studio', () => {
+    expect(content.discoveries.has(HEADPHONES_DISCOVERY)).toBe(true);
+  });
+
+  it('la musica si fa da parte finché suonano, e torna quando finiscono', async () => {
+    const t = setup();
+    await t.gesture();
+    await t.enter('garage');
+    const ducks = () => t.gains.map((node) => node.gain.value);
+    await t.emit('discovery:found', { discoveryId: 'altro', first: true });
+    expect(t.bed('cuffie')).toBeUndefined();
+    await t.emit('discovery:found', { discoveryId: HEADPHONES_DISCOVERY, first: true });
+    const tune = t.bed('cuffie')!;
+    expect(tune.start).toHaveBeenCalled();
+    expect(ducks()).toContain(0);
+    (tune.onended as () => void)();
+    expect(ducks()).not.toContain(0);
   });
 });

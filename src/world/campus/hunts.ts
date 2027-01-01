@@ -1,8 +1,8 @@
 // Le scoperte che si fanno muovendosi (o stando fermi): il giro del globo, il drone da lasciar passare
-// e i getti della fontana che «chiedono» a chi resta sul bordo.
+// i getti della fontana che «chiedono» a chi resta sul bordo e la canalina seguita fino in fondo.
 
 import type { GameContext, Posture } from '../../contracts';
-import { layout } from '../../content/areas/campus';
+import { layout, roverSpot } from '../../content/areas/campus';
 import { droneAt } from './life';
 
 const SECTORS = 8;
@@ -53,12 +53,27 @@ export function asking(seconds: number): number {
   return 0;
 }
 
+/** La canalina attraversa la piazza a z 8,6: questi sono i due capi. */
+const DRAIN = { z: 8.6, west: -7.8, east: 15.8, wide: 0.8 };
+
+/**
+ * La canalina si segue da un capo all'altro senza allontanarsi. `from` è il capo da cui si è partiti
+ * (-1 ovest, 1 est, 0 nessuno); torna `done` quando si arriva all'altro.
+ */
+export function followDrain(from: number, x: number, z: number): number | 'done' {
+  if (Math.abs(z - DRAIN.z) > DRAIN.wide) return 0;
+  const at = x < DRAIN.west ? -1 : x > DRAIN.east ? 1 : 0;
+  if (!at) return from;
+  return from === -at ? 'done' : at;
+}
+
 export function watchHunts(game: GameContext) {
   let posture: Posture = 'stand';
   const off = game.events.on('player:posture', (event) => (posture = event.posture));
   const visited = new Set<number>();
   const found = (id: string) => id in game.save.state.discoveries;
   let still = 0;
+  let drain = 0;
   const last: [number, number] = [0, 0];
 
   return {
@@ -76,6 +91,14 @@ export function watchHunts(game: GameContext) {
       last[1] = z;
       still = moved || !onRim(x, z) ? 0 : still + delta;
       if (still >= STILL && !found('la-fontana-chiede')) game.discover('la-fontana-chiede');
+      // Chi si avvicina al robot fermo legge il suo coperchio.
+      if (!found('il-giro-del-robot') && Math.hypot(x - roverSpot[0], z - roverSpot[2]) < 2.2)
+        game.discover('il-giro-del-robot');
+      if (!found('la-canalina')) {
+        const along = followDrain(drain, x, z);
+        if (along === 'done') game.discover('la-canalina');
+        else drain = along;
+      }
       if (!found('il-globo-ti-conosce') && globeLap(visited, x, z)) game.discover('il-globo-ti-conosce');
       if (!found('il-drone-in-ronda') && ducks(posture, x, z, time, game.reducedMotion))
         game.discover('il-drone-in-ronda');
