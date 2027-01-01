@@ -79,10 +79,111 @@ function room(seconds) {
   });
 }
 
-function level(samples) {
+/**
+ * Il brano della radio di Tullio, scritto qui nota per nota: otto battute allegre, poi da capo.
+ * Passa da un altoparlante piccolo e vecchio: pochi bassi, pochi acuti, qualche scoppiettio.
+ */
+function radio() {
+  const beat = 60 / 112;
+  const out = new Float32Array(Math.round(32 * beat * RATE));
+  const pitch = (note) => 440 * 2 ** ((note - 69) / 12);
+  // Le code delle note rientrano dall'inizio: il giro non ha stacchi.
+  const add = (start, seconds, voice) => {
+    const from = Math.round(start * beat * RATE);
+    const length = Math.round(seconds * RATE);
+    for (let i = 0; i < length; i++) {
+      const t = i / RATE;
+      const envelope = Math.min(1, t / 0.012) * Math.min(1, (seconds - t) / 0.06);
+      out[(from + i) % out.length] += voice(t) * envelope;
+    }
+  };
+  const sine = (hz, t) => Math.sin(2 * Math.PI * hz * t);
+  // Do, La minore, Fa, Sol: due volte. Basso sui tempi forti, accordi in levare.
+  const chords = [
+    [48, 64, 67, 72],
+    [45, 64, 69, 72],
+    [41, 65, 69, 72],
+    [43, 62, 67, 71],
+  ];
+  for (let bar = 0; bar < 8; bar++) {
+    const [root, ...chord] = chords[bar % 4];
+    for (const [at, note] of [
+      [0, root],
+      [2, root + 7],
+    ])
+      add(bar * 4 + at, beat * 1.4, (t) => 0.5 * sine(pitch(note), t) * Math.exp(-t * 2));
+    for (const at of [1.5, 3.5])
+      for (const note of chord)
+        add(bar * 4 + at, 0.22, (t) => 0.09 * sine(pitch(note), t) * Math.exp(-t * 9));
+  }
+  // La melodia: [battito, nota, durata in battiti].
+  const tune = [
+    [0, 76, 1],
+    [1, 79, 0.5],
+    [1.5, 76, 0.5],
+    [2, 74, 1],
+    [3, 72, 1],
+    [4, 69, 1.5],
+    [5.5, 72, 0.5],
+    [6, 76, 2],
+    [8, 77, 1],
+    [9, 76, 0.5],
+    [9.5, 74, 0.5],
+    [10, 72, 1],
+    [11, 69, 1],
+    [12, 71, 1],
+    [13, 74, 1],
+    [14, 79, 1.5],
+    [16, 76, 0.5],
+    [16.5, 77, 0.5],
+    [17, 79, 1],
+    [18, 84, 1.5],
+    [19.5, 79, 0.5],
+    [20, 81, 1],
+    [21, 76, 1],
+    [22, 72, 2],
+    [24, 74, 0.5],
+    [24.5, 76, 0.5],
+    [25, 77, 1],
+    [26, 81, 1],
+    [27, 77, 1],
+    [28, 74, 1],
+    [29, 71, 1],
+    [30, 72, 2],
+  ];
+  for (const [at, note, length] of tune)
+    add(at, length * beat * 0.95, (t) => {
+      const hz = pitch(note);
+      const wobble = 0.004 * sine(5.5, t) * Math.min(1, t * 3);
+      const phase = hz * t + (hz * wobble) / (2 * Math.PI * 5.5);
+      const body = Math.sin(2 * Math.PI * phase) + 0.3 * Math.sin(6 * Math.PI * phase);
+      return 0.28 * body * (0.6 + 0.4 * Math.exp(-t * 4));
+    });
+  // Spazzole sul secondo e quarto battito.
+  const noise = random(11);
+  for (let at = 1; at < 32; at += 2) add(at, 0.16, (t) => 0.07 * noise() * Math.exp(-t * 22));
+  // L'altoparlante: due filtri a un polo per lato, passati due volte perché il giro resti continuo.
+  const low = 1 - Math.exp((-2 * Math.PI * 3200) / RATE);
+  const high = 1 - Math.exp((-2 * Math.PI * 320) / RATE);
+  const state = [0, 0, 0, 0];
+  const speaker = new Float32Array(out.length);
+  for (let pass = 0; pass < 2; pass++)
+    for (let i = 0; i < out.length; i++) {
+      state[0] += (out[i] - state[0]) * low;
+      state[1] += (state[0] - state[1]) * low;
+      state[2] += (state[1] - state[2]) * high;
+      const first = state[1] - state[2];
+      state[3] += (first - state[3]) * high;
+      speaker[i] = first - state[3];
+    }
+  const crackle = random(23);
+  return speaker.map((v) => v + 0.004 * crackle() + (crackle() > 0.9997 ? 0.05 * crackle() : 0));
+}
+
+function level(samples, decibels = LEVEL) {
   const rms = Math.sqrt(samples.reduce((sum, v) => sum + v * v, 0) / samples.length);
   const peak = samples.reduce((max, v) => Math.max(max, Math.abs(v)), 0);
-  const scale = Math.min(10 ** (LEVEL / 20) / rms, 0.7 / peak);
+  const scale = Math.min(10 ** (decibels / 20) / rms, 0.7 / peak);
   return samples.map((v) => v * scale);
 }
 
@@ -97,16 +198,17 @@ const OWN = {
   source: 'https://github.com/dvdtornese-eng/cyber-garage-3d/blob/main/scripts/audio/ambience.mjs',
 };
 
-/** nome -> [campioni, provenienza]. */
+/** nome -> [campioni, provenienza, volume medio se diverso]. */
 const beds = {
   'ambience-birds': [seamless(recorded('forest-1.mp3'), 1), OGA('isaiah658', 'ambient-bird-sounds')],
   'ambience-water': [seamless(recorded('water_flow-2.mp3'), 0.8), OGA('rubberduck', '100-cc0-sfx-2')],
   'ambience-room': [room(12), OWN],
+  'ambience-radio': [radio(), OWN, -24],
 };
 
 const loops = {};
-for (const [name, [samples]] of Object.entries(beds)) {
-  const loop = level(samples);
+for (const [name, [samples, , decibels]] of Object.entries(beds)) {
+  const loop = level(samples, decibels);
   const padded = new Float32Array(loop.length + PAD * 2);
   padded.set(loop.subarray(loop.length - PAD));
   padded.set(loop, PAD);

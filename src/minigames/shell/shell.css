@@ -177,3 +177,19 @@
   margin: 0;
   max-width: 30rem;
 }
+/* La regola sopra la scena: un riquadro al centro, il resto resta in vista, in penombra. */
+.mg-3d .mg-card {
+  position: absolute;
+  inset: 0;
+  width: fit-content;
+  height: fit-content;
+  max-width: min(36rem, 94%);
+  margin: auto;
+  border: 2px solid var(--case);
+  border-radius: 16px;
+  background: rgb(10 12 8 / 0.84);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.55);
+}
+.mg-preview > * {
+  visibility: hidden;
+}

@@ -36,8 +36,12 @@ test('i minigiochi: si trovano, si vince da tastiera, si esce senza lasciare nie
   // La sequenza: le luci si leggono nella riga in basso, si risponde con le frecce.
   await play('byte-sequence');
   await expect(page.getByText('Hai trovato un gioco!')).toBeVisible();
-  // Dietro un gioco senza scena il mondo resta fermo all'ultima immagine.
-  expect((await drawn()).frames).toBe(0);
+  // La scena del gioco si vede già dietro la regola, ed è la sua: BYTE e quattro pulsanti.
+  const table = await drawn();
+  expect(table.frames).toBeGreaterThan(0);
+  expect(table.triangles).toBeLessThan(100_000);
+  // Nessun tasto del campus resta sopra il gioco.
+  await expect(page.locator('.cg-journal-button')).toBeHidden();
   await page.evaluate(() => {
     const seen: string[] = [];
     (window as unknown as { seen: string[] }).seen = seen;

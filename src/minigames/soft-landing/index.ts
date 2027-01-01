@@ -2,6 +2,7 @@
 
 import { make } from '../shell/dom';
 import type { ShellFactory } from '../shell/types';
+import { createLaptopScene } from './scene';
 import { createAttempts, LANDINGS, LEVELS, step, STEP, takeoff, type Outcome } from './logic';
 import { createScreen } from './view';
 
@@ -9,24 +10,14 @@ import { createScreen } from './view';
 const CALM = 0.5;
 const REST = 1.4;
 
-const create: ShellFactory = ({
-  level,
-  calm,
-  reducedMotion,
-  seed,
-  host,
-  t,
-  sound,
-  hint,
-  finish,
-  tone,
-  noise,
-}) => {
+const create: ShellFactory = (context) => {
+  const { level, calm, reducedMotion, seed, host, t, sound, hint, finish, tone, noise } = context;
   const rules = LEVELS[level]!;
   const nextAttempt = createAttempts(seed);
   let attempt = nextAttempt();
   let flight = takeoff(rules);
-  const screen = createScreen(host, t('mg-land.sky'));
+  const screen = createScreen();
+  const laptop = createLaptopScene(context, screen.canvas);
   const count = make('p', 'sl-count');
   host.append(count);
 
@@ -42,7 +33,10 @@ const create: ShellFactory = ({
   let softest = Infinity;
 
   const tally = () => (count.textContent = t('mg-land.count', { n: done, total: LANDINGS }));
-  const paint = () => screen.draw(flight, rules, attempt, view);
+  const paint = () => {
+    screen.draw(flight, rules, attempt, view);
+    laptop.refresh();
+  };
 
   function hold(on: boolean): void {
     held = on;
@@ -71,7 +65,7 @@ const create: ShellFactory = ({
   const release = () => hold(false);
   host.addEventListener('keydown', keyDown);
   host.addEventListener('keyup', keyUp);
-  screen.canvas.addEventListener('pointerdown', pointerDown);
+  host.addEventListener('pointerdown', pointerDown);
   window.addEventListener('pointerup', release);
   window.addEventListener('blur', release);
 
@@ -98,6 +92,7 @@ const create: ShellFactory = ({
   paint();
 
   return {
+    view: { scene: laptop.scene, camera: laptop.camera },
     update(delta) {
       if (rest > 0) {
         rest -= delta;
@@ -137,7 +132,8 @@ const create: ShellFactory = ({
     dispose() {
       host.removeEventListener('keydown', keyDown);
       host.removeEventListener('keyup', keyUp);
-      screen.canvas.removeEventListener('pointerdown', pointerDown);
+      host.removeEventListener('pointerdown', pointerDown);
+      laptop.dispose();
       window.removeEventListener('pointerup', release);
       window.removeEventListener('blur', release);
     },

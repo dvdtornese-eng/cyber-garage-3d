@@ -120,6 +120,41 @@ export function createBoardScene(
         0.006,
       ]).rotation.x = Math.PI / 2;
 
+  // Il muro di mattoni di Elettronica, con una mensola e una matassa: il quadro sta in una stanza vera.
+  const bricks = keep(
+    canvasTexture(256, (c, size) => {
+      c.fillStyle = '#6f5a4c';
+      c.fillRect(0, 0, size, size);
+      for (let row = 0; row < 8; row++)
+        for (let col = -1; col < 4; col++) {
+          const shade = (((row * 7 + col * 13) % 5) + 5) % 5;
+          c.fillStyle = ['#9b4f36', '#a65a3d', '#8c4630', '#b06446', '#95503a'][shade]!;
+          c.fillRect(col * 64 + (row % 2) * 32 + 2, row * 32 + 2, 60, 28);
+        }
+    }),
+  );
+  bricks.wrapS = bricks.wrapT = THREE.RepeatWrapping;
+  bricks.repeat.set(10, 7);
+  const wall = keep(new THREE.MeshStandardMaterial({ map: bricks, color: 0xb9ada4, roughness: 0.92 }));
+  mesh(new THREE.PlaneGeometry(6, 4), wall, [0, 0, -0.08]).castShadow = false;
+  const plank = standard(0x8a5c38, 0.55, 0);
+  mesh(new THREE.BoxGeometry(0.5, 0.035, 0.2), plank, [1.2, 0.12, 0.02]);
+  mesh(new THREE.BoxGeometry(0.16, 0.13, 0.15), standard(0xd98a1f, 0.6, 0), [1.07, 0.2, 0.02]);
+  mesh(new THREE.BoxGeometry(0.14, 0.09, 0.14), standard(0x3f5a5f, 0.6, 0.1), [1.27, 0.18, 0.02]);
+  mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.12, 20), standard(0xcfc7b4, 0.35, 0.6), [1.4, 0.2, 0.03]);
+  const coil = standard(0x24201c, 0.6, 0.2);
+  for (const [dy, r] of [
+    [0, 0.14],
+    [-0.015, 0.125],
+    [0.012, 0.112],
+  ] as const)
+    mesh(new THREE.TorusGeometry(r, 0.012, 8, 40), coil, [1.16, -0.25 + dy, -0.04]);
+  mesh(
+    new THREE.CylinderGeometry(0.014, 0.014, 0.07, 12),
+    standard(0xd8d5cb, 0.3, 0.9),
+    [1.16, -0.11, -0.04],
+  ).rotation.x = Math.PI / 2;
+
   // Prese con ghiera.
   const brass = standard(0xc9a05a, 0.32, 0.9);
   const dark = standard(0x17140f, 0.6, 0.2);
@@ -217,8 +252,8 @@ export function createBoardScene(
     [0, height / 2 - 0.01, 0.07],
   );
   strip.castShadow = false;
-  const warm = new THREE.PointLight(0xffb45a, 0.5, 2);
-  warm.position.set(0, height / 2 - 0.08, 0.25);
+  const warm = new THREE.PointLight(0xffb45a, 0.16, 2);
+  warm.position.set(0, height / 2 - 0.08, 0.34);
   scene.add(warm);
 
   const at = new THREE.Vector3();

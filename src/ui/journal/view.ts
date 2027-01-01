@@ -9,6 +9,7 @@ import { LOTS, MAP_SIZE, type Point } from './layout';
 import {
   continueWith,
   diary,
+  favoursWon,
   districts,
   openFavours,
   opensAfter,
@@ -251,37 +252,51 @@ export function createJournal(game: GameContext): Journal {
     return nodes;
   }
 
+  /** Una riga del Diario, col timbro come su un libretto vero. */
+  function page(date: string, when: string, title: TextKey, words: string, item: Item): HTMLElement {
+    const entry = el('li');
+    const stamp = el('span', 'cg-journal-stamp');
+    stamp.setAttribute('aria-hidden', 'true');
+    stamp.append(el('b', '', t('journal.stamp')), el('span', '', date));
+    const text = el('div', 'cg-journal-words');
+    text.append(el('span', 'cg-journal-date', when), el('strong', '', t(title)), el('span', '', words));
+    entry.append(stamp, text, action(item));
+    return entry;
+  }
+
   function diaryPage(): Node[] {
-    const pages = diary(game.save.state, game.content);
-    if (!pages.length) return [el('p', 'cg-journal-hint', t('journal.diary.empty'))];
+    const save = game.save.state;
+    const pages = diary(save, game.content);
+    const favours = favoursWon(save, game.content);
+    if (!pages.length && !favours.length) return [el('p', 'cg-journal-hint', t('journal.diary.empty'))];
     const format = new Intl.DateTimeFormat('it', { day: 'numeric', month: 'long' });
     const list = el('ol', 'cg-journal-diary');
     for (const { activity, at } of pages) {
-      const entry = el('li');
-      // Il timbro, come su un libretto vero.
-      const stamp = el('span', 'cg-journal-stamp');
-      stamp.setAttribute('aria-hidden', 'true');
-      stamp.append(el('b', '', t('journal.stamp')), el('span', '', at === null ? '' : format.format(at)));
-      const words = el('div', 'cg-journal-words');
-      words.append(
-        el('span', 'cg-journal-date', at === null ? t('journal.before') : format.format(at)),
-        el('strong', '', t(activity.titleKey)),
-        el(
-          'span',
-          '',
-          activity.learnedKeys?.[0] ? t('journal.can', { text: t(activity.learnedKeys[0]) }) : '',
+      const date = at === null ? '' : format.format(at);
+      const learned = activity.learnedKeys?.[0];
+      list.append(
+        page(
+          date,
+          date || t('journal.before'),
+          activity.titleKey,
+          learned ? t('journal.can', { text: t(learned) }) : '',
+          {
+            target: { kind: 'activity', activityId: activity.id },
+            nameKey: activity.titleKey,
+            state: 'done',
+          },
         ),
       );
-      entry.append(
-        stamp,
-        words,
-        action({
-          target: { kind: 'activity', activityId: activity.id },
-          nameKey: activity.titleKey,
+    }
+    for (const favour of favours) {
+      const name = game.content.npcs.get(favour.npcId)?.nameKey;
+      list.append(
+        page('', t('journal.diary.favour', { name: name ? t(name) : '' }), favour.titleKey, '', {
+          target: favour.target,
+          nameKey: favour.titleKey,
           state: 'done',
         }),
       );
-      list.append(entry);
     }
     return [list];
   }

@@ -1,6 +1,7 @@
 // Il sistema audio. Tutto ciò che viene dal browser arriva da AudioEnvironment, così si prova in node.
 import type { Id, InteractionTarget, SoundDefinition } from '../contracts';
 import type { SoundCue } from '../contracts/audio';
+import { meets } from '../contracts/conditions';
 import { AUDIO_CHANNELS, type AudioChannel } from '../contracts/audio';
 import type { GameContext, GameSystem } from '../contracts/runtime';
 import type { AreaDefinition } from '../contracts/world';
@@ -196,12 +197,22 @@ export function createAudioSystem(
 
   const player = () => game.locate({ kind: 'player' });
 
-  const wantedBeds = () => (area ? bedsFor(area.id, room?.areaId === area.id ? room.roomId : null) : []);
+  const wantedBeds = () =>
+    (area ? bedsFor(area.id, room?.areaId === area.id ? room.roomId : null) : []).filter(
+      (bed) => !bed.when || meets(bed.when, game.save.state, game.content),
+    );
 
   const setLevel = (voice: Voice, level: number) => {
     voice.level = level;
     voice.gain.gain.setTargetAtTime(level, context!.currentTime, 0.4);
   };
+
+  /** Quanta musica resta accanto a una sorgente che suona già un brano. */
+  const beside = () =>
+    [...beds.values()].reduce(
+      (rest, { bed, level }) => Math.min(rest, 1 - ((bed.quiets ?? 0) * level) / bed.gain),
+      1,
+    );
 
   /** Accende i fondi del posto in cui si è e spegne gli altri. */
   function syncAmbience(): void {
@@ -235,15 +246,20 @@ export function createAudioSystem(
         const voice = { id: sound.id, source, gain, level: 0, bed: still };
         beds.set(sound.id, voice);
         setLevel(voice, bedLevel(still, player()));
+        applyDucking();
       }, warn(sound.id));
     }
+    applyDucking();
   }
 
   /** Mentre qualcuno parla la musica e l'ambiente si fanno da parte. */
   const applyDucking = () => {
     if (!context) return;
     const busy = experience === 'activity' || experience === 'explore';
-    const factors = { music: talking ? DUCK.music : 1, ambience: talking || busy ? DUCK.ambience : 1 };
+    const factors = {
+      music: (talking ? DUCK.music : 1) * beside(),
+      ambience: talking || busy ? DUCK.ambience : 1,
+    };
     for (const [name, node] of ducks)
       node.gain.setTargetAtTime(
         factors[name as keyof typeof factors],
@@ -336,6 +352,8 @@ export function createAudioSystem(
       experience = null;
       talking = false;
       syncMusic();
+      // Un gioco appena vinto può aver acceso qualcosa nel posto in cui si è.
+      syncAmbience();
       applyDucking();
     }),
     game.events.on('dialogue:line', () => {
@@ -365,12 +383,16 @@ export function createAudioSystem(
     },
     update() {
       if (!context) return;
+      let moved = false;
       for (const voice of beds.values()) {
         if (!voice.bed.at) continue;
         const level = bedLevel(voice.bed, player());
         // Solo quando cambia davvero, per non riempire l'orologio audio di comandi.
-        if (Math.abs(level - voice.level) > 0.02) setLevel(voice, level);
+        if (Math.abs(level - voice.level) <= 0.02) continue;
+        setLevel(voice, level);
+        moved ||= voice.bed.quiets !== undefined;
       }
+      if (moved) applyDucking();
     },
     dispose() {
       if (disposed) return;

@@ -19,3 +19,5 @@ FONDI D'AMBIENTE (ambience-*.mp3), CC0 1.0 da OpenGameArt, presi dal pacchetto g
 https://opengameart.org/content/ambient-bird-sounds   ambience-birds, di isaiah658
 https://opengameart.org/content/100-cc0-sfx-2         ambience-water, di rubberduck
 ambience-room è originale: lo calcola scripts/audio/ambience.mjs.
+
+ambience-radio, il brano della radio di Tullio, è scritto per il gioco in scripts/audio/ambience.mjs.

@@ -1,7 +1,6 @@
-// Lo schermo di un portatile lasciato acceso: dentro, la piazza di notte in arancione e lime su nero.
+// Ciò che si vede sullo schermo del portatile: la piazza di notte, in arancione e lime.
 
 import './view.css';
-import { make } from '../shell/dom';
 import { FIELD, padAt, step, TREE, windAt, type Attempt, type Flight, type LandingLevel } from './logic';
 
 const K = 10;
@@ -22,26 +21,26 @@ const scatter = (i: number) => (((Math.sin(i * 12.9898) * 43758.5453) % 1) + 1) 
 
 function scenery(c: CanvasRenderingContext2D, shift: number): void {
   const sky = c.createLinearGradient(0, 0, 0, GROUND);
-  sky.addColorStop(0, '#020302');
-  sky.addColorStop(0.75, '#140d05');
-  sky.addColorStop(1, '#3a2006');
+  sky.addColorStop(0, '#101830');
+  sky.addColorStop(0.65, '#3a2a38');
+  sky.addColorStop(1, '#a05a1c');
   c.fillStyle = sky;
   c.fillRect(0, 0, W, H);
   c.fillStyle = 'rgb(255 246 226 / 0.7)';
   for (let i = 0; i < 60; i++) c.fillRect(scatter(i) * W, scatter(i + 99) * 260, 2, 2);
   // Lontano: i palazzi, con qualche finestra accesa.
   layer(shift * 0.15, 130, (x, i) => {
-    const h = 90 + (((i + 7) * 53) % 90);
-    c.fillStyle = '#17110a';
+    const h = 130 + (((i + 7) * 53) % 130);
+    c.fillStyle = '#2d2318';
     c.fillRect(x, GROUND - h, 100, h);
-    c.fillStyle = 'rgb(250 159 11 / 0.55)';
+    c.fillStyle = '#ffc04a';
     for (let row = 0; row < 3; row++)
       for (let col = 0; col < 3; col++)
         if ((i + 9 + row * 3 + col * 5) % 4 === 0)
           c.fillRect(x + 14 + col * 28, GROUND - h + 14 + row * 24, 10, 12);
   });
   // A mezza via: le pergole.
-  c.strokeStyle = '#4a3008';
+  c.strokeStyle = '#7a5214';
   c.lineWidth = 7;
   layer(shift * 0.35, 340, (x) => {
     c.beginPath();
@@ -54,7 +53,7 @@ function scenery(c: CanvasRenderingContext2D, shift: number): void {
     c.stroke();
   });
   // Vicino: cespugli.
-  c.fillStyle = '#0c0904';
+  c.fillStyle = '#1c1608';
   layer(shift * 0.7, 90, (x, i) => {
     c.beginPath();
     c.arc(x, GROUND + 4, 22 + ((i + 3) % 3) * 7, Math.PI, 0);
@@ -214,17 +213,11 @@ function gauge(
   c.fillText(label, x + 6, top - 14);
 }
 
-export function createScreen(host: HTMLElement, label: string) {
-  const laptop = make('div', 'sl-laptop');
-  const screen = make('div', 'sl-screen');
-  const canvas = make('canvas', 'sl-canvas');
+export function createScreen() {
+  // La tela non sta nella pagina: la mostra lo schermo del portatile nella scena.
+  const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
-  canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', label);
-  screen.append(canvas);
-  laptop.append(screen, make('div', 'sl-deck'));
-  host.append(laptop);
   const c = canvas.getContext('2d');
   // Il punto della strada tratteggiata, riusato a ogni disegno.
   const ghost: Flight = { x: 0, y: 0, vy: 0, time: 0, fuel: 0 };
@@ -273,8 +266,8 @@ export function createScreen(host: HTMLElement, label: string) {
       // Disegnato una volta e mezzo, con le zampe sempre alla stessa quota.
       c.save();
       c.translate(px(flight.x), py(flight.y));
-      c.scale(1.5, 1.5);
-      drone(c, 0, 0, view.thrusting, view.spin, (GROUND - py(flight.y)) / 1.5);
+      c.scale(2, 2);
+      drone(c, 0, 0, view.thrusting, view.spin, (GROUND - py(flight.y)) / 2);
       c.restore();
       // Le barre stanno tutte a destra: a sinistra il drone parte.
       gauge(c, W - 108, view.names[0], flight.y, FIELD.height, null);

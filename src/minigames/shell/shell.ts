@@ -9,14 +9,13 @@ import {
   type ExperienceInstance,
   type GameContext,
   type MinigameDefinition,
-  type MinigameInstance,
   type MinigameResult,
   type ModelScope,
   type TextKey,
 } from '../../contracts';
 import { key, make } from './dom';
 import { createTones } from './tone';
-import type { ShellFactory } from './types';
+import type { ShellContext, ShellFactory } from './types';
 
 export interface ShellOptions {
   game: GameContext;
@@ -36,7 +35,7 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
   const progress = () => game.save.state.minigames[id] ?? newMinigame();
   const reached = () => Math.min(progress().reached, levels - 1);
   let level = Math.max(0, Math.min(options.level ?? reached(), reached()));
-  let run: MinigameInstance | null = null;
+  let run: ReturnType<ShellFactory> | null = null;
 
   const tones = createTones(() => {
     const { muted, volumes } = game.save.state.settings;
@@ -125,7 +124,7 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
       calmBox(),
       key(t('mg.start'), 'play', play, 'cg-btn cg-btn-primary'),
     );
-    view.replaceChildren(card);
+    preview(card);
     card.querySelector<HTMLElement>(`[data-key="${focus}"]`)?.focus();
   }
 
@@ -155,8 +154,22 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
     surface.focus();
     let over = false;
     const playing = level;
+    begin(surface, {
+      hint: (text) => (status.textContent = text),
+      finish(result) {
+        if (over) return;
+        over = true;
+        finished(playing, result, surface);
+      },
+    });
+  }
+
+  function begin(
+    surface: HTMLElement,
+    wire: Pick<ShellContext, 'hint' | 'finish'> & { sound?: ShellContext['sound'] },
+  ): void {
     run = create({
-      level: playing,
+      level,
       calm: game.save.state.settings.calm,
       reducedMotion: game.reducedMotion,
       seed: Math.floor(Math.random() * 0x7fffffff),
@@ -164,22 +177,29 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
       models,
       t,
       sound: (cue) => game.events.emit('sound', { cue }),
-      hint: (text) => (status.textContent = text),
-      finish(result) {
-        if (over) return;
-        over = true;
-        finished(playing, result, surface);
-      },
       tone: tones.play,
       noise: tones.noise,
       canvas: game.canvas,
       quality: game.quality,
       environment: (name) => game.environment(name),
+      ...wire,
     });
     if (run.view) {
       root.classList.add('mg-3d');
       fit();
     }
+  }
+
+  /** Dietro la regola si vede già la scena, ferma: si capisce a che cosa si gioca. */
+  function preview(card: HTMLElement): void {
+    const scene = make('div', 'mg-surface mg-preview');
+    scene.inert = true;
+    view.replaceChildren(scene, card);
+    begin(scene, { hint() {}, finish() {}, sound() {} });
+    tones.noise(0);
+    if (run?.view) return;
+    stop();
+    scene.remove();
   }
 
   /** Il gioco resta in vista, fermo, sotto l'esito. */
@@ -254,7 +274,10 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
   const instance: ExperienceInstance = {
     update(delta: number): void {
       // A partita finita il gioco resta com'è.
-      if (run && !view.querySelector('.mg-result')) run.update(delta);
+      // Dietro la regola il gioco sta fermo.
+      if (view.querySelector('.mg-card')) return;
+      if (view.querySelector('.mg-result')) run?.after?.(delta);
+      else run?.update(delta);
     },
     dispose(): void {
       window.removeEventListener('resize', fit);

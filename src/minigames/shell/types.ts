@@ -16,4 +16,5 @@ export interface ShellContext extends MinigameContext {
   environment(name: EnvironmentName): Texture;
 }
 
-export type ShellFactory = (context: ShellContext) => MinigameInstance;
+/** `after`: animazioni che continuano sotto l'esito, a partita finita. */
+export type ShellFactory = (context: ShellContext) => MinigameInstance & { after?(delta: number): void };

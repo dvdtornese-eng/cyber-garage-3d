@@ -427,7 +427,12 @@ function createHud(game: GameContext) {
     if (area?.id === areaId) leaveArea();
   });
   game.events.on('interaction:focus', ({ interactableId, npcId }) => focus(interactableId, npcId));
-  game.events.on('experience:opened', () => bubbles.forEach(clearBubble));
+  game.events.on('experience:opened', () => {
+    bubbles.forEach(clearBubble);
+    // Sopra un gioco o un banco il tasto del Libretto sarebbe d'intralcio.
+    journalButton.hidden = true;
+  });
+  game.events.on('experience:closed', () => (journalButton.hidden = area === null));
   game.events.on('experience:closed', announceUnlocked);
 
   game.events.on('npc:bark', ({ npcId, textKey }) => {

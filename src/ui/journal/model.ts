@@ -150,6 +150,13 @@ export const openFavours = (save: SaveState, content: GameContent) =>
     return favour && !isDone(favour.target, save) ? [favour] : [];
   });
 
+/** I favori chiusi giocando: non sono attività, ma nel Diario hanno la loro riga. */
+export const favoursWon = (save: SaveState, content: GameContent) =>
+  save.favours.flatMap((id) => {
+    const favour = content.favours.get(id);
+    return favour?.target.kind === 'play' && isDone(favour.target, save) ? [favour] : [];
+  });
+
 /** Di una cosa chiusa si dice quale attività finire prima; null se non dipende da un'attività. */
 export function opensAfter(target: InteractionTarget, content: GameContent): string | null {
   if (target.kind !== 'activity') return null;

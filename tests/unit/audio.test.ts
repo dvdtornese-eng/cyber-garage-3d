@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { SOUND_CUES, type SoundDefinition } from '../../src/contracts/audio';
 import type { GameEvents } from '../../src/contracts/events';
 import type { GameContext } from '../../src/contracts/runtime';
+import { newMinigame } from '../../src/contracts/minigame';
 import { newSave } from '../../src/contracts/save';
 import type { AreaDefinition } from '../../src/contracts/world';
 import { content } from '../../src/content';
@@ -303,6 +304,23 @@ describe('sistema audio', () => {
     await t.emit('room:entered', { areaId: 'garage', roomId: 'ideas' });
     expect(t.gains).toHaveLength(gains);
     expect(t.gains.at(-1)!.gain.value).toBe(AMBIENCE['garage/ideas']![0]!.gain);
+  });
+
+  it('la radio di Tullio si sente solo dopo aver ritrovato la stazione, e da vicino copre la musica', async () => {
+    const t = setup();
+    t.player.position = [6, 0, -6.4];
+    await t.gesture();
+    await t.enter('campus');
+    expect(t.bed('ambience-radio')).toBeUndefined();
+    t.save.minigames['radio-tuner'] = { ...newMinigame(), reached: 1 };
+    await t.emit('experience:closed', {} as GameEvents['experience:closed']);
+    expect(t.bed('ambience-radio')).toBeDefined();
+    const duckMusic = t.gains[3]!;
+    const near = duckMusic.gain.value;
+    expect(near).toBeCloseTo(0.25);
+    t.player.position = [6, 0, 30];
+    t.system.update!(0.1);
+    expect(duckMusic.gain.value).toBe(1);
   });
 
   it('suona gli effetti e segue le impostazioni', async () => {
