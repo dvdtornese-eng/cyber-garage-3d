@@ -2918,7 +2918,7 @@ PERSONE = [
          colori=AVATAR_COLORI, rossetto=0.25, barba=0.35, testa=1.04, palpebra=3.0, sopracciglia=1.2, arco=0.8,
          tratti={"eyes/*-eye-scale-incr": 0.35, "nose/nose-scale-horiz-incr": -0.1, "mouth/mouth-angles-up": 0.3,
                  "chin/chin-width-incr": 0.25, "chin/chin-bones-incr": 0.2}),
-    dict(id="npc-nives", abito="nives", sesso=0.0, eta=0.73, peso=0.66, muscoli=0.45, altezza=1.63, seno=0.55,
+    dict(id="npc-nives", abito="nives", opachi=True, sesso=0.0, eta=0.73, peso=0.66, muscoli=0.45, altezza=1.63, seno=0.55,
          origine=dict(caucasian=1.0), capelli="medi", clip=BASE + ["work"], fuso=True, carte=True, movimenti={"walk": "walk-female", "idle": "idle-subtle"}, accosta=3, palpebra=4.0, peli=True, sfuma=True, gambe=5.0, iride="#4F6B45", rughe=0.55, rossetto=0.55,
          colori=dict(skin="#C9916C", hair="#A49C94", shirt="#D98A3D", trousers="#5B5346", shoes="#6E4A32"),
          brows="#6F665E", testa=1.07,
@@ -2939,7 +2939,7 @@ PERSONE = [
          tratti={"eyes/*-eye-scale-incr": 0.45, "head/head-scale-horiz-incr": -0.3, "chin/chin-height-incr": 0.4,
                  "nose/nose-scale-vert-incr": 0.3, "nose/nose-point-up": 0.35, "mouth/mouth-angles-up": 0.45,
                  "ears/*-ear-scale-incr": 0.3, "eyebrows/eyebrows-trans-up": 0.35, "neck/measure-neck-height-incr": 0.3}),
-    dict(id="npc-amal", abito="amal", sesso=0.0, eta=0.50, peso=0.46, muscoli=0.50, altezza=1.66, seno=0.45,
+    dict(id="npc-amal", abito="amal", opachi=True, sesso=0.0, eta=0.50, peso=0.46, muscoli=0.50, altezza=1.66, seno=0.45,
          origine=dict(african=0.3, asian=0.15, caucasian=0.55), capelli="raccolti", clip=BASE + ["work"], fuso=True, carte=True, movimenti={"walk": "walk-female", "idle": "idle-subtle"}, accosta=3, palpebra=4.0, peli=True, sfuma=True, gambe=5.5, iride="#3E2414",
          colori=dict(skin="#A8704E", hair="#241A16", shirt="#F2C14E", trousers="#2F6F8F", shoes="#F2F1EC"),
          rossetto=0.75, testa=1.08, arco=1.12,
@@ -2948,7 +2948,8 @@ PERSONE = [
                  "cheek/*-cheek-bones-incr": 0.3}),
     dict(id="npc-ada", abito="ada", sesso=0.0, eta=0.56, peso=0.47, muscoli=0.50, altezza=1.71, seno=0.45,
          origine=dict(african=1.0), capelli="puff", clip=BASE + ["work", "sit", "sit-talk", "sit-work", "drink"],
-         iride="#5A3314", colori=dict(skin="#8A5034", hair="#4E2813", shirt="#2E8577", trousers="#31476B", shoes="#5A3A26"),
+         iride="#5A3314", opachi=True,
+         colori=dict(skin="#8A5034", hair="#43220F", shirt="#2E8577", trousers="#31476B", shoes="#5A3A26"),
          rossetto=0.4, testa=1.06, fuso=True, carte=True, riccio=True, arco=1.12, sopracciglia=0.9, brows="#241610", accosta=3, gambe=6.5,
          tratti={"eyes/*-eye-scale-incr": 0.35, "eyes/*-eye-height2-incr": 0.35, "mouth/mouth-angles-up": 0.75, "mouth/mouth-dimples-in": 0.35,
                  "eyebrows/eyebrows-trans-up": 0.2, "cheek/*-cheek-bones-incr": 0.4, "chin/chin-width-incr": -0.3,
@@ -3604,13 +3605,17 @@ def mappa_ruvidita(F, pezzi):
             r = r + 0.06 * rumore(p, 90, 33)
         elif mat == "shoes":
             r = r + 0.16 * rumore(p, 70, 34)
+        capelli = mat in ("hair", "hair-cards")
+        if capelli and F.c.get("opachi"):
+            r = r + 0.16
         ru[idx[s]] = np.clip(r, 0.05, 1)
-        me[idx[s]] = 0.7 if mat == "metal" else 0.4 if mat in ("hair", "hair-cards") else 0.0
+        me[idx[s]] = 0.7 if mat == "metal" else (0.12 if F.c.get("opachi") else 0.4) if capelli else 0.0
         pieno[idx[s]] = True
     img = np.stack([np.ones(S * S), ru, me], axis=1).reshape(S, S, 3)
     img = dilata(img, pieno.reshape(S, S), 8)
     s4 = S // 4
-    img[0:s4, 2 * s4:3 * s4] = (1.0, RUVIDI["hair"], 0.4)
+    # capelli opachi: in controluce la ciocca resta del suo colore, non diventa brizzolata
+    img[0:s4, 2 * s4:3 * s4] = (1.0, 0.92, 0.12) if F.c.get("opachi") else (1.0, RUVIDI["hair"], 0.4)
     img[0:s4, 3 * s4:S] = (1.0, RUVIDI["eyes"], 0.0)
     return (img * 255 + 0.5).astype(np.uint8)
 
