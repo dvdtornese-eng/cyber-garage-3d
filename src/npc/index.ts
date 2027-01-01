@@ -42,6 +42,7 @@ import { POSTS as GARAGE_POSTS, STYLES } from '../content/npcs/garage';
 import { SEATS } from '../content/rooms/garage-break';
 import { createNavigator, type Navigator } from '../navigation';
 import { createGaze, type Gaze } from './gaze';
+import { calmHair } from './hair';
 import { createKeepsakes } from './keepsakes';
 import { CAMPUS_KEY, NEWS_FLAG, campusFlags, evolve, readCampus } from './logic/campus';
 import {
@@ -615,6 +616,7 @@ export default ((game) => {
           const root = model.root;
           const height = new Box3().setFromObject(root).max.y;
           dress(root, npc);
+          calmHair(root);
           allowForPoses(root);
           root.name = `npc-${npc.id}`;
           const parts: Character['parts'][number][] = [];
