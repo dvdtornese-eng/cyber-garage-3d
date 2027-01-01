@@ -44,7 +44,8 @@ describe('getti a tempo', () => {
   });
 
   it('premere a raffica non basta', () => {
-    for (let level = 0; level < LEVELS.length; level++)
+    // Il primo livello non si perde: lì il giro ricomincia.
+    for (let level = 1; level < LEVELS.length; level++)
       for (const every of [0.05, 0.1, 0.2, 0.3, 0.45]) {
         const levelChart = chart(level, false, 5);
         const presses = Array.from({ length: Math.ceil(levelChart.end / every) }, (_, i) => i * every);
@@ -55,10 +56,22 @@ describe('getti a tempo', () => {
   });
 
   it('senza fretta dimezza il ritmo e raddoppia la finestra', () => {
-    const quick = chart(0, false, 3);
-    const calm = chart(0, true, 3);
+    const quick = chart(2, false, 3);
+    const calm = chart(2, true, 3);
     expect(calm.beat).toBeCloseTo(quick.beat * 2);
     expect(calm.window).toBeCloseTo(quick.window * 2);
+  });
+
+  it('al primo livello i getti ricominciano finché non bastano, e le prese restano', () => {
+    const levelChart = chart(0, false, 3);
+    const state = startJets(levelChart);
+    state.hits = levelChart.need - 1;
+    while (state.elapsed + STEP < levelChart.end) tickJets(levelChart, state, STEP);
+    expect(state.verdict).not.toContain(null);
+    tickJets(levelChart, state, STEP);
+    expect(state.elapsed).toBe(0);
+    expect(state.verdict.every((verdict) => verdict === null)).toBe(true);
+    expect(state.hits).toBe(levelChart.need - 1);
   });
 
   it('lo stesso seme dà la stessa partita', () => {
