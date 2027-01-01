@@ -72,7 +72,7 @@ const openDialogue: ExperienceFactory = async ({ game, targetId, panel }) => {
     return words;
   };
 
-  /** Il minigioco proposto, da aprire alla fine. */
+  /** Il minigioco o l'attività proposta, da aprire alla fine. */
   let next: InteractionTarget | undefined;
   const conversation = startConversation({
     npcId: targetId,
@@ -83,7 +83,7 @@ const openDialogue: ExperienceFactory = async ({ game, targetId, panel }) => {
     perform(effect) {
       if (effect.kind === 'offer') game.offer(effect.favourId);
       else if (effect.kind === 'discover') game.discover(effect.discoveryId);
-      else next = { kind: 'play', minigameId: effect.minigameId };
+      else next = effect;
     },
   });
 

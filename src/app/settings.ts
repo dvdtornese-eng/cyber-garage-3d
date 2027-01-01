@@ -62,6 +62,10 @@ export function openSettings(game: GameContext, onReset: () => void): void {
       range('settings.scale', [0.85, 1.5], settings.uiScale, (s, v) => (s.uiScale = v)),
       check('settings.contrast', settings.highContrast, (s, v) => (s.highContrast = v)),
       check('settings.muted', settings.muted, (s, v) => (s.muted = v)),
+      // La casella arriva con il suo modulo, che ne porta il testo.
+      ...(['signs', 'voice'] as const)
+        .filter((option) => game.content.texts.has(`settings.${option}`))
+        .map((option) => check(`settings.${option}`, settings[option], (s, v) => (s[option] = v))),
       ...(['music', 'effects', 'ambience'] as const).map((channel) =>
         range(
           `settings.volume.${channel}`,

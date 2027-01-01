@@ -56,4 +56,5 @@ export type DialogueEffect =
   | { kind: 'offer'; favourId: Id }
   | { kind: 'discover'; discoveryId: Id }
   /** Si apre a dialogo finito. */
-  | { kind: 'play'; minigameId: Id };
+  | { kind: 'play'; minigameId: Id }
+  | { kind: 'activity'; activityId: Id };
