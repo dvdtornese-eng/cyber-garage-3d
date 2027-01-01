@@ -24,6 +24,8 @@ export const CHAIR_RADIUS = 0.25;
 export const SOFA = { x: 2.6, z: 5.35, w: 2.8, d: 0.9 };
 export const COFFEE_TABLE = { x: 2.6, z: 3.95, radius: 0.45 };
 export const FOOSBALL = { x: 2.9, z: 0.95, w: 1.3, d: 0.9 };
+/** La pallina persa: sotto il tavolino, dalla parte di chi arriva. */
+export const BALL = [COFFEE_TABLE.x, COFFEE_TABLE.z - 0.3] as const;
 export const PLANTS = [
   [-4.5, -5.5],
   [4.5, -5.5],
@@ -87,6 +89,35 @@ export default {
     circle([COFFEE_TABLE.x, COFFEE_TABLE.z], COFFEE_TABLE.radius),
     ...PLANTS.map((center) => circle(center, PLANT_RADIUS)),
   ],
-  interactables: [],
+  interactables: [
+    {
+      id: 'football-empty',
+      labelKey: 'station.football-empty',
+      position: [FOOSBALL.x, 0, FOOSBALL.z],
+      radius: 1.5,
+      availability: 'ready',
+      requires: [{ kind: 'not', condition: { kind: 'discovered', discoveryId: 'la-pallina-sparita' } }],
+      actions: [{ labelKey: 'action.ask-lina', kind: 'talk', npcId: 'lina' }],
+    },
+    {
+      id: 'lost-ball',
+      labelKey: 'station.lost-ball',
+      position: [BALL[0], 0, BALL[1]],
+      radius: 1,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'not', condition: { kind: 'discovered', discoveryId: 'la-pallina-sparita' } }],
+      actions: [{ labelKey: 'action.take-ball', kind: 'discover', discoveryId: 'la-pallina-sparita' }],
+    },
+    {
+      id: 'football',
+      labelKey: 'station.football',
+      position: [FOOSBALL.x, 0, FOOSBALL.z],
+      radius: 1.5,
+      availability: 'ready',
+      requires: [{ kind: 'discovered', discoveryId: 'la-pallina-sparita' }],
+      actions: [{ labelKey: 'action.play-football', kind: 'play', minigameId: 'table-football' }],
+    },
+  ],
   npcIds: ['lina', 'teo'],
 } satisfies RoomDefinition;

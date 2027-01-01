@@ -6,6 +6,8 @@ import {
   Frustum,
   Matrix4,
   Mesh,
+  MeshBasicMaterial,
+  OctahedronGeometry,
   Sphere,
   Vector3,
   type AnimationAction,
@@ -21,6 +23,7 @@ import {
   type Id,
   type NpcDefinition,
   type SystemFactory,
+  isDone,
   roomAt,
   type Vec3,
 } from '../contracts';
@@ -100,6 +103,9 @@ interface Character {
   waveLeft: number;
   /** Tempo non ancora applicato, per chi è lontano o fuori vista. */
   pending: number;
+  /** Segno arancione sopra la testa: ha un favore da chiedere. */
+  mark: Mesh;
+  asking: boolean;
   /** Sosta con un collega incrociato per strada. */
   meetLeft: number;
   meetWith: Id | null;
@@ -132,6 +138,18 @@ export default ((game) => {
   const frustum = new Frustum();
   const projection = new Matrix4();
   const body = new Sphere(new Vector3(), 1.2);
+  const markShape = new OctahedronGeometry(0.075);
+  const markPaint = new MeshBasicMaterial({ color: '#ff9d14', toneMapped: false });
+
+  /** Chi ha qualcosa da chiedere si riconosce da lontano. */
+  function updateMarks(): void {
+    for (const c of characters.values()) c.asking = false;
+    for (const favour of game.content.favours.values()) {
+      const c = characters.get(favour.npcId);
+      if (c && !game.save.state.favours.includes(favour.id) && !isDone(favour.target, game.save.state))
+        c.asking = true;
+    }
+  }
 
   const has = (key: string) => game.content.texts.has(key);
 
@@ -247,6 +265,17 @@ export default ((game) => {
     showSpeaker(npcId);
   });
   game.events.on('dialogue:ended', () => (talkingTo = null));
+  game.events.on('favour:offered', updateMarks);
+  // Dopo una partita commenta solo chi ha qualcosa da dire proprio su quel gioco.
+  game.events.on('minigame:finished', ({ minigameId }) => {
+    justDone = minigameId;
+    for (const id of game.content.npcs.keys())
+      if (has(`npc.${id}.cheer.${minigameId}`)) {
+        const memory = memoryOf(id);
+        memory.cheer = minigameId;
+        memory.manners = newManners();
+      }
+  });
   game.events.on('activity:completed', ({ activityId }) => {
     updateGates();
     justDone = activityId;
@@ -290,7 +319,7 @@ export default ((game) => {
   function react(): void {
     let nearest: Character | null = null;
     for (const c of characters.values())
-      if (distanceTo(c) <= (nearest ? distanceTo(nearest) : REACT_DISTANCE)) nearest = c;
+      if (c.memory.cheer && distanceTo(c) <= (nearest ? distanceTo(nearest) : REACT_DISTANCE)) nearest = c;
     if (nearest) greet(nearest);
     justDone = null;
   }
@@ -359,6 +388,8 @@ export default ((game) => {
 
     // Le stanze sono tante: si disegnano solo i più vicini, quanti ne regge la qualità.
     c.root.visible = closer(c, distance) < game.quality.maxNpcs;
+    c.mark.visible = c.asking && !talking;
+    if (c.mark.visible && !game.reducedMotion) c.mark.rotation.y += delta * 1.5;
     const seen = c.root.visible && inView(c);
     if (seen) sketch(c);
     c.pending += delta;
@@ -468,6 +499,12 @@ export default ((game) => {
           root.position.set(walker.x, 0, walker.z);
           root.rotation.y = walker.heading;
           instance.scene.add(root);
+          const mark = new Mesh(markShape, markPaint);
+          mark.name = 'favour-mark';
+          mark.scale.y = 1.5;
+          mark.position.y = (Number.isFinite(height) && height > 0 ? height : 1.7) + 0.17;
+          mark.visible = false;
+          root.add(mark);
           const mixer = new AnimationMixer(root);
           const character: Character = {
             definition: npc,
@@ -483,6 +520,8 @@ export default ((game) => {
             memory: memoryOf(npc.id),
             waveLeft: 0,
             pending: 0,
+            mark,
+            asking: false,
             meetLeft: 0,
             meetWith: null,
             metAt: -MEET_GAP,
@@ -498,6 +537,7 @@ export default ((game) => {
           characters.set(npc.id, character);
         }),
       );
+      updateMarks();
     },
 
     areaLeaving() {
@@ -506,6 +546,7 @@ export default ((game) => {
       for (const c of characters.values()) {
         c.mixer.stopAllAction();
         c.root.removeFromParent();
+        c.mark.removeFromParent();
       }
       characters.clear();
       for (const paint of paints) paint.dispose();

@@ -1,11 +1,11 @@
 // Area pausa: la stanza arriva intera da Blender, con la sua luce (scripts/stanze/pausa.py).
 // Qui si aggiungono le scritte, che vengono dai testi.
 
-import { Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
+import { Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry } from 'three';
 import lightUrl from '../../../../assets/rooms/break-light.webp?url';
 import light from '../../../../assets/rooms/break-light.json';
 import viewUrl from '../../../../assets/rooms/electronics-view.webp?url';
-import { MACHINES } from '../../../../content/rooms/garage-break';
+import { BALL, MACHINES } from '../../../../content/rooms/garage-break';
 import { bakedRoom } from '../../baked-room';
 import { Batch, canvasTexture, type RoomFactory, type Triple } from '../../kit';
 import { neonTubes } from './neon';
@@ -76,8 +76,18 @@ const createBreak: RoomFactory = async (tools) => {
   notice.position.set(-5.42, 1.85, 4.65);
   notice.rotation.y = -PI / 2;
 
+  // La pallina del calcio balilla, rotolata sotto il tavolino: sparisce quando la si raccoglie.
+  const ball = new Mesh(
+    new SphereGeometry(0.024, 20, 14),
+    new MeshStandardMaterial({ color: '#f2efe6', roughness: 0.35, emissive: '#3a372e' }),
+  );
+  ball.position.set(BALL[0], 0.024, BALL[1]);
+  const lost = () => !game.save.state.discoveries['la-pallina-sparita'];
+  ball.visible = lost();
+
   return {
-    objects: [...objects, neon.mesh(materials.glow), ...labels, notice],
+    objects: [...objects, neon.mesh(materials.glow), ...labels, notice, ball],
+    animate: () => (ball.visible = lost()),
     rim,
     trim,
     // Illuminano solo i personaggi: dove stanno le lampade vere della stanza.

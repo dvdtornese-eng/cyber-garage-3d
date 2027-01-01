@@ -2,7 +2,7 @@ export default {
   'mg.football.title': 'Calcio balilla',
   'mg.football.rule': 'Muovi le stecche e calcia: vince chi arriva a tre.',
   'mg.football.place': 'Area pausa',
-  'mg.football.record': 'Il tuo record: {score} gol di scarto',
+  'mg.football.record': 'Il tuo record: {n} gol di scarto',
   'mg.football.versus': 'Contro {name}. Mouse o frecce per le stecche, clic o Spazio per calciare.',
   'mg.football.goal-mine': 'Gol tuo! {mine} a {theirs}.',
   'mg.football.goal-theirs': 'Gol di {name}. {mine} a {theirs}.',

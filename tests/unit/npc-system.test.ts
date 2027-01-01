@@ -269,6 +269,30 @@ describe('il sistema dei personaggi', () => {
     expect(t.emitted.filter(([type]) => type === 'player:sit')).toEqual([['player:sit', SEATS[1].guest]]);
   });
 
+  it('chi ha un favore da chiedere porta il segno, finché non si dice di sì', async () => {
+    const t = fakeGame();
+    await t.enterGarage();
+    const mark = () => t.scene.getObjectByName('npc-rocco')!.getObjectByName('favour-mark')!;
+    t.run(0.1);
+    expect(mark().visible).toBe(true);
+    expect(t.scene.getObjectByName('npc-byte')!.getObjectByName('favour-mark')!.visible).toBe(false);
+    t.save.favours.push('l-elica-di-gino');
+    t.game.events.emit('favour:offered', { favourId: 'l-elica-di-gino' });
+    t.run(0.1);
+    expect(mark().visible).toBe(false);
+  });
+
+  it('dopo una partita commenta solo chi ha una frase per quel gioco', async () => {
+    const t = fakeGame();
+    await t.enterGarage();
+    const [x, , z] = t.at('lina')!;
+    t.game.player = [x - 1, 0, z];
+    const result = { level: 0, won: true, score: 2, record: true };
+    t.game.events.emit('minigame:finished', { minigameId: 'table-football', ...result });
+    t.run(0.1);
+    expect(t.barks()[0]?.textKey).toBe('npc.lina.cheer.table-football');
+  });
+
   it('dietro il menu il campus sta fermo', async () => {
     const t = fakeGame();
     await t.enter();

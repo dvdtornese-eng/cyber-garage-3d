@@ -7,6 +7,7 @@ export default {
   // Indizio per un gioco nascosto.
   'npc.byte.hello.4': 'Il rover in pedana lampeggia quando passi. Secondo me vuole giocare.',
   'npc.byte.cheer': 'Finito! Registro: molto bene.',
+  'npc.byte.cheer.byte-sequence': 'Hai tenuto il mio ritmo. Lo registro sotto «notevole».',
   'npc.byte.cheer.led-circuit': 'Luce accesa! Registro: bellissima.',
   'npc.byte.cheer.robot-arm': 'Il braccio ha obbedito. Registro: zero viti perse.',
 
@@ -18,6 +19,7 @@ export default {
   // Indizio per un gioco nascosto.
   'npc.pixel.hello.4': 'C’è un portatile acceso sul prato. Non è mio, giuro.',
   'npc.pixel.cheer': 'Ce l’hai fatta! Ci faccio un disegno.',
+  'npc.pixel.cheer.soft-landing': 'Atterraggio morbido! Disegno il prato con un applauso.',
   'npc.pixel.cheer.led-circuit': 'Hai acceso una lucina! La disegno subito.',
 
   'npc.nives.name': 'Nives',
@@ -34,6 +36,7 @@ export default {
   // Indizio per un gioco nascosto.
   'npc.tullio.hello.3': 'Senti che fruscio, questa radio. A qualcuno va di girare la manopola?',
   'npc.tullio.cheer': 'Finito e funziona? Ai miei tempi si festeggiava.',
+  'npc.tullio.cheer.radio-tuner': 'L’hai trovata. Quella voce mancava a tutta la piazza.',
   'npc.tullio.cheer.led-circuit': 'Acceso al primo colpo? Io ci ho messo una settimana.',
 
   'npc.miro.name': 'Miro',
@@ -63,6 +66,7 @@ export default {
   // Indizio per un gioco nascosto.
   'npc.ada.hello.3': 'Il quadro sul muro ha i cavi annodati. Io non guardo.',
   'npc.ada.cheer': 'Ottimo lavoro. Rimetti gli attrezzi a posto, poi festeggia.',
+  'npc.ada.cheer.untangle': 'Il quadro senza nodi. Lasciami godere il momento.',
   'npc.ada.cheer.led-circuit': 'Circuito chiuso e luce accesa. Ottimo lavoro!',
 
   'npc.rocco.name': 'Rocco',
@@ -182,7 +186,14 @@ export default {
   'dlg.rocco.ask-arm': 'Un aiuto col braccio?',
   'dlg.rocco.arm': 'La spalla alza, il gomito avvicina. E prima si sale, poi si va avanti.',
   'dlg.rocco.ask-fly': 'Perché non vola?',
-  'dlg.rocco.fly': 'Un’elica girava al contrario. Nel mio telaio due girano in un senso e due nell’altro.',
+  'dlg.rocco.fly': 'Un’elica gira al contrario. Nel mio telaio due girano in un senso e due nell’altro.',
+  'dlg.rocco.ask-help': 'Ti serve una mano?',
+  'dlg.rocco.gino-ask': 'Gino non si alza e io non vedo più niente. Gli dai un’occhiata alle eliche?',
+  'dlg.rocco.yes': 'Ci provo io.',
+  'dlg.rocco.gino-yes': 'Grandioso. È sul banco dei droni, qui in Officina. Io tengo il fiato.',
+  'dlg.rocco.ask-gino': 'Dov’è Gino?',
+  'dlg.rocco.gino-where': 'Sul banco dei droni in Officina, a fare il broncio.',
+  'dlg.rocco.gino-thanks': 'Ho visto Gino per aria! Era davanti a destra, eh? Non lo dico a nessuno.',
   'dlg.rocco.ask-bench': 'Si può provare il banco droni?',
   'dlg.rocco.bench': 'I droni veri stanno oltre la Stampa 3D: ci si entra a rete sicura. Chiedi a Tullio.',
 
@@ -237,18 +248,22 @@ export default {
   // Indizio per un gioco nascosto.
   'npc.lina.hello.3': 'Al calcetto manca la pallina. È rotolata verso il divano.',
   'npc.lina.cheer': 'Hai finito? Brindiamo col tè!',
+  'npc.lina.cheer.table-football': 'Rivincita quando vuoi. La prossima ti guardo davvero.',
   'npc.lina.cheer.led-circuit': 'Ho sentito che ti si è accesa la luce. Brindiamo col tè!',
   'npc.teo.name': 'Teo',
   'npc.teo.role': 'Studente, fissato con la stampa 3D',
   'npc.teo.hello.1': 'Ciao! Il divano è grande, c’è posto.',
   'npc.teo.hello.2': 'La mia stampa finisce fra poco. Credo.',
   'npc.teo.cheer': 'Ben fatto! Io intanto aspetto la stampa.',
+  'npc.teo.cheer.table-football': 'La stecca di mezzo tira a sinistra. Te lo dico da amico.',
   'npc.teo.cheer.led-circuit': 'Circuito acceso? Bella! Io intanto aspetto la stampa.',
   'npc.teo.cheer.print-3d': 'Il tuo pezzo è venuto dritto. Il mio primo sembrava un nodo.',
   'dlg.student.ask-stuck': 'E se mi blocco in un’attività?',
   'dlg.lina.hello': 'Piacere, Lina. Vengo qui a staccare: il tè della macchinetta non è male.',
   'dlg.lina.again': 'Di nuovo qui! Siediti pure.',
   'dlg.lina.done': 'Primo circuito fatto? Allora ora hai una storia da raccontare al tavolo.',
+  'dlg.lina.ask-ball': 'Che fine ha fatto la pallina?',
+  'dlg.lina.ball': 'L’ultima volta è rotolata verso il divano. Io guarderei in basso.',
   'dlg.lina.ask-notes': 'Come ti organizzi gli appunti?',
   'dlg.lina.notes': 'Una nota, un’idea sola. Poi collego quelle che parlano della stessa cosa.',
   'dlg.lina.stuck': 'Scegli «Mostrami come si fa», guarda, poi riprova tu. Così resta in testa.',

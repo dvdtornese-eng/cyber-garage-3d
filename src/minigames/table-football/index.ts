@@ -1,6 +1,6 @@
 // Calcio balilla: le stecche seguono il mouse o le frecce (anche W e S), clic o Spazio calcia.
 
-import type { Minigame, MinigameFactory } from '../shell/types';
+import type { ShellFactory } from '../shell/types';
 import { OPPONENTS, advanceMatch, createMatch, type Happening, type Input, type Match } from './logic';
 import { createTable } from './view';
 
@@ -22,7 +22,7 @@ export function resultOf(match: Match): { won: boolean; score: number; first: nu
   };
 }
 
-const create: MinigameFactory = (context) => {
+const create: ShellFactory = (context) => {
   const opponent = OPPONENTS[context.level]!;
   const match = createMatch(context.seed, context.calm);
   const table = createTable(context);
@@ -125,13 +125,4 @@ const create: MinigameFactory = (context) => {
   };
 };
 
-const tableFootball: Minigame = {
-  titleKey: 'mg.football.title',
-  ruleKey: 'mg.football.rule',
-  placeKey: 'mg.football.place',
-  recordKey: 'mg.football.record',
-  better: 'high',
-  create,
-};
-
-export default tableFootball;
+export default create;

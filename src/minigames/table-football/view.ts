@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { disposeTree } from '../../rendering/dispose';
-import type { MinigameContext } from '../shell/types';
+import type { ShellContext } from '../shell/types';
 import { BALL_RADIUS, FIELD, GOALS_TO_WIN, GOAL_HALF, KICK_TIME, RODS, type Match } from './logic';
 
 const COLOR = {
@@ -88,7 +88,7 @@ export interface Table {
   dispose(): void;
 }
 
-export function createTable({ quality, environment, canvas, reducedMotion }: MinigameContext): Table {
+export function createTable({ quality, environment, canvas, reducedMotion }: ShellContext): Table {
   const scene = new THREE.Scene();
   const detail = quality.level !== 'low';
   if (detail) {

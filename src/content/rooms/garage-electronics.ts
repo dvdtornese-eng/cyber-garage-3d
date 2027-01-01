@@ -57,6 +57,20 @@ export default {
         { labelKey: 'action.build-circuit', kind: 'activity', activityId: 'led-circuit' },
       ],
     },
+    {
+      // Si fa notare solo a LED acceso.
+      id: 'scope',
+      labelKey: 'station.scope',
+      position: [1.5, 0, -2.7],
+      radius: 0.8,
+      availability: 'ready',
+      secret: true,
+      requires: [
+        { kind: 'activity-completed', activityId: 'led-circuit' },
+        { kind: 'not', condition: { kind: 'discovered', discoveryId: 'l-oscilloscopio-saluta' } },
+      ],
+      actions: [{ labelKey: 'action.look-scope', kind: 'discover', discoveryId: 'l-oscilloscopio-saluta' }],
+    },
   ],
   npcIds: ['ada'],
 } satisfies RoomDefinition;
