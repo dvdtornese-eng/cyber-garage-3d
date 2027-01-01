@@ -8,8 +8,12 @@ robot-arm	guidata	Il braccio robotico	Robotica
 second-brain	guidata	Il tuo secondo cervello	Idee
 vibe-coding	guidata	Il cartello dell'area pausa	Idee
 byte-sequence	gioco	La sequenza di BYTE	Officina
+radio-tuner	gioco	La radio di Tullio	Piazza
 soft-landing	gioco	Atterra sul punto	Piazza
 untangle	gioco	Sbroglia i cavi	Elettronica
+il-drone-in-ronda	scoperta	Il drone in ronda	Piazza
+il-globo-ti-conosce	scoperta	Il globo ti conosce	Piazza
+il-quaderno-di-pixel	scoperta	Il quaderno di PIXEL	Piazza
 electronics-board	oggetto	La scheda, pezzo per pezzo	Elettronica
 dal-disegno-al-pezzo	corso	Dal disegno al pezzo	Stampa 3D
 dall-appunto-al-codice	corso	Dall'appunto al codice	Idee
