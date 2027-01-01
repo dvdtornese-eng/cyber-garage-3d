@@ -32,4 +32,12 @@ export default [
     trigger: { kind: 'found' },
     opens: { kind: 'play', minigameId: 'table-football' },
   },
+  {
+    id: 'la-palla-di-carta',
+    titleKey: 'discovery.paper.title',
+    clueKey: 'discovery.paper.clue',
+    storyKey: 'discovery.paper.story',
+    trigger: { kind: 'found' },
+    opens: { kind: 'play', minigameId: 'canestro-di-carta' },
+  },
 ] satisfies DiscoveryDefinition[];

@@ -3,17 +3,28 @@
 
 import {
   BoxGeometry,
+  CircleGeometry,
+  CylinderGeometry,
+  IcosahedronGeometry,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
   SphereGeometry,
+  TorusGeometry,
   type BufferGeometry,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import lightUrl from '../../../../assets/rooms/break-light.webp?url';
 import light from '../../../../assets/rooms/break-light.json';
-import { BALL, FOOSBALL, GAMES_CABINET, MACHINES } from '../../../../content/rooms/garage-break';
+import {
+  BALL,
+  BASKET,
+  FOOSBALL,
+  GAMES_CABINET,
+  MACHINES,
+  PAPER,
+} from '../../../../content/rooms/garage-break';
 import { bakedRoom } from '../../baked-room';
 import { Batch, canvasTexture, type RoomFactory, type Triple } from '../../kit';
 import { neonTubes } from './neon';
@@ -60,6 +71,32 @@ function footlight(width: number, depth: number): Mesh<BufferGeometry, MeshBasic
     geometry,
     new MeshBasicMaterial({ color: '#ff9a3c', transparent: true, toneMapped: false }),
   );
+}
+
+/** Il cestino di rete: bordo, fondo e sbarre in un pezzo solo, come quello del gioco. */
+function basket(): Mesh {
+  const parts = Array.from({ length: 16 }, (_, i) => {
+    const angle = (i / 16) * PI * 2;
+    return new CylinderGeometry(0.005, 0.005, 0.33, 3, 1, true).translate(
+      Math.cos(angle) * 0.17,
+      0.175,
+      Math.sin(angle) * 0.17,
+    );
+  }) as BufferGeometry[];
+  for (const [y, thick] of [
+    [0.35, 0.012],
+    [0.015, 0.01],
+  ] as const)
+    parts.push(new TorusGeometry(0.17, thick, 4, 24).rotateX(PI / 2).translate(0, y, 0));
+  parts.push(new CircleGeometry(0.17, 24).rotateX(-PI / 2).translate(0, 0.012, 0));
+  const geometry = mergeGeometries(parts);
+  for (const part of parts) part.dispose();
+  const mesh = new Mesh(
+    geometry,
+    new MeshStandardMaterial({ color: '#aab2bf', roughness: 0.35, metalness: 0.6, emissive: '#2a2e36' }),
+  );
+  mesh.position.set(BASKET[0], 0, BASKET[1]);
+  return mesh;
 }
 
 /** Una scritta accesa su un pannello trasparente: le testate dei distributori. */
@@ -140,9 +177,37 @@ const createBreak: RoomFactory = async (tools) => {
   const waiting = () => !lost() && !('table-football' in game.save.state.minigames);
   halo.visible = waiting();
 
+  // La palla di carta che ha mancato il cestino: sparisce quando la si raccoglie.
+  const paper = new Mesh(
+    new IcosahedronGeometry(0.045, 1),
+    new MeshStandardMaterial({ color: '#f2efe6', roughness: 0.9, flatShading: true, emissive: '#3a372e' }),
+  );
+  paper.position.set(PAPER[0], 0.04, PAPER[1]);
+  paper.rotation.set(0.4, 0.9, 0.2);
+  const dropped = () => !game.save.state.discoveries['la-palla-di-carta'];
+  paper.visible = dropped();
+
+  const bin = basket();
+  const binShadow = contactShadow(0.36, 0.36);
+  binShadow.position.x = BASKET[0];
+  binShadow.position.z = BASKET[1];
+
   return {
-    objects: [...objects, neon.mesh(materials.glow), ...labels, notice, cabinet, shadow, ball, halo],
+    objects: [
+      ...objects,
+      neon.mesh(materials.glow),
+      ...labels,
+      notice,
+      cabinet,
+      shadow,
+      ball,
+      halo,
+      paper,
+      bin,
+      binShadow,
+    ],
     animate: () => {
+      paper.visible = dropped();
       ball.visible = lost();
       halo.visible = waiting();
       if (halo.visible && !game.reducedMotion)
