@@ -13,18 +13,11 @@ import {
 import lightUrl from '../../../../assets/rooms/hangar-light.webp?url';
 import light from '../../../../assets/rooms/hangar-light.json';
 import { BENCH_X, BENCH_Z, ISLAND, ROVER } from '../../../../content/rooms/garage-hangar';
-import { bakedRoom, type WindowPane } from '../../baked-room';
+import { bakedRoom } from '../../baked-room';
 import type { RoomFactory } from '../../kit';
 import { createServerLights } from '../../server-lights';
 import { createHologram } from './hologram';
 import { titleTexture, waveTexture } from './screen';
-
-const pane = (x: number): WindowPane => ({
-  width: 6.6,
-  height: 2.95,
-  at: [x, 2.625, 8.42],
-  turn: Math.PI,
-});
 
 /** Prima spia di ogni armadio: le misure sono quelle di `server` in centrale.py. */
 const RACKS = [
@@ -62,7 +55,8 @@ const createHangar: RoomFactory = async (tools) => {
       model: 'room-hangar',
       light: lightUrl,
       scale: light.scala,
-      view: { brightness: 1.15, panes: [pane(-5.75), pane(5.75)] },
+      // I vetri stanno nel modello.
+      view: { brightness: 1.15 },
       eye: [0, 1.8, 3.4],
       gloss: 0.2,
       contrast: 1.15,

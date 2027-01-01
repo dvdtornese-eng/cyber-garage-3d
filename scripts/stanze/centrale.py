@@ -42,7 +42,23 @@ k = Cantiere("officina")
 luci = Cantiere("luci")
 m = Magazzino(RIDOTTI, ELENCO)
 posati = []
-posa = lambda *a, **b: posati.extend(m.posa(*a, **b))
+# La stanza sta nel conto di ogni vista che la inquadra: questi arredi perdono ancora triangoli senza cambiare sagoma.
+QUOTA = {
+    "drill_press_01": 0.45, "cardboard_box_01": 0.55, "steel_frame_shelves_01": 0.6, "pliers": 0.5, "screwdrivers_02": 0.5,
+    "circuit_board": 0.5, "metal_tool_chest": 0.65, "bench_vice_01": 0.65, "metal_stool_02": 0.6, "modern_arm_chair_01": 0.7,
+    "tool_cart": 0.75,
+}
+
+
+def posa(nome, *a, **b):
+    nuovi = m.posa(nome, *a, **b)
+    if nome in QUOTA:
+        for ob in nuovi:
+            if len(ob.data.polygons) > 60:
+                ob.modifiers.new("snello", "DECIMATE").ratio = QUOTA[nome]
+                bpy.context.view_layer.objects.active = ob
+                bpy.ops.object.modifier_apply(modifier="snello")
+    posati.extend(nuovi)
 
 # ---------------------------------------------------------------- guscio
 LATI = {
@@ -56,10 +72,13 @@ LATI = {
 def pezzo(lato, u, y, d, misure, tinta, tipo="metal", dove=k, **come):
     """Scatola appoggiata a una parete: larghezza, altezza, spessore."""
     w, h, s = misure
+    if min(misure) < 0.03:
+        # Su una striscia sottile lo smusso non si vede e costa il quadruplo.
+        come["r"] = 0
     dove.scatola(LATI[lato][0](u, y, d), (w, h, s) if lato in ("nord", "sud") else (s, h, w), tinta, tipo, **come)
 
 
-k.lastra([(-X, 0, Z), (X, 0, Z), (X, 0, -Z), (-X, 0, -Z)], "#7f8285", "concrete", peso=1.0)
+k.lastra([(-X, 0, Z), (X, 0, Z), (X, 0, -Z), (-X, 0, -Z)], "#8a8178", "concrete", peso=1.0)
 k.lastra([(-X, ALTO, -Z), (X, ALTO, -Z), (X, ALTO, Z), (-X, ALTO, Z)], "#3d4249", "plaster", peso=0.3)
 for lato, (t, meta) in LATI.items():
     da, pieni = -meta, []
@@ -76,6 +95,8 @@ for lato, (t, meta) in LATI.items():
         if sotto == 0:
             lungo, mezzo = b - a, (a + b) / 2
             pezzo(lato, mezzo, 0.07, 0.014, (lungo, 0.14, 0.028), NERO, "paint", r=0.005)
+        # Fascia e filo di luce corrono solo dove il muro sale: sotto le finestre si fermano ai lati.
+        if sotto == 0 and sopra > 1.2:
             pezzo(lato, mezzo, 1.15, 0.022, (lungo, 0.05, 0.044), NERO, r=0.004)
             # Filo di luce sopra lo zoccolo alto.
             pezzo(lato, mezzo, 1.18, 0.03, (lungo, 0.012, 0.014), BLU, dove=luci, r=0)
@@ -88,12 +109,8 @@ for lato, (t, meta) in LATI.items():
 serramenti = Cantiere("serramenti")
 vetri = []
 for u, w, sotto, sopra in VANI["sud"]:
-    t, fondo = LATI["sud"][0], 0.42
-    for s in (-1, 1):
-        a = u + s * w / 2
-        q = [t(a, sotto), t(a, sotto, -fondo), t(a, sopra, -fondo), t(a, sopra)]
-        k.lastra(q if s < 0 else q[::-1], CALCE, "plaster")
-    k.lastra([t(u - w / 2, sopra), t(u - w / 2, sopra, -fondo), t(u + w / 2, sopra, -fondo), t(u + w / 2, sopra)], CALCE, "plaster")
+    t = LATI["sud"][0]
+    sguancio(k, t, u, w, sotto, sopra, CALCE)
     serramento(
         lambda *q, **c: pezzo("sud", *q, **c), u, w, sotto, sopra, 7, NERO, (QUERCIA, "wood"),
         minuterie=lambda *q, **c: pezzo("sud", *q, dove=serramenti, **c),
@@ -126,8 +143,8 @@ for x in (-3.4, 3.4):
 # Impianti: due canali tondi, passerelle dei cavi, tubi.
 for x in (-7.6, 8.3):
     k.tubo([(x, 4.12, -Z), (x, 4.12, Z)], 0.23, "#a4a9ae", "metal", 16, peso=0.5)
-    for i in range(12):
-        k.cilindro((x, 4.12, -7.6 + i * 1.38), 0.243, 0.243, 0.04, "#82878d", "metal", 16, rx=math.pi / 2, peso=0.4)
+    for i in range(6):
+        k.cilindro((x, 4.12, -7.6 + i * 2.76), 0.243, 0.243, 0.04, "#82878d", "metal", 16, rx=math.pi / 2, peso=0.4)
     for z in (-6.4, -0.2, 5.9):
         verso = 1 if x < 0 else -1
         k.scatola((x + verso * 0.24, 4.05, z), (0.05, 0.2, 0.5), "#82878d", "metal", peso=0.5)
@@ -197,9 +214,9 @@ for pista in piste:
         k.scatola((cx, 0.0015, cz), (lungo + 0.05, 0.003, 0.11), NERO, "metal", r=0, ry=giro, peso=0.5)
         luci.scatola((cx, 0.004, cz), (lungo, 0.003, 0.045), BLU, r=0, ry=giro)
     for x, z in (pista[0], pista[-1]):
-        k.cilindro((x, 0.002, z), 0.15, 0.15, 0.004, NERO, "metal", 28, r=0)
-        luci.cilindro((x, 0.004, z), 0.105, 0.105, 0.005, CIANO, lati=28, r=0)
-        k.cilindro((x, 0.005, z), 0.06, 0.06, 0.007, NERO, "metal", 24, r=0)
+        k.cilindro((x, 0.002, z), 0.15, 0.15, 0.004, NERO, "metal", 16, r=0)
+        luci.cilindro((x, 0.004, z), 0.105, 0.105, 0.005, CIANO, lati=16, r=0)
+        k.cilindro((x, 0.005, z), 0.06, 0.06, 0.007, NERO, "metal", 12, r=0)
 # Giunti del pavimento industriale.
 for x in (-6.7, -3.4, 3.4, 6.7):
     k.scatola((x, 0.0008, 0), (0.014, 0.0016, Z * 2), "#4b4e51", r=0, peso=0.3)
@@ -208,7 +225,7 @@ for z in (-5.4, -2.7, 2.7, 5.4):
 
 
 # ---------------------------------------------------------------- lampade
-def sospesa(a, b, y, forza, tinta="#f4f6ff"):
+def sospesa(a, b, y, forza, tinta="#ffeeda"):
     (x0, z0), (x1, z1) = a, b
     lungo_x = abs(x1 - x0) > abs(z1 - z0)
     lungo = math.dist(a, b)
@@ -221,15 +238,25 @@ def sospesa(a, b, y, forza, tinta="#f4f6ff"):
     luce((c[0], y - 0.06, c[1]), (lungo - 0.05, 0.07) if lungo_x else (0.07, lungo - 0.05), forza, tinta)
 
 
+def campana(x, y, z, forza):
+    """Lampada bassa e calda: fa una chiazza sul posto di lavoro e lascia il resto in penombra."""
+    k.cilindro((x, y, z), 0.24, 0.09, 0.16, NERO, "metal", 20, r=0.004)
+    luci.cilindro((x, y - 0.082, z), 0.17, 0.17, 0.008, "#ffd9a0", lati=16, r=0)
+    k.tubo([(x, y + 0.08, z), (x, ALTO, z)], 0.005, NERO, lati=4, peso=0.3)
+    chiazza = luce((x, y - 0.1, z), (0.34, 0.34), forza, "#ffd09a")
+    chiazza.data.spread = math.radians(105)
+
+
 # Alte: da chi entra e dal banco centrale l'insegna si legge intera, sotto di loro.
-sospesa((-3.3, -3.9), (7.3, -3.9), 4.25, 340)
+sospesa((-3.3, -3.9), (7.3, -3.9), 4.25, 90)
 for z in (-0.35, 2.35):
-    sospesa((-2.1, z), (2.1, z), 4.25, 98)
+    sospesa((-2.1, z), (2.1, z), 4.25, 44)
 for x in (-2.1, 2.1):
-    sospesa((x, -0.4), (x, 2.4), 4.25, 65)
-sospesa((-6.2, -6.6), (-6.2, 6.2), 3.5, 290)
-sospesa((5.0, 5.7), (9.2, 5.7), 3.2, 70, "#fff0dc")
-sospesa((7.8, -6.6), (7.8, 2.4), 3.5, 190)
+    sospesa((x, -0.4), (x, 2.4), 4.25, 34)
+for x in (-2, 2, 6):
+    campana(x, 3.1, -3.85, 460)
+campana(-2.35, 3.1, 5.15, 560)
+campana(2.35, 3.1, 5.3, 260)
 
 # ---------------------------------------------------------------- parete nord
 # Parete video: la figura la mette il gioco, qui c'è la luce che manda.
@@ -300,11 +327,11 @@ def server(x, z, verso):
                 for q in range(4):
                     k.scatola((fronte - verso * 0.018, y, cz - 0.27 + q * 0.18), (0.008, 0.075, 0.16), "#87919d", "metal", r=0)
             else:
-                for q in range(9):
-                    k.scatola((fronte - verso * 0.0185, y, cz - 0.3 + q * 0.055), (0.004, 0.06, 0.03), "#15171a", r=0)
+                for q in range(3):
+                    k.scatola((fronte - verso * 0.0185, y, cz - 0.22 + q * 0.17), (0.004, 0.06, 0.09), "#15171a", r=0)
         for j in range(4):
             y = 0.6 + j * 0.36
-            k.tubo([(fronte, y, cz + 0.36), (fronte + verso * 0.05, y - 0.08, cz + 0.385), (fronte + verso * 0.03, y - 0.24, cz + 0.4), (fronte, y - 0.36, cz + 0.36)], 0.007, (BLU, ARANCIO, BLU, LIME)[j], lati=5, curva=0.03)
+            k.tubo([(fronte, y, cz + 0.36), (fronte + verso * 0.05, y - 0.08, cz + 0.385), (fronte + verso * 0.03, y - 0.24, cz + 0.4), (fronte, y - 0.36, cz + 0.36)], 0.007, (BLU, ARANCIO, BLU, LIME)[j], lati=4)
     luce((x + verso * 1.1, 2.6, z), (0.1, 2.8), 48, "#a9d4ff", (-verso, -0.9, 0))
 
 
@@ -635,9 +662,9 @@ def braccio(x, y, z, ry):
     def perno(px, py, r, da, a):
         meta = (da + a) / 2
         centro = q(px, py, meta)
-        k.cilindro(centro, r, r, a - da, grigio, lati=32, r=0.012, rx=math.pi / 2, ry=ry)
+        k.cilindro(centro, r, r, a - da, grigio, lati=20, r=0.012, rx=math.pi / 2, ry=ry)
         for lato_z in (da, a):
-            k.cilindro(q(px, py, lato_z), r * 0.86, r * 0.86, 0.018, giunto, lati=32, r=0.004, rx=math.pi / 2, ry=ry)
+            k.cilindro(q(px, py, lato_z), r * 0.86, r * 0.86, 0.018, giunto, lati=20, r=0.004, rx=math.pi / 2, ry=ry)
 
     perno(*snodi[0], 0.068, -0.075, 0.12)
     k.tubo([q(*snodi[0], 0.075), q(*snodi[1], 0.075)], 0.05, grigio, lati=28)
@@ -678,15 +705,15 @@ k.scatola((7.3, 0.008, 5.7), (5.0, 0.016, 3.5), "#2f3b4b", "fabric", r=0.005, pe
 k.scatola((7.3, 0.0095, 5.7), (4.7, 0.016, 3.2), "#4a5b70", "fabric", r=0.004, peso=1.3)
 STOFFA, CUSCINO = "#5d6b7d", "#69788b"
 k.scatola((7, 0.2, 6.55), (2.6, 0.2, 0.86), STOFFA, "fabric", r=0.05, giri=4, peso=1.6)
-k.scatola((7, 0.52, 6.88), (2.6, 0.62, 0.22), STOFFA, "fabric", r=0.09, giri=5, peso=1.6)
+k.scatola((7, 0.52, 6.88), (2.6, 0.62, 0.22), STOFFA, "fabric", r=0.09, giri=3, peso=1.6)
 for s in (-1, 1):
-    k.scatola((7 + s * 1.2, 0.4, 6.52), (0.22, 0.46, 0.92), STOFFA, "fabric", r=0.09, giri=5, peso=1.6)
-    k.scatola((7 + s * 0.545, 0.385, 6.44), (1.07, 0.18, 0.72), CUSCINO, "fabric", r=0.07, giri=5, peso=1.8)
-    k.scatola((7 + s * 0.545, 0.68, 6.74), (1.04, 0.44, 0.2), CUSCINO, "fabric", r=0.085, giri=5, rx=-0.2, peso=1.8)
+    k.scatola((7 + s * 1.2, 0.4, 6.52), (0.22, 0.46, 0.92), STOFFA, "fabric", r=0.09, giri=3, peso=1.6)
+    k.scatola((7 + s * 0.545, 0.385, 6.44), (1.07, 0.18, 0.72), CUSCINO, "fabric", r=0.07, giri=3, peso=1.8)
+    k.scatola((7 + s * 0.545, 0.68, 6.74), (1.04, 0.44, 0.2), CUSCINO, "fabric", r=0.085, giri=3, rx=-0.2, peso=1.8)
     for z in (6.2, 6.88):
         k.cilindro((7 + s * 1.15, 0.05, z), 0.02, 0.014, 0.1, NERO, "metal", 12)
 for x, tinta, a in ((6.15, ARANCIO, 0.25), (7.88, "#2a78c2", -0.3)):
-    k.scatola((x, 0.64, 6.56), (0.4, 0.4, 0.13), tinta, "fabric", r=0.06, giri=5, rx=-0.35, ry=a, peso=1.6)
+    k.scatola((x, 0.64, 6.56), (0.4, 0.4, 0.13), tinta, "fabric", r=0.06, giri=3, rx=-0.35, ry=a, peso=1.6)
 posa("modern_coffee_table_01", (7, 0.016, 5.0), ry=math.pi / 2, scala=0.9, peso=1.8)
 posa("modern_arm_chair_01", (8.95, 0.016, 5.0), ry=-math.pi / 2 - 0.25, peso=1.6)
 for i, (tinta, w) in enumerate((("#2a78c2", 0.27), ("#e4e0d6", 0.24), (ARANCIO, 0.2))):
@@ -699,8 +726,12 @@ k.tubo([(5.35, 0.03, 6.75), (5.35, 1.62, 6.75), (5.78, 1.72, 6.55)], 0.011, NERO
 k.cilindro((5.82, 1.68, 6.53), 0.14, 0.06, 0.14, NERO, "metal", 28, r=0.002)
 luci.cilindro((5.82, 1.62, 6.53), 0.1, 0.1, 0.02, "#ffd9a0", lati=20, r=0)
 luce((5.82, 1.6, 6.53), (0.2, 0.2), 16, "#ffcf94")
-for x, z, a, q in ((-9.4, -7.4, 0.3, 1.5), (3.85, -7.4, 2.2, 1.5), (-2.6, 7.4, 1.2, 1.35), (2.6, 7.4, 4.0, 1.35), (9.4, 7.3, 5.1, 1.55)):
+for x, z, a, q in ((-9.4, -7.4, 0.3, 1.5), (9.4, 7.3, 5.1, 1.55)):
     posa("potted_plant_02", (x, 0, z), ry=a, scala=q, peso=1.3)
+k.cilindro((1.72, 0.3, 7.9), 0.085, 0.085, 0.5, "#c0392b", "metal", 20, r=0.02)
+k.cilindro((1.72, 0.59, 7.9), 0.03, 0.03, 0.07, NERO, "metal", 12)
+k.tubo([(1.72, 0.61, 7.9), (1.6, 0.6, 7.9), (1.6, 0.28, 7.84)], 0.012, NERO, lati=6, curva=0.04)
+k.scatola((1.72, 0.9, 7.985), (0.2, 0.2, 0.012), "#c0392b", r=0)
 
 # ---------------------------------------------------------------- unione
 pezzi = unisci(k, luci, posati, ("steel_frame_shelves", "tool_cart", "modern_coffee_table"))
@@ -713,8 +744,8 @@ bpy.context.scene.world = mondo
 mondo.use_nodes = True
 sfondo = next(n for n in mondo.node_tree.nodes if n.type == "BACKGROUND")
 sfondo.inputs[0].default_value = (*lineare("#c4d8ee"), 1)
-sfondo.inputs[1].default_value = 3.2
-sole((0.5, -0.62, -0.72), 8, "#ffbd74")
+sfondo.inputs[1].default_value = 2.5
+sole((0.5, -0.62, -0.72), 11, "#ffb060")
 for u, w, sotto, sopra in VANI["sud"]:
     ingresso = luce(LATI["sud"][0](u, (sotto + sopra) / 2, -0.32), (w, sopra - sotto), 1, "#ffffff", (0, 0, -1))
     ingresso.data.cycles.is_portal = True
