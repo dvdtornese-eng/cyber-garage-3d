@@ -17,6 +17,9 @@ function layer(shift: number, every: number, draw: (x: number, i: number) => voi
   for (let i = -1; i * every < W + every; i++) draw(i * every - (shift % every), i);
 }
 
+/** Un valore fisso fra 0 e 1 per ogni numero: stelle sparse, sempre le stesse. */
+const scatter = (i: number) => (((Math.sin(i * 12.9898) * 43758.5453) % 1) + 1) % 1;
+
 function scenery(c: CanvasRenderingContext2D, shift: number): void {
   const sky = c.createLinearGradient(0, 0, 0, GROUND);
   sky.addColorStop(0, '#020302');
@@ -25,7 +28,7 @@ function scenery(c: CanvasRenderingContext2D, shift: number): void {
   c.fillStyle = sky;
   c.fillRect(0, 0, W, H);
   c.fillStyle = 'rgb(255 246 226 / 0.7)';
-  for (let i = 0; i < 60; i++) c.fillRect((i * 167) % W, (i * 89) % 260, 2, 2);
+  for (let i = 0; i < 60; i++) c.fillRect(scatter(i) * W, scatter(i + 99) * 260, 2, 2);
   // Lontano: i palazzi, con qualche finestra accesa.
   layer(shift * 0.15, 130, (x, i) => {
     const h = 90 + (((i + 7) * 53) % 90);
@@ -107,21 +110,30 @@ function pad(c: CanvasRenderingContext2D, x: number, half: number, time: number)
   }
 }
 
-function drone(c: CanvasRenderingContext2D, x: number, y: number, thrusting: boolean, spin: number): void {
+/** `ground`: quanto è più in basso la terra, nelle misure del drone. */
+function drone(
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  thrusting: boolean,
+  spin: number,
+  ground: number,
+): void {
+  const floor = y + ground;
   // La luce che scende a terra.
-  const beam = c.createLinearGradient(0, y, 0, GROUND);
+  const beam = c.createLinearGradient(0, y, 0, floor);
   beam.addColorStop(0, 'rgb(182 255 58 / 0.28)');
   beam.addColorStop(1, 'rgb(182 255 58 / 0)');
   c.fillStyle = beam;
   c.beginPath();
   c.moveTo(x - 4, y - 4);
   c.lineTo(x + 4, y - 4);
-  c.lineTo(x + 26, GROUND);
-  c.lineTo(x - 26, GROUND);
+  c.lineTo(x + 26, floor);
+  c.lineTo(x - 26, floor);
   c.fill();
   c.fillStyle = 'rgb(0 0 0 / 0.6)';
   c.beginPath();
-  c.ellipse(x, GROUND - 6, 24, 4, 0, 0, Math.PI * 2);
+  c.ellipse(x, floor - 6, 24, 4, 0, 0, Math.PI * 2);
   c.fill();
   // Quattro eliche: due davanti, due dietro più piccole.
   const rotor = (dx: number, dy: number, size: number, turn: number, tint: string) => {
@@ -258,10 +270,16 @@ export function createScreen(host: HTMLElement, label: string) {
         c.stroke();
         c.setLineDash([]);
       }
-      drone(c, px(flight.x), py(flight.y), view.thrusting, view.spin);
-      gauge(c, 24, view.names[0], flight.y, FIELD.height, null);
-      gauge(c, W - 36, view.names[1], Math.max(0, -flight.vy), level.maxDown * 2, level.maxDown);
-      if (level.battery) gauge(c, 90, view.names[2], flight.fuel, level.battery, null);
+      // Disegnato una volta e mezzo, con le zampe sempre alla stessa quota.
+      c.save();
+      c.translate(px(flight.x), py(flight.y));
+      c.scale(1.5, 1.5);
+      drone(c, 0, 0, view.thrusting, view.spin, (GROUND - py(flight.y)) / 1.5);
+      c.restore();
+      // Le barre stanno tutte a destra: a sinistra il drone parte.
+      gauge(c, W - 108, view.names[0], flight.y, FIELD.height, null);
+      gauge(c, W - 40, view.names[1], Math.max(0, -flight.vy), level.maxDown * 2, level.maxDown);
+      if (level.battery) gauge(c, W - 176, view.names[2], flight.fuel, level.battery, null);
     },
   };
 }

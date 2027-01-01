@@ -19,6 +19,7 @@ export default {
     'Con le eliche montate la batteria si collega solo sul campo, con la radio già accesa.',
   'gino.step.decolla.done': 'Gino è in aria. Rocco non dice niente, che per lui è tantissimo.',
 
+  'gino-prop.did': 'Hai montato le eliche di Gino nel verso giusto e lo hai fatto decollare.',
   'discovery.scope.title': 'L’oscilloscopio saluta',
   'discovery.scope.clue': 'Uno schermo in Elettronica aspetta che la luce sia accesa.',
   'discovery.scope.story':

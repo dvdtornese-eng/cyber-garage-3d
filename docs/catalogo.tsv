@@ -7,6 +7,9 @@ print-3d	guidata	La prima stampa	Stampa 3D
 robot-arm	guidata	Il braccio robotico	Robotica
 second-brain	guidata	Il tuo secondo cervello	Idee
 vibe-coding	guidata	Il cartello dell'area pausa	Idee
+byte-sequence	gioco	La sequenza di BYTE	Officina
+soft-landing	gioco	Atterra sul punto	Piazza
+untangle	gioco	Sbroglia i cavi	Elettronica
 electronics-board	oggetto	La scheda, pezzo per pezzo	Elettronica
 dal-disegno-al-pezzo	corso	Dal disegno al pezzo	Stampa 3D
 dall-appunto-al-codice	corso	Dall'appunto al codice	Idee
