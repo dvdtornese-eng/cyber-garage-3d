@@ -31,6 +31,7 @@ const createElectronics: RoomFactory = async (tools) => {
       panes: [-1.95, 1.35].map((z) => ({ ...PANE, at: [-5.42, 2.035, z] as const })),
     },
     eye: [0, 1.5, 0.4],
+    gloss: 0.12,
   });
 
   // Alone del LED acceso sulla basetta.

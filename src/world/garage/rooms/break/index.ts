@@ -127,6 +127,7 @@ const createBreak: RoomFactory = async (tools) => {
     scale: light.scala,
     view: { brightness: 0.95, panes: WINDOWS },
     eye: [0, 1.5, 0.4],
+    gloss: 0.14,
   });
 
   // Il mobile dei giochi è un modello a parte: la stanza cotta non cambia.

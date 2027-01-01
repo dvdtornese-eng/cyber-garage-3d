@@ -1,12 +1,14 @@
 // Stanza arrivata intera da Blender con la sua luce (scripts/stanze/): materiali, riflessi, fuori delle finestre, bordo.
 
 import {
+  Box3,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
   SRGBColorSpace,
   TextureLoader,
+  Vector3,
   type Material,
   type Object3D,
 } from 'three';
@@ -45,6 +47,9 @@ function rimOf(room: PlacedRoom, materials: Materials): Mesh {
 const whenIdle = (run: () => void) =>
   'requestIdleCallback' in globalThis ? requestIdleCallback(run, { timeout: 2000 }) : setTimeout(run, 50);
 
+/** Quanto le lampade dei riflessi sono più forti di come si disegnano. */
+const LAMPS = 6;
+
 export interface BakedRoomFiles {
   /** Id del modello della stanza. */
   model: string;
@@ -58,6 +63,8 @@ export interface BakedRoomFiles {
   view?: { url?: string; screened?: boolean; brightness: number; panes: readonly WindowPane[] };
   /** Da dove si prendono i riflessi. */
   eye: Triple;
+  /** Quanto specchia il pavimento: vedi `Mirror`. */
+  gloss: number;
 }
 
 export interface WindowPane {
@@ -71,7 +78,7 @@ export interface WindowPane {
 
 export async function bakedRoom(
   { game, room, materials, models }: RoomTools,
-  { model, light, scale, view, eye }: BakedRoomFiles,
+  { model, light, scale, view, eye, gloss }: BakedRoomFiles,
   /** Altri oggetti da vedere nei riflessi. */
   extra: readonly Object3D[] = [],
 ): Promise<{
@@ -92,6 +99,13 @@ export async function bakedRoom(
   sheet.anisotropy = 4;
   sheet.colorSpace = SRGBColorSpace;
 
+  const middle = [(room.min[0] + room.max[0]) / 2, (room.min[1] + room.max[1]) / 2] as const;
+  const mirror = {
+    min: new Vector3(room.min[0], 0, room.min[1]),
+    max: new Vector3(room.max[0], new Box3().setFromObject(root).max.y, room.max[1]),
+    eye: new Vector3(middle[0] + eye[0], eye[1], middle[1] + eye[2]),
+    gloss,
+  };
   const baked: MeshStandardMaterial[] = [];
   /** Pezzi che la stanza muove da sé, con il nome dato in Blender. */
   const moving = new Map<string, Mesh>();
@@ -116,7 +130,12 @@ export async function bakedRoom(
       ? withSurfaces(new MeshStandardMaterial({ vertexColors: true }))
       : ((node.material as Material).clone() as MeshStandardMaterial);
     if (painted) node.geometry.setAttribute('surface', node.geometry.getAttribute('_surface'));
-    node.material = withBakedLight(material, scale, node.name.startsWith('foglio') ? sheet : undefined);
+    node.material = withBakedLight(
+      material,
+      scale,
+      mirror,
+      node.name.startsWith('foglio') ? sheet : undefined,
+    );
     node.receiveShadow = true;
     baked.push(material);
   });
@@ -149,7 +168,15 @@ export async function bakedRoom(
   const reflections = game.photograph(model, eye, () => {
     // Nei riflessi bastano colore e luce: con i materiali veri ogni stanza farebbe compilare una seconda serie di shader.
     root.traverse((node) => {
-      if (!(node instanceof Mesh) || node.name === 'luci' || glass.includes(node)) return;
+      if (!(node instanceof Mesh) || glass.includes(node)) return;
+      if (node.name === 'luci') {
+        // Nello schermo una lampada è poco più che bianca; riflessa deve restare molto più chiara del resto.
+        finished.set(node, node.material as MeshStandardMaterial);
+        const lamp = (node.material as MeshBasicMaterial).clone();
+        lamp.color.multiplyScalar(LAMPS);
+        node.material = lamp;
+        return;
+      }
       const material = node.material as MeshStandardMaterial;
       finished.set(node, material);
       const plain = new MeshBasicMaterial({
