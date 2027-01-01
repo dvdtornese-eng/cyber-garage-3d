@@ -17,6 +17,7 @@ const COLOR = {
   dark: '#14181f',
   can: '#c8402f',
   lime: '#b8ff3a',
+  amber: '#ffb45c',
 } as const;
 
 const [machine] = MACHINES;
@@ -223,7 +224,9 @@ export function createScene({ environment, canvas, reducedMotion, models }: Shel
     waitingRim.setMatrixAt(i, place);
   }
   add(box(0.07, 0.01, 0.06), steel, shelfX, shelfY - 0.032, face + 0.02);
-  const dots = many(new THREE.SphereGeometry(0.007, 8, 6), glow, rows * 3 + 3);
+  // I puntini della strada: lime se porta alla lattina, ambra se finisce accanto.
+  const way = new THREE.MeshBasicMaterial({ color: COLOR.amber, toneMapped: false });
+  const dots = many(new THREE.SphereGeometry(0.01, 8, 6), way, rows * 3 + 3);
 
   const camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.05, 30);
   const look = new THREE.Vector3(BOARD.x, 1.22, BOARD.z);
@@ -265,11 +268,12 @@ export function createScene({ environment, canvas, reducedMotion, models }: Shel
       }
       dots.count = 0;
       if (path && slot >= 0 && left > 0) {
-        const way = preview(now, slot);
-        let x = laneX(way[0]!, slots);
+        const lanes = preview(now, slot);
+        way.color.set(lanes[rows] === now.target ? COLOR.lime : COLOR.amber);
+        let x = laneX(lanes[0]!, slots);
         let y = MOUTH - 0.06;
         for (let row = 0; row <= rows; row++) {
-          const nextX = laneX(way[Math.min(row, rows)]!, slots);
+          const nextX = laneX(lanes[Math.min(row, rows)]!, slots);
           const nextY = row < rows ? rowY(row, rows) + 0.04 : CUP + 0.08;
           for (let k = 1; k <= 3; k++)
             dots.setMatrixAt(

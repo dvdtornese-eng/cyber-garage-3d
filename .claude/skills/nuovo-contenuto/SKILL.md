@@ -18,6 +18,7 @@ Una strada sola, dalla scheda alla prova, anche per una cosa piccola. L'elenco d
 | 3 | **Testi e dati** | si gioca dall'inizio al finale |
 | | **Controllo 3: le prove lo finiscono da sole?** | `npm run verify` verde |
 | | **Controllo 4: giocato come una persona** | `qa-browser`: da zero, sbagliando apposta, solo con la tastiera, e il finale fa uscire |
+| | **Controllo 5: si capisce senza aiuto?** | chi non l'ha mai visto fa la prima cosa giusta entro dieci secondi e finisce il livello 1 al primo tentativo |
 | 4 | **Catalogo** | la sua riga è nella stessa pull request |
 
 - **Due corsie.** Bastano testi e dati? Si salta il passo 2. Se per un caso nuovo serve programma, il banco è sbagliato: si sistema quello.
@@ -57,10 +58,28 @@ Ogni attività scrive in `learnedKeys` le frasi «adesso sai che…» del finale
 Due contenuti simili devono avere **almeno due differenze** fra: che cosa si capisce, da dove si parte, quale errore si corregge, quale gesto si
 fa. Cambiare solo i numeri, i colori o i nomi non vale. Per i giochi arcade basta un gesto già usato per dire di no.
 
+## Spiegare, per chi non sa niente
+
+Vale per giochi, attività e favori. La forma è una sola e la mostra il guscio comune: il contenuto dà solo le parole.
+
+1. **Obiettivo**: una frase, al massimo 60 caratteri, che dice che cosa si vuole ottenere. «Fai combaciare l'ombra con la sagoma sul muro.»
+2. **Passi**: da uno a tre, al massimo 45 caratteri, un gesto ciascuno, nell'ordine in cui si fanno. «Trascina l'oggetto.»
+3. **Tasti**: disegnati come tasti, in una riga a parte. Mai dentro la frase.
+4. **Adesso**: una riga sola sempre in vista, che dice il prossimo gesto e cambia quando cambia il gesto.
+5. **Aiuto**: dopo venti secondi fermi, una frase che dice dove guardare.
+
+- **La prova guidata** si fa sulla scena vera: un segno sul punto esatto da toccare, finché il gesto non è fatto. Non si può perdere.
+- **Livello 1**: senza tempo e senza errori contati. Una regola nuova per livello, annunciata in una riga prima di cominciare.
+- **Parole di tutti**: «scatola», non «pacchetto»; «la lucina», poi «si chiama LED». Il termine tecnico arriva dopo il gesto, in «Di più».
+- **Niente numeri che non servono a giocare**: gradi, metri, rimbalzi. Lo stato si legge dal disegno; si conta solo ciò che manca.
+- **Un compito, un'azione.** Se nella frase c'è «poi» o una seconda «e», sono due passi.
+- Se dopo tre passi non è chiaro, **si semplifica il gioco**, non si allunga il testo.
+
 ## Giochi arcade nascosti
 
 - Un minuto, una regola in una frase, **un comando solo**, sei livelli. Ogni livello cambia qualcosa che si nota, non solo la velocità.
-- **Nascosto:** nessun cartello. Un segnale che si vede da 6 m, il cartellino entro 1,6 m, e da lì in poi sta nel Libretto.
+- **Nascosto** è il posto, non l'oggetto: da vicino ogni cosa che si può usare ha il segno comune sopra, e il cartellino entro 1,6 m. Il segno non
+  dice che gioco è. Una volta trovato, sta nel Libretto.
 - Si trova guardando, facendo una cosa curiosa, portando un oggetto, ascoltando una battuta o tornando più tardi. Mai obbligatorio.
 - «Senza fretta» c'è sempre, è scritto nella scheda con i valori, e vale uguale.
 - Se vive dentro uno schermo del mondo è grafica da schermo con una cornice vera. Se vive su un oggetto è una scena 3D con i materiali del gioco.
@@ -81,3 +100,5 @@ Ogni finale dice tre cose: che cosa hai fatto, che cosa sai adesso, che cosa puo
 - Una scoperta che apre qualcosa che nel gioco non c'è ancora.
 - Un gioco pensato per chi comincia, ma dietro una porta chiusa.
 - Giudizi dati solo in alta: un difetto si vedeva solo in media.
+- Un gioco bello da vedere in cui non si capiva quale squadra fosse la propria.
+- Istruzioni con mouse, tastiera e regola nella stessa frase: troppo da leggere prima di giocare.
