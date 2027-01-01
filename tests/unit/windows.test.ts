@@ -1,6 +1,8 @@
 import {
+  Box3,
   BoxGeometry,
   BufferAttribute,
+  DoubleSide,
   Group,
   InstancedMesh,
   Matrix4,
@@ -66,6 +68,29 @@ describe('finestre', () => {
       (i) => normal!.getX(i) < -0.9 && position!.getZ(i) > 8,
     );
     expect(side).toBe(true);
+  });
+
+  it('toglie anche il triangolo grande che attraversa una stanza con il centro fuori', () => {
+    const wall = new Mesh(
+      new PlaneGeometry(30, 3).translate(-20, 1.5, -FACADES.front),
+      new MeshBasicMaterial(),
+    );
+    wall.material.side = DoubleSide;
+    placeOutside(new Group().add(wall), rooms)('front');
+    expect(wall.geometry.drawRange.count).toBe(0);
+  });
+
+  it('il terreno che passa sotto le stanze resta sotto il loro pavimento', () => {
+    const path = new Mesh(
+      new BoxGeometry(40, 0.12, 2).translate(0, 0.06, -FACADES.front),
+      new MeshBasicMaterial(),
+    );
+    const outside = new Group().add(path);
+    placeOutside(outside, rooms)('front');
+    outside.updateMatrixWorld(true);
+    expect(path.geometry.drawRange.count).toBeGreaterThan(0);
+    // Un marciapiede è alto 12 cm: a filo del pavimento si vedrebbe.
+    expect(new Box3().setFromObject(outside).max.y).toBeLessThan(-0.01);
   });
 
   it('toglie ciò che cade nelle stanze e ciò che da dentro non si può vedere, per ogni facciata', () => {

@@ -101,8 +101,10 @@ export function createLookout() {
   };
 }
 
-/** Ciò che sta più basso di così è terreno: lo copre il pavimento delle stanze. */
-const FLAT = 0.12;
+/** Ciò che sta più basso di così è terreno: la piazza si abbassa di tanto e lo copre il pavimento delle stanze. */
+const FLAT = 0.15;
+/** Un marciapiede a filo del pavimento lo bucherebbe: sotto deve restare almeno questo margine. */
+const BELOW = -0.02;
 /** Più in alto di così la camera non sale. */
 const EYES = 5;
 /** Lato sotto il quale, a un metro di distanza, un triangolo sta in un punto dello schermo. */
@@ -127,7 +129,13 @@ export function placeOutside(outside: Object3D, rooms: readonly PlacedRoom[]): (
       [min[0], max[0]].flatMap((x) => [min[1], max[1]].map((z) => new Vector3(x, y, z))),
     ),
   );
-  const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()];
+  /** L'aria delle stanze: un triangolo grande può attraversarla anche con il centro fuori. */
+  const air = rooms.map(
+    ({ min, max }) =>
+      new Box3(new Vector3(min[0] + 0.1, BELOW, min[1] + 0.1), new Vector3(max[0] - 0.1, EYES, max[1] - 0.1)),
+  );
+  const triangle = new Triangle();
+  const { a, b, c } = triangle;
   const plane = new Plane();
 
   const trees = (mesh: InstancedMesh): (() => void) => {
@@ -169,7 +177,8 @@ export function placeOutside(outside: Object3D, rooms: readonly PlacedRoom[]): (
       );
       const far = away((a.x + b.x + c.x) / 3, (a.z + b.z + c.z) / 3);
       const size = Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a));
-      if (far === 0 ? Math.max(a.y, b.y, c.y) >= FLAT : size < far * POINT) continue;
+      if (far === 0 ? Math.max(a.y, b.y, c.y) >= BELOW : size < far * POINT) continue;
+      if (far < size && air.some((box) => box.intersectsTriangle(triangle))) continue;
       plane.setFromCoplanarPoints(a, b, c);
       if (oneSided && eyes.every((eye) => plane.distanceToPoint(eye) <= 0)) continue;
       kept.push(...corners);
@@ -182,6 +191,7 @@ export function placeOutside(outside: Object3D, rooms: readonly PlacedRoom[]): (
   const indices = new Map(meshes.map((mesh) => [mesh, (mesh.geometry as BufferGeometry).index]));
   const shared = new Map<Mesh, number[]>();
   const show: Record<Facade, (() => void)[]> = { front: [], back: [] };
+  outside.position.y = -FLAT;
   for (const facade of ['front', 'back'] as const) {
     outside.position.z = FACADES[facade];
     outside.updateMatrixWorld(true);
@@ -270,5 +280,7 @@ export function outerWalls(rooms: readonly PlacedRoom[]): Mesh {
     }
   const mesh = new Mesh(mergeGeometries(walls), new MeshStandardMaterial({ vertexColors: true }));
   for (const wall of walls) wall.dispose();
+  // Fino al terreno della piazza.
+  mesh.position.y = -FLAT;
   return mesh;
 }
