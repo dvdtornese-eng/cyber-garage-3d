@@ -6,6 +6,13 @@ import { layout, roverSpot } from '../../content/areas/campus';
 import { droneAt } from './life';
 
 const SECTORS = 8;
+
+/** La sedia sotto la pergola che guarda a est, verso la fila di lampadine. */
+const PERGOLA_SEAT = {
+  position: [-12.45, 0, 7.88],
+  heading: 2.01,
+  view: Math.PI / 2,
+} satisfies { position: [number, number, number]; heading: number; view: number };
 /** Riusato a ogni fotogramma. */
 const drone: [number, number] = [0, 0];
 
@@ -70,6 +77,10 @@ export function followDrain(from: number, x: number, z: number): number | 'done'
 export function watchHunts(game: GameContext) {
   let posture: Posture = 'stand';
   const off = game.events.on('player:posture', (event) => (posture = event.posture));
+  // Sotto la pergola ci si siede davvero: sul divano, guardando la fila di lampadine.
+  const offSeat = game.events.on('discovery:found', ({ discoveryId }) => {
+    if (discoveryId === 'la-fila-spenta') game.events.emit('player:sit', PERGOLA_SEAT);
+  });
   const visited = new Set<number>();
   const found = (id: string) => id in game.save.state.discoveries;
   let still = 0;
@@ -103,6 +114,9 @@ export function watchHunts(game: GameContext) {
       if (!found('il-drone-in-ronda') && ducks(posture, x, z, time, game.reducedMotion))
         game.discover('il-drone-in-ronda');
     },
-    dispose: off,
+    dispose() {
+      off();
+      offSeat();
+    },
   };
 }
