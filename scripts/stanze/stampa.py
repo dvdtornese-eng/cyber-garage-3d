@@ -34,7 +34,9 @@ VANI = {
 }
 
 NERO, FERRO, ACCIAIO, QUERCIA, GRAFITE = "#23262b", "#3a3f47", "#a9adb2", "#c08f5c", "#46556b"
+BETULLA, SMALTO, FORO = "#d8c6a4", "#e4e4df", "#5a4a36"
 ARANCIO, LIME, CHIARO, NOTTE, GIALLO = "#fa9f0b", "#8fdc14", "#8b96a3", "#3f4d64", "#e3b413"
+PIANO_LEGNO, GOMMA, UTENSILE = "#c3a47c", "#26292e", "#9da3a9"
 BLU, CIANO, BIANCO, CALCE = "#1f8bff", "#38d0ff", "#dfe3e6", "#c9ced4"
 FILI = (ARANCIO, "#2d7fd1", LIME, "#e9e4d8", "#d64545", "#7b5cd6", "#23b3a6", GIALLO, "#4d5661", "#e88bb0")
 
@@ -47,32 +49,119 @@ stanza = Stanza(k, luci, X, Z, ALTO, VANI)
 pezzo = stanza.pezzo
 
 # ---------------------------------------------------------------- guscio
-k.lastra([(-X, 0, Z), (X, 0, Z), (X, 0, -Z), (-X, 0, -Z)], "#848c95", "concrete", peso=1.1)
-k.lastra([(-X, ALTO, -Z), (X, ALTO, -Z), (X, ALTO, Z), (-X, ALTO, Z)], "#343a42", "plaster", peso=0.3)
-for x in (-1.35, 1.35):
-    k.scatola((x, 0.0008, 0), (0.014, 0.0016, Z * 2), "#4b4e51", r=0, peso=0.3)
-for z in (-2.5, 0, 2.5):
-    k.scatola((0, 0.0008, z), (X * 2, 0.0016, 0.014), "#4b4e51", r=0, peso=0.3)
-stanza.pareti(GRAFITE, {"nord": (NOTTE, "brick"), "sud": (CHIARO, "concrete"), "est": (NOTTE, "brick"), "ovest": (CALCE, "plaster")})
+# La materia della stanza è il compensato chiaro forato, con il bianco: il colore lo portano le bobine e i pezzi stampati.
+k.lastra([(-X, 0, Z), (X, 0, Z), (X, 0, -Z), (-X, 0, -Z)], "#b9bcb6", "concrete", peso=1.1)
+k.lastra([(-X, ALTO, -Z), (X, ALTO, -Z), (X, ALTO, Z), (-X, ALTO, Z)], "#c9c9c4", "plaster", peso=0.3)
+# Resina: le zone consumate davanti al banco e fra le porte, e il riquadro giallo di sicurezza attorno alla grande stampante.
+for x, z, w, d in ((-2.5, 2.9, 1.5, 2.4), (-1.7, -2.4, 1.2, 2.8), (1.7, 3.15, 2.4, 0.9), (0.4, -3.7, 2.6, 1.0)):
+    k.scatola((x, 0.0006, z), (w, 0.0012, d), "#aeb1ab", "concrete", r=0, peso=0.5)
+for dx, dz, w, d in ((0, -1.55, 3.18, 0.08), (0, 1.55, 3.18, 0.08), (-1.55, 0, 0.08, 3.02), (1.55, 0, 0.08, 3.02)):
+    k.scatola((0.7 + dx, 0.002, -0.7 + dz), (w, 0.0016, d), GIALLO, r=0, peso=0.5)
+
+
+def compensato(lato, a, b, giu, su):
+    """Fogli di betulla forata, con la fuga fra un foglio e l'altro."""
+    if b - a < 0.06 or su - giu < 0.06:
+        return
+    t = stanza.lati[lato][0]
+    k.lastra([t(a, giu), t(b, giu), t(b, su), t(a, su)], "#5d4930", "wood", peso=0.2)
+    fogli = max(1, round((b - a) / 1.22))
+    largo = (b - a) / fogli
+    for i in range(fogli):
+        u0, u1 = a + i * largo + 0.005, a + (i + 1) * largo - 0.005
+        k.lastra([t(u0, giu, 0.012), t(u1, giu, 0.012), t(u1, su, 0.012), t(u0, su, 0.012)], ("#d8c6a4", "#cfba95", "#dfcfb0")[(i * 2 + len(lato)) % 3], "wood", peso=0.9)
+        colonne, righe = int((u1 - u0 - 0.12) / 0.2), int((su - giu - 0.14) / 0.2)
+        for c in range(colonne + 1):
+            for r in range(righe + 1):
+                u, y = (u0 + u1) / 2 + (c - colonne / 2) * 0.2, (giu + su) / 2 + (r - righe / 2) * 0.2
+                k.lastra([t(u - 0.012, y - 0.012, 0.0135), t(u + 0.012, y - 0.012, 0.0135), t(u + 0.012, y + 0.012, 0.0135), t(u - 0.012, y + 0.012, 0.0135)], FORO, "wood", peso=0.2)
+
+
+random.seed(11)
+# Graffi vicino alla stampante grande, aloni e due gocce di colore sulla resina.
+for _ in range(26):
+    a, r = random.uniform(0, math.tau), random.uniform(1.75, 2.5)
+    x, z, giro, lungo = 0.7 + r * math.cos(a), -0.7 + r * math.sin(a), random.uniform(0, math.pi), random.uniform(0.08, 0.3)
+    dx, dz = math.cos(giro) * lungo / 2, math.sin(giro) * lungo / 2
+    nx, nz = -math.sin(giro) * 0.0035, math.cos(giro) * 0.0035
+    k.lastra([(x - dx + nx, 0.0015, z - dz + nz), (x + dx + nx, 0.0015, z + dz + nz), (x + dx - nx, 0.0015, z + dz - nz), (x - dx - nx, 0.0015, z - dz - nz)], ("#9a9d98", "#cfd1cc")[_ % 2], "paint")
+for x, z, r, tinta in ((-1.15, 0.9, 0.05, ARANCIO), (-1.02, 1.02, 0.018, ARANCIO), (2.35, 0.8, 0.036, "#2d7fd1"), (2.46, 0.72, 0.012, "#2d7fd1")):
+    k.cilindro((x, 0.0016, z), r, r, 0.002, tinta, lati=11, r=0)
+for x, z, w, d, tinta in ((1.9, 2.3, 0.7, 0.5, "#b2b5af"), (-0.6, -2.9, 0.9, 0.45, "#bfc2bc"), (2.9, -2.6, 0.5, 0.9, "#b3b6b0"), (-1.9, 0.2, 0.55, 0.8, "#bec1bb")):
+    k.cilindro((x, 0.0011, z), 0.5, 0.5, 0.0012, tinta, "concrete", 13, r=0, peso=0.4)
+
+
+# Pareti: betulla forata in basso, intonaco bianco in alto; i vani restano aperti.
+for lato, (t, meta) in stanza.lati.items():
+    da, pieni = -meta, []
+    for u, w, sotto, sopra in sorted(VANI[lato]):
+        a, b = u - w / 2, u + w / 2
+        pieni += [(da, a, 0, ALTO), (a, b, sopra, ALTO)] + ([(a, b, 0, sotto)] if sotto else [])
+        da = b
+    pieni.append((da, meta, 0, ALTO))
+    fascia = {"nord": 2.44, "sud": 3.0, "ovest": 1.5, "est": 0.9}[lato]
+    for a, b, sotto, sopra in pieni:
+        y = max(sotto, fascia)
+        if y < sopra:
+            k.lastra([t(a, y), t(b, y), t(b, sopra), t(a, sopra)], "#e2e1da", "plaster", peso=0.7)
+        compensato(lato, a, b, max(sotto, 0.1), min(sopra, fascia))
+        if sotto == 0:
+            pezzo(lato, (a + b) / 2, 0.05, 0.016, (b - a, 0.1, 0.032), SMALTO, "paint", r=0.004)
+            pezzo(lato, (a + b) / 2, fascia + 0.012, 0.02, (b - a, 0.026, 0.04), BETULLA, "wood", r=0.004)
 for u, w, sotto, sopra in VANI["ovest"]:
     stanza.finestra("ovest", u, w, sotto, sopra, 4)
 stanza.portale("sud", VERSO_STUDIO, 1.7, PORTA_ALTA)
 stanza.portale("nord", VERSO_DRONI, 2.0, PORTA_ALTA)
-stanza.soffitto((-3.2, 0.2, 3.4), X)
-stanza.sospesa((-2.6, 2.4), (3.0, 2.4), 3.5, 140)
-stanza.sospesa((3.0, -3.4), (3.0, 1.4), 3.5, 110)
-stanza.sospesa((-2.7, -3.9), (-2.7, 0.9), 3.3, 80)
+# Travi bianche e pannelli di luce piatti: luce diffusa da laboratorio.
+for z in (-3.2, 0.2, 3.4):
+    for dy, h, b in ((0.16, 0.028, 0.22), (0, 0.32, 0.026), (-0.16, 0.028, 0.22)):
+        k.scatola((0, ALTO - 0.27 + dy, z), (2 * X, h, b), "#d5d5d0", "metal", r=0, peso=0.4)
+for x in (-2.1, 1.9):
+    for z in (-1.5, 1.8):
+        k.scatola((x, 3.75, z), (1.3, 0.07, 0.72), SMALTO, "paint", r=0.012, peso=0.5)
+        luci.scatola((x, 3.712, z), (1.2, 0.006, 0.62), "#f6f8ff", r=0)
+        for sx in (-0.55, 0.55):
+            k.tubo([(x + sx, 3.79, z), (x + sx, ALTO, z)], 0.005, NERO, lati=5, peso=0.3)
+        luce((x, 3.7, z), (0.7, 0.4), 34, "#f4f6fb")
 # Condotto che porta fuori l'aria calda delle stampanti.
-k.tubo([(-3.4, 4.35, -Z), (-3.4, 4.35, Z)], 0.16, "#a4abb3", "metal", 18, peso=0.6)
+k.tubo([(-3.4, 4.35, -Z), (-3.4, 4.35, Z)], 0.16, "#c3c8cd", "metal", 18, peso=0.6)
 for i in range(6):
     k.cilindro((-3.4, 4.35, -4.4 + i * 1.7), 0.172, 0.172, 0.05, FERRO, "metal", 18, r=0.004, rx=math.pi / 2, peso=0.5)
 
 
 # ---------------------------------------------------------------- pezzi stampati
-def tornito(x, y, z, profilo, tinta, lati=20):
+def scura(tinta, quanto=0.86):
+    return "#" + "".join(f"{int(int(tinta[i : i + 2], 16) * quanto):02x}" for i in (1, 3, 5))
+
+
+def strati(x, y, z, altezza, raggio, tinta, lati=16, passo=0.018):
+    """Solido di rotazione fatto a strati, uno chiaro e uno un poco rientrato e scuro: si vede che è stampato.
+    `raggio(t, a)` in metri, con t da 0 a 1. Tutto nei vertici: nel foglio della luce finirebbe in briciole."""
+    n = max(4, round(altezza / passo))
+    prima, k.arredo = k.arredo, True
+    for pari, colore, quanto in ((0, tinta, 1.0), (1, scura(tinta), 0.965)):
+        bm = bmesh.new()
+        for i in range(pari, n, 2):
+            anelli = []
+            for t in (i / n, (i + 1) / n):
+                anelli.append([bm.verts.new((raggio(t, a) * quanto * math.cos(a), raggio(t, a) * quanto * math.sin(a), t * altezza)) for a in (j / lati * math.tau for j in range(lati))])
+            for j in range(lati):
+                bm.faces.new((anelli[0][j], anelli[0][(j + 1) % lati], anelli[1][(j + 1) % lati], anelli[1][j]))
+        k._unisci(bm, colore, "paint", (x, y, z))
+    k.cilindro((x, y + altezza - 0.002, z), raggio(1, 0) * 0.9, raggio(1, 0) * 0.9, 0.004, scura(tinta, 0.7), "paint", lati, r=0)
+    k.arredo = prima
+
+
+def tornito(x, y, z, profilo, tinta, lati=16):
     """Solido di rotazione: coppie (altezza, raggio) dal basso."""
-    for (y0, r0), (y1, r1) in zip(profilo, profilo[1:]):
-        k.cilindro((x, y + (y0 + y1) / 2, z), r0, r1, y1 - y0, tinta, "paint", lati, r=0)
+    def raggio(t, a):
+        q = profilo[0][0] + t * (profilo[-1][0] - profilo[0][0])
+        for (y0, r0), (y1, r1) in zip(profilo, profilo[1:]):
+            if q <= y1:
+                return r0 + (r1 - r0) * (q - y0) / max(y1 - y0, 1e-6)
+        return profilo[-1][1]
+
+    strati(x, y + profilo[0][0], z, profilo[-1][0] - profilo[0][0], raggio, tinta, lati)
 
 
 def ingranaggio(x, y, z, r, tinta, in_piedi=False, denti=10):
@@ -87,13 +176,9 @@ def ingranaggio(x, y, z, r, tinta, in_piedi=False, denti=10):
             k.scatola((x + r * 0.86 * math.cos(a), y, z - r * 0.86 * math.sin(a)), (r * 0.3, r * 0.32, r * 0.24), tinta, r=0, ry=a)
 
 
-def vaso(x, y, z, h, tinta, lobi=6, lati=24, anelli=7):
+def vaso(x, y, z, h, tinta, lobi=6, lati=24, passo=0.018):
     """Vaso a spicchi ritorti: a mano non si farebbe, con una stampante sì."""
-    k.solido(
-        (x, y, z), h,
-        lambda t, a: h * (0.27 + 0.1 * math.sin(t * 5.2 + 0.2) - 0.05 * t) * (1 + 0.13 * math.cos(lobi * (a + t * 1.1))),
-        tinta, lati=lati, anelli=anelli,
-    )
+    strati(x, y, z, h, lambda t, a: h * (0.27 + 0.1 * math.sin(t * 5.2 + 0.2) - 0.05 * t) * (1 + 0.13 * math.cos(lobi * (a + t * 1.1))), tinta, lati, passo)
 
 
 def torre(x, y, z, h, tinta):
@@ -123,12 +208,12 @@ def vite(x, y, z, h, tinta, giro=0.0):
 def bobina(x, y, z, r, tinta, asse="x"):
     """Rocchetto di filo, con l'asse lungo x o z."""
     come = {"rz": math.pi / 2} if asse == "x" else {"rx": math.pi / 2}
-    k.cilindro((x, y, z), r * 0.86, r * 0.86, r * 0.52, tinta, "fabric", 22, r=0, **come)
+    k.cilindro((x, y, z), r * 0.86, r * 0.86, r * 0.52, tinta, "fabric", 14, r=0, **come)
     for s in (-1, 1):
         c = (x + s * r * 0.3, y, z) if asse == "x" else (x, y, z + s * r * 0.3)
-        k.cilindro(c, r, r, r * 0.07, NERO, "paint", 22, r=0, **come)
+        k.cilindro(c, r, r, r * 0.07, NERO, "paint", 16, r=0, **come)
         d = (x + s * r * 0.34, y, z) if asse == "x" else (x, y, z + s * r * 0.34)
-        k.cilindro(d, r * 0.3, r * 0.3, r * 0.03, "#6b7785", "paint", 14, r=0, **come)
+        k.cilindro(d, r * 0.3, r * 0.3, r * 0.03, "#6b7785", "paint", 8, r=0, **come)
 
 
 # ---------------------------------------------------------------- stampanti da banco
@@ -167,13 +252,13 @@ def stampante(cx, cy, cz, lato, quota, filo, tinta=NERO):
 
 PIANO = 0.88
 BX, BZ, BL, BD = -3.55, -1.35, 6.0, 0.9
-k.scatola((BX, PIANO - 0.024, BZ), (BD, 0.048, BL), QUERCIA, "wood", r=0.008, peso=1.6)
-k.scatola((BX - 0.12, 0.42, BZ), (BD - 0.3, 0.7, BL - 0.2), GRAFITE, "paint", r=0.01, peso=0.9)
+k.scatola((BX, PIANO - 0.024, BZ), (BD, 0.048, BL), PIANO_LEGNO, "wood", r=0.008, peso=1.6)
+k.scatola((BX - 0.12, 0.42, BZ), (BD - 0.3, 0.7, BL - 0.2), SMALTO, "paint", r=0.01, peso=0.9)
 k.scatola((BX - 0.12, 0.05, BZ), (BD - 0.34, 0.1, BL - 0.24), NERO, r=0.004)
 luci.scatola((BX + BD / 2 - 0.01, PIANO - 0.062, BZ), (0.008, 0.014, BL - 0.2), CIANO, r=0)
 for i in range(8):
     z = BZ - BL / 2 + 0.1 + (i + 0.5) * (BL - 0.2) / 8
-    k.scatola((BX + 0.2, 0.44, z), (0.02, 0.62, (BL - 0.2) / 8 - 0.03), "#5d6b7c", "paint", r=0.005)
+    k.scatola((BX + 0.2, 0.44, z), (0.02, 0.62, (BL - 0.2) / 8 - 0.03), SMALTO, "paint", r=0.005)
     k.scatola((BX + 0.216, 0.68, z), (0.016, 0.018, 0.2), ACCIAIO, "metal", r=0)
 for i, (dz, quota, filo) in enumerate(((-2.3, 0.62, ARANCIO), (-1.15, 0.3, "#2d7fd1"), (0.0, 0.75, LIME), (1.15, 0.45, "#e9e4d8"), (2.3, 0.6, "#d64545"))):
     z = BZ + dz
@@ -188,7 +273,7 @@ for i, (dz, quota, filo) in enumerate(((-2.3, 0.62, ARANCIO), (-1.15, 0.3, "#2d7
 GX, GZ, GL, GH = 0.7, -0.7, 1.9, 2.35
 k.scatola((GX, 0.09, GZ), (GL + 0.5, 0.18, GL + 0.5), NERO, "metal", r=0.02, giri=2, peso=1.2)
 luci.scatola((GX, 0.12, GZ), (GL + 0.512, 0.02, GL + 0.512), CIANO, r=0)
-k.scatola((GX, 0.27, GZ), (GL + 0.1, 0.18, GL + 0.1), GRAFITE, "paint", r=0.02, giri=2, peso=1.3)
+k.scatola((GX, 0.27, GZ), (GL + 0.1, 0.18, GL + 0.1), SMALTO, "paint", r=0.02, giri=2, peso=1.3)
 for sx in (-1, 1):
     for sz in (-1, 1):
         k.scatola((GX + sx * GL / 2, 0.36 + GH / 2, GZ + sz * GL / 2), (0.09, GH, 0.09), "#39424e", "metal", r=0.01, giri=2)
@@ -237,25 +322,37 @@ for i in range(4):
 
 # ---------------------------------------------------------------- parete delle bobine a est
 UX = X
-pezzo("est", -0.9, 2.35, 0.03, (5.0, 2.1, 0.03), "#34414f", "paint", r=0.006, peso=1.1)
-for y in (1.3, 3.41):
-    pezzo("est", -0.9, y, 0.05, (5.06, 0.05, 0.08), NERO, r=0.006)
-pezzo("est", -0.9, 3.375, 0.075, (4.9, 0.01, 0.03), BIANCO, dove=luci, r=0)
-luce((UX - 0.12, 3.36, -0.9), (0.03, 4.9), 24, "#f4f6ff", (-0.35, -1, 0))
-for riga in range(4):
-    y = 1.56 + riga * 0.46
-    k.cilindro((UX - 0.16, y, -0.9), 0.012, 0.012, 4.8, ACCIAIO, "metal", 8, r=0, rx=math.pi / 2)
-    for i in range(12):
-        if (riga * 5 + i * 3) % 11 == 0:
+pezzo("est", -0.9, 2.5, 0.03, (5.0, 2.5, 0.03), "#eeece6", "paint", r=0.006, peso=1.1)
+for y in (1.23, 3.78):
+    pezzo("est", -0.9, y, 0.05, (5.06, 0.05, 0.08), BETULLA, "wood", r=0.006)
+for u in (-3.42, -0.9, 1.62):
+    pezzo("est", u, 2.5, 0.06, (0.05, 2.55, 0.09), BETULLA, "wood", r=0.006)
+pezzo("est", -0.9, 3.74, 0.075, (4.9, 0.01, 0.03), BIANCO, dove=luci, r=0)
+luce((UX - 0.14, 3.72, -0.9), (0.03, 4.9), 34, "#f4f6ff", (-0.35, -1, 0))
+# Per file di colore: dai caldi in alto ai freddi in basso.
+TINTE = (("#d64545", "#e2603a", ARANCIO), (ARANCIO, "#f0a63a", GIALLO), (GIALLO, LIME, "#5fb84a"), ("#23b3a6", "#2d9fd1", "#2d7fd1"), ("#2d5fb8", "#7b5cd6", "#e88bb0"))
+for riga in range(5):
+    y = 1.46 + riga * 0.47
+    k.cilindro((UX - 0.16, y, -0.9), 0.012, 0.012, 4.85, ACCIAIO, "metal", 8, r=0, rx=math.pi / 2)
+    for u in (-3.42, -0.9, 1.62):
+        k.scatola((UX - 0.11, y, u), (0.12, 0.022, 0.022), ACCIAIO, "metal", r=0)
+    for i in range(13):
+        if (riga * 5 + i * 3) % 13 == 0:
             continue
-        bobina(UX - 0.16, y - 0.045, -0.9 - 2.2 + i * 0.4, 0.155, FILI[(i + riga * 3) % len(FILI)], "z")
+        z = -0.9 - 2.22 + i * 0.37
+        tinta = TINTE[4 - riga][(i // 2 + riga) % 3]
+        bobina(UX - 0.16, y - 0.045, z, 0.15, tinta, "z")
+        # Etichetta di carta e capo del filo fermato nel bordo.
+        k.lastra([(UX - 0.293, y - 0.07, z - 0.031), (UX - 0.293, y - 0.07, z + 0.031), (UX - 0.293, y - 0.02, z + 0.031), (UX - 0.293, y - 0.02, z - 0.031)], "#f1efe8", "paint")
+        if (riga + i) % 4 == 1:
+            k.tubo([(UX - 0.27, y - 0.1, z + 0.02), (UX - 0.33, y - 0.19, z + 0.035), (UX - 0.3, y - 0.25, z + 0.06)], 0.0035, tinta, lati=4, curva=0.04)
 ml, md, mh = 5.0, 0.55, 0.86
 k.scatola((UX - 0.1 - md / 2, mh - 0.02, -0.9), (md, 0.04, ml), QUERCIA, "wood", r=0.008, peso=1.4)
 k.scatola((UX - 0.1 - md / 2, 0.06, -0.9), (md - 0.08, 0.12, ml - 0.06), NERO, r=0.006)
 for i in range(6):
     z = -0.9 - ml / 2 + (i + 0.5) * ml / 6
     for j in range(3):
-        k.scatola((UX - 0.09 - md / 2, 0.235 + j * 0.23, z), (md - 0.02, 0.215, ml / 6 - 0.02), "#5d6b7c", "paint", r=0.006)
+        k.scatola((UX - 0.09 - md / 2, 0.235 + j * 0.23, z), (md - 0.02, 0.215, ml / 6 - 0.02), SMALTO, "paint", r=0.006)
         k.scatola((UX - 0.09 - md, 0.28 + j * 0.23, z), (0.02, 0.018, 0.22), ACCIAIO, "metal", r=0)
 qx = UX - 0.1 - md / 2
 for z, cosa in ((-3.05, lambda z: posa("cardboard_box_01", (qx, mh, z), ry=math.pi / 2 + 0.1, scala=0.8, peso=1.2)),
@@ -288,10 +385,10 @@ for i, (cosa, tinta) in enumerate(OGGETTI):
         ingranaggio(x, y + 0.115, z, 0.115, tinta, True)
 # Camera di indurimento: una vetrina con luce viola, dove i pezzi in resina finiscono di asciugare.
 CX, CZ = 3.35, -4.45
-k.scatola((CX, 0.45, CZ), (1.2, 0.9, 0.95), "#5d6b7c", "paint", r=0.014, giri=2, peso=1.1)
+k.scatola((CX, 0.45, CZ), (1.2, 0.9, 0.95), SMALTO, "paint", r=0.014, giri=2, peso=1.1)
 k.scatola((CX, 0.04, CZ), (1.22, 0.08, 0.97), NERO, r=0.004)
 for s in (-1, 1):
-    k.scatola((CX + s * 0.29, 0.47, CZ + 0.48), (0.55, 0.74, 0.02), "#687789", "paint", r=0.006)
+    k.scatola((CX + s * 0.29, 0.47, CZ + 0.48), (0.55, 0.74, 0.02), "#d2d4cf", "paint", r=0.006)
     k.scatola((CX + s * 0.06, 0.6, CZ + 0.497), (0.016, 0.2, 0.016), ACCIAIO, "metal", r=0)
     for dz in (-1, 1):
         k.scatola((CX + s * 0.56, 1.28, CZ + dz * 0.43), (0.05, 0.74, 0.05), NERO, "metal", r=0.005)
@@ -306,7 +403,11 @@ ingranaggio(CX + 0.17, 0.99, CZ + 0.12, 0.09, "#cfd6e6")
 
 # ---------------------------------------------------------------- banco delle prove a sud
 TX, TZ, TL, TD, TH = 1.75, 4.35, 3.0, 0.95, 0.92
-k.scatola((TX, TH - 0.022, TZ), (TL, 0.044, TD), QUERCIA, "wood", r=0.008, peso=1.8)
+k.scatola((TX, TH - 0.022, TZ), (TL, 0.044, TD), PIANO_LEGNO, "wood", r=0.004, peso=1.8)
+# Sullo spigolo si vedono gli strati del compensato.
+for y in (-0.033, -0.022, -0.011):
+    di_costa = TZ - TD / 2 - 0.0006
+    k.lastra([(TX + TL / 2 - 0.01, TH + y - 0.0022, di_costa), (TX - TL / 2 + 0.01, TH + y - 0.0022, di_costa), (TX - TL / 2 + 0.01, TH + y + 0.0022, di_costa), (TX + TL / 2 - 0.01, TH + y + 0.0022, di_costa)], "#8a6c48", "wood")
 for sx in (-1, 1):
     for sz in (-1, 1):
         k.scatola((TX + sx * (TL / 2 - 0.06), (TH - 0.044) / 2, TZ + sz * (TD / 2 - 0.06)), (0.06, TH - 0.044, 0.06), NERO, "metal", r=0.006)
@@ -315,6 +416,10 @@ k.scatola((TX, TH - 0.07, TZ - TD / 2 + 0.05), (TL - 0.18, 0.05, 0.03), NERO, "m
 luci.scatola((TX, TH - 0.07, TZ - TD / 2 + 0.032), (TL - 0.24, 0.014, 0.006), LIME, r=0)
 k.scatola((TX, 0.2, TZ + 0.1), (TL - 0.1, 0.03, TD - 0.36), QUERCIA, "wood", r=0.006, peso=1.1)
 k.scatola((TX, 0.006, TZ - 1.0), (2.4, 0.012, 0.85), "#2c3034", "fabric", r=0.004, peso=1.1)
+# Segni sulla betulla dietro al banco.
+for i in range(14):
+    x, y = TX + random.uniform(-1.35, 1.35), random.uniform(0.98, 1.42)
+    k.scatola((x, y, Z - 0.0145), (random.uniform(0.02, 0.11), random.uniform(0.003, 0.009), 0.001), ("#a8906a", "#8c8f90")[i % 2], "wood", r=0, rz=random.uniform(-0.6, 0.6))
 # Sul tappetino il gancio per le cuffie dell'attività: finito, e fermo a metà con il suo sostegno.
 k.scatola((TX, TH + 0.005, TZ), (1.3, 0.008, 0.72), "#232a33", "fabric", r=0.003, peso=1.5)
 for s in (-1, 1):
@@ -344,11 +449,51 @@ cacciavite(k, (TX + 0.46, TH + 0.009, TZ - 0.12), ry=0.5)
 k.scatola((TX + 0.02, TH + 0.013, TZ - 0.25), (0.26, 0.008, 0.02), ACCIAIO, "metal", r=0, ry=0.12, peso=2.2)
 k.scatola((TX + 0.13, TH + 0.013, TZ - 0.24), (0.012, 0.008, 0.09), ACCIAIO, "metal", r=0, ry=0.12, peso=2.2)
 k.scatola((TX + 0.06, TH + 0.015, TZ - 0.24), (0.06, 0.014, 0.05), NERO, r=0.004, ry=0.12, peso=2.2)
-# Raschietto, pinza e pezzi di prova.
-k.scatola((TX - 1.0, TH + 0.012, TZ + 0.1), (0.07, 0.022, 0.16), ARANCIO, r=0.006, ry=0.4)
-k.scatola((TX - 1.045, TH + 0.008, TZ - 0.02), (0.075, 0.004, 0.12), ACCIAIO, "metal", r=0, ry=0.4)
-for i, tinta in enumerate((LIME, "#2d7fd1", "#e9e4d8", "#d64545")):
-    k.scatola((TX - 1.3 + i * 0.09, TH + 0.012 + 0.001 * i, TZ - 0.28 + 0.02 * i), (0.07, 0.02, 0.12), tinta, r=0.002, ry=0.2 * i)
+# Raschietto: manico sagomato con i rivetti, ghiera e lama sottile che si allarga.
+rq = lambda dx, dz: (TX - 1.0 + dx * math.cos(0.4) + dz * math.sin(0.4), TZ + 0.06 - dx * math.sin(0.4) + dz * math.cos(0.4))
+for dz, w, h in ((0.105, 0.046, 0.022), (0.07, 0.038, 0.02), (0.035, 0.044, 0.022)):
+    x, z = rq(0, dz)
+    k.scatola((x, TH + 0.013, z), (w, h, 0.04), GOMMA, r=0.009, giri=2, ry=0.4, peso=2.2)
+for dz in (0.105, 0.045):
+    x, z = rq(0, dz)
+    k.cilindro((x, TH + 0.025, z), 0.006, 0.006, 0.002, ACCIAIO, "metal", 10, r=0)
+x, z = rq(0, 0.008)
+k.scatola((x, TH + 0.012, z), (0.032, 0.018, 0.018), "#c8a24a", "metal", r=0.002, ry=0.4)
+for i, (dz, w) in enumerate(((-0.012, 0.026), (-0.032, 0.046), (-0.054, 0.062), (-0.078, 0.076))):
+    x, z = rq(0, dz)
+    k.scatola((x, TH + 0.0065 - i * 0.0008, z), (w, 0.003, 0.025), "#c4c9ce", "metal", r=0, ry=0.4, peso=2.2)
+# Tronchese: due bracci incrociati sul perno, manici gommati.
+for s in (-1, 1):
+    base = (TX - 0.74, TH + 0.012, TZ - 0.06)
+    k.tubo([(base[0] + s * 0.004, base[1], base[2] - 0.055), base, (base[0] - s * 0.022, base[1], base[2] + 0.035)], 0.006, "#6d747d", "metal", 8, peso=2)
+    k.tubo([(base[0] - s * 0.022, base[1], base[2] + 0.035), (base[0] - s * 0.032, base[1], base[2] + 0.085), (base[0] - s * 0.024, base[1], base[2] + 0.14)], 0.01, GOMMA, "paint", 10, curva=0.03, peso=2)
+k.cilindro((TX - 0.74, TH + 0.02, TZ - 0.06), 0.007, 0.007, 0.006, NERO, "metal", 12, r=0)
+# Pinzetta.
+for s in (-1, 1):
+    k.tubo([(TX + 0.7, TH + 0.008, TZ + 0.2), (TX + 0.62, TH + 0.008 + s * 0.002, TZ + 0.2 + s * 0.012), (TX + 0.55, TH + 0.008, TZ + 0.2 + s * 0.003)], 0.0035, "#a9adb2", "metal", 6, curva=0.02)
+# Flacone di alcool con il beccuccio.
+k.cilindro((TX - 1.3, TH + 0.08, TZ + 0.24), 0.052, 0.052, 0.16, "#e9ecee", "paint", 20, r=0.012)
+k.cilindro((TX - 1.3, TH + 0.175, TZ + 0.24), 0.02, 0.03, 0.03, "#e9ecee", "paint", 14, r=0.003)
+k.cilindro((TX - 1.3, TH + 0.2, TZ + 0.24), 0.018, 0.018, 0.022, "#c0402f", "paint", 14, r=0.002)
+k.tubo([(TX - 1.3, TH + 0.205, TZ + 0.24), (TX - 1.3, TH + 0.25, TZ + 0.23), (TX - 1.25, TH + 0.255, TZ + 0.18)], 0.004, "#c0402f", lati=6, curva=0.02)
+k.scatola((TX - 1.3, TH + 0.08, TZ + 0.187), (0.06, 0.07, 0.004), "#2d7fd1", r=0)
+# Ventaglio di campioni di filo sul loro anello.
+for i, tinta in enumerate((LIME, "#2d7fd1", "#e9e4d8", "#d64545", ARANCIO, "#7b5cd6")):
+    a = -0.5 + i * 0.22
+    k.scatola((TX - 1.08 + 0.07 * math.sin(a), TH + 0.006 + i * 0.004, TZ - 0.28 - 0.07 * math.cos(a)), (0.035, 0.004, 0.11), tinta, r=0.001, ry=a, peso=1.8)
+    k.scatola((TX - 1.08 + 0.1 * math.sin(a), TH + 0.009 + i * 0.004, TZ - 0.28 - 0.1 * math.cos(a)), (0.02, 0.002, 0.02), "#f1efe8", r=0, ry=a)
+k.tubo([(TX - 1.08 + 0.018 * math.sin(t / 12 * math.tau), TH + 0.012, TZ - 0.28 + 0.018 * math.cos(t / 12 * math.tau)) for t in range(13)], 0.003, ACCIAIO, "metal", 5)
+# Cubo di prova con le lettere incise e barchetta di collaudo.
+cx_, cz_ = TX + 0.72, TZ - 0.03
+k.scatola((cx_, TH + 0.04, cz_), (0.062, 0.062, 0.062), "#23b3a6", r=0.004, peso=2.2)
+for a, b in (((-0.016, 0.018), (0.016, -0.018)), ((0.016, 0.018), (-0.016, -0.018))):
+    k.tubo([(cx_ + a[0], TH + 0.072, cz_ + a[1]), (cx_ + b[0], TH + 0.072, cz_ + b[1])], 0.0035, "#126a62", lati=4)
+bx_, bz_ = TX + 0.86, TZ + 0.06
+k.scatola((bx_, TH + 0.028, bz_), (0.14, 0.036, 0.07), "#d64545", r=0.016, giri=3, peso=2)
+k.cilindro((bx_ + 0.075, TH + 0.028, bz_), 0.035, 0.001, 0.035, "#d64545", "paint", 4, r=0, rz=-math.pi / 2)
+k.scatola((bx_ - 0.02, TH + 0.062, bz_), (0.06, 0.034, 0.05), "#e9e4d8", r=0.004)
+k.scatola((bx_ - 0.02, TH + 0.084, bz_), (0.075, 0.01, 0.062), "#2d7fd1", r=0.002)
+k.cilindro((bx_ + 0.005, TH + 0.102, bz_), 0.009, 0.009, 0.028, NERO, lati=10, r=0)
 bobina(TX + 1.05, TH + 0.1, TZ + 0.2, 0.1, GIALLO, "z")
 vite(TX + 0.92, TH, TZ - 0.24, 0.15, ARANCIO, 0.6)
 ingranaggio(TX + 1.2, TH + 0.02, TZ - 0.2, 0.08, "#23b3a6")
@@ -361,43 +506,129 @@ posa("metal_stool_02", (TX - 0.95, 0, TZ - 0.95), ry=0.5, peso=1.3)
 pezzo("sud", -TX, 2.15, 0.03, (2.9, 1.3, 0.03), "#34414f", "paint", r=0.006, peso=1.1)
 pezzo("sud", -TX, 2.79, 0.075, (2.7, 0.01, 0.03), BIANCO, dove=luci, r=0)
 luce((TX, 2.77, Z - 0.12), (2.7, 0.03), 14, "#f4f6ff", (0, -1, -0.35))
-for i in range(9):
-    x, tinta = TX - 1.2 + i * 0.3, (ARANCIO, "#2d7fd1", LIME)[i % 3]
-    if i % 3 == 0:
-        k.scatola((x, 2.3, Z - 0.075), (0.05, 0.2, 0.03), tinta, r=0.008)
-        k.scatola((x, 2.12, Z - 0.075), (0.1, 0.16, 0.006), ACCIAIO, "metal", r=0)
-    elif i % 3 == 1:
-        k.cilindro((x, 2.34, Z - 0.08), 0.018, 0.022, 0.18, tinta, lati=12, r=0.003)
-        k.cilindro((x, 2.15, Z - 0.08), 0.006, 0.006, 0.2, ACCIAIO, "metal", 8, r=0)
-    else:
-        for s in (-1, 1):
-            k.scatola((x + s * 0.022, 2.17, Z - 0.075), (0.02, 0.24, 0.02), tinta, r=0.004, rz=s * 0.12)
-        k.scatola((x, 2.36, Z - 0.075), (0.03, 0.14, 0.018), ACCIAIO, "metal", r=0.003)
+MURO = Z - 0.075
+
+
+def gancetto(x, y):
+    k.cilindro((x, y, Z - 0.06), 0.006, 0.006, 0.07, UTENSILE, "metal", 8, r=0, rx=math.pi / 2)
+
+
+# Tronchese a taglio raso.
+x = TX - 1.15
+gancetto(x, 2.4)
+for s in (-1, 1):
+    k.tubo([(x - s * 0.008, 2.43, MURO), (x + s * 0.012, 2.35, MURO), (x + s * 0.045, 2.26, MURO), (x + s * 0.04, 2.13, MURO)], 0.015, GOMMA, "paint", 8, curva=0.04)
+    k.scatola((x - s * 0.014, 2.47, MURO), (0.018, 0.08, 0.014), UTENSILE, "metal", r=0.003, rz=s * 0.16)
+k.cilindro((x, 2.41, MURO - 0.012), 0.012, 0.012, 0.012, "#5b6169", "metal", 10, r=0, rx=math.pi / 2)
+# Pinza a becchi lunghi.
+x = TX - 0.7
+gancetto(x, 2.33)
+for s in (-1, 1):
+    k.tubo([(x + s * 0.004, 2.52, MURO), (x + s * 0.01, 2.4, MURO), (x - s * 0.006, 2.34, MURO)], 0.007, UTENSILE, "metal", 6)
+    k.tubo([(x - s * 0.006, 2.34, MURO), (x - s * 0.032, 2.25, MURO), (x - s * 0.028, 2.12, MURO)], 0.013, GOMMA, "paint", 8, curva=0.04)
+# Cacciavite.
+x = TX - 0.25
+gancetto(x, 2.38)
+k.cilindro((x, 2.44, MURO), 0.021, 0.018, 0.12, GOMMA, "paint", 12, r=0.006)
+k.cilindro((x, 2.37, MURO), 0.01, 0.01, 0.025, UTENSILE, "metal", 10, r=0)
+k.cilindro((x, 2.23, MURO), 0.005, 0.005, 0.26, UTENSILE, "metal", 8, r=0)
+# Chiave a rullino.
+x = TX + 0.25
+gancetto(x, 2.45)
+k.scatola((x, 2.28, MURO), (0.034, 0.28, 0.012), UTENSILE, "metal", r=0.005)
+k.scatola((x, 2.13, MURO), (0.042, 0.09, 0.018), GOMMA, "paint", r=0.008)
+for dx, h in ((-0.028, 0.08), (0.026, 0.055)):
+    k.scatola((x + dx, 2.44 + h / 2 - 0.02, MURO), (0.022, h, 0.012), UTENSILE, "metal", r=0.004)
+k.cilindro((x, 2.41, MURO - 0.01), 0.012, 0.012, 0.012, "#5b6169", "metal", 10, r=0, rx=math.pi / 2)
+# Spatola larga.
+x = TX + 0.72
+gancetto(x, 2.46)
+k.scatola((x, 2.4, MURO), (0.042, 0.13, 0.024), GOMMA, "paint", r=0.01, giri=2)
+k.scatola((x, 2.31, MURO), (0.034, 0.05, 0.012), UTENSILE, "metal", r=0.003)
+for i, w in enumerate((0.05, 0.075, 0.095, 0.11)):
+    k.scatola((x, 2.275 - i * 0.032, MURO), (w, 0.032, 0.004), UTENSILE, "metal", r=0)
+# Calibro.
+x = TX + 1.2
+gancetto(x, 2.48)
+k.scatola((x, 2.27, MURO), (0.032, 0.38, 0.01), UTENSILE, "metal", r=0.002)
+for i in range(11):
+    k.scatola((x - 0.007, 2.13 + i * 0.027, MURO - 0.0055), (0.012, 0.002, 0.001), GOMMA, r=0)
+for y, w in ((2.45, 0.1), (2.27, 0.085)):
+    k.scatola((x - w / 2 + 0.01, y, MURO), (w, 0.022, 0.01), UTENSILE, "metal", r=0.002)
+k.scatola((x + 0.002, 2.27, MURO - 0.008), (0.06, 0.07, 0.016), GOMMA, "paint", r=0.006)
+k.scatola((x + 0.002, 2.28, MURO - 0.017), (0.044, 0.028, 0.002), "#a9c0a0", r=0)
+
+k.scatola((TX, 1.59, Z - 0.13), (2.9, 0.03, 0.24), BETULLA, "wood", r=0.006, peso=1.3)
 for i in range(4):
-    c = (TX - 1.05 + i * 0.7, 1.68, Z - 0.13)
-    k.scatola(c, (0.5, 0.13, 0.17), FILI[(i * 2) % len(FILI)], r=0.01, giri=2)
-    k.scatola((c[0], c[1] + 0.05, c[2]), (0.45, 0.04, 0.13), NERO, r=0)
+    x, tinta = TX - 1.05 + i * 0.7, ("#7b848e", "#8a939c")[i % 2]
+    k.scatola((x, 1.611, Z - 0.13), (0.46, 0.012, 0.18), tinta, r=0.002)
+    k.scatola((x, 1.685, Z - 0.046), (0.46, 0.16, 0.012), tinta, r=0.004)
+    for sx in (-1, 1):
+        k.scatola((x + sx * 0.224, 1.665, Z - 0.13), (0.012, 0.12, 0.18), tinta, r=0.004)
+    k.scatola((x, 1.645, Z - 0.214), (0.46, 0.06, 0.012), tinta, r=0.004)
+    k.scatola((x, 1.646, Z - 0.222), (0.13, 0.03, 0.004), "#f1efe8", r=0)
+    k.scatola((x, 1.646, Z - 0.2245), (0.09, 0.005, 0.002), NERO, r=0)
+    for n in range(14):
+        px_, pz_ = x - 0.18 + (n % 7) * 0.06, Z - 0.165 + (n // 7) * 0.075
+        py_ = 1.645 + 0.012 * ((n * 5 + i) % 3)
+        if (n + i) % 3 == 0:
+            k.cilindro((px_, py_, pz_), 0.032, 0.032, 0.014, FILI[(n + i * 3) % len(FILI)], lati=8, r=0)
+        elif (n + i) % 3 == 1:
+            k.cilindro((px_, py_, pz_), 0.022, 0.022, 0.06, FILI[(n * 2 + i) % len(FILI)], lati=8, r=0, rz=0.9 * (n % 2))
+        else:
+            k.scatola((px_, py_, pz_), (0.04, 0.05, 0.045), FILI[(n * 3 + i) % len(FILI)], r=0, ry=n * 0.7)
+for x in (TX - 1.72, TX + 1.72):
+    k.scatola((x, 2.05, Z - 0.035), (0.34, 0.34, 0.008), "#2b2f36", "metal", r=0.003, peso=1.4)
+    k.scatola((x, 2.05, Z - 0.041), (0.3, 0.3, 0.003), "#b8912f", "concrete", r=0)
+    k.scatola((x, 1.86, Z - 0.035), (0.11, 0.05, 0.008), "#2b2f36", "metal", r=0.002)
+    for sx in (-0.09, 0.09):
+        k.cilindro((x + sx, 2.2, Z - 0.05), 0.012, 0.012, 0.05, ACCIAIO, "metal", 10, r=0, rx=math.pi / 2)
 
-posa("potted_plant_02", (-1.35, 0, 4.55), ry=0.4, scala=1.4, peso=1.3)
-posa("potted_plant_02", (-3.6, 0, -4.7), ry=2.2, scala=1.15, peso=1.3)
+for px_, pz_, cosa in ((-1.35, 4.55, "vaso"), (-3.6, -4.7, "torre")):
+    k.scatola((px_, 0.31, pz_), (0.5, 0.62, 0.5), SMALTO, "paint", r=0.012, giri=2, peso=1.1)
+    k.scatola((px_, 0.635, pz_), (0.54, 0.03, 0.54), BETULLA, "wood", r=0.006)
+    if cosa == "vaso":
+        vaso(px_, 0.65, pz_, 0.72, "#e9e4d8", lobi=8, lati=40, passo=0.024)
+    else:
+        for i in range(12):
+            k.scatola((px_, 0.69 + i * 0.062, pz_), (0.3 - i * 0.013, 0.058, 0.3 - i * 0.013), ("#2d7fd1", "#23b3a6")[i % 2], r=0.008, ry=i * 0.17)
 
-# ---------------------------------------------------------------- piste di luce fra le due porte
-stanza.pista((-VERSO_STUDIO + 0.35, 5.35), (-VERSO_STUDIO + 0.35, 2.4), (-1.0, 0.75), (-0.75, 0.75))
-stanza.pista((-VERSO_STUDIO - 0.3, 5.35), (-VERSO_STUDIO - 0.3, 2.2), (-2.1, 1.0), (-2.1, -2.7), (-1.2, -3.6), (VERSO_DRONI - 0.35, -3.6), (VERSO_DRONI - 0.35, -4.4))
-stanza.pista((TX, 1.0), (TX, 2.7))
+# ---------------------------------------------------------------- tracce di vita
+# Il cestino con la stampa venuta male, un groviglio di filo.
+cx_, cz_ = TX + 1.85, TZ + 0.35
+k.cilindro((cx_, 0.2, cz_), 0.15, 0.19, 0.4, "#4d5661", "metal", 16, r=0.004)
+k.cilindro((cx_, 0.395, cz_), 0.178, 0.178, 0.004, "#15171a", lati=16, r=0)
+for giro in range(3):
+    k.tubo([(cx_ + random.uniform(-0.12, 0.12), 0.4 + random.uniform(0, 0.1), cz_ + random.uniform(-0.12, 0.12)) for _ in range(9)], 0.0045, ARANCIO, lati=4, curva=0.03)
+# Ritagli di filo per terra, vicino al banco e alle stampanti.
+for i in range(18):
+    x, z = (TX + random.uniform(-1.4, 1.4), TZ - 0.6 - random.uniform(0, 0.5)) if i % 2 else (BX + 0.55 + random.uniform(0, 0.4), BZ + random.uniform(-2.6, 2.6))
+    a = random.uniform(0, math.tau)
+    k.tubo([(x, 0.004, z), (x + 0.03 * math.cos(a), 0.004, z + 0.03 * math.sin(a)), (x + 0.045 * math.cos(a + 0.9), 0.004, z + 0.045 * math.sin(a + 0.9))], 0.0028, FILI[i % len(FILI)], lati=3)
+# Occhiali di protezione lasciati sul banco.
+ox, oz = TX - 0.95, TZ - 0.18
+for s in (-1, 1):
+    k.scatola((ox + s * 0.038, TH + 0.024, oz), (0.064, 0.042, 0.008), "#9fc4d6", "metal", r=0.012, giri=2, peso=2)
+    k.tubo([(ox + s * 0.07, TH + 0.03, oz), (ox + s * 0.076, TH + 0.012, oz + 0.07), (ox + s * 0.06, TH + 0.006, oz + 0.12)], 0.004, GOMMA, lati=5, curva=0.02)
+k.tubo([(ox - 0.007, TH + 0.035, oz), (ox + 0.007, TH + 0.035, oz)], 0.005, GOMMA, lati=5)
+# Il foglietto sulla grande stampante: «non toccare, sta stampando».
+fx, fz = GX - GL / 2 - 0.047, GZ + GL / 2
+k.scatola((fx - 0.004, 1.55, fz), (0.004, 0.17, 0.17), "#f2df6b", r=0)
+for dy, lungo in ((0.045, 0.13), (0.01, 0.11), (-0.025, 0.12), (-0.055, 0.06)):
+    k.scatola((fx - 0.0065, 1.55 + dy, fz), (0.001, 0.009, lungo), "#3a3426", r=0)
 
 # ---------------------------------------------------------------- unione
 pezzi = unisci(k, luci, posati)
 if MODO == "conta":
     sys.exit()
-stanza.cielo((0.75, -0.62, -0.3))
+stanza.cielo((0.86, -0.45, -0.24), 12)
 
 if MODO == "prova":
     fotografa(USCITA, (
-        ("porta", (-3.0, 1.9, 4.5), (0.6, 1.2, -1.4), 17), ("stampanti", (-0.9, 1.8, 1.0), (-3.8, 1.2, -1.6), 18),
-        ("grande", (-1.6, 1.7, 1.6), (0.9, 1.3, -0.9), 20), ("bobine", (1.9, 1.8, -2.6), (4.0, 1.6, 0.0), 17),
-        ("banco", (1.2, 1.9, 1.9), (1.8, 1.1, 4.8), 18), ("alto", (0.2, 4.4, 4.4), (0.2, 0.2, -0.8), 14),
+        ("porta", (-3.0, 1.9, 4.5), (0.6, 1.2, -1.4), 17), ("banco", (1.2, 1.9, 1.9), (1.8, 1.1, 4.8), 18), ("bobine", (1.9, 1.8, -2.6), (4.0, 1.6, 0.0), 17), ("stampanti", (-0.9, 1.8, 1.0), (-3.8, 1.2, -1.6), 18),
+        ("grande", (-1.6, 1.7, 1.6), (0.9, 1.3, -0.9), 20),
+        ("alto", (0.2, 4.4, 4.4), (0.2, 0.2, -0.8), 14),
     ))
     sys.exit()
 
-cuoci_stanza(*pezzi, USCITA, LATO, CAMPIONI)
+cuoci_stanza(*pezzi, USCITA, LATO, CAMPIONI, vetri={"vetro": stanza.vetri})
