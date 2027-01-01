@@ -240,7 +240,8 @@ const createBreak: RoomFactory = async (tools) => {
       trim(view);
       bin.visible = binShadow.visible = view !== 'far';
       // Da lontano i tasti stanno in un punto.
-      for (const key of keys) if (key) key.visible = view !== 'far' && view !== 'distant';
+      for (const key of keys)
+        if (key) key.visible = view !== 'far' && view !== 'distant' && view !== 'remote';
     },
     glass,
     // Illuminano solo i personaggi: dove stanno le lampade vere della stanza.

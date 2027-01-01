@@ -219,7 +219,7 @@ export function codeTexture(): CanvasTexture {
 }
 
 /** Come si guarda una stanza: da dentro, attraverso le porte da lontano o da molto lontano, dall'alto da vicino o con tutta la pianta. */
-export type View = 'inside' | 'across' | 'distant' | 'near' | 'far';
+export type View = 'inside' | 'across' | 'distant' | 'remote' | 'near' | 'far';
 export type Trim = (view: View) => void;
 
 /** Ciò che una stanza mette nella scena, in metri dal centro del suo pavimento. */

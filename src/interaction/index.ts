@@ -14,6 +14,8 @@ import { createHighlight, type Highlight } from './highlight';
 import { planar, select, type Candidate } from './logic/select';
 
 const NPC_RADIUS = 2.2;
+/** Passi, in metri, oltre i quali ciò che si è chiesto con «Portami lì» non ha più la precedenza. */
+const LEAVE = 0.8;
 /** Secondi fra un controllo e l'altro. */
 const CHECK = 0.1;
 /** L'anello sta sempre a terra, qualunque altezza abbia il bersaglio. */
@@ -46,6 +48,8 @@ const createInteraction: SystemFactory = (game) => {
   let focused: string | null = null;
   let wait = 0;
   let down: { x: number; y: number } | null = null;
+  /** Ciò davanti a cui il giocatore si è fatto portare, e da dove. */
+  let asked: { key: string; x: number; z: number; there: boolean } | null = null;
   // Riusati a ogni controllo.
   const pool: Candidate[] = [];
   const candidates: Candidate[] = [];
@@ -82,7 +86,12 @@ const createInteraction: SystemFactory = (game) => {
       const position = game.locate({ kind: 'npc', id });
       if (position) consider(key, position, x, z, NPC_RADIUS);
     }
-    return select(candidates, focused);
+    if (asked) {
+      // Lo spostamento si vede dal fotogramma dopo: ci si allontana solo da dove si è già arrivati.
+      if (Math.hypot(x - asked.x, z - asked.z) <= LEAVE) asked.there = true;
+      else if (asked.there) asked = null;
+    }
+    return select(candidates, focused, asked?.key);
   };
 
   const focus = (key: string | null) => {
@@ -98,6 +107,11 @@ const createInteraction: SystemFactory = (game) => {
     game.events.emit('interaction:focus', { interactableId: item?.id ?? null, npcId });
     if (key) game.events.emit('sound', { cue: 'prompt-near' });
   };
+
+  game.events.on('player:brought', ({ interactableId, npcId, position: [x, , z] }) => {
+    asked = { key: interactableId ? `i:${interactableId}` : `n:${npcId}`, x, z, there: false };
+    wait = 0;
+  });
 
   const run = (target: InteractionTarget) => {
     game.events.emit('interaction:chosen', { target });
@@ -229,6 +243,7 @@ const createInteraction: SystemFactory = (game) => {
     },
     areaLeaving() {
       focus(null);
+      asked = null;
       highlight = null;
       area = null;
     },

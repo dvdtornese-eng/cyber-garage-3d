@@ -37,6 +37,8 @@ export interface GameEvents {
   'player:sit': { position: Vec3; heading: number; view: number };
   /** Sposta il giocatore in un punto della stessa area: lo usa `game.goTo`. */
   'player:place': Pose;
+  /** Il giocatore è stato portato davanti a ciò che ha chiesto: resta quello il bersaglio finché non si allontana. */
+  'player:brought': { interactableId: Id | null; npcId: Id | null; position: Vec3 };
   'player:posture': { posture: Posture };
   /** Frase breve detta passando, senza aprire un dialogo. */
   'npc:bark': { npcId: Id; textKey: TextKey };
