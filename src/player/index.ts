@@ -10,7 +10,17 @@ import {
 import { createNavigator, follow as walk, type Mover, type Navigator, type Travel } from '../navigation';
 import { createAvatar, type Avatar, type Stance } from './avatar';
 import { aside } from './logic/aside';
-import { angleDiff, approach, armLength, clearance, damp, swing, type Arm } from './logic/camera';
+import {
+  angleDiff,
+  approach,
+  armLength,
+  clearance,
+  closeUp,
+  damp,
+  swing,
+  type Arm,
+  type CloseUp,
+} from './logic/camera';
 import { PLAYER_RADIUS, resolve } from './logic/collision';
 import { fall, jump, STEP, type Vertical } from './logic/jump';
 import { frameSpeaker, type Framing } from './framing';
@@ -45,6 +55,9 @@ const HAND = 1.5;
 const CUT = { after: 0.5, beyond: 0.5 };
 /** Contro un muro la camera sale invece di incollarsi alla testa. */
 const NEAR = 2.4;
+/** Spazio di lato che basta per guardare da sopra quella spalla, e quanto si resta staccati dal muro. */
+const ROOMY = 0.54;
+const SHY = 0.22;
 
 const KEYS: Record<string, 'up' | 'down' | 'left' | 'right' | 'run'> = {
   KeyW: 'up',
@@ -78,6 +91,10 @@ const createPlayer: SystemFactory = (game) => {
   let away = ZOOM.start;
   let reach = 0;
   const arm: Arm = { soft: 0, hard: 0 };
+  const nearby: CloseUp = { lift: 0, push: 0, drop: 0, side: 0, widen: 0 };
+  /** Da quale spalla si guarda quando manca lo spazio: 1 destra, -1 sinistra. */
+  let shoulder = 1;
+  let sway = 1;
   /** Lo sguardo verso la postazione davanti, e quanto ci si è già spostati. */
   const seen: Glance = { weight: 0, target: [0, 0, 0] };
   let lean = 0;
@@ -405,21 +422,44 @@ const createPlayer: SystemFactory = (game) => {
     const level = (game.reducedMotion ? ground + floor : feet[1]) + HEAD - (crouched ? DUCK : 0);
     eye += (level - eye) * (delta === 0 ? 1 : damp(10, delta));
     const y = eye;
-    camera.position.set(focus.x + dx * reach, y + lift, focus.z + dz * reach);
+    // Con le spalle al muro si guarda da sopra una spalla; dall'alto no.
+    closeUp(nearby, reach + (free - reach) * overview.amount, free, lift);
+    // La destra dello schermo è (-cos, sin).
+    const rightX = -Math.cos(yaw);
+    const rightZ = Math.sin(yaw);
+    let side = 0;
+    if (nearby.side > 0) {
+      // Lo spazio si misura da dove sta la camera, non dal giocatore: in un angolo i muri si stringono.
+      const behindX = focus.x + dx * reach;
+      const behindZ = focus.z + dz * reach;
+      const right = clearance(behindX, behindZ, rightX, rightZ, sight, indoors);
+      const left = clearance(behindX, behindZ, -rightX, -rightZ, sight, indoors);
+      // Si cambia spalla solo se da questa manca il posto e dall'altra ce n'è di più.
+      const [here, there] = shoulder > 0 ? [right, left] : [left, right];
+      if (here < ROOMY && there > here) shoulder = -shoulder;
+      sway += (shoulder - sway) * (instant ? 1 : damp(4, delta));
+      side = sway * Math.min(nearby.side, (sway > 0 ? right : left) - SHY);
+    }
+    const sideX = rightX * side;
+    const sideZ = rightZ * side;
+    camera.position.set(focus.x + dx * reach + sideX, y + nearby.lift, focus.z + dz * reach + sideZ);
     // Guardare un poco sopra la testa lascia il giocatore in basso e mostra cosa c'è davanti.
-    const ahead = y + Math.min(0.2, reach * 0.05);
+    const ahead = y + Math.min(0.2, reach * 0.05) - nearby.drop;
+    const onX = focus.x + sideX - dx * nearby.push;
+    const onZ = focus.z + sideZ - dz * nearby.push;
     // Vicino a una postazione lo sguardo si sposta un poco verso di lei.
     if (game.reducedMotion || stood) seen.weight = 0;
     else glance(seen, area.interactables, feet, yaw, isOpen);
     lean += (seen.weight - lean) * (delta === 0 ? 1 : damp(3, delta));
-    const lookX = focus.x + (seen.target[0] - focus.x) * lean;
+    const lookX = onX + (seen.target[0] - onX) * lean;
     const lookY = ahead + (seen.target[1] - ahead) * lean;
-    const lookZ = focus.z + (seen.target[2] - focus.z) * lean;
+    const lookZ = onZ + (seen.target[2] - onZ) * lean;
     camera.lookAt(lookX, lookY, lookZ);
     overview.apply(delta, instant);
     // Dall'alto e nei dialoghi nulla si dirada.
     seeThrough.value.set(feet[0], feet[1] + CHEST, feet[2], overview.open || talking ? 0 : CLEAR);
 
+    const base = wide + nearby.widen * (1 - overview.amount);
     const wanted = talking && !overview.open ? 1 : 0;
     close += (wanted - close) * (instant ? 1 : damp(6, delta));
     if (close < 0.001) close = 0;
@@ -435,10 +475,11 @@ const createPlayer: SystemFactory = (game) => {
         lookY + (target[1] - lookY) * close,
         lookZ + (target[2] - lookZ) * close,
       );
-      lens(wide + (fov - wide) * close);
-    } else lens(wide);
+      lens(base + (fov - base) * close);
+    } else lens(base);
     // Da vicino l'avatar coprirebbe chi parla.
-    avatar.body.visible = close < 0.3 && (overview.amount > 0.2 || Math.hypot(reach, lift) > 0.8);
+    avatar.body.visible =
+      close < 0.3 && (overview.amount > 0.2 || Math.hypot(reach, nearby.lift, side) > 0.6);
   };
 
   const system: GameSystem = {
