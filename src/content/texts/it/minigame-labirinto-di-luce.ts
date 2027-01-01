@@ -14,7 +14,5 @@ export default {
   'mg-maze.help': 'Clic su uno specchio per girarlo. La luce fa il resto.',
   'mg-maze.blocked': 'Il raggio si ferma su un ostacolo.',
   'mg-maze.wide': 'Il raggio esce, ma non dal nodo.',
-  'mg-maze.turns': 'Quarti di giro: {n}',
-  'mg-maze.bounces': 'Rimbalzi: {n}',
   'mg-maze.won': '{n} rimbalzi, un bersaglio. La luce dice che per lei è stato un attimo.',
 };

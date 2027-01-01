@@ -22,8 +22,10 @@
   width: min(100%, 22rem);
 }
 .rt-value {
-  min-width: 2.2rem;
-  text-align: right;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }
 .rt-signal {
   flex: 1;

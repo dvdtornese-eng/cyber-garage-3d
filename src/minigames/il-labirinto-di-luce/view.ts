@@ -378,6 +378,8 @@ export function createMazeView(
       full = now.done && drawn === now.beam ? Math.min(1, full + delta * (reducedMotion ? 99 : 2.5)) : 0;
       fill.scale.setScalar(Math.max(0.001, full));
       ring.material.color.copy(full > 0 ? LIME : ORANGE).multiplyScalar(1.4);
+      // Il bersaglio pulsa piano finché non è acceso.
+      ring.scale.setScalar(full > 0 || reducedMotion ? 1 : 1.06 + 0.1 * Math.sin(clock * 3));
       lens.material.color.copy(CYAN).multiplyScalar(1.8);
 
       chosen.visible = !now.done;
