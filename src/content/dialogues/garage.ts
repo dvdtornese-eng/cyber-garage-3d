@@ -23,6 +23,11 @@ const met = (id: string) => [{ kind: 'set-flag' as const, flag: `met-${id}`, val
 
 const byte = conversation({
   id: 'byte',
+  go: {
+    tour: { activityId: 'led-circuit', to: 'led' },
+    hint: { activityId: 'led-circuit', to: 'led' },
+    'hint-resume': { activityId: 'led-circuit', to: 'led' },
+  },
   entries: [
     { nodeId: 'done', when: [ledDone, flag('met-byte')] },
     { nodeId: 'resume', when: [ledStarted, flag('met-byte')] },
@@ -57,6 +62,11 @@ const byte = conversation({
 
 const ada = conversation({
   id: 'ada',
+  go: {
+    where: { activityId: 'led-circuit', to: 'led' },
+    'leds-yes': { activityId: 'led-drawer', to: 'led' },
+    'leds-where': { activityId: 'led-drawer', to: 'led' },
+  },
   entries: [
     { nodeId: 'done', when: [ledDone, flag('met-ada')] },
     { nodeId: 'wires', when: [placed, flag('met-ada')] },
@@ -91,6 +101,11 @@ const ginoAsks: DialogueChoice[] = [
 
 const rocco = conversation({
   id: 'rocco',
+  go: {
+    'where-arm': { activityId: 'robot-arm', to: 'arm' },
+    'gino-yes': { activityId: 'gino-prop', to: 'gino' },
+    'gino-where': { activityId: 'gino-prop', to: 'gino' },
+  },
   entries: [
     {
       nodeId: 'gino-thanks',
@@ -140,6 +155,11 @@ const rocco = conversation({
 /** Amal nello studio: accompagna i tre esercizi nel loro ordine. */
 const amalStudio = conversation({
   id: 'amal-studio',
+  go: {
+    'tip-brain': { activityId: 'second-brain', to: 'brain' },
+    'tip-map': { activityId: 'concept-map', to: 'map' },
+    'tip-code': { activityId: 'vibe-coding', to: 'code' },
+  },
   entries: [
     { nodeId: 'all', when: [brainDone, mapDone, codeDone, flag('met-amal')] },
     { nodeId: 'code', when: [brainDone, mapDone, flag('met-amal')] },
@@ -169,6 +189,9 @@ const amalStudio = conversation({
 /** Miro fra le reti: finché è chiusa dice come si apre. */
 const miroNet = conversation({
   id: 'miro-rete',
+  go: {
+    'where-open': { activityId: 'network-safety', to: 'net' },
+  },
   entries: [
     { nodeId: 'done', when: [netDone, flag('met-miro')] },
     { nodeId: 'open', when: [armDone, flag('met-miro')] },
@@ -194,6 +217,11 @@ const teoBag = favourTalk('teo', 'bag', 'lo-zaino-dimenticato', completed('forgo
 /** Teo è di casa in Stampa 3D: prima un consiglio, poi i complimenti. */
 const teo = conversation({
   id: 'teo',
+  go: {
+    'where-print': { activityId: 'print-3d', to: 'print' },
+    'bag-yes': { activityId: 'forgotten-bag', to: 'bag' },
+    'bag-where': { activityId: 'forgotten-bag', to: 'bag' },
+  },
   entries: [
     { nodeId: 'printed', when: [printDone, flag('met-teo')] },
     { nodeId: 'done', when: [ledDone, flag('met-teo')] },
@@ -224,6 +252,10 @@ const teo = conversation({
 /** Lina sa dov'è finita la pallina del calcio balilla. */
 const lina = conversation({
   id: 'lina',
+  go: {
+    'turns-yes': { activityId: 'break-turns', to: 'turns' },
+    'turns-where': { activityId: 'break-turns', to: 'turns' },
+  },
   entries: [
     { nodeId: 'done', when: [ledDone, flag('met-lina')] },
     { nodeId: 'again', when: [flag('met-lina')] },
@@ -249,6 +281,9 @@ const lina = conversation({
 /** Tullio ai droni: finché la stanza è chiusa dice come si apre. */
 const tullioDrones = conversation({
   id: 'tullio-droni',
+  go: {
+    'where-open': { activityId: 'drone-build', to: 'drone' },
+  },
   entries: [
     { nodeId: 'done', when: [droneDone, flag('met-tullio')] },
     { nodeId: 'open', when: [netDone, flag('met-tullio')] },

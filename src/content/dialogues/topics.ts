@@ -22,6 +22,12 @@ export interface Variant {
   when?: readonly Condition[];
 }
 
+/** Un'attività a cui si arriva parlando: quale, e il posto (`dlg.common.ask-<to>` e `go-<to>`). */
+export interface Trip {
+  activityId: Id;
+  to: string;
+}
+
 export interface Person {
   /** Id del dialogo: dà il nome ai testi. */
   id: Id;
@@ -41,6 +47,8 @@ export interface Person {
   /** Domande solo sue, con le loro battute. */
   asks?: readonly DialogueChoice[];
   nodes?: readonly DialogueNode[];
+  /** Da queste battute ci si fa portare a un'attività. */
+  go?: Readonly<Record<Id, Trip>>;
   favour?: { entry: DialogueDefinition['entries'][number]; ask: DialogueChoice[]; nodes: DialogueNode[] };
   project?: { ask: DialogueChoice[]; nodes: DialogueNode[] };
 }
@@ -59,7 +67,7 @@ export function conversation(person: Person): DialogueDefinition {
     next: node,
     ...(when ? { when } : {}),
   });
-  const { play, favour, project } = person;
+  const { play, favour, project, go = {} } = person;
   const questions: DialogueChoice[] = [
     ask('dlg.common.who', 'who'),
     ask('dlg.common.here', 'here'),
@@ -87,7 +95,15 @@ export function conversation(person: Person): DialogueDefinition {
           choices: questions,
         }),
       ),
-      ...answers.map(closed),
+      ...answers.map((node) => closed(withTrip(node, go[node.id]))),
+      // L'attività si apre a dialogo finito: come per il gioco, qui si può solo andare.
+      ...[...new Map(Object.values(go).map((trip) => [trip.activityId, trip])).values()].map((trip) =>
+        say(`go-${trip.activityId}`, 'wave', {
+          textKey: `dlg.common.go-${trip.to}`,
+          effects: [{ kind: 'activity', activityId: trip.activityId }],
+          choices: [{ textKey: 'dlg.common.go', next: null }],
+        }),
+      ),
       // Il gioco si apre a dialogo finito: qui si può solo andare.
       ...(play
         ? [
@@ -99,6 +115,13 @@ export function conversation(person: Person): DialogueDefinition {
         : []),
     ],
   };
+}
+
+/** Aggiunge «Portami…» alle risposte di una battuta: chiedere non apre niente, si parte solo dicendo sì. */
+function withTrip(node: DialogueNode, trip: Trip | undefined): DialogueNode {
+  if (!trip) return node;
+  const choice = { textKey: `dlg.common.ask-${trip.to}`, next: `go-${trip.activityId}` };
+  return { ...node, choices: [...(node.choices ?? []), choice] };
 }
 
 /** Ogni risposta offre di tornare alle domande o salutare; le battute concatenate tirano dritto. */

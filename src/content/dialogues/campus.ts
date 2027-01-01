@@ -28,6 +28,10 @@ const pixel = conversation({
 
 const nives = conversation({
   id: 'nives',
+  go: {
+    'basil-yes': { activityId: 'basil-water', to: 'led' },
+    'basil-where': { activityId: 'basil-water', to: 'led' },
+  },
   entries: [
     { nodeId: 'done', when: [ledDone, flag('met-nives')] },
     { nodeId: 'again', when: [flag('met-nives')] },
@@ -73,6 +77,10 @@ const tullio = conversation({
 
 const miro = conversation({
   id: 'miro',
+  go: {
+    'holder-yes': { activityId: 'nothing-holder', to: 'led' },
+    'holder-where': { activityId: 'nothing-holder', to: 'led' },
+  },
   entries: [{ nodeId: 'again', when: [flag('met-miro')] }, { nodeId: 'hello' }],
   greetings: ['hello', 'again'],
   effects: { hello: met('miro') },
@@ -92,6 +100,10 @@ const miro = conversation({
 
 const amal = conversation({
   id: 'amal',
+  go: {
+    'lamp-yes': { activityId: 'lamp-choice', to: 'lamp' },
+    'lamp-where': { activityId: 'lamp-choice', to: 'lamp' },
+  },
   entries: [
     { nodeId: 'board', when: [boardSeen, flag('met-amal')] },
     { nodeId: 'again', when: [flag('met-amal')] },

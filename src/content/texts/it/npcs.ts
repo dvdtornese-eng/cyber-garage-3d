@@ -47,9 +47,6 @@ export default {
   'npc.miro.role': 'Inventore di cose inutili',
   'npc.miro.hello.1': 'Ciao! Il mio cappello ti saluta per primo.',
   'npc.miro.hello.2': 'Attenzione, sto collaudando un porta-niente.',
-  'npc.miro.chat.1': 'E se l’ombrello avesse un ombrello?',
-  'npc.miro.chat.2': 'Ho disegnato una sedia per stare in piedi.',
-  'npc.miro.chat.3': 'Mi manca solo un motivo per costruirlo.',
   'npc.miro.cheer': 'Una cosa che funziona? Troppo utile, complimenti lo stesso.',
   'npc.miro.cheer.led-circuit': 'Una lucina che funziona? Troppo utile, complimenti lo stesso.',
 
@@ -59,9 +56,6 @@ export default {
   'npc.amal.hello.2': 'Ehi. Se vedi una matita, è quasi certamente mia.',
   // Indizio per un gioco nascosto.
   'npc.amal.hello.3': 'Il robot delle consegne ha un giro disegnato sul coperchio. Lo ripasserei a matita.',
-  'npc.amal.chat.1': 'Prima il disegno, Miro. Poi il motorino.',
-  'npc.amal.chat.2': 'Quel pezzo lo stampiamo cavo, pesa meno.',
-  'npc.amal.chat.3': 'No, a forma di anguria non si può. Forse.',
   'npc.amal.cheer': 'Complimenti! Ordinato anche il resto?',
   'npc.amal.cheer.led-circuit': 'Complimenti per il circuito. Ordinato anche il filo?',
 

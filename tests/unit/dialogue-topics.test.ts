@@ -54,8 +54,17 @@ describe('le domande dei dialoghi', () => {
         const targets = node.choices!.map((choice) => choice.next);
         expect(targets, `${dialogue.id}/${node.id}`).toContain(null);
         if (node.id === 'play') expect(node.effects?.map((e) => e.kind)).toEqual(['play']);
-        else if (!targets.includes('who')) expect(targets, `${dialogue.id}/${node.id}`).toContain('hub');
+        else if (node.id.startsWith('go-')) {
+          expect(node.effects).toEqual([{ kind: 'activity', activityId: node.id.slice(3) }]);
+          expect(content.activities.has(node.id.slice(3)), node.id).toBe(true);
+        } else if (!targets.includes('who')) expect(targets, `${dialogue.id}/${node.id}`).toContain('hub');
       }
+  });
+
+  it('un’attività si apre solo dopo «Portami…», mai chiedendo soltanto', () => {
+    for (const dialogue of dialogues)
+      for (const node of dialogue.nodes)
+        if (node.effects?.some((effect) => effect.kind === 'activity')) expect(node.id).toMatch(/^go-/);
   });
 
   it('le battute sono brevi, le risposte brevissime, e nessun testo resta orfano', () => {
