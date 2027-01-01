@@ -100,6 +100,15 @@ describe('il passo', () => {
     },
   );
 
+  it.each(['byte', 'pixel'])('%s cammina alla velocità delle persone, senza strisciare', async (name) => {
+    const { scene, animations } = await loadModel(name);
+    const clip = animations.find((a) => a.name === 'walk')!;
+    const natural = gaitSpeed(scene, clip);
+    expect(natural).toBeGreaterThan(1.05);
+    expect(natural).toBeLessThan(1.35);
+    expect(slide(scene, clip, WALK_SPEED, gaitScale(WALK_SPEED, natural))).toBeLessThan(0.15);
+  });
+
   it('il giocatore non scivola né a passo né di corsa', async () => {
     const { scene, animations } = await loadModel('avatar-male');
     for (const [name, speed] of [
