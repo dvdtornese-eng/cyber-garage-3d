@@ -35,6 +35,9 @@ const FLOW = 45;
 const ORANGE = '#ff9a2e';
 const WARM = new Color('#ff9d33').multiplyScalar(1.5);
 const NONE = new Color(0);
+// Le sospette hanno il vetro quasi bianco e un alone freddo: spente si devono vedere bene contro il cielo.
+const SUSPECT = new Color('#7f9fd8').multiplyScalar(0.6);
+const PALE = new Color('#eef5ff').multiplyScalar(1.15);
 
 function haloTexture() {
   return canvasTexture(64, 64, (paint) => {
@@ -51,7 +54,6 @@ function haloTexture() {
 export interface Show {
   /** La lampadina sotto il segno. */
   cursor: number;
-  calm: boolean;
   /** `null` finché si gioca; poi se si è indovinato. */
   ending: boolean | null;
 }
@@ -86,7 +88,7 @@ export function createBulbView(
   const world = new Group();
   scene.add(world);
   // Più ce ne sono, più sono piccole.
-  const size = count <= 10 ? 2.4 : count <= 16 ? 2 : count <= 24 ? 1.7 : count <= 32 ? 1.45 : 1.3;
+  const size = count <= 10 ? 3.2 : count <= 16 ? 2.5 : count <= 24 ? 2 : count <= 32 ? 1.65 : 1.5;
   const bulbs = buildBulbs(count, size);
   world.add(bulbs.group);
 
@@ -107,10 +109,10 @@ export function createBulbView(
   );
   for (let i = 0; i < count; i++) {
     halos.setMatrixAt(i, matrix.makeTranslation(bulbs.points[i]!));
-    halos.setColorAt(i, NONE);
+    halos.setColorAt(i, SUSPECT);
   }
 
-  // In modalità tranquilla le escluse si coprono col loro cappuccio di tela.
+  // Le escluse si coprono col loro cappuccio di tela: restano solo quelle da cercare.
   const caps = new InstancedMesh(
     new ConeGeometry(0.06 * size, 0.13 * size, 10, 1, true),
     new MeshStandardMaterial({ color: '#7c8a6a', roughness: 0.95, side: 2 }),
@@ -153,7 +155,7 @@ export function createBulbView(
   for (let i = 0; i < tests; i++) pegs.setMatrixAt(i, hidden);
 
   const ring = new Mesh(
-    new TorusGeometry(0.05 + 0.028 * size, 0.016, 8, 28).rotateY(Math.PI / 2),
+    new TorusGeometry(0.05 + 0.028 * size, 0.026, 8, 28).rotateY(Math.PI / 2),
     new MeshBasicMaterial({ color: new Color(ORANGE).multiplyScalar(1.5) }),
   );
   // Se si sbaglia, un cerchio ben spesso dice dov'era.
@@ -164,20 +166,23 @@ export function createBulbView(
   found.visible = false;
   world.add(halos, caps, plug, clip, pegs, ring, found);
 
+  // 0 sospetta, 1 accesa, 2 esclusa al buio.
   const state = new Int8Array(count).fill(-1);
-  const light = (index: number, on: boolean): void => {
-    if (state[index] === Number(on)) return;
-    state[index] = Number(on);
-    bulbs.set(index, on);
-    halos.setColorAt(index, on ? WARM : NONE);
+  const light = (index: number, next: 0 | 1 | 2): void => {
+    if (state[index] === next) return;
+    state[index] = next;
+    bulbs.set(index, next === 1, next === 0 ? PALE : undefined);
+    halos.setColorAt(index, next === 1 ? WARM : next === 0 ? SUSPECT : NONE);
     halos.instanceColor!.needsUpdate = true;
   };
-  for (let i = 0; i < count; i++) light(i, false);
+
+  for (let i = 0; i < count; i++) light(i, 0);
 
   const spot = new Vector3();
   let aspect = 0;
   let flow = 0;
   let probed = 0;
+  let beat = 0;
 
   /** Il punto del filo fra la lampadina `at` e la successiva. */
   const between = (at: number, out: Vector3) => filaAt(bulbAt(at + 0.5, count), out);
@@ -200,7 +205,7 @@ export function createBulbView(
       }
       return best;
     },
-    draw(run, { cursor, calm, ending }, delta) {
+    draw(run, { cursor, ending }, delta) {
       if (camera.aspect !== aspect) {
         aspect = camera.aspect;
         camera.fov = (2 * Math.atan(HALF / (FILA.x - EYE.x) / aspect) * 180) / Math.PI;
@@ -214,8 +219,8 @@ export function createBulbView(
       const last = run.probes[run.probes.length - 1];
       flow = reducedMotion ? want : Math.min(want, flow + FLOW * delta);
       for (let i = 0; i < count; i++) {
-        light(i, i < flow);
-        const out = calm && ending === null && i > run.high;
+        const out = ending === null && i > run.high;
+        light(i, i < flow ? 1 : out ? 2 : 0);
         caps.setMatrixAt(
           i,
           out
@@ -242,7 +247,11 @@ export function createBulbView(
       if (ending !== null) clip.visible = false;
 
       ring.visible = ending !== false;
-      ring.position.copy(bulbs.points[ending ? run.broken : cursor]!);
+      // Rimasta una sola, il cerchio la stringe e pulsa: è quella da confermare.
+      const sole = ending === null && run.low === run.high;
+      ring.position.copy(bulbs.points[ending ? run.broken : sole ? run.low : cursor]!);
+      beat += delta;
+      ring.scale.setScalar(sole && !reducedMotion ? 1.25 + 0.15 * Math.sin(beat * 6) : sole ? 1.3 : 1);
       found.visible = ending === false;
       found.position.copy(bulbs.points[run.broken]!);
     },

@@ -12,7 +12,7 @@ export interface JetsLevel {
 }
 
 export const LEVELS: readonly JetsLevel[] = [
-  { jets: 12, window: 0.15, need: 9, bpm: 80 },
+  { jets: 12, window: 0.2, need: 10, bpm: 80 },
   { jets: 16, window: 0.14, need: 12, bpm: 80 },
   { jets: 16, window: 0.13, need: 12, bpm: 80 },
   { jets: 20, window: 0.12, need: 15, bpm: 80 },

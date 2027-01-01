@@ -16,7 +16,7 @@ export interface DrainLevel {
 }
 
 export const LEVELS: readonly DrainLevel[] = [
-  { speed: 4.2, seconds: 24, widths: [0.5, 0.5], spacing: 5.2, stumbles: 2 },
+  { speed: 3.8, seconds: 24, widths: [0.5, 0.5], spacing: 5.2, stumbles: 3 },
   { speed: 4.8, seconds: 28, widths: [0.5, 0.9], spacing: 5.2, stumbles: 2 },
   { speed: 5.4, seconds: 32, widths: [0.5, 1.4], spacing: 5, stumbles: 2 },
   { speed: 6, seconds: 36, widths: [0.5, 1.4], spacing: 5, stumbles: 2, leaves: true },
