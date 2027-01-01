@@ -11,5 +11,5 @@ export default {
     source: 'https://polyhaven.com/models',
   },
   budget: { triangles: 70_000, kilobytes: 2000, textureSize: 512 },
-  nodes: ['foglio-colori', 'vertici-colori', 'luci'],
+  nodes: ['foglio-colori', 'vertici-colori', 'luci', 'vetro-satinato'],
 } satisfies ModelDefinition;

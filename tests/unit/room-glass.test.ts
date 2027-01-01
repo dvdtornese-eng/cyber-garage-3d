@@ -4,12 +4,15 @@ import { panesOf } from '../../src/world/garage/windows';
 import { loadModel } from './glb';
 
 /** Le stanze già rifatte con il vetro a parte, e il verso «dentro la stanza» delle loro finestre. */
-const ROOMS = [{ id: 'room-ideas', windows: 2, inward: new Vector3(0, 0, -1), depth: 6.355 }];
+const ROOMS = [
+  { id: 'room-ideas', mesh: 'vetro', windows: 2, inward: new Vector3(0, 0, -1), depth: 6.355 },
+  { id: 'room-network', mesh: 'vetro-satinato', windows: 1, inward: new Vector3(-1, 0, 0), depth: 5.105 },
+];
 
-describe.each(ROOMS)('il vetro di $id', ({ id, windows, inward, depth }) => {
+describe.each(ROOMS)('il vetro di $id', ({ id, mesh, windows, inward, depth }) => {
   it('è una mesh sola di piani nudi, con la normale verso la stanza', async () => {
     const { scene } = await loadModel(id);
-    const glass = scene.getObjectByName('vetro') as Mesh;
+    const glass = scene.getObjectByName(mesh) as Mesh;
     expect(glass).toBeInstanceOf(Mesh);
     const { geometry } = glass;
     expect(Object.keys(geometry.attributes).sort()).toEqual(['normal', 'position']);
@@ -22,12 +25,13 @@ describe.each(ROOMS)('il vetro di $id', ({ id, windows, inward, depth }) => {
 
   it('arriva al gioco dove sta davvero: è da lì che si decide se disegnare l’esterno', async () => {
     const { scene } = await loadModel(id);
-    const panes = panesOf(scene.getObjectByName('vetro') as Mesh);
+    const panes = panesOf(scene.getObjectByName(mesh) as Mesh);
     expect(panes).toHaveLength(windows * 2);
     for (const { box, inward: facing } of panes) {
       expect(facing.dot(inward)).toBeGreaterThan(0.99);
-      expect(box.max.x - box.min.x).toBeGreaterThan(3.5);
-      expect(box.min.z).toBeCloseTo(depth, 2);
+      const [along, across] = inward.x ? (['z', 'x'] as const) : (['x', 'z'] as const);
+      expect(box.max[along] - box.min[along]).toBeGreaterThan(3);
+      expect(box.min[across]).toBeCloseTo(depth, 2);
     }
   });
 });

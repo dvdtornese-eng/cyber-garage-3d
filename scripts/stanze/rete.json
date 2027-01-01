@@ -1,6 +1,5 @@
 {
   "modelli": {
-    "metal_stool_02": { "triangoli": 760, "foto": 256 },
     "cardboard_box_01": { "triangoli": 320, "foto": 512 },
     "classic_laptop": { "triangoli": 2600, "foto": 512 },
     "potted_plant_02": { "triangoli": 2200, "foto": 512 }
