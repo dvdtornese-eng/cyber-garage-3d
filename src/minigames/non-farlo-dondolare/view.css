@@ -1,0 +1,13 @@
+/* La scena è quella 3D: sopra resta solo il conto, in basso. */
+.mg-surface:has(.sw-count) {
+  justify-content: flex-end;
+  cursor: ew-resize;
+}
+.sw-count {
+  margin: 0 0 0.6rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 6px;
+  background: rgb(12 16 6 / 0.85);
+  color: #b8ff3a;
+  font-family: var(--font-mono);
+}

@@ -65,12 +65,13 @@ const wood = () =>
 
 export type Stage = ReturnType<typeof createStage>;
 
-export function createStage(context: Pick<ShellContext, 'environment'>) {
+/** `bare`: solo luci e camera, per i giochi che portano dietro il posto vero. */
+export function createStage(context: Pick<ShellContext, 'environment'>, bare = false) {
   const owned: { dispose(): void }[] = [];
   const keep = <T extends { dispose(): void }>(item: T): T => (owned.push(item), item);
 
   const scene = new THREE.Scene();
-  scene.background = keep(dusk());
+  scene.background = bare ? new THREE.Color('#16110e') : keep(dusk());
   scene.environment = context.environment('workshop');
   scene.environmentIntensity = 0.6;
   const camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.1, 30);
@@ -104,12 +105,14 @@ export function createStage(context: Pick<ShellContext, 'environment'>) {
     keep(new THREE.MeshStandardMaterial({ color, roughness, metalness }));
 
   // Il piano del tavolo: la sua faccia di sopra sta a quota zero.
-  const planks = keep(wood());
-  mesh(
-    new RoundedBoxGeometry(5.4, 0.16, 3, 3, 0.05),
-    new THREE.MeshStandardMaterial({ map: planks, roughness: 0.55 }),
-    [0, -0.08, 0],
-  );
+  if (!bare) {
+    const planks = keep(wood());
+    mesh(
+      new RoundedBoxGeometry(5.4, 0.16, 3, 3, 0.05),
+      new THREE.MeshStandardMaterial({ map: planks, roughness: 0.55 }),
+      [0, -0.08, 0],
+    );
+  }
 
   return {
     scene,

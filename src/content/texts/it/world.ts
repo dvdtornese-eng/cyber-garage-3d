@@ -16,6 +16,7 @@ export default {
   'station.drone-bench': 'Banco droni',
   'station.printing-bench': 'Banco delle prove',
   'station.robotics-bench': 'Banco robotica',
+  'station.robotics-weight': 'Il peso del braccio',
   'station.network-bench': 'Tavolo delle reti',
   'station.second-brain': 'Il tuo secondo cervello',
   'station.concept-wall': 'Parete delle mappe',
