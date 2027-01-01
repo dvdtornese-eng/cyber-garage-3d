@@ -59,24 +59,41 @@ export const ROUNDS: readonly (Round & Look)[] = [
   },
 ];
 
-/** Dove si trova chi ha fatto `walked` metri, e da che parte guarda. */
-export function onRound({ x, z, straight, radius, along }: Round, walked: number): [number, number, number] {
+/** Dove si trova chi ha fatto `walked` metri, e da che parte guarda. Scrive in `out`: si chiama a ogni fotogramma. */
+export function onRound(
+  { x, z, straight, radius, along }: Round,
+  walked: number,
+  out: [x: number, z: number, heading: number] = [0, 0, 0],
+): [x: number, z: number, heading: number] {
   const turn = Math.PI * radius;
   let s = walked % (2 * straight + 2 * turn);
+  // Posizione (u lungo i tratti dritti, v di traverso) e direzione di marcia.
   let u: number;
-  let v: number;
-  let du: number;
-  let dv: number;
-  if (s < straight) [u, v, du, dv] = [s - straight / 2, -radius, 1, 0];
+  let v = -radius;
+  let du = 1;
+  let dv = 0;
+  if (s < straight) u = s - straight / 2;
   else if ((s -= straight) < turn) {
-    const a = s / radius;
-    [u, v, du, dv] = [straight / 2 + Math.sin(a) * radius, -Math.cos(a) * radius, Math.cos(a), Math.sin(a)];
-  } else if ((s -= turn) < straight) [u, v, du, dv] = [straight / 2 - s, radius, -1, 0];
-  else {
+    du = Math.cos(s / radius);
+    dv = Math.sin(s / radius);
+    u = straight / 2 + dv * radius;
+    v = -du * radius;
+  } else if ((s -= turn) < straight) {
+    u = straight / 2 - s;
+    v = radius;
+    du = -1;
+  } else {
     const a = (s - straight) / radius;
-    [u, v, du, dv] = [-straight / 2 - Math.sin(a) * radius, Math.cos(a) * radius, -Math.cos(a), -Math.sin(a)];
+    du = -Math.cos(a);
+    dv = -Math.sin(a);
+    u = -straight / 2 + dv * radius;
+    v = -du * radius;
   }
-  return along === 'x' ? [x + u, z + v, Math.atan2(du, dv)] : [x + v, z + u, Math.atan2(dv, du)];
+  const alongX = along === 'x';
+  out[0] = x + (alongX ? u : v);
+  out[1] = z + (alongX ? v : u);
+  out[2] = alongX ? Math.atan2(du, dv) : Math.atan2(dv, du);
+  return out;
 }
 
 /** A copia unica, come il drone: le finestre tolgono i triangoli di ciò che sta fermo, non di chi cammina. */
@@ -105,14 +122,15 @@ function person(look: Look) {
 export function buildPassersby(world: Group): (time: number) => void {
   const people = ROUNDS.map((round) => ({ round, ...person(round) }));
   world.add(...people.map((p) => p.figure));
+  const at: [number, number, number] = [0, 0, 0];
   const walk = (time: number) => {
     for (const { round, figure, legs } of people) {
       const walked = round.start + time * round.speed;
-      const [x, z, heading] = onRound(round, walked);
+      onRound(round, walked, at);
       // Un passo ogni 70 cm.
       const step = (walked / 1.4) * Math.PI * 2;
-      figure.position.set(x, Math.abs(Math.cos(step)) * 0.035, z);
-      figure.rotation.y = heading;
+      figure.position.set(at[0], Math.abs(Math.cos(step)) * 0.035, at[1]);
+      figure.rotation.y = at[2];
       legs[0]!.rotation.x = Math.sin(step) * 0.42;
       legs[1]!.rotation.x = -Math.sin(step) * 0.42;
     }
