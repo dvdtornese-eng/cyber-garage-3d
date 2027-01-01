@@ -1,6 +1,6 @@
 // Il banco come modello didattico: che cosa c'è sopra, le azioni che lo cambiano e gli obiettivi.
 
-import type { GoalResult, SimAction, SimResult, Simulation } from '../../contracts';
+import type { GoalResult, Json, SimAction, SimResult, Simulation } from '../../contracts';
 import {
   isHole,
   isTerminal,
@@ -8,6 +8,7 @@ import {
   simulate,
   type Circuit,
   type CircuitResult,
+  type CircuitStatus,
   type Led,
   type Resistor,
 } from './circuit';
@@ -151,8 +152,22 @@ const FOUND: Record<string, string> = {
   'found-power': 'power',
 };
 
+/** Conta che cosa fa il circuito, non dove stanno i pezzi: vale ogni montaggio giusto. */
+type CircuitGoal = { status?: CircuitStatus; powered?: boolean };
+
+function circuitGoal(
+  state: ElectronicsState,
+  { status = 'ok', powered = true }: CircuitGoal = {},
+): GoalResult {
+  const now = simulateState(state).status;
+  if (now !== status) return { reached: false, feedbackKeys: [`electronics.circuit.${now}`] };
+  if (state.powered === powered) return { reached: true, feedbackKeys: [] };
+  return { reached: false, feedbackKeys: powered ? ['electronics.hint.switch-on'] : [] };
+}
+
 /** Gli obiettivi del circuito si sommano: ognuno chiede anche tutti quelli che lo precedono. */
-function check(state: ElectronicsState, goalId: string): GoalResult {
+function check(state: ElectronicsState, goalId: string, params?: Json): GoalResult {
+  if (goalId === 'circuit') return circuitGoal(state, params as CircuitGoal | undefined);
   const part = FOUND[goalId];
   if (part !== undefined) {
     const reached = state.selectedPart === part;
@@ -172,7 +187,7 @@ function check(state: ElectronicsState, goalId: string): GoalResult {
 const simulation: Simulation<ElectronicsState> = {
   id: 'electronics',
   version: 1,
-  goalIds: [...Object.keys(FOUND), ...REQUIREMENTS.map(([id]) => id)],
+  goalIds: [...Object.keys(FOUND), ...REQUIREMENTS.map(([id]) => id), 'circuit'],
   initial: () => EMPTY,
   apply,
   check,

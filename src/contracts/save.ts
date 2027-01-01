@@ -2,8 +2,9 @@ import type { HelpMode } from './activity';
 import { DEFAULT_AVATAR, type AvatarAppearance } from './avatar';
 import type { AudioChannel } from './audio';
 import type { Id, Json, Vec3 } from './common';
+import type { MinigameProgress } from './minigame';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 /** Tutto resta nel browser. Nessun dato personale. */
 export interface SaveState {
@@ -14,6 +15,13 @@ export interface SaveState {
   settings: Settings;
   activities: Record<Id, ActivityProgress>;
   exploredObjects: Id[];
+  /** Quando si è trovata ogni scoperta, in millisecondi. */
+  discoveries: Record<Id, number>;
+  minigames: Record<Id, MinigameProgress>;
+  /** Favori accettati, anche già fatti. */
+  favours: Id[];
+  /** Corso scelto nel Libretto: vedi `followedCourse`. */
+  course: Id | null;
   /** Aree e stanze già visitate: '<area>' oppure '<area>/<stanza>'. */
   visited: string[];
   /** Ultima posizione sicura; null finché non si entra nel campus. */
@@ -25,6 +33,11 @@ export interface ActivityProgress {
   activityVersion: number;
   simulationVersion: number;
   completed: boolean;
+  /** Volte che si è arrivati in fondo. */
+  times: number;
+  /** Prima e ultima volta, in millisecondi; null se è finita prima che il gioco lo ricordasse. */
+  firstAt: number | null;
+  lastAt: number | null;
   completedModules: Id[];
   /** Come è stato completato ogni passo, chiave '<modulo>/<passo>'. Solo locale, mai un giudizio. */
   completionMode: Record<string, HelpMode>;
@@ -44,6 +57,8 @@ export interface Settings {
   uiScale: number;
   highContrast: boolean;
   muted: boolean;
+  /** «Senza fretta», la casella dei minigiochi. */
+  calm: boolean;
   /** 0..1 per canale. */
   volumes: Record<AudioChannel, number>;
 }
@@ -58,10 +73,15 @@ export const newSave = (): SaveState => ({
     uiScale: 1,
     highContrast: false,
     muted: false,
+    calm: false,
     volumes: { music: 0.5, effects: 0.8, ambience: 0.5 },
   },
   activities: {},
   exploredObjects: [],
+  discoveries: {},
+  minigames: {},
+  favours: [],
+  course: null,
   visited: [],
   location: null,
   world: { flags: {}, npcs: {} },

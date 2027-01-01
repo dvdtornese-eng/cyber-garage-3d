@@ -30,6 +30,7 @@ const fly = (command: string): SimAction => ({ type: 'fly', command });
 export default {
   id: 'drone-build',
   version: 1,
+  subject: 'drones',
   titleKey: 'drone.title',
   summaryKey: 'drone.summary',
   level: 'basic',

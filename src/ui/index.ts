@@ -1,15 +1,8 @@
 // Il sistema delle scritte a schermo: area, etichetta della postazione, fumetti, notifiche e mappa.
 // Menu, impostazioni e cornici dei pannelli non stanno qui.
 
-import {
-  meetsAll,
-  type AreaDefinition,
-  type GameContext,
-  type Id,
-  type Pose,
-  type SystemFactory,
-} from '../contracts';
-import { isKnown, lockedPlaces, missing, placeKey, zoneAt, ZONES } from './discovery';
+import { type AreaDefinition, type GameContext, type Id, type Pose, type SystemFactory } from '../contracts';
+import { isKnown, lockedPlaces, placeKey, zoneAt, ZONES } from './discovery';
 import { el, icon } from './dom';
 import { drawLegend, drawPlan, type Plan } from './minimap';
 import { avoid, placeAbove, showsBubble, type Box } from './place';
@@ -282,8 +275,7 @@ function createHud(game: GameContext) {
     prompted = station !== null || npc !== null;
     prompt.hidden = !prompted;
     if (!prompted) return;
-    const open =
-      !station || (station.availability === 'ready' && meetsAll(station.requires, game.save.state));
+    const open = !station || (station.availability === 'ready' && game.meets(station.requires));
     promptTarget.kind = station ? 'interactable' : 'npc';
     promptTarget.id = station ? station.id : npc!.id;
     prompt.classList.toggle('cg-off', !open);
@@ -304,7 +296,7 @@ function createHud(game: GameContext) {
   /** Stanze e zone chiuse all'ultimo controllo: quando una sparisce da qui, si è aperta. */
   let locked = new Map<string, string>();
   const announceUnlocked = () => {
-    const now = lockedPlaces(game.content.areas.values(), game.save.state);
+    const now = lockedPlaces(game.content.areas.values(), game.save.state, game.content);
     for (const [place, nameKey] of locked)
       if (!now.has(place)) notify({ text: t('ui.toast.unlocked', { name: t(nameKey) }), tone: 'success' });
     locked = now;
@@ -329,7 +321,7 @@ function createHud(game: GameContext) {
     if (!area) return;
     const zone = zoneAt(ZONES[area.id] ?? [], player.x, player.z);
     const save = game.save.state;
-    if (!zone || isKnown(save, area.id, zone.id) || missing(zone.requires, save).length > 0) return;
+    if (!zone || isKnown(save, area.id, zone.id) || !game.meets(zone.requires)) return;
     const areaId = area.id;
     // La zona da cui si parte non è una notizia.
     const first = !save.visited.some((place) => place.startsWith(`${areaId}/`));
@@ -352,7 +344,7 @@ function createHud(game: GameContext) {
     player.z = spawn.position[2];
     player.heading = spawn.heading;
     drawMini();
-    locked = lockedPlaces(game.content.areas.values(), game.save.state);
+    locked = lockedPlaces(game.content.areas.values(), game.save.state, game.content);
     mapButton.hidden = false;
     const label = t(definition.rooms ? 'ui.overview.open' : 'ui.map.open');
     mapButton.title = label;

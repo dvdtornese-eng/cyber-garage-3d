@@ -1,9 +1,9 @@
 import {
-  meetsAll,
   roomAt,
   type AreaDefinition,
   type Collider,
   type GameSystem,
+  type Posture,
   type SystemFactory,
 } from '../contracts';
 import { createNavigator, follow as walk, type Mover, type Navigator, type Travel } from '../navigation';
@@ -182,6 +182,32 @@ const createPlayer: SystemFactory = (game) => {
     crouched = false;
   });
 
+  game.events.on('player:place', ({ position, heading: facing }) => {
+    if (!area) return;
+    stood = null;
+    point.x = focus.x = position[0];
+    point.z = focus.z = position[2];
+    heading = yaw = facing;
+    pitch = PITCH.start;
+    returning = false;
+    turning = astray = 0;
+    route = null;
+    velocity.x = velocity.z = blend = 0;
+    body.y = body.vy = 0;
+    body.grounded = true;
+    crouched = false;
+    setOverview(false);
+    savePose();
+    follow(0);
+  });
+  let posture: Posture = 'stand';
+  const tellPosture = () => {
+    const now: Posture = stood ? 'sit' : crouched ? 'crouch' : 'stand';
+    if (now === posture) return;
+    posture = now;
+    game.events.emit('player:posture', { posture });
+  };
+
   // Con una finestra davanti, anche la mappa grande, non si cammina.
   const active = () =>
     game.mode === 'world' && !document.querySelector('dialog[open], [role="dialog"]:not([hidden])');
@@ -203,7 +229,7 @@ const createPlayer: SystemFactory = (game) => {
   /** I varchi si aprono quando le loro condizioni valgono: si controlla entrando e dopo ogni esperienza. */
   const updateGates = () => {
     if (!area) return;
-    const closed = (area.gates ?? []).filter((gate) => !meetsAll(gate.requires, game.save.state));
+    const closed = (area.gates ?? []).filter((gate) => !game.meets(gate.requires));
     solid = { bounds: area.bounds, colliders: [...area.colliders, ...closed.map((gate) => gate.collider)] };
     for (const gate of area.gates ?? [])
       navigator?.setObstacle(gate.id, closed.includes(gate) ? gate.collider : null);
@@ -481,6 +507,7 @@ const createPlayer: SystemFactory = (game) => {
       const moving = speed > 0.2;
       feet[0] = point.x;
       feet[2] = point.z;
+      tellPosture();
 
       // Salto e caduta.
       if (route) stand();

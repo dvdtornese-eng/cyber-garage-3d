@@ -52,12 +52,18 @@ export interface InteractableDefinition {
   /** Più azioni = il giocatore sceglie (per esempio esplora oppure costruisci). Vuoto solo se 'soon'. */
   actions: readonly InteractionAction[];
   requires?: readonly Condition[];
+  /** Nascosta: non compare sulla mappa, si scopre solo avvicinandosi. */
+  secret?: true;
 }
 
 export type InteractionAction = { labelKey: TextKey } & InteractionTarget;
 
 export type InteractionTarget =
   | { kind: 'explore'; objectId: Id }
-  | { kind: 'activity'; activityId: Id }
+  /** `restart`: da capo, per «Rifai». Ciò che è completato resta completato. */
+  | { kind: 'activity'; activityId: Id; restart?: true }
+  /** `level` da 0; assente: il primo non ancora vinto. */
+  | { kind: 'play'; minigameId: Id; level?: number }
+  | { kind: 'discover'; discoveryId: Id }
   | { kind: 'talk'; npcId: Id }
   | { kind: 'travel'; areaId: Id; spawnId: Id };

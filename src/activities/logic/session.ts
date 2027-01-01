@@ -3,6 +3,7 @@
 
 import {
   demoActions,
+  startState,
   type ActivityDefinition,
   type ActivityModule,
   type ActivityProgress,
@@ -54,7 +55,7 @@ export function stateBefore(activity: ActivityDefinition, simulation: Simulation
   return positions(activity)
     .slice(0, index)
     .flatMap((p) => demoActions(p.step.demo))
-    .reduce((state, action) => simulation.apply(state, action).state, simulation.initial());
+    .reduce((state, action) => simulation.apply(state, action).state, startState(simulation, activity));
 }
 
 const target = (position: Position | undefined) =>
@@ -76,18 +77,22 @@ export function startSession(
   saved?: ActivityProgress,
 ): Session {
   const all = positions(activity);
+  const initial = startState(simulation, activity);
   const compatible =
     saved?.activityVersion === activity.version &&
     saved.simulationVersion === simulation.version &&
-    fits(simulation.initial(), saved.checkpoint);
+    fits(initial, saved.checkpoint);
   const progress: ActivityProgress = {
     activityVersion: activity.version,
     simulationVersion: simulation.version,
     completed: saved?.completed ?? false,
+    times: saved?.times ?? 0,
+    firstAt: saved?.firstAt ?? null,
+    lastAt: saved?.lastAt ?? null,
     completedModules: [...(saved?.completedModules ?? [])],
     completionMode: { ...saved?.completionMode },
     current: saved ? saved.current : target(all[0]),
-    checkpoint: saved?.checkpoint ?? simulation.initial(),
+    checkpoint: saved?.checkpoint ?? initial,
   };
   const known = currentPosition(activity, { progress, state: null });
   // Salvataggio rovinato o di un'altra versione, o passo che non esiste più: si riparte dall'inizio del modulo.
@@ -105,6 +110,7 @@ export interface Outcome {
   /** Passo appena completato. */
   completed?: Position;
   moduleCompleted?: Id;
+  /** Si è arrivati in fondo, anche rifacendola. */
   activityCompleted?: boolean;
   /** L'azione è stata accettata dalla simulazione. */
   accepted: boolean;
@@ -119,25 +125,36 @@ function advance(
   state: Json,
 ): Outcome {
   const old = session.progress;
-  const completionMode = { ...old.completionMode, [keyOf(at)]: old.completionMode[keyOf(at)] ?? mode };
+  // Rifare un passo da soli vale; rifarlo con un aiuto non toglie niente.
+  const before = old.completionMode[keyOf(at)];
+  const completionMode = { ...old.completionMode, [keyOf(at)]: mode === 'self' ? mode : (before ?? mode) };
   const moduleDone =
     !old.completedModules.includes(at.module.id) &&
     at.module.steps.every((step) => `${at.module.id}/${step.id}` in completionMode);
   const completedModules = moduleDone ? [...old.completedModules, at.module.id] : old.completedModules;
   const finished = completedModules.length === activity.modules.length;
+  const current = target(positions(activity)[at.index + 1]);
   const progress: ActivityProgress = {
     ...old,
     completionMode,
     completedModules,
     completed: old.completed || finished,
-    current: target(positions(activity)[at.index + 1]),
+    current,
     checkpoint: state,
   };
   const outcome: Outcome = { session: { progress, state }, completed: at, accepted: true };
   if (moduleDone) outcome.moduleCompleted = at.module.id;
-  if (finished && !old.completed) outcome.activityCompleted = true;
+  if (finished && !current) outcome.activityCompleted = true;
   return outcome;
 }
+
+/** Segna il giorno in cui si è arrivati in fondo. */
+export const stamp = (progress: ActivityProgress, now: number): ActivityProgress => ({
+  ...progress,
+  times: progress.times + 1,
+  firstAt: progress.times === 0 ? now : progress.firstAt,
+  lastAt: now,
+});
 
 /** «Provo da solo», e gioco libero quando l'attività è finita. */
 export function perform(
@@ -155,7 +172,7 @@ export function perform(
   const outcome: Outcome = { session: next, accepted: result.accepted };
   if (result.feedbackKey !== undefined) outcome.feedbackKey = result.feedbackKey;
   if (!at || !result.accepted) return outcome;
-  const goal = simulation.check(result.state, at.step.goalId);
+  const goal = simulation.check(result.state, at.step.goalId, at.step.goalParams);
   if (goal.reached) return advance(activity, next, at, 'self', result.state);
   const [first] = goal.feedbackKeys;
   if (first !== undefined) outcome.feedbackKey = first;

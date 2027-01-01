@@ -25,6 +25,7 @@ const module = (id: string, steps: ActivityStep[]) => ({
 export default {
   id: 'second-brain',
   version: 1,
+  subject: 'ideas',
   titleKey: 'brain.title',
   summaryKey: 'brain.summary',
   level: 'intro',

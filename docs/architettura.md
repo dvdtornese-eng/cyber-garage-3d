@@ -27,6 +27,7 @@ Web app statica: TypeScript, Three.js, Vite. Nessun server, nessuna richiesta fu
 | `src/explorer/builders/<id>.ts`             | modelli costruiti in codice                                                     | `ObjectBuilder`                 |
 | `src/activities/`                           | attività guidate e tre modalità di aiuto                                        | `index.ts`, `ExperienceFactory` |
 | `src/dialogue/`                             | conversazioni                                                                   | `index.ts`, `ExperienceFactory` |
+| `src/minigames/`                            | minigiochi: cornice comune, e `<id>/` con il gioco                              | `index.ts`, `ExperienceFactory` |
 | `src/simulation/<id>/`                      | modelli didattici                                                               | `index.ts`, `Simulation`        |
 | `src/content/{areas,objects,activities,…}/` | un file per contenuto, `export default`                                         |                                 |
 | `src/content/texts/it/<modulo>.ts`          | testi in italiano, un file per modulo                                           |                                 |
@@ -45,8 +46,25 @@ Web app statica: TypeScript, Three.js, Vite. Nessun server, nessuna richiesta fu
 - **Personaggi e dialoghi** (`npc.ts`): percorso ripetuto, battute ramificate con condizioni.
 - **Interfaccia** (`events.ts`, `runtime.ts`): eventi per dialoghi e notifiche, `game.anchor()` per la posizione a schermo.
 - **Audio** (`audio.ts`): tre canali separati. I moduli chiedono un effetto con l'evento `sound`; parte solo dopo un gesto.
-- **Salvataggio** (`save.ts`): versione 2, le vecchie si convertono (`src/storage/save.ts`). `visited` ricorda aree e stanze viste. Le attività riprendono sempre dall'inizio del passo corrente.
+- **Salvataggio** (`save.ts`): versione 3, le vecchie si convertono (`src/storage/save.ts`). `visited` ricorda aree e stanze viste. Le attività riprendono sempre dall'inizio del passo corrente.
 - **Modelli** (`assets.ts`): metri, Y in alto, fronte +Z, origine a terra, nomi stabili, limiti di peso. I test aprono i GLB veri.
+
+## Corsi, favori, scoperte, minigiochi
+
+Sono file in `src/content/`: si aggiungono senza toccare stanze né motore, e `npm test` controlla riferimenti e testi.
+Ciò che si può calcolare non si salva (`progress.ts`): prossimo passo, competenze, che cosa propone un banco.
+
+- **Caso** (`activities/`): `kind: 'case'`, un modulo solo, `setup` con le sole voci dello stato iniziale che cambiano,
+  obiettivi con `goalParams`. In elettronica l'obiettivo `circuit` guarda che cosa fa il circuito, quindi accetta ogni
+  soluzione giusta. Con `stationId` il banco lo propone da solo quando serve (`activitiesAt`).
+- **Corso** (`courses/`): passi e `trialId`. Senza prova finale non risulta mai finito.
+- **Favore** (`favours/`): lo offre l'effetto `offer` di un dialogo; è fatto quando è fatto `target`.
+- **Scoperta** (`discoveries/`): azione `discover` di una postazione, effetto di un dialogo, restare in un punto (`stay`) o
+  condizioni (`when`). Un oggetto da raccogliere è una scoperta: la postazione che lo mostra ha
+  `requires: [{ kind: 'not', condition: { kind: 'discovered', … } }]`, ciò che apre ha `requires: [{ kind: 'discovered', … }]`.
+- **Minigioco** (`minigames/`): si apre con l'azione `play`. `src/minigames/<id>/index.ts` esporta una `MinigameFactory`; regola,
+  livelli, risultato e uscita li mette `src/minigames/index.ts`. Le partite si segnano con `recordPlay`.
+- `secret: true` su una postazione la toglie dalle mappe. `game.goTo(target)` porta davanti a una cosa già raggiungibile.
 
 ## Stanze
 
