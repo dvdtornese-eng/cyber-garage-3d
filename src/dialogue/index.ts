@@ -1,6 +1,6 @@
 // La finestra di conversazione, in stile chat, dentro il pannello aperto dal motore.
 
-import type { ExperienceFactory, GameContext, InteractionTarget } from '../contracts';
+import type { DialogueChoice, ExperienceFactory, GameContext, InteractionTarget } from '../contracts';
 import { dialogueKey } from './keys';
 import { startConversation, type Line } from './runtime';
 import './dialogue.css';
@@ -92,9 +92,18 @@ const openDialogue: ExperienceFactory = async ({ game, targetId, panel }) => {
     },
   });
 
-  const button = (label: string, key: number | null, onClick: () => void) => {
+  /** Chi fa succedere qualcosa («Giochiamo», un favore, un'attività) si riconosce subito; «Ciao, a dopo» sta in fondo, più discreto. */
+  const kindOf = (choice: DialogueChoice): 'main' | 'bye' | undefined => {
+    if (choice.next === null) return 'bye';
+    const target = dialogue.nodes.find((item) => item.id === choice.next);
+    const acts = target?.effects?.some((effect) => ['play', 'activity', 'offer'].includes(effect.kind));
+    return acts ? 'main' : undefined;
+  };
+
+  const button = (label: string, key: number | null, onClick: () => void, kind?: 'main' | 'bye') => {
     const node = el('button', 'cg-btn cg-light');
     node.type = 'button';
+    if (kind) node.classList.add(`cg-choice-${kind}`);
     if (key !== null) {
       const badge = el('span', 'cg-number', String(key));
       node.append(badge);
@@ -118,7 +127,7 @@ const openDialogue: ExperienceFactory = async ({ game, targetId, panel }) => {
     if (line.step === 'choices')
       answers.replaceChildren(
         ...line.choices.map((choice, index) =>
-          button(t(choice.textKey), index < 9 ? index + 1 : null, () => pick(index)),
+          button(t(choice.textKey), index < 9 ? index + 1 : null, () => pick(index), kindOf(choice)),
         ),
       );
     else

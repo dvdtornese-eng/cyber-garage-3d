@@ -136,11 +136,9 @@
   margin: -4px;
 }
 .cg-dialogue button {
-  --key-hi: var(--case-hi);
-  --key-lo: var(--case-lo);
-  --key-side: var(--case-edge);
-  --key-glint: rgb(255 255 255 / 0.45);
-  --on-key: var(--on-case);
+  /* Tasti neri con il testo crema: l'arancione pieno è solo per la scelta che fa succedere qualcosa. */
+  --key-glint: rgb(255 255 255 / 0.18);
+  --on-key: var(--on-slab);
   flex: none;
   justify-content: flex-start;
   width: 100%;
@@ -149,6 +147,23 @@
   padding: 0.5em 1em;
   text-align: left;
   overflow-wrap: anywhere;
+}
+/* L'azione che fa succedere qualcosa: arancione pieno con il contorno lime. */
+.cg-dialogue .cg-choice-main {
+  --key-hi: var(--case-hi);
+  --key-lo: var(--case-lo);
+  --key-side: var(--case-edge);
+  --on-key: var(--on-case);
+  outline: 2px solid var(--accent-hi);
+  outline-offset: 0;
+}
+.cg-dialogue .cg-choice-main .cg-number {
+  background: var(--on-case);
+  color: var(--case);
+}
+/* «Ciao, a dopo» sta in fondo, più discreto. */
+.cg-dialogue .cg-choice-bye {
+  --on-key: var(--on-slab-soft);
 }
 .cg-dialogue button:focus-visible,
 .cg-dialogue .cg-log:focus-visible {
@@ -162,8 +177,8 @@
   min-width: 1.6em;
   height: 1.6em;
   border-radius: 0.4em;
-  background: var(--accent-main);
-  color: var(--on-accent);
+  background: var(--case);
+  color: var(--on-case);
   font-weight: 800;
 }
 .cg-dialogue .cg-tip {
@@ -179,7 +194,7 @@
     gap: 0.4em;
   }
   .cg-dialogue .cg-choices button {
-    min-height: 40px;
+    min-height: 36px;
   }
   .cg-dialogue button {
     padding: 0.25em 0.75em;
