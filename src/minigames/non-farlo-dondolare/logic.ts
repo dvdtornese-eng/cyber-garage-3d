@@ -26,6 +26,8 @@ export const STEP = 1 / 120;
 export const GATE_LIMIT = 14;
 /** Secondi da restare fermi sopra la cassa. */
 export const HOLD = 0.8;
+/** Dopo un urto il carrello resta fermo almeno per questi secondi. */
+export const REST = 0.6;
 export const CART = { speed: 1.5, accel: 5 };
 const GRAVITY = 9.81;
 /** Quanto si calma da solo; senza fretta, tre volte tanto. */
@@ -44,6 +46,10 @@ export interface Rig {
   /** Secondi passati fermi sopra la cassa. */
   held: number;
   bumps: number;
+  /** Ha urtato: aspetta un comando nuovo (`resume`). */
+  stopped: boolean;
+  /** Secondi di fermo che restano dopo un urto. */
+  rest: number;
 }
 
 /** Le casse stanno a turno ai due capi: si parte da sinistra. */
@@ -57,7 +63,14 @@ export const rigAt = (rules: Rules): Rig => ({
   crate: 0,
   held: 0,
   bumps: 0,
+  stopped: false,
+  rest: 0,
 });
+
+/** Un comando nuovo dopo un urto: il mouse che si muove o un tasto ripremuto. */
+export const resume = (rig: Rig): void => {
+  rig.stopped = false;
+};
 
 export const weightX = (rig: Rig, rules: Rules) => rig.x + rules.cable * Math.sin(rig.angle);
 
@@ -73,7 +86,9 @@ export type Event = { kind: 'none' } | { kind: 'posed' } | { kind: 'bumped'; swi
 export function step(rig: Rig, rules: Rules, drive: Drive, calm = false): Event {
   // Il carrello accelera e frena con i suoi limiti: arriva senza scavalcare il punto chiesto.
   let wanted: number;
-  if ('push' in drive) wanted = drive.push * CART.speed;
+  rig.rest = Math.max(0, rig.rest - STEP);
+  if (rig.stopped || rig.rest > 0) wanted = 0;
+  else if ('push' in drive) wanted = drive.push * CART.speed;
   else {
     const away = drive.to - rig.x;
     wanted = Math.sign(away) * Math.min(CART.speed, Math.sqrt(2 * CART.accel * Math.abs(away)) * 0.8);
@@ -103,7 +118,15 @@ export function step(rig: Rig, rules: Rules, drive: Drive, calm = false): Event 
       const side = Math.sign(before) || -1;
       rig.angle *= 0.3;
       rig.spin *= -0.2;
+      // Il poco che resta non basta a urtare di nuovo da fermo: l'urto si conta una volta sola.
+      const left = swing(rig, rules);
+      if (left > GATE_LIMIT / 2) {
+        rig.angle *= GATE_LIMIT / 2 / left;
+        rig.spin *= GATE_LIMIT / 2 / left;
+      }
       rig.v = 0;
+      rig.stopped = true;
+      rig.rest = REST;
       rig.x = side * 0.12 - rules.cable * Math.sin(rig.angle);
       rig.bumps++;
       return { kind: 'bumped', swing: size };

@@ -101,3 +101,11 @@
   color: #e9ffd0;
   font-family: var(--font-mono);
 }
+/* Con le regole lunghe e poco spazio, il cartellino del pacchetto sta a destra delle regole. */
+@media (max-width: 1180px) {
+  .kn-tag {
+    align-self: flex-end;
+    min-width: 0;
+    max-width: calc(100% - 21rem);
+  }
+}

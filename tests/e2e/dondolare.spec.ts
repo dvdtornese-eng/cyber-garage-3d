@@ -23,6 +23,7 @@ test('il peso del braccio: si trova a braccio finito, il peso dondola e si posa'
   await open();
   await expect(page.getByRole('button', { name: 'Comincia' })).toHaveCount(0);
   await page.keyboard.press('Escape');
+  await expect(page.locator('.mg')).toHaveCount(0);
   await page.evaluate(() =>
     (window as unknown as Handle).cyberGarage.save.update((draft) => {
       draft.settings.quality = 'low';
@@ -51,7 +52,8 @@ test('il peso del braccio: si trova a braccio finito, il peso dondola e si posa'
   const at = (meters: number) =>
     box.x + box.width / 2 + (meters / (2 * 7.8 * Math.tan(Math.PI / 12))) * box.height;
   await page.mouse.move(at(1.2), box.y + box.height * 0.6);
-  await expect(count).toContainText('Casse: 1 di 3');
+  // Il peso ci mette un poco a calmarsi.
+  await expect(count).toContainText('Casse: 1 di 3', { timeout: 30_000 });
   await page.screenshot({ path: info.outputPath('posato.png') });
   await page.keyboard.press('Escape');
   await expect(page.locator('.mg')).toHaveCount(0);

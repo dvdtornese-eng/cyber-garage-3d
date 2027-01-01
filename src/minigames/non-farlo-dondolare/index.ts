@@ -3,7 +3,19 @@
 import * as THREE from 'three';
 import { make } from '../shell/dom';
 import type { ShellFactory } from '../shell/types';
-import { CRATES, GATE_LIMIT, LEVELS, rigAt, STEP, step, swing, target, weightX, type Drive } from './logic';
+import {
+  CRATES,
+  GATE_LIMIT,
+  LEVELS,
+  resume,
+  rigAt,
+  STEP,
+  step,
+  swing,
+  target,
+  weightX,
+  type Drive,
+} from './logic';
 import { createSwayScene } from './scene';
 import './view.css';
 
@@ -41,6 +53,7 @@ const create: ShellFactory = (context) => {
     if (!ray.ray.intersectPlane(plane, point)) return;
     drive = { to: point.x };
     started = true;
+    resume(rig);
   };
   const held = new Set<number>();
   const direction = (event: KeyboardEvent) =>
@@ -52,6 +65,9 @@ const create: ShellFactory = (context) => {
     const way = direction(event);
     if (!way) return;
     event.preventDefault();
+    // Un tasto tenuto giù dopo un urto non fa ripartire il carrello: va ripremuto.
+    if (event.repeat && rig.stopped) return;
+    resume(rig);
     held.add(way);
     started = true;
     push();

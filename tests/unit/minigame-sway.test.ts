@@ -3,6 +3,8 @@ import {
   CRATES,
   GATE_LIMIT,
   LEVELS,
+  REST,
+  resume,
   rigAt,
   STEP,
   step,
@@ -20,6 +22,8 @@ function play(rules: Rules, calm = false): { seconds: number; bumps: number } {
   while (rig.crate < CRATES && time < 90) {
     const goal = target(rules, rig.crate);
     aim += Math.max(-0.6 * STEP, Math.min(0.6 * STEP, goal - aim));
+    // Come chi tiene il mouse in movimento: dopo un urto il carrello riparte.
+    resume(rig);
     step(rig, rules, { to: aim + 0.3 * rules.cable * rig.angle }, calm);
     time += STEP;
   }
@@ -55,5 +59,23 @@ describe('Non farlo dondolare', () => {
     const rules = LEVELS[0]!;
     const rig = { ...rigAt(rules), x: target(rules, 0), angle: 0.4 };
     for (let i = 0; i < 60; i++) expect(step(rig, rules, { to: rig.x }).kind).toBe('none');
+  });
+
+  it('dopo un urto il carrello aspetta un comando nuovo, e l’urto si conta una volta sola', () => {
+    for (const rules of LEVELS.filter(({ gate }) => gate)) {
+      const rig = rigAt(rules);
+      // Il mouse resta fermo oltre il passaggio per dieci secondi.
+      const held = { to: target(rules, 0) };
+      for (let i = 0; i < 1200; i++) step(rig, rules, held);
+      expect(rig.bumps).toBe(1);
+      expect(rig.stopped).toBe(true);
+      const place = rig.x;
+      for (let i = 0; i < 120; i++) step(rig, rules, held);
+      expect(rig.x).toBe(place);
+      // Un comando nuovo: il carrello riparte.
+      resume(rig);
+      for (let i = 0; i < REST / STEP; i++) step(rig, rules, held);
+      expect(rig.x).toBeGreaterThan(place);
+    }
   });
 });

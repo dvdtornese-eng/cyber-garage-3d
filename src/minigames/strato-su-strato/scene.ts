@@ -13,6 +13,10 @@ import type { Drop, Game } from './logic';
 /** Una larghezza del gioco, in metri; altezza di uno strato. */
 const UNIT = 0.5;
 const THICK = 0.06;
+/** Cordoni di plastica in uno strato. */
+const BEADS = 4;
+/** La base stampata prima del primo strato. */
+const BASE = 0.012;
 
 /** Il pezzo di ogni livello: colore, quanti lati e come cambia salendo (`k` da 0 in basso a 1 in cima). */
 const SHAPES: readonly {
@@ -59,16 +63,28 @@ export function createLayerScene(
 
   const shape = SHAPES[at]!;
   const round = shape.sides > 12;
-  const geometry =
-    shape.sides === 4
-      ? new RoundedBoxGeometry(1, THICK, 1, 2, THICK * 0.3)
-      : new THREE.CylinderGeometry(0.54, 0.54, THICK, shape.sides);
+  // I bordi sono cordoni di plastica sovrapposti: da vicino si vedono le righe della stampa.
+  const radius = shape.sides === 4 ? Math.SQRT1_2 : 0.54;
+  const bead = THICK / BEADS;
+  const edge = [new THREE.Vector2(0, -THICK / 2)];
+  for (let i = 0; i < BEADS; i++) {
+    const low = i * bead - THICK / 2;
+    edge.push(new THREE.Vector2(radius - bead * 0.55, low + bead * 0.04));
+    edge.push(new THREE.Vector2(radius, low + bead * 0.3), new THREE.Vector2(radius, low + bead * 0.7));
+  }
+  edge.push(new THREE.Vector2(radius - bead * 0.55, THICK / 2), new THREE.Vector2(0, THICK / 2));
+  const turned = new THREE.LatheGeometry(edge, shape.sides, shape.sides === 4 ? Math.PI / 4 : 0);
+  // Tondo liscio, oppure facce nette se il pezzo ha degli spigoli.
+  const geometry = round ? turned : turned.toNonIndexed();
+  if (!round) {
+    turned.dispose();
+    geometry.computeVertexNormals();
+  }
   keep(geometry);
   // Due toni alternati: si leggono le righe della stampa.
   const filament = [0, 0.07].map((darker) => {
     const material = standard(shape.color, 0.45);
     material.color.offsetHSL(0, 0, -darker);
-    material.flatShading = !round && shape.sides !== 4;
     return material;
   });
 
@@ -78,12 +94,12 @@ export function createLayerScene(
     const solid = new THREE.Mesh(geometry, filament[0]);
     solid.castShadow = solid.receiveShadow = true;
     group.add(solid);
+    group.visible = false;
     scene.add(group);
     return { group, solid };
   };
   const stack = Array.from({ length: layers }, slab);
   const chunk = slab();
-  chunk.group.visible = false;
 
   const place = (
     piece: ReturnType<typeof slab>,
@@ -94,12 +110,21 @@ export function createLayerScene(
     wz: number,
   ) => {
     const wide = shape.profile(index / Math.max(1, layers - 1));
-    piece.group.position.set(x * UNIT, THICK / 2 + index * THICK, z * UNIT);
+    piece.group.position.set(x * UNIT, BASE + THICK / 2 + index * THICK, z * UNIT);
     piece.group.scale.set(wx * UNIT * wide, 1, wz * UNIT * wide);
     piece.solid.material = filament[index % 2]!;
     piece.solid.rotation.y = (shape.sides === 4 ? 0 : Math.PI / shape.sides) + (shape.twist ?? 0) * index;
     piece.group.visible = true;
   };
+
+  // Il primo strato ha sotto la sua base, larga quanto il pezzo intero: si vede dove fermarsi.
+  const base = slab();
+  const wide = shape.profile(0) * UNIT;
+  base.group.position.y = BASE / 2;
+  base.group.scale.set(wide * 1.06, BASE / THICK, wide * 1.06);
+  base.solid.rotation.y = shape.sides === 4 ? 0 : Math.PI / shape.sides;
+  base.solid.material = filament[1]!;
+  base.group.visible = true;
 
   const dark = standard('#1f1d1b', 0.4, 0.6);
   const head = new THREE.Group();
@@ -115,7 +140,7 @@ export function createLayerScene(
 
   // La riga che segna il punto giusto, per chi gioca senza fretta.
   const ink = keep(new THREE.MeshBasicMaterial({ color: '#b8ff3a', toneMapped: false }));
-  const guide = mesh(new THREE.BoxGeometry(0.012, 0.006, 0.9), ink, [0, 0.005, 0]);
+  const guide = mesh(new THREE.BoxGeometry(0.012, 0.006, 0.9), ink, [0, BASE + 0.004, 0]);
   guide.castShadow = false;
   guide.visible = false;
 
@@ -136,9 +161,9 @@ export function createLayerScene(
       const x = game.x.center + (game.axis === 'x' ? offset : 0);
       const z = game.z.center + (game.axis === 'z' ? offset : 0);
       place(piece, game.placed, x, game.x.width, z, game.z.width);
-      head.position.set(x * UNIT, (game.placed + 1) * THICK, z * UNIT);
+      head.position.set(x * UNIT, BASE + (game.placed + 1) * THICK, z * UNIT);
       guide.rotation.y = game.axis === 'x' ? 0 : Math.PI / 2;
-      guide.position.set(game.x.center * UNIT, 0.005, game.z.center * UNIT);
+      guide.position.set(game.x.center * UNIT, BASE + 0.004, game.z.center * UNIT);
     },
     /** Lo strato si ferma dov'è rimasto, e ciò che sporgeva comincia a cadere. */
     settle(game: Game, { cut, axis }: Drop, index: number): void {

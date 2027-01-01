@@ -1,4 +1,4 @@
-// La plancia delle reti vista da chi sta di guardia: il nastro, la porta di luce e il pacchetto che bussa.
+// La plancia delle reti vista da chi sta di guardia: il nastro, il varco e il pacchetto che bussa.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -46,7 +46,8 @@ export function createKnockScene(context: Pick<ShellContext, 'environment' | 'mo
   const stage = createStage(context, true);
   const { scene, camera, mesh, standard, keep } = stage;
   camera.position.set(0, 2.25, 3.9);
-  camera.lookAt(0, 1.05, -0.9);
+  // La scena sta nella metà alta: sotto ci sono il cartellino e i tasti.
+  camera.lookAt(0, 0.72, -0.9);
   camera.near = 2.4;
   camera.updateProjectionMatrix();
   keepWidth(scene, camera);
@@ -82,11 +83,42 @@ export function createKnockScene(context: Pick<ShellContext, 'environment' | 'mo
     mesh(new THREE.BoxGeometry(4.6, 0.04, 0.03), steel, [0, BELT + 0.01, side], rig);
   for (const x of [-2, 2]) mesh(new THREE.BoxGeometry(0.08, BELT, 0.3), dark, [x, BELT / 2, 0], rig);
 
-  // La porta di luce: due montanti e un architrave accesi.
+  // Il varco: un telaio di metallo spesso, e la luce sta in una fessura che gli corre dentro.
   const lamp = keep(new THREE.MeshBasicMaterial({ color: '#38c6e8', toneMapped: false }));
-  for (const z of [-0.33, 0.33])
-    mesh(new THREE.BoxGeometry(0.07, 0.72, 0.07), lamp, [DOOR, BELT + 0.36, z], rig);
-  mesh(new THREE.BoxGeometry(0.07, 0.07, 0.73), lamp, [DOOR, BELT + 0.75, 0], rig);
+  const frame = standard('#2b2f33', 0.45, 0.6);
+  for (const z of [-0.4, 0.4]) {
+    mesh(new RoundedBoxGeometry(0.3, 0.98, 0.13, 3, 0.025), frame, [DOOR, BELT + 0.33, z], rig);
+    mesh(new RoundedBoxGeometry(0.36, 0.1, 0.17, 2, 0.02), steel, [DOOR, BELT - 0.14, z], rig);
+  }
+  mesh(new RoundedBoxGeometry(0.3, 0.15, 0.93, 3, 0.025), frame, [DOOR, BELT + 0.82, 0], rig);
+  const strips: THREE.BufferGeometry[] = [];
+  for (const side of [-1, 1]) {
+    // Sulle due facce del telaio e all'interno, a filo del metallo.
+    for (const z of [-0.4, 0.4])
+      strips.push(new THREE.BoxGeometry(0.006, 0.7, 0.022).translate(side * 0.151, 0.38, z));
+    strips.push(new THREE.BoxGeometry(0.006, 0.022, 0.8).translate(side * 0.151, 0.81, 0));
+    strips.push(new THREE.BoxGeometry(0.03, 0.66, 0.006).translate(0, 0.38, side * 0.334));
+  }
+  strips.push(new THREE.BoxGeometry(0.03, 0.006, 0.62).translate(0, 0.744, 0));
+  mesh(mergeGeometries(strips), lamp, [DOOR, BELT, 0], rig).castShadow = false;
+  for (const strip of strips) strip.dispose();
+  // Il velo di luce che il pacchetto attraversa.
+  const veil = keep(
+    new THREE.MeshBasicMaterial({
+      color: '#38c6e8',
+      transparent: true,
+      opacity: 0.16,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      fog: false,
+    }),
+  );
+  mesh(
+    new THREE.PlaneGeometry(0.66, 0.74).rotateY(Math.PI / 2),
+    veil,
+    [DOOR, BELT + 0.375, 0],
+    rig,
+  ).castShadow = false;
 
   // Il pacchetto: una scatola con l'etichetta stampata, ridisegnata a ogni arrivo.
   const label = document.createElement('canvas');
@@ -100,11 +132,13 @@ export function createKnockScene(context: Pick<ShellContext, 'environment' | 'mo
   rig.add(box);
   mesh(new RoundedBoxGeometry(0.46, 0.32, 0.34, 2, 0.02), standard('#d6b88f', 0.75), [0, 0.17, 0], box);
   mesh(
-    new THREE.PlaneGeometry(0.36, 0.225),
+    new THREE.PlaneGeometry(0.34, 0.2125),
     new THREE.MeshStandardMaterial({ map: face, roughness: 0.8 }),
-    [0, 0.17, 0.172],
+    [0, 0.15, 0.172],
     box,
   );
+  // Il nastro adesivo sopra e sui fianchi corti.
+  mesh(new RoundedBoxGeometry(0.464, 0.324, 0.07, 1, 0.02), standard('#a97c46', 0.35), [0, 0.17, 0], box);
 
   return {
     scene,
@@ -132,6 +166,7 @@ export function createKnockScene(context: Pick<ShellContext, 'environment' | 'mo
     },
     door(color: 'wait' | 'right' | 'wrong'): void {
       lamp.color.set(color === 'right' ? '#b8ff3a' : color === 'wrong' ? '#ff6a3d' : '#38c6e8');
+      veil.color.copy(lamp.color);
     },
     dispose(): void {
       removeRoom();
