@@ -419,6 +419,16 @@ function createHud(game: GameContext) {
     else notify(notice);
   });
   game.events.on('experience:closed', () => finished.splice(0).forEach((notice) => notify(notice)));
+  // Anche a metà c'è un saluto: il lavoro resta, e si dice da dove si riprende.
+  game.events.on('experience:closed', ({ target }) => {
+    if (target.kind !== 'activity') return;
+    const progress = game.save.state.activities[target.activityId];
+    if (!progress || progress.completed || !Object.keys(progress.completionMode).length) return;
+    const module = game.content.activities
+      .get(target.activityId)
+      ?.modules.find((item) => item.id === progress.current?.moduleId);
+    if (module) notify({ text: t('ui.toast.resume', { step: t(module.titleKey) }), tone: 'status' });
+  });
 
   /** Modo di gioco e preferenze. */
   function refresh(): void {

@@ -53,6 +53,6 @@ test('sicurezza e reti: viaggio, tratti in chiaro, router, password e truffa', a
   await done('pagina finta');
   await shot('truffa');
   await key('reply-segnala').click();
-  await done('Attività completata');
+  await expect(page.getByRole('heading', { name: 'Hai finito' })).toBeVisible();
   expect(problems).toEqual([]);
 });

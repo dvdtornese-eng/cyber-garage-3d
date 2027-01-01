@@ -31,6 +31,7 @@ export default {
   subject: 'network',
   titleKey: 'net.title',
   summaryKey: 'net.summary',
+  learnedKeys: ['net.learned.1', 'net.learned.2', 'net.learned.3'],
   level: 'basic',
   minutes: 12,
   simulationId: 'network-safety',

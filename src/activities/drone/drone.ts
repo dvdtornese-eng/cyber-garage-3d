@@ -229,6 +229,7 @@ export async function createDrone(
         if (!type) return null;
         return group('cg-activity-self', make('p', 'cg-activity-touch', t(`drone.act.${type}.how`)));
       },
+      celebrate: () => bench.stage.zoom(0.8),
       react(action, outcome) {
         const failed =
           !outcome.accepted || (action.type === 'run' && (outcome.session.state as DroneState).failedAt >= 0);

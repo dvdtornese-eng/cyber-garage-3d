@@ -2,9 +2,19 @@
 // Ciò che cambia da un'attività all'altra arriva da `GuideParts`.
 
 import './panel.css';
-import type { ActivityStep, GameContext, Id, Json, SimAction, SoundCue, TextKey } from '../../contracts';
+import type {
+  ActivityStep,
+  GameContext,
+  Id,
+  InteractionTarget,
+  Json,
+  SimAction,
+  SoundCue,
+  TextKey,
+} from '../../contracts';
 import { beatMs, demoView } from './demo';
 import { button, group, make } from './dom';
+import { createFinale, openedSince, openThings } from './finale';
 import {
   currentPosition,
   moduleEntry,
@@ -42,6 +52,8 @@ export interface GuideParts {
   onStep?(step: ActivityStep | null): void;
   /** Dopo ogni disegno del pannello: qui si aggiorna la scena. */
   onView(view: GuideView): void;
+  /** «Funziona!»: l'inquadratura va su ciò che si è fatto. */
+  celebrate?(): void;
 }
 
 export interface Reaction {
@@ -58,6 +70,8 @@ export interface GuideOptions {
 export type Guide = ReturnType<typeof createGuide>;
 
 const SLOW = 1.8;
+/** Quanto dura «Funziona!» prima della scheda finale. */
+const CHEER_MS = 2000;
 
 export function createGuide(host: HTMLElement, { game, activityId }: GuideOptions, parts: GuideParts) {
   const activity = game.content.activities.get(activityId)!;
@@ -71,6 +85,16 @@ export function createGuide(host: HTMLElement, { game, activityId }: GuideOption
   let advised = '';
   const opened = new Set<string>();
   let timer: ReturnType<typeof setTimeout> | undefined;
+  // Il finale: prima «Funziona!», poi la scheda; con «Resto a provare» il banco resta libero.
+  let ending: {
+    phase: 'cheer' | 'card' | 'stay';
+    opened: string[];
+    first: boolean;
+    shown: boolean;
+  } | null = null;
+  let cheering: ReturnType<typeof setTimeout> | undefined;
+  /** I comandi sono fermi mentre il finale è in vista. */
+  const over = () => ending !== null && ending.phase !== 'stay';
 
   const root = make('div', game.reducedMotion ? 'cg-activity cg-still' : 'cg-activity');
   // Targhetta dello strumento: il modulo in corso e a che punto si è.
@@ -114,6 +138,7 @@ export function createGuide(host: HTMLElement, { game, activityId }: GuideOption
     const before = session.state;
     session = outcome.session;
     const { completed } = outcome;
+    const openBefore = outcome.activityCompleted ? openThings(game) : null;
     if (completed) {
       const moduleId = completed.module.id;
       const stepId = completed.step.id;
@@ -127,6 +152,7 @@ export function createGuide(host: HTMLElement, { game, activityId }: GuideOption
       if (outcome.activityCompleted) game.events.emit('activity:completed', { activityId, first });
       feedback = [...feedback, t(completed.step.successKey)];
       cheer = true;
+      if (openBefore) finish(openedSince(game, openBefore), first);
     }
     const own = parts.cue?.(before, session.state, completed !== undefined);
     if (own) sound(own);
@@ -134,9 +160,77 @@ export function createGuide(host: HTMLElement, { game, activityId }: GuideOption
     else if (cue) sound(cue);
   }
 
+  function finish(opened: string[], first: boolean): void {
+    stopDemo();
+    ending = { phase: 'cheer', opened, first, shown: false };
+    parts.celebrate?.();
+    clearTimeout(cheering);
+    cheering = setTimeout(() => {
+      ending!.phase = 'card';
+      render();
+    }, CHEER_MS);
+  }
+
+  /** Chiude la finestra dell'attività, come il tasto Chiudi. */
+  const leave = () => host.closest('dialog')?.close();
+
+  /** Esce e porta alla prossima cosa del corso, che poi si apre. */
+  function goOn(target: InteractionTarget): void {
+    const stop = game.events.on('experience:closed', () => {
+      stop();
+      void game.goTo(target).then(() => game.open(target));
+    });
+    leave();
+  }
+
+  /** «Funziona!» e poi la scheda, al posto di moduli, compito e comandi. */
+  function renderEnding(): void {
+    status.replaceChildren();
+    plate.replaceChildren(make('h3', '', t(ending!.phase === 'cheer' ? 'finale.wow' : 'finale.title')));
+    controls.tabIndex = -1;
+    if (ending!.phase === 'cheer') {
+      const words = make('div', 'cg-activity-words cg-win cg-display');
+      words.append(make('p', 'cg-finale-wow', t('finale.wow')), make('p', '', feedback.at(-1) ?? ''));
+      controls.replaceChildren(group('cg-finale', mascot('pixel'), words));
+      controls.focus();
+      return;
+    }
+    const focused = root.contains(document.activeElement)
+      ? (document.activeElement as HTMLElement).dataset.key
+      : undefined;
+    const card = createFinale({
+      game,
+      activityId,
+      prefix: parts.prefix,
+      opened: ending!.opened,
+      first: ending!.first,
+      exit: () => void leave(),
+      next: goOn,
+      stay: () => {
+        ending!.phase = 'stay';
+        feedback = [];
+        cheer = false;
+        render();
+      },
+    });
+    controls.replaceChildren(card.element);
+    // Appena compare, il tasto principale è già scelto; ai disegni successivi il fuoco resta dov'era.
+    const same = ending!.shown ? controls.querySelector<HTMLElement>(`[data-key="${focused}"]`) : null;
+    (same ?? card.main).focus();
+    ending!.shown = true;
+  }
+
+  // Sulla scheda finale anche E esce, come Invio ed Esc.
+  root.addEventListener('keydown', (event) => {
+    if (ending?.phase !== 'card' || event.repeat || event.key.toLowerCase() !== 'e') return;
+    event.preventDefault();
+    event.stopPropagation();
+    leave();
+  });
+
   /** Un gesto del giocatore. */
   function act(action: SimAction): void {
-    if (demo) return;
+    if (demo || over()) return;
     const current = step();
     const outcome = perform(activity, simulation, session, action);
     const reaction = parts.react(action, outcome, current);
@@ -361,6 +455,19 @@ export function createGuide(host: HTMLElement, { game, activityId }: GuideOption
   }
 
   function render(): void {
+    // Per i comandi attorno alla scena, che il pannello non disegna.
+    host.closest('dialog')?.classList.toggle('cg-ending', over());
+    if (over()) {
+      renderEnding();
+      parts.onView({
+        state: session.state,
+        highlights: [],
+        moduleId: session.progress.current?.moduleId,
+        step: step(),
+        demo: false,
+      });
+      return;
+    }
     const focused = root.contains(document.activeElement)
       ? (document.activeElement as HTMLElement).dataset.key
       : undefined;
@@ -379,8 +486,10 @@ export function createGuide(host: HTMLElement, { game, activityId }: GuideOption
     );
     const live = parts.readout?.(shown, moduleIndex) ?? null;
     const content: (HTMLElement | null)[] = [modules(), task(live)];
-    if (!current) content.push(parts.selfControls(null));
-    else if (view) content.push(demoControls(view.textKey));
+    if (!current) {
+      if (ending) content.push(key(t('finale.done'), 'finale-done', () => leave(), 'cg-btn cg-btn-primary'));
+      content.push(parts.selfControls(null));
+    } else if (view) content.push(demoControls(view.textKey));
     else {
       content.push(
         group(
@@ -435,6 +544,7 @@ export function createGuide(host: HTMLElement, { game, activityId }: GuideOption
     },
     dispose(): void {
       stopDemo();
+      clearTimeout(cheering);
       root.remove();
     },
   };
