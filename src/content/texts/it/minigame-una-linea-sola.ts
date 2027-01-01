@@ -6,7 +6,7 @@ export default {
   'mg-line.record': 'Giri finiti al primo colpo: {n}',
   'mg-line.pick': 'Scegli l’incrocio da cui partire.',
   'mg-line.lit': 'Gli incroci accesi sono quelli da cui conviene partire.',
-  'mg-line.help': 'Clic sul prossimo incrocio. Backspace torna indietro.',
+  'mg-line.help': 'Ora clicca quello vicino.',
   'mg-line.rule-known': 'Parti da un incrocio con un numero dispari di strade.',
   'mg-line.stuck': 'Strada chiusa: torna indietro o ricomincia.',
   'mg-line.count': 'Strade {n} di {total}',

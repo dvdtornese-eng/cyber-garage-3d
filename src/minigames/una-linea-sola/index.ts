@@ -41,8 +41,8 @@ const create: ShellFactory = (context: ShellContext) => {
   function refresh(): void {
     marks.open = finished ? [] : choices(map, state);
     if (!marks.open.includes(marks.aim)) marks.aim = -1;
-    // Il primo livello consiglia da dove partire; poi si sceglie, e dopo tre giri bloccati tornano le luci.
-    const lit = !state.path.length && (level === 0 || calm || state.stuck >= 3);
+    // I primi due livelli consigliano da dove partire; poi si sceglie, e dopo tre giri bloccati tornano le luci.
+    const lit = !state.path.length && (level <= 1 || calm || state.stuck >= 3);
     marks.hints = lit ? map.odd : [];
     count.textContent = t('mg-line.count', {
       n: state.used.filter(Boolean).length,
