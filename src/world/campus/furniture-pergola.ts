@@ -133,8 +133,8 @@ export function buildPergola({ solid, glow, body, fine, shade }: Sinks): void {
   fine.add(cyl(0.09, 0.09, 0.02, 8).translate(0, 2.41, 0), STEEL, 'metal');
 }
 
-/** Un ciuffo di foglie su fondo trasparente. */
-function leafCard(ctx: CanvasRenderingContext2D): void {
+/** Un ciuffo di foglie su fondo trasparente: lo usa anche il rampicante nel cortile di Elettronica. */
+export function leafCard(ctx: CanvasRenderingContext2D): void {
   const rand = random(19);
   const greens = ['#3f7a34', '#55933c', '#6aa843', '#82b84e', '#4a8638'];
   for (let i = 0; i < 46; i++) {
