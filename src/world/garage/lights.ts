@@ -14,23 +14,34 @@ export interface RoomLight {
 const POOL = 3;
 const FADE = 0.25;
 
-/** Luce calda da officina: una sola proietta ombre e copre tutta la pianta. */
-export function buildLights({ bounds: { min, max } }: AreaDefinition) {
+type Plan = Pick<AreaDefinition['bounds'], 'min' | 'max'>;
+
+/** Luce calda da officina: una sola proietta ombre, sulla stanza in cui si sta o, dall'alto, su tutta la pianta. */
+export function buildLights({ bounds }: { bounds: Plan }) {
   const sky = new HemisphereLight('#dbe8ff', '#9a7c60', 0.25);
-  const x = (min[0] + max[0]) / 2;
-  const z = (min[1] + max[1]) / 2;
   const sun = new DirectionalLight('#ffdcae', 2.2);
-  sun.position.set(x + 3.5, 11, z + 5);
-  sun.target.position.set(x, 0, z);
   const { camera } = sun.shadow;
-  camera.right = (max[0] - min[0]) / 2 + 2;
-  camera.top = (max[1] - min[1]) / 2 + 3;
-  camera.left = -camera.right;
-  camera.bottom = -camera.top;
   camera.far = 40;
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.03;
   sun.shadow.radius = 5;
+  let framed: Plan | null = null;
+  /** La mappa delle ombre ha sempre gli stessi punti: su una stanza sola sono più fitti e l'ombra è più nitida. */
+  const frame = (plan: Plan) => {
+    if (plan === framed) return;
+    framed = plan;
+    const { min, max } = plan;
+    const x = (min[0] + max[0]) / 2;
+    const z = (min[1] + max[1]) / 2;
+    sun.position.set(x + 3.5, 11, z + 5);
+    sun.target.position.set(x, 0, z);
+    camera.right = (max[0] - min[0]) / 2 + 2;
+    camera.top = (max[1] - min[1]) / 2 + 3;
+    camera.left = -camera.right;
+    camera.bottom = -camera.top;
+    camera.updateProjectionMatrix();
+  };
+  frame(bounds);
   let shadowSize = 0;
   const pool = Array.from({ length: POOL }, () => new PointLight('#ffffff', 0, 1, 1.6));
   type Spot = { lights: readonly RoomLight[]; center: readonly [number, number] };
@@ -61,6 +72,8 @@ export function buildLights({ bounds: { min, max } }: AreaDefinition) {
       sun.shadow.map?.dispose();
       sun.shadow.map = null;
     },
+    /** Dove cadono le ombre: una stanza, o niente per tutta la pianta. */
+    cover: (room?: Plan) => frame(room ?? bounds),
     /** Luci della stanza in cui si entra. */
     show(lights: readonly RoomLight[], center: readonly [number, number]) {
       if (wanted?.lights === lights) return;
