@@ -1,0 +1,243 @@
+// «Sposta gli spinotti finché nessun cavo si incrocia»: si trascinano, oppure frecce e Invio.
+
+import * as THREE from 'three';
+import type { Minigame, MinigameFactory } from '../shell/types';
+import { createPuzzle, crossingsOf, move, neighbour, total } from './logic';
+import { createBoardScene } from './view';
+
+const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, 1],
+  ArrowDown: [0, -1],
+};
+/** Secondi senza spostamenti prima dell'aiuto. */
+const PATIENCE = 40;
+
+const create: MinigameFactory = (context) => {
+  const { level, calm, seed, host, canvas, t, sound, hint, finish, tone } = context;
+  const puzzle = createPuzzle(level, seed);
+  const { sockets, cables } = puzzle;
+  const board = createBoardScene(context, sockets, cables, puzzle.start.length);
+
+  let at = puzzle.start;
+  let counts = crossingsOf(sockets, at, cables);
+  /** Spinotto in mano. */
+  let held: number | null = null;
+  let dragging = false;
+  let cursor = at[0]!;
+  let moves = 0;
+  let idle = 0;
+  let clock = 0;
+
+  const plugAt = (socket: number) => at.indexOf(socket);
+
+  function showCursor(): void {
+    board.cursor.position.x = sockets[cursor]!.x;
+    board.cursor.position.y = sockets[cursor]!.y;
+  }
+
+  function showHelp(): void {
+    const worst = counts.reduce((best, n, i) => (n > counts[best]! ? i : best), 0);
+    board.help.visible = counts[worst]! > 0 && held === null;
+    if (!board.help.visible) return;
+    const plug = cables[worst]![0];
+    board.help.position.x = sockets[at[plug]!]!.x;
+    board.help.position.y = sockets[at[plug]!]!.y;
+  }
+
+  /** Tutto al suo posto: spinotti nelle prese e cavi dietro di loro. */
+  function settle(): void {
+    at.forEach((socket, plug) =>
+      board.place(plug, sockets[socket]!.x, sockets[socket]!.y, plug === held && !dragging),
+    );
+    counts = crossingsOf(sockets, at, cables);
+    cables.forEach((_, i) => board.wire(i, counts[i]! > 0));
+    showCursor();
+    if (calm || idle > PATIENCE) showHelp();
+    else board.help.visible = false;
+  }
+
+  function describe(): string {
+    const plug = plugAt(cursor);
+    const bad = cables.reduce(
+      (n, [a, b], i) => n + ((a === plug || b === plug) && counts[i]! > 0 ? 1 : 0),
+      0,
+    );
+    return plug < 0
+      ? t('mg-cables.empty', { n: cursor + 1 })
+      : t('mg-cables.socket', { n: cursor + 1, plug: plug + 1, bad });
+  }
+
+  const left = () => t('mg-cables.left', { n: counts.filter((n) => n > 0).length });
+
+  function take(plug: number): void {
+    held = plug;
+    idle = 0;
+    sound('part-pick');
+    settle();
+  }
+
+  function put(socket: number): void {
+    const plug = held!;
+    const free = counts.filter((n) => n === 0).length;
+    held = null;
+    dragging = false;
+    const changed = at[plug] !== socket;
+    at = move(at, plug, socket);
+    cursor = socket;
+    if (changed) moves++;
+    settle();
+    sound('part-place');
+    const now = counts.filter((n) => n === 0).length;
+    if (now > free) tone(330 + now * 35, 0.25);
+    hint(left());
+    if (total(counts) === 0)
+      finish({ won: true, score: moves, line: t('mg-cables.line', { n: cables.length }) });
+  }
+
+  function cancel(): void {
+    held = null;
+    dragging = false;
+    settle();
+    hint(left());
+  }
+
+  function onKeyDown(event: KeyboardEvent): void {
+    const arrow = ARROWS[event.key];
+    if (arrow) {
+      event.preventDefault();
+      cursor = neighbour(sockets, cursor, ...arrow);
+      showCursor();
+      if (held !== null && !dragging) board.place(held, sockets[cursor]!.x, sockets[cursor]!.y, true);
+      if (held !== null) cables.forEach(([a, b], i) => (a === held || b === held) && board.wire(i, false));
+      hint(describe());
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      if (event.repeat) return;
+      if (held !== null) put(cursor);
+      else if (plugAt(cursor) >= 0) {
+        take(plugAt(cursor));
+        hint(t('mg-cables.held', { plug: held! + 1 }));
+      }
+    } else if (event.key === 'Escape' && held !== null) {
+      // Con uno spinotto in mano Esc lo rimette, senza chiudere il gioco.
+      event.preventDefault();
+      event.stopPropagation();
+      cancel();
+    }
+  }
+
+  const ray = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.12);
+  const point = new THREE.Vector3();
+
+  function pointOf(event: PointerEvent): THREE.Vector3 | null {
+    const box = canvas.getBoundingClientRect();
+    pointer.set(
+      ((event.clientX - box.left) / box.width) * 2 - 1,
+      1 - ((event.clientY - box.top) / box.height) * 2,
+    );
+    ray.setFromCamera(pointer, board.camera);
+    return ray.ray.intersectPlane(plane, point);
+  }
+
+  function nearest(to: THREE.Vector3): number | null {
+    let best: number | null = null;
+    let distance = 0.11;
+    sockets.forEach((s, i) => {
+      const d = Math.hypot(s.x - to.x, s.y - to.y);
+      if (d < distance) {
+        distance = d;
+        best = i;
+      }
+    });
+    return best;
+  }
+
+  function onPointerDown(event: PointerEvent): void {
+    const to = pointOf(event);
+    const socket = to && nearest(to);
+    if (socket === null || socket === undefined) return;
+    event.preventDefault();
+    host.focus();
+    if (held !== null) return put(socket);
+    if (plugAt(socket) < 0) return;
+    host.setPointerCapture(event.pointerId);
+    dragging = true;
+    cursor = socket;
+    take(plugAt(socket));
+  }
+
+  function onPointerMove(event: PointerEvent): void {
+    if (!dragging || held === null) return;
+    const to = pointOf(event);
+    if (!to) return;
+    board.place(held, to.x, to.y, true);
+    cables.forEach(([a, b], i) => (a === held || b === held) && board.wire(i, false));
+    const socket = nearest(to);
+    if (socket !== null) {
+      cursor = socket;
+      showCursor();
+    }
+  }
+
+  function onPointerUp(event: PointerEvent): void {
+    if (!dragging || held === null) return;
+    const to = pointOf(event);
+    const socket = to && nearest(to);
+    // Lasciato nella sua presa: resta in mano, si posa con un secondo clic.
+    if (socket === at[held]) {
+      dragging = false;
+      settle();
+    } else if (socket === null || socket === undefined) cancel();
+    else put(socket);
+  }
+
+  host.addEventListener('keydown', onKeyDown);
+  host.addEventListener('pointerdown', onPointerDown);
+  host.addEventListener('pointermove', onPointerMove);
+  host.addEventListener('pointerup', onPointerUp);
+  settle();
+  board.frame();
+  hint(left());
+
+  let aspect = 0;
+  return {
+    view: { scene: board.scene, camera: board.camera, contact: 0.08 },
+    update(delta) {
+      if (board.camera.aspect !== aspect) {
+        aspect = board.camera.aspect;
+        board.frame();
+      }
+      clock += delta;
+      const waited = idle > PATIENCE;
+      idle += delta;
+      if (!waited && idle > PATIENCE && !calm) {
+        showHelp();
+        hint(t('mg-cables.try'));
+      }
+      if (board.help.visible && !context.reducedMotion)
+        board.help.scale.setScalar(1 + Math.sin(clock * 4) * 0.08);
+    },
+    dispose() {
+      host.removeEventListener('keydown', onKeyDown);
+      host.removeEventListener('pointerdown', onPointerDown);
+      host.removeEventListener('pointermove', onPointerMove);
+      host.removeEventListener('pointerup', onPointerUp);
+      board.dispose();
+    },
+  };
+};
+
+const game: Minigame = {
+  titleKey: 'mg-cables.title',
+  ruleKey: 'mg-cables.rule',
+  placeKey: 'mg-cables.place',
+  recordKey: 'mg-cables.record',
+  better: 'low',
+  create,
+};
+
+export default game;
