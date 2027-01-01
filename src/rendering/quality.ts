@@ -2,6 +2,16 @@ import type { QualityProfile } from '../contracts';
 
 export type QualityLevel = QualityProfile['level'];
 
+/** Punti disegnati al massimo: su uno schermo grande il costo della scheda grafica non cresce più. */
+const PIXELS: Record<QualityLevel, number> = { low: 1.2e6, medium: 2.6e6, high: 4.5e6 };
+
+/** Punti per pixel dello schermo, per una finestra di `width` × `height`. */
+export const pixelRatioFor = (
+  { level, pixelRatio }: Pick<QualityProfile, 'level' | 'pixelRatio'>,
+  width: number,
+  height: number,
+): number => Math.min(pixelRatio, Math.sqrt(PIXELS[level] / (width * height)));
+
 const PROFILES: Record<QualityLevel, QualityProfile> = {
   low: { level: 'low', pixelRatio: 1, shadows: false, shadowMapSize: 0, maxNpcs: 5, drawDistance: 70 },
   medium: {
@@ -27,10 +37,14 @@ export const profileFor = (level: QualityLevel, devicePixelRatio: number): Quali
   pixelRatio: Math.min(PROFILES[level].pixelRatio, devicePixelRatio),
 });
 
-/** Da dove parte la qualità automatica: alta, tranne dove la scheda grafica è lenta o manca. */
+/** Da dove parte la qualità automatica: alta, tranne dove la scheda grafica manca o sta dentro il processore. */
 export function startingLevel(gpu: string, cores: number): QualityLevel {
-  if (/swiftshader|llvmpipe|software|basic render/i.test(gpu)) return 'low';
-  if (cores <= 4 || /intel.*\b(u?hd|gma)\b/i.test(gpu)) return 'medium';
+  if (/swiftshader|llvmpipe|software|basic render|intel.*\b(u?hd|gma)\b/i.test(gpu)) return 'low';
+  if (
+    cores <= 4 ||
+    /intel.*\b(iris|xe)\b|intel\(r\) graphics|radeon(\(tm\))?( r\d| vega \d+)? graphics/i.test(gpu)
+  )
+    return 'medium';
   return 'high';
 }
 
