@@ -3,6 +3,7 @@
 import {
   meets,
   type AreaDefinition,
+  type Catalogue,
   type Condition,
   type GameContent,
   type GameContext,
@@ -44,13 +45,16 @@ export const isKnown = (save: Readonly<SaveState>, areaId: Id, zoneId: Id): bool
   save.visited.includes(placeKey(areaId, zoneId));
 
 /** Le condizioni che mancano; vuoto se è aperto. */
-export const missing = (requires: readonly Condition[] | undefined, save: Readonly<SaveState>): Condition[] =>
-  (requires ?? []).filter((condition) => !meets(condition, save as SaveState));
+export const missing = (
+  requires: readonly Condition[] | undefined,
+  save: Readonly<SaveState>,
+  content: Catalogue,
+): Condition[] => (requires ?? []).filter((condition) => !meets(condition, save, content));
 
 /** Che cosa fare per aprire, in parole. */
 export function requirementText(
   condition: Condition,
-  content: Pick<GameContent, 'activities' | 'objects'>,
+  content: Pick<GameContent, 'activities' | 'objects' | 'courses'>,
   t: GameContext['text'],
 ): string {
   if (condition.kind === 'activity-completed' || condition.kind === 'activity-started') {
@@ -70,6 +74,17 @@ export function requirementText(
     const object = content.objects.get(condition.objectId);
     if (object) return t('ui.need.object', { title: t(object.nameKey) });
   }
+  if (condition.kind === 'course-completed') {
+    const course = content.courses.get(condition.courseId);
+    if (course) return t('ui.need.activity', { title: t(course.titleKey) });
+  }
+  if (condition.kind === 'count') return t(`ui.need.count.${condition.of}`, { n: condition.atLeast });
+  // Le frasi cominciano tutte con «Si apre»: dalla seconda in poi non si ripete.
+  if (condition.kind === 'any')
+    return condition.conditions
+      .map((inner) => requirementText(inner, content, t))
+      .map((text, index) => (index === 0 ? text : text.replace(/^Si apre /, '')))
+      .join(t('ui.need.or'));
   return t('ui.need.later');
 }
 
@@ -77,10 +92,12 @@ export function requirementText(
 export function lockedPlaces(
   areas: Iterable<AreaDefinition>,
   save: Readonly<SaveState>,
+  content: Catalogue,
 ): Map<string, TextKey> {
   const locked = new Map<string, TextKey>();
   for (const area of areas)
     for (const zone of ZONES[area.id] ?? area.rooms ?? [])
-      if (missing(zone.requires, save).length > 0) locked.set(placeKey(area.id, zone.id), zone.nameKey);
+      if (missing(zone.requires, save, content).length > 0)
+        locked.set(placeKey(area.id, zone.id), zone.nameKey);
   return locked;
 }

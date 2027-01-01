@@ -27,6 +27,7 @@ const sit = (seat: number, who: string): SimAction => ({ type: 'seat', seat, who
 export default {
   id: 'vibe-coding',
   version: 1,
+  subject: 'ideas',
   titleKey: 'vibe.title',
   summaryKey: 'vibe.summary',
   level: 'basic',

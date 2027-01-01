@@ -78,7 +78,7 @@ describe('i personaggi', () => {
 
 /** Tutte le battute raggiungibili partendo dall'inizio scelto per questo salvataggio. */
 function walk(dialogue: DialogueDefinition, save = newSave()): string[] {
-  const start = dialogue.entries.find((e) => meetsAll(e.when, save))!.nodeId;
+  const start = dialogue.entries.find((e) => meetsAll(e.when, save, content))!.nodeId;
   const seen = new Set<string>();
   const queue = [start];
   while (queue.length) {
@@ -87,7 +87,7 @@ function walk(dialogue: DialogueDefinition, save = newSave()): string[] {
     seen.add(id);
     const node = dialogue.nodes.find((n) => n.id === id)!;
     const next = node.choices
-      ? node.choices.filter((c) => meetsAll(c.when, save)).map((c) => c.next)
+      ? node.choices.filter((c) => meetsAll(c.when, save, content)).map((c) => c.next)
       : [node.next];
     for (const n of next) if (n) queue.push(n);
   }
@@ -116,6 +116,9 @@ describe('i dialoghi', () => {
         activityVersion: 1,
         simulationVersion: 1,
         completed,
+        times: completed ? 1 : 0,
+        firstAt: null,
+        lastAt: null,
         completedModules,
         completionMode: {},
         current: null,

@@ -1,13 +1,19 @@
-import type {
-  ActivityDefinition,
-  AreaDefinition,
-  DialogueDefinition,
-  ExplorableObject,
-  GameContent,
-  ModelDefinition,
-  NpcDefinition,
-  Simulation,
-  SoundDefinition,
+import {
+  SUBJECTS,
+  type ActivityDefinition,
+  type AreaDefinition,
+  type CourseDefinition,
+  type DialogueDefinition,
+  type DiscoveryDefinition,
+  type ExplorableObject,
+  type FavourDefinition,
+  type GameContent,
+  type MinigameDefinition,
+  type ModelDefinition,
+  type NpcDefinition,
+  type Simulation,
+  type SkillDefinition,
+  type SoundDefinition,
 } from '../../src/contracts';
 
 /** Esempio completo e valido di ogni contratto: una lampada con batteria e interruttore. */
@@ -102,6 +108,70 @@ const activity: ActivityDefinition = {
   ],
 };
 
+/** Un caso: una situazione da risolvere. Parte con la batteria già dentro. */
+const fix: ActivityDefinition = {
+  id: 'lamp-is-off',
+  version: 1,
+  kind: 'case',
+  titleKey: 'lamp.title',
+  summaryKey: 'lamp.intro',
+  level: 'intro',
+  simulationId: 'lamp',
+  setup: { battery: true },
+  stationId: 'table',
+  skills: ['lamps'],
+  learnedKeys: ['lamp.done'],
+  modules: [{ ...activity.modules[0]!, steps: [activity.modules[0]!.steps[1]!] }],
+};
+
+const trial: ActivityDefinition = { ...fix, id: 'lamp-trial', kind: 'trial' };
+
+const skill: SkillDefinition = { id: 'lamps', subject: 'electronics', nameKey: 'lamp.goal' };
+
+const course: CourseDefinition = {
+  id: 'lamps-course',
+  subject: 'electronics',
+  level: 'basic',
+  order: 1,
+  titleKey: 'lamp.title',
+  promiseKey: 'lamp.goal',
+  guideId: 'guide',
+  steps: [
+    { objectId: 'lamp' },
+    { activityId: 'light-the-lamp' },
+    { activityId: 'lamp-is-off', optional: true },
+  ],
+  trialId: 'lamp-trial',
+};
+
+const favour: FavourDefinition = {
+  id: 'guide-lamp',
+  npcId: 'guide',
+  titleKey: 'lamp.title',
+  summaryKey: 'lamp.goal',
+  target: { kind: 'activity', activityId: 'light-the-lamp' },
+};
+
+const discovery: DiscoveryDefinition = {
+  id: 'under-the-table',
+  titleKey: 'lamp.name',
+  clueKey: 'lamp.hint',
+  storyKey: 'lamp.intro',
+  trigger: { kind: 'stay', areaId: 'room', position: [3, 0, 2], radius: 1, posture: 'crouch', seconds: 1 },
+  opens: { kind: 'play', minigameId: 'blink' },
+};
+
+const minigame: MinigameDefinition = {
+  id: 'blink',
+  titleKey: 'lamp.name',
+  ruleKey: 'lamp.goal',
+  placeKey: 'room.name',
+  recordKey: 'lamp.done',
+  levels: 2,
+  better: 'high',
+  requires: [{ kind: 'discovered', discoveryId: 'under-the-table' }],
+};
+
 const model: ModelDefinition = {
   id: 'person',
   url: 'person.glb',
@@ -137,7 +207,12 @@ const dialogue: DialogueDefinition = {
         { textKey: 'guide.bye', next: null },
       ],
     },
-    { id: 'again', speaker: 'guide', textKey: 'guide.again' },
+    {
+      id: 'again',
+      speaker: 'guide',
+      textKey: 'guide.again',
+      effects: [{ kind: 'offer', favourId: 'guide-lamp' }],
+    },
   ],
 };
 
@@ -193,6 +268,7 @@ const texts = [
   'guide.ask',
   'guide.bye',
   'room.name',
+  ...SUBJECTS.map((id) => `subject.${id}`),
 ];
 
 const map = <T extends { id: string }>(item: T) => new Map([[item.id, item]]);
@@ -200,7 +276,12 @@ const map = <T extends { id: string }>(item: T) => new Map([[item.id, item]]);
 export const example: GameContent = {
   areas: map(area),
   objects: map(object),
-  activities: map(activity),
+  activities: new Map([activity, fix, trial].map((item) => [item.id, item])),
+  courses: map(course),
+  skills: map(skill),
+  favours: map(favour),
+  discoveries: map(discovery),
+  minigames: map(minigame),
   simulations: map(simulation as unknown as Simulation),
   npcs: map(npc),
   dialogues: map(dialogue),

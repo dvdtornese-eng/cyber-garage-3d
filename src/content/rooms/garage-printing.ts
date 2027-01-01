@@ -24,7 +24,15 @@ export default {
   center: [-16.4, -11.4],
   size: [8, 10],
   doors: [{ to: 'ideas', side: 'south', at: -3, width: 1.7 }],
-  requires: [{ kind: 'activity-completed', activityId: 'led-circuit' }],
+  requires: [
+    {
+      kind: 'any',
+      conditions: [
+        { kind: 'activity-completed', activityId: 'led-circuit' },
+        { kind: 'activity-completed', activityId: 'concept-map' },
+      ],
+    },
+  ],
   colliders: [
     box(PRINTER.x, PRINTER.z, PRINTER.size, PRINTER.size),
     box(TEST_BENCH.x, TEST_BENCH.z, TEST_BENCH.w, TEST_BENCH.d),

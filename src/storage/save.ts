@@ -16,6 +16,8 @@ type Parsed = { status: 'ok'; state: SaveState } | { status: 'corrupt' | 'newer'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+const isCount = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0;
+const isTime = (value: unknown): boolean => value === null || Number.isFinite(value);
 const isIds = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string' && ID_PATTERN.test(item));
 
@@ -45,6 +47,9 @@ const isActivity = (value: unknown): boolean =>
   typeof value.activityVersion === 'number' &&
   typeof value.simulationVersion === 'number' &&
   typeof value.completed === 'boolean' &&
+  isCount(value.times) &&
+  isTime(value.firstAt) &&
+  isTime(value.lastAt) &&
   isIds(value.completedModules) &&
   isRecord(value.completionMode) &&
   (value.current === null ||
@@ -52,6 +57,13 @@ const isActivity = (value: unknown): boolean =>
       typeof value.current.moduleId === 'string' &&
       typeof value.current.stepId === 'string')) &&
   value.checkpoint !== undefined;
+
+const isMinigame = (value: unknown): boolean =>
+  isRecord(value) &&
+  isCount(value.reached) &&
+  isCount(value.plays) &&
+  Array.isArray(value.best) &&
+  value.best.every(isTime);
 
 const isLocation = (value: unknown): boolean =>
   value === null ||
@@ -62,11 +74,32 @@ const isLocation = (value: unknown): boolean =>
     value.position.length === 3 &&
     value.position.every(Number.isFinite));
 
-/** La versione 1 non ricordava i posti visitati: si parte da quello in cui ci si trovava. */
-function upgrade(raw: Record<string, unknown>): Record<string, unknown> {
-  if (raw.version !== 1) return raw;
-  const area = isRecord(raw.location) ? raw.location.areaId : null;
-  return { ...raw, version: 2, visited: typeof area === 'string' ? [area] : [] };
+function upgrade(source: Record<string, unknown>): Record<string, unknown> {
+  let raw = source;
+  // La versione 1 non ricordava i posti visitati: si parte da quello in cui ci si trovava.
+  if (raw.version === 1) {
+    const area = isRecord(raw.location) ? raw.location.areaId : null;
+    raw = { ...raw, version: 2, visited: typeof area === 'string' ? [area] : [] };
+  }
+  // La 2 non aveva date, scoperte, minigiochi e favori: ciò che era finito vale una volta, senza data.
+  if (raw.version === 2 && isRecord(raw.activities)) {
+    const activities = Object.entries(raw.activities).map(([id, item]) => [
+      id,
+      isRecord(item)
+        ? { ...item, times: item.completed === true ? 1 : 0, firstAt: null, lastAt: null }
+        : item,
+    ]);
+    raw = {
+      ...raw,
+      version: 3,
+      activities: Object.fromEntries(activities),
+      discoveries: {},
+      minigames: {},
+      favours: [],
+      course: null,
+    };
+  }
+  return raw;
 }
 
 /** Legge un salvataggio senza fidarsene. */
@@ -79,6 +112,12 @@ export function parseSave(source: unknown): Parsed {
     isRecord(raw.activities) &&
     Object.values(raw.activities).every(isActivity) &&
     isIds(raw.exploredObjects) &&
+    isRecord(raw.discoveries) &&
+    Object.values(raw.discoveries).every(Number.isFinite) &&
+    isRecord(raw.minigames) &&
+    Object.values(raw.minigames).every(isMinigame) &&
+    isIds(raw.favours) &&
+    (raw.course === null || typeof raw.course === 'string') &&
     Array.isArray(raw.visited) &&
     raw.visited.every((place) => typeof place === 'string') &&
     isLocation(raw.location) &&
@@ -167,6 +206,8 @@ export async function openSave(onWriteError: () => void = () => {}): Promise<Ope
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   let warned = false;
+  /** Dopo `restore` si aspetta la nuova partita: ciò che arriva da quella vecchia non conta più. */
+  let sealed = false;
   const flush = async () => {
     if (timer === undefined) return;
     clearTimeout(timer);
@@ -190,6 +231,7 @@ export async function openSave(onWriteError: () => void = () => {}): Promise<Ope
     },
     persistence: database ? 'device' : 'memory',
     update(change) {
+      if (sealed) return;
       change(state);
       timer ??= setTimeout(() => void flush(), DELAY);
     },
@@ -203,6 +245,30 @@ export async function openSave(onWriteError: () => void = () => {}): Promise<Ope
           store.clear();
           store.put(structuredClone(state), 'current');
         });
+    },
+    copy: () => JSON.stringify(state),
+    async restore(copy) {
+      if (!database) return 'memory';
+      let raw: unknown;
+      try {
+        raw = JSON.parse(copy);
+      } catch {
+        return 'corrupt';
+      }
+      const parsed = parseSave(raw);
+      if (parsed.status !== 'ok') return parsed.status;
+      // Prima la scrittura: se non riesce si continua con la partita di adesso.
+      try {
+        await write(database, (store) => store.put(parsed.state, 'current'));
+      } catch (error) {
+        console.warn('Copia non scritta', error);
+        return 'memory';
+      }
+      clearTimeout(timer);
+      timer = undefined;
+      sealed = true;
+      state = parsed.state;
+      return 'ok';
     },
   };
   return { session, existing, notice };

@@ -26,7 +26,15 @@ export default {
   center: [-13.4, -20.3],
   size: [14, 7],
   doors: [{ to: 'printing', side: 'south', at: -1.5, width: 2 }],
-  requires: [{ kind: 'activity-completed', activityId: 'network-safety' }],
+  requires: [
+    {
+      kind: 'any',
+      conditions: [
+        { kind: 'activity-completed', activityId: 'network-safety' },
+        { kind: 'activity-completed', activityId: 'print-3d' },
+      ],
+    },
+  ],
   colliders: [
     box(BUILD_BENCH.x, BUILD_BENCH.z, BUILD_BENCH.w, BUILD_BENCH.d),
     circle(-5.05, -2, 0.24),
