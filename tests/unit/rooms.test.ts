@@ -45,7 +45,7 @@ describe('stanze', () => {
     const lab = joinRooms(area, [room('a', 0), room('b', 6.4, { doors: [door], requires })]);
     const [gate] = lab.gates!;
     expect(gate).toMatchObject({ roomId: 'b' });
-    expect(meetsAll(gate!.requires, newSave())).toBe(false);
+    expect(meetsAll(gate!.requires, newSave(), content)).toBe(false);
     const navigator = createNavigator(lab);
     navigator.setObstacle(gate!.id, gate!.collider);
     expect(navigator.findPath({ x: 0, z: 0 }, { x: 6, z: 0 }).complete).toBe(false);

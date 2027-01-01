@@ -3,8 +3,11 @@ import {
   ID_PATTERN,
   MIN_DOOR,
   MODEL_LIMITS,
+  SUBJECTS,
   WALL_THICKNESS,
   demoActions,
+  startState,
+  stepTarget,
   type ActivityDefinition,
   type Condition,
   type GameContent,
@@ -50,6 +53,15 @@ export function validateContent(content: GameContent): string[] {
   const checkConditions = (where: string, conditions: readonly Condition[] | undefined): void => {
     for (const condition of conditions ?? []) {
       if (condition.kind === 'not') checkConditions(where, [condition.condition]);
+      if (condition.kind === 'any') {
+        if (condition.conditions.length === 0) problem(where, '«any» senza condizioni non vale mai');
+        checkConditions(where, condition.conditions);
+      }
+      if (condition.kind === 'visited') needRef(where, content.areas, 'area', condition.place.split('/')[0]);
+      if ('courseId' in condition) needRef(where, content.courses, 'corso', condition.courseId);
+      if ('favourId' in condition) needRef(where, content.favours, 'favore', condition.favourId);
+      if ('discoveryId' in condition) needRef(where, content.discoveries, 'scoperta', condition.discoveryId);
+      if ('minigameId' in condition) needRef(where, content.minigames, 'minigioco', condition.minigameId);
       if ('objectId' in condition) needRef(where, content.objects, 'oggetto', condition.objectId);
       if ('activityId' in condition) {
         needRef(where, content.activities, 'attività', condition.activityId);
@@ -70,6 +82,10 @@ export function validateContent(content: GameContent): string[] {
         return needRef(where, content.objects, 'oggetto', target.objectId);
       case 'activity':
         return needRef(where, content.activities, 'attività', target.activityId);
+      case 'play':
+        return needRef(where, content.minigames, 'minigioco', target.minigameId);
+      case 'discover':
+        return needRef(where, content.discoveries, 'scoperta', target.discoveryId);
       case 'talk':
         return needRef(where, content.npcs, 'personaggio', target.npcId);
       case 'travel': {
@@ -167,8 +183,56 @@ export function validateContent(content: GameContent): string[] {
     for (const flow of object.flows ?? []) flow.partIds.forEach((id) => needRef(where, parents, 'parte', id));
   }
 
+  const stations = new Set(
+    [...content.areas.values()].flatMap((area) => area.interactables.map((item) => item.id)),
+  );
+  const offered = new Set<string>();
+  for (const dialogue of content.dialogues.values())
+    for (const effect of dialogue.nodes.flatMap((node) => node.effects ?? [])) {
+      const where = `dialogues/${dialogue.id}`;
+      if (effect.kind === 'offer') {
+        offered.add(effect.favourId);
+        needRef(where, content.favours, 'favore', effect.favourId);
+      } else if (effect.kind !== 'set-flag') checkTarget(where, effect);
+    }
+
+  for (const course of content.courses.values()) {
+    const where = `courses/${course.id}`;
+    needRef(where, content.npcs, 'personaggio', course.guideId);
+    needRef(where, content.activities, 'attività', course.trialId);
+    checkConditions(where, course.requires);
+    if (course.steps.length === 0) problem(where, 'non ha passi');
+    course.steps.forEach((step) => checkTarget(where, stepTarget(step)));
+    const trial = course.trialId && content.activities.get(course.trialId);
+    if (trial && trial.kind !== 'trial') problem(where, `«${trial.id}» non è una prova finale`);
+  }
+  for (const favour of content.favours.values()) {
+    const where = `favours/${favour.id}`;
+    needRef(where, content.npcs, 'personaggio', favour.npcId);
+    checkTarget(where, favour.target);
+    if (!offered.has(favour.id)) problem(where, 'nessun dialogo lo offre');
+  }
+  for (const discovery of content.discoveries.values()) {
+    const where = `discoveries/${discovery.id}`;
+    const { trigger, opens } = discovery;
+    if (trigger.kind === 'when') checkConditions(where, trigger.conditions);
+    if (trigger.kind === 'stay') needRef(where, content.areas, 'area', trigger.areaId);
+    if (opens) checkTarget(where, opens);
+  }
+  for (const minigame of content.minigames.values()) {
+    const where = `minigames/${minigame.id}`;
+    checkConditions(where, minigame.requires);
+    if (!Number.isInteger(minigame.levels) || minigame.levels < 1) problem(where, 'non ha livelli');
+  }
+  for (const subject of SUBJECTS) needRef('materie', content.texts, 'testo', `subject.${subject}`);
+
   for (const activity of content.activities.values()) {
     const where = `activities/${activity.id}`;
+    if (activity.stationId && !stations.has(activity.stationId))
+      problem(where, `postazione «${activity.stationId}» non esiste`);
+    for (const id of activity.skills ?? []) needRef(where, content.skills, 'competenza', id);
+    if (activity.kind === 'case' && activity.modules.length !== 1)
+      problem(where, 'un caso ha un modulo solo');
     needRef(where, content.simulations, 'simulazione', activity.simulationId);
     needRef(where, content.objects, 'oggetto', activity.objectId);
     checkConditions(where, activity.requires);
@@ -190,7 +254,7 @@ export function validateContent(content: GameContent): string[] {
         if (beat.kind === 'focus' && !parts?.some((part) => part.id === beat.partId))
           problem(where, `la dimostrazione indica la parte «${beat.partId}», che non esiste`);
     const simulation = content.simulations.get(activity.simulationId);
-    if (simulation) problems.push(...checkDemos(activity, simulation));
+    if (simulation) problems.push(...checkSetup(activity, simulation), ...checkDemos(activity, simulation));
   }
 
   for (const npc of content.npcs.values()) {
@@ -249,11 +313,25 @@ export function validateContent(content: GameContent): string[] {
   return problems;
 }
 
+/** La situazione di partenza usa solo voci che la simulazione conosce, e non è già risolta. */
+function checkSetup(activity: ActivityDefinition, simulation: Simulation): string[] {
+  if (!activity.setup) return [];
+  const where = `activities/${activity.id}`;
+  const problems: string[] = [];
+  const initial = simulation.initial() as Record<string, unknown>;
+  for (const key of Object.keys(activity.setup))
+    if (!(key in initial)) problems.push(`${where}: la simulazione non conosce «${key}»`);
+  const first = activity.modules[0]?.steps[0];
+  if (first && simulation.check(startState(simulation, activity), first.goalId, first.goalParams).reached)
+    problems.push(`${where}: è già risolta alla partenza`);
+  return problems;
+}
+
 /** Riproduce tutte le dimostrazioni in ordine: ogni passo deve raggiungere il suo obiettivo, sempre allo stesso modo. */
 export function checkDemos(activity: ActivityDefinition, simulation: Simulation): string[] {
   const problems: string[] = [];
   const run = (report: boolean): string => {
-    let state = simulation.initial();
+    let state = startState(simulation, activity);
     for (const module of activity.modules) {
       for (const step of module.steps) {
         const where = `activities/${activity.id}/${module.id}/${step.id}`;
@@ -268,7 +346,8 @@ export function checkDemos(activity: ActivityDefinition, simulation: Simulation)
           if (JSON.stringify(state) !== before) note(`azione «${action.type}» modifica lo stato ricevuto`);
           state = result.state;
         }
-        if (!simulation.check(state, step.goalId).reached) note("la dimostrazione non raggiunge l'obiettivo");
+        if (!simulation.check(state, step.goalId, step.goalParams).reached)
+          note("la dimostrazione non raggiunge l'obiettivo");
       }
     }
     const saved = JSON.stringify(state);

@@ -7,12 +7,13 @@ import {
   type Scene,
   type Texture,
 } from 'three';
-import { CUT_HEIGHT } from '../contracts';
+import { CUT_HEIGHT, coursesEndedBy, meetsAll, newMinigame, restarted } from '../contracts';
 import type {
   AnchorTarget,
   AreaDefinition,
   AreaFactory,
   AreaInstance,
+  Condition,
   ExperienceFactory,
   ExperienceInstance,
   GameContent,
@@ -37,16 +38,25 @@ import { createEnvironments, createPhotographer } from '../rendering/environment
 import { createFinish, type Finish } from '../rendering/finish';
 import { loadSurfaces } from '../rendering/surfaces';
 import { button, el, openDialog } from './dom';
+import { standingBy } from './places';
 
 const areaFiles = import.meta.glob<AreaFactory>('../world/*/index.ts', { import: 'default' });
 const systemFiles = import.meta.glob<SystemFactory>('../{player,interaction,npc,ui,audio}/index.ts', {
   eager: true,
   import: 'default',
 });
-const experienceFiles = import.meta.glob<ExperienceFactory>('../{explorer,activities,dialogue}/index.ts', {
-  import: 'default',
-});
-const EXPERIENCES = { explore: 'explorer', activity: 'activities', talk: 'dialogue' } as const;
+const experienceFiles = import.meta.glob<ExperienceFactory>(
+  '../{explorer,activities,dialogue,minigames}/index.ts',
+  {
+    import: 'default',
+  },
+);
+const EXPERIENCES = {
+  explore: 'explorer',
+  activity: 'activities',
+  talk: 'dialogue',
+  play: 'minigames',
+} as const;
 
 interface CurrentArea {
   definition: AreaDefinition;
@@ -124,6 +134,11 @@ export class Game implements GameContext {
     overlay.append(this.loading);
 
     this.events.on('room:entered', ({ areaId, roomId }) => this.visit(`${areaId}/${roomId}`));
+    this.events.on('activity:completed', ({ activityId, first }) => {
+      if (!first) return;
+      for (const { id } of coursesEndedBy(activityId, save.state, content))
+        this.events.emit('course:completed', { courseId: id });
+    });
     this.provideAnchor('interactable', (id) => {
       const item = this.area?.definition.interactables.find((candidate) => candidate.id === id);
       return item ? [item.position[0], item.position[1] + (item.labelHeight ?? 1.5), item.position[2]] : null;
@@ -290,8 +305,65 @@ export class Game implements GameContext {
     models.dispose();
   }
 
+  meets(conditions: readonly Condition[] | undefined): boolean {
+    return meetsAll(conditions, this.save.state, this.content);
+  }
+
+  discover(discoveryId: Id): void {
+    const first = !(discoveryId in this.save.state.discoveries);
+    if (first)
+      this.save.update((draft) => {
+        draft.discoveries[discoveryId] = Date.now();
+      });
+    this.events.emit('discovery:found', { discoveryId, first });
+  }
+
+  offer(favourId: Id): void {
+    if (this.save.state.favours.includes(favourId)) return;
+    this.save.update((draft) => {
+      draft.favours.push(favourId);
+    });
+    this.events.emit('favour:offered', { favourId });
+  }
+
+  async goTo(target: InteractionTarget): Promise<boolean> {
+    if (this.mode !== 'world' || this.opening || this.travelling) return false;
+    const place = standingBy(target, this.content, (conditions) => this.meets(conditions));
+    if (!place) return false;
+    if (place.area.id === this.area?.definition.id) this.events.emit('player:place', place.pose);
+    else await this.enter(place.area, place.pose);
+    return true;
+  }
+
+  /**
+   * Prima di aprire: l'attività da rifare torna al primo passo, il minigioco trovato entra nel Libretto.
+   * Se al minigioco manca qualcosa si apre lo stesso, per dirlo, ma non conta come trovato.
+   */
+  private prepare(target: InteractionTarget): void {
+    if (target.kind === 'activity' && target.restart) {
+      const activity = this.content.activities.get(target.activityId);
+      const simulation = activity && this.content.simulations.get(activity.simulationId);
+      const progress = this.save.state.activities[target.activityId];
+      if (simulation && progress)
+        this.save.update((draft) => {
+          draft.activities[activity.id] = restarted(activity, simulation, progress);
+        });
+    }
+    if (
+      target.kind === 'play' &&
+      !(target.minigameId in this.save.state.minigames) &&
+      this.meets(this.content.minigames.get(target.minigameId)?.requires)
+    ) {
+      this.save.update((draft) => {
+        draft.minigames[target.minigameId] = newMinigame();
+      });
+      this.events.emit('minigame:found', { minigameId: target.minigameId });
+    }
+  }
+
   async open(target: InteractionTarget): Promise<void> {
     if (target.kind === 'travel') return this.travel(target.areaId, target.spawnId);
+    if (target.kind === 'discover') return this.discover(target.discoveryId);
     // Durante un viaggio l'area sta per cambiare: niente si apre finché non è finito.
     if (this.mode !== 'world' || this.opening || this.travelling) return;
     this.opening = true;
@@ -301,9 +373,12 @@ export class Game implements GameContext {
         ? target.objectId
         : target.kind === 'activity'
           ? target.activityId
-          : target.npcId;
+          : target.kind === 'play'
+            ? target.minigameId
+            : target.npcId;
     const models = this.models.scope();
     let closed = false;
+    let next: InteractionTarget | undefined;
     const close = () => {
       closed = true;
       const instance = this.experience;
@@ -314,10 +389,12 @@ export class Game implements GameContext {
       this.mode = 'world';
       this.canvas.focus({ preventScroll: true });
       this.events.emit('experience:closed', { target });
+      if (next) void this.open(next);
     };
     try {
       if (!load) throw new Error(`Manca src/${EXPERIENCES[target.kind]}/index.ts`);
       const create = await load();
+      this.prepare(target);
       const title = el('h2');
       const body = el('div');
       const dialog = openDialog('experience', '', close);
@@ -340,8 +417,16 @@ export class Game implements GameContext {
         const instance = await create({
           game: this,
           targetId,
+          target,
           models,
-          panel: { body, setTitle, close: () => dialog.close() },
+          panel: {
+            body,
+            setTitle,
+            close: (after) => {
+              next = after;
+              dialog.close();
+            },
+          },
         });
         if (closed) {
           instance.dispose?.();

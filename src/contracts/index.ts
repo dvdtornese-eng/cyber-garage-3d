@@ -1,4 +1,5 @@
 export * from './common';
+export * from './courses';
 export * from './conditions';
 export * from './world';
 export * from './room';
@@ -13,3 +14,5 @@ export * from './save';
 export * from './events';
 export * from './runtime';
 export * from './content';
+export * from './minigame';
+export * from './progress';

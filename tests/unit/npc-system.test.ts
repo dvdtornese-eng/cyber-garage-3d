@@ -2,6 +2,7 @@ import { AnimationClip, BoxGeometry, Group, Mesh, Scene, VectorKeyframeTrack } f
 import { describe, expect, it } from 'vitest';
 import {
   CHARACTER_ANIMATIONS,
+  meetsAll,
   newSave,
   roomAt,
   type GameContext,
@@ -45,6 +46,7 @@ function fakeGame(maxNpcs = 8) {
       },
     },
     save: { state: save, update: (change: (draft: typeof save) => void) => change(save) },
+    meets: (conditions: Parameters<typeof meetsAll>[0]) => meetsAll(conditions, save, content),
     provideAnchor(_kind: string, locate: typeof anchor) {
       anchor = locate;
       return () => {};
@@ -126,12 +128,15 @@ describe('il sistema dei personaggi', () => {
         activityVersion: 1,
         simulationVersion: 1,
         completed: true,
+        times: 1,
+        firstAt: null,
+        lastAt: null,
         completedModules: [],
         completionMode: {},
         current: null,
         checkpoint: null,
       };
-    t.game.events.emit('activity:completed', { activityId: 'robot-arm' });
+    t.game.events.emit('activity:completed', { activityId: 'robot-arm', first: true });
     const seen = new Set<string | undefined>();
     for (let i = 0; i < 60; i++) {
       t.run(2);

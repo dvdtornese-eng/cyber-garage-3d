@@ -1,0 +1,23 @@
+// Materie e corsi. Le promesse completano la frase «Alla fine sai…».
+export default {
+  'subject.electronics': 'Elettronica',
+  'subject.robotics': 'Robotica',
+  'subject.network': 'Reti e sicurezza',
+  'subject.printing': 'Stampa 3D',
+  'subject.drones': 'Droni',
+  'subject.ideas': 'Idee e codice',
+  'subject.workshop': 'Officina',
+  'subject.nature': 'Natura e sensori',
+  'course.una-luce-che-funziona.title': 'Una luce che funziona',
+  'course.una-luce-che-funziona.promise': 'costruire e riparare un circuito semplice',
+  'course.il-braccio-obbedisce.title': 'Il braccio obbedisce',
+  'course.il-braccio-obbedisce.promise': 'muovere, afferrare e salvare una sequenza sicura',
+  'course.la-rete-in-ordine.title': 'La rete in ordine',
+  'course.la-rete-in-ordine.promise': 'mettere in sicurezza la rete di una casa',
+  'course.dal-disegno-al-pezzo.title': 'Dal disegno al pezzo',
+  'course.dal-disegno-al-pezzo.promise': 'preparare e avviare una stampa',
+  'course.monta-e-fai-volare.title': 'Monta e fai volare',
+  'course.monta-e-fai-volare.promise': 'montare un drone e fargli seguire una rotta',
+  'course.dall-appunto-al-codice.title': 'Dall’appunto al codice',
+  'course.dall-appunto-al-codice.promise': 'passare da un’idea a una prova che funziona',
+};

@@ -1,6 +1,6 @@
 // La finestra di conversazione, in stile chat, dentro il pannello aperto dal motore.
 
-import type { ExperienceFactory, GameContext } from '../contracts';
+import type { ExperienceFactory, GameContext, InteractionTarget } from '../contracts';
 import { startConversation, type Line } from './runtime';
 import './dialogue.css';
 
@@ -72,11 +72,19 @@ const openDialogue: ExperienceFactory = async ({ game, targetId, panel }) => {
     return words;
   };
 
+  /** Il minigioco proposto, da aprire alla fine. */
+  let next: InteractionTarget | undefined;
   const conversation = startConversation({
     npcId: targetId,
     dialogue,
     save: game.save,
     events: game.events,
+    content: game.content,
+    perform(effect) {
+      if (effect.kind === 'offer') game.offer(effect.favourId);
+      else if (effect.kind === 'discover') game.discover(effect.discoveryId);
+      else next = { kind: 'play', minigameId: effect.minigameId };
+    },
   });
 
   const button = (label: string, key: number | null, onClick: () => void) => {
@@ -97,7 +105,7 @@ const openDialogue: ExperienceFactory = async ({ game, targetId, panel }) => {
   };
 
   const render = (line: Line | null) => {
-    if (!line) return panel.close();
+    if (!line) return panel.close(next);
     const speaker = line.node.speaker;
     const person = speaker === 'player' ? undefined : game.content.npcs.get(speaker);
     const words = say(

@@ -50,4 +50,10 @@ export interface DialogueChoice {
   when?: readonly Condition[];
 }
 
-export type DialogueEffect = { kind: 'set-flag'; flag: Id; value: boolean };
+export type DialogueEffect =
+  | { kind: 'set-flag'; flag: Id; value: boolean }
+  /** Il favore entra nel Libretto: si mette sulla battuta che segue il sì. */
+  | { kind: 'offer'; favourId: Id }
+  | { kind: 'discover'; discoveryId: Id }
+  /** Si apre a dialogo finito. */
+  | { kind: 'play'; minigameId: Id };
