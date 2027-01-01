@@ -33,6 +33,20 @@ export default {
   'how.l-ombra-giusta.stuck': 'Gira prima di lato. Quando la forma somiglia, inclina.',
   'how.l-ombra-giusta.new3': 'Ora si può anche inclinare: trascina su e giù.',
 
+  'how.anelli-in-volo.goal': 'Guida il drone dentro gli anelli, uno dopo l’altro.',
+  'how.anelli-in-volo.1': 'Il drone va da solo: guarda l’anello acceso.',
+  'how.anelli-in-volo.2': 'Muovi il mouse dove vuoi che vada.',
+  'how.anelli-in-volo.3': 'Fermati un po’ prima: il drone scivola.',
+  'how.anelli-in-volo.key1': 'indica dove andare',
+  'how.anelli-in-volo.key2': 'sposta il punto',
+  'how.anelli-in-volo.now': 'Punta al centro dell’anello acceso.',
+  'how.anelli-in-volo.stuck': 'Muoviti appena passi un anello, non quando arrivi al prossimo.',
+  'how.anelli-in-volo.new2': 'Gli anelli sono anche più in alto o più in basso.',
+  'how.anelli-in-volo.new3': 'Un anello si muove: punta dove sta andando.',
+  'how.anelli-in-volo.new4': 'C’è vento: il drone viene spinto di lato.',
+  'how.anelli-in-volo.new5': 'Due anelli si muovono, e sono più stretti.',
+  'how.anelli-in-volo.new6': 'Anelli stretti, e il vento cambia verso a metà.',
+
   'how.canestro-di-carta.goal': 'Fai canestro tre volte con sei palline di carta.',
   'how.canestro-di-carta.1': 'Tieni premuto sulla pallina e tira indietro.',
   'how.canestro-di-carta.2': 'Mira: i puntini dicono dove va.',
@@ -57,7 +71,7 @@ export default {
   'how.chi-ha-bussato.new2': 'Regola nuova: conta anche la porta che chiede.',
   'how.chi-ha-bussato.new3': 'Regola nuova: entra solo chi è stato invitato.',
   'how.chi-ha-bussato.new4': 'A metà partita la porta giusta cambia.',
-  'how.chi-ha-bussato.new5': 'Ci sono bollini finti: leggi bene CASA.',
+  'how.chi-ha-bussato.new5': 'Ci sono scritte finte: leggi bene CASA.',
   'how.chi-ha-bussato.new6': 'Due regole nuove: leggile prima di cominciare.',
 
   'how.getti-a-tempo.goal': 'Premi quando la goccia è dentro l’anello.',
@@ -162,7 +176,7 @@ export default {
   'how.salta-la-canalina.new5': 'Da qui puoi inciampare una volta sola.',
 
   'how.soft-landing.goal': 'Fai atterrare il drone piano, tre volte.',
-  'how.soft-landing.1': 'Il drone va avanti da solo: cerca la pista.',
+  'how.soft-landing.1': 'Il drone va da solo: cerca la piazzola.',
   'how.soft-landing.2': 'Tieni premuto: sale. Lascia: scende.',
   'how.soft-landing.3': 'Scendi piano: colpetti brevi vicino a terra.',
   'how.soft-landing.key1': 'tieni per salire',
@@ -368,12 +382,4 @@ export default {
   'how.gino-prop.key3': 'tutto anche da tastiera',
   'how.gino-prop.now': 'L’elica gira come la freccia.',
   'how.gino-prop.stuck': 'Confronta le due frecce.',
-
-  'how.anelli-in-volo.goal': 'Fai passare il drone dentro gli anelli.',
-  'how.anelli-in-volo.1': 'Metti il mouse dentro l’anello acceso.',
-  'how.anelli-in-volo.2': 'Il drone va da solo: frena per tempo.',
-  'how.anelli-in-volo.key1': 'indica dove andare',
-  'how.anelli-in-volo.key2': 'sposta il punto',
-  'how.anelli-in-volo.now': 'Indica l’anello acceso.',
-  'how.anelli-in-volo.stuck': 'Appena passi un anello, indica subito il prossimo.',
 };

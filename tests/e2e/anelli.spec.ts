@@ -69,7 +69,7 @@ test('anelli in volo: si apre dopo il drone montato, e indicando gli anelli col 
     .toBe(true);
 
   await open();
-  await page.getByRole('checkbox', { name: 'Senza fretta' }).check();
+  await page.getByRole('checkbox', { name: 'Più lento' }).check();
   await page.getByRole('button', { name: 'Comincia' }).click();
   const state = page.locator('.rg-state');
   await expect(state).toContainText('Anello 1 di 5');

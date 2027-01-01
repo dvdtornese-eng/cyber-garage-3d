@@ -18,6 +18,11 @@ export interface HowTo {
 export const HOWTO: Readonly<Record<Id, HowTo>> = {
   'byte-sequence': { steps: ['watch', 'click'], keys: [['clic'], ['←', '↑', '→', '↓']], news: [3, 4, 5, 6] },
   'l-ombra-giusta': { steps: ['drag', 'watch'], keys: [['trascina'], ['←', '→'], ['↑', '↓']], news: [3] },
+  'anelli-in-volo': {
+    steps: ['watch', 'move', 'move'],
+    keys: [['mouse'], ['←', '↑', '→', '↓']],
+    news: [2, 3, 4, 5, 6],
+  },
   'canestro-di-carta': {
     steps: ['drag', 'watch', 'drag'],
     keys: [['trascina'], ['↑', '↓'], ['Spazio']],
@@ -65,5 +70,4 @@ export const HOWTO: Readonly<Record<Id, HowTo>> = {
   'forgotten-bag': { steps: ['watch', 'click'], keys: [['clic'], ['trascina'], ['Tab', 'Invio']] },
   'break-turns': { steps: ['watch', 'drag'], keys: [['clic'], ['trascina'], ['Tab', 'Invio']] },
   'gino-prop': { steps: ['watch', 'drag'], keys: [['clic'], ['trascina'], ['Tab', 'Invio']] },
-  'anelli-in-volo': { steps: ['move', 'watch'], keys: [['mouse'], ['←', '↑', '→', '↓']] },
 };
