@@ -7,6 +7,7 @@ import {
   type Posture,
   type SystemFactory,
   type Vec3,
+  type Id,
 } from '../contracts';
 import { createNavigator, follow as walk, type Mover, type Navigator, type Travel } from '../navigation';
 import { createAvatar, type Avatar, type Stance } from './avatar';
@@ -23,7 +24,7 @@ import {
   type Arm,
   type CloseUp,
 } from './logic/camera';
-import { PLAYER_RADIUS, resolve } from './logic/collision';
+import { keepApart, PLAYER_RADIUS, resolve } from './logic/collision';
 import { fall, jump, STEP, type Vertical } from './logic/jump';
 import { blankFraming, chooseShot, frameSpeaker, type Shot } from './framing';
 import { clearSight } from './sightline';
@@ -134,6 +135,9 @@ const createPlayer: SystemFactory = (game) => {
   let stage: Object3D | null = null;
   /** Da seduti: dove si era in piedi, per rialzarsi (e da salvare al posto della sedia). */
   let stood: { x: number; z: number } | null = null;
+  /** Le persone dell'area da non attraversare, e dove sono adesso. */
+  let neighbours: { kind: 'npc'; id: Id }[] = [];
+  const places: (Vec3 | null)[] = [];
 
   /** L'obiettivo di quando si cammina. */
   const wide = camera.fov;
@@ -520,6 +524,8 @@ const createPlayer: SystemFactory = (game) => {
       sight = { bounds: definition.bounds, colliders: occluders(instance.scene, definition.colliders) };
       walls = definition.colliders.filter((collider) => collider.wall);
       area = definition;
+      neighbours = definition.npcIds.map((id) => ({ kind: 'npc', id }));
+      places.length = 0;
       avatar = created;
       navigator = definition.rooms ? createNavigator(definition) : null;
       route = null;
@@ -626,7 +632,12 @@ const createPlayer: SystemFactory = (game) => {
         point.z += velocity.z * delta;
       }
       // Il posto a sedere sta dentro un mobile: lì le collisioni non valgono.
-      if (!stood) resolve(point, solid, PLAYER_RADIUS, passable);
+      if (!stood) {
+        resolve(point, solid, PLAYER_RADIUS, passable);
+        for (let i = 0; i < neighbours.length; i++) places[i] = game.locate(neighbours[i]!);
+        // Spinti fuori da una persona non si deve finire in un muro.
+        if (keepApart(point, places)) resolve(point, solid, PLAYER_RADIUS, passable);
+      }
       const moved = stood ? 0 : Math.hypot(point.x - fromX, point.z - fromZ);
       const speed = delta > 0 ? moved / delta : 0;
       const moving = speed > 0.2;

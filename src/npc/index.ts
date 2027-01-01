@@ -41,15 +41,26 @@ import { figureRanges, type Range } from '../rendering/coarse';
 import { POSTS as CAMPUS_POSTS } from '../content/npcs/campus';
 import { POSTS as GARAGE_POSTS, STYLES } from '../content/npcs/garage';
 import { SEATS } from '../content/rooms/garage-break';
-import { createNavigator, type Navigator } from '../navigation';
+import { CLEARANCE, createNavigator, type Navigator } from '../navigation';
 import { createGaze, type Gaze } from './gaze';
 import { preparePerson } from './skin';
+import {
+  clearOf,
+  nearest,
+  newSteps,
+  NPC_GAP,
+  PLAYER_GAP,
+  stepAway,
+  walkAmong,
+  type Body,
+  type Ground,
+  type Steps,
+} from './logic/crowd';
 import { createKeepsakes } from './keepsakes';
 import { createTalks } from './talk';
 import { CAMPUS_KEY, NEWS_FLAG, campusFlags, evolve, readCampus } from './logic/campus';
 import {
   WALK_SPEED,
-  advance,
   createWalker,
   headingTo,
   openRoutine,
@@ -81,6 +92,15 @@ import {
 /** Più vicino di così, chi cammina si ferma e lascia passare; riparte solo quando c'è un po' di spazio. */
 const PERSONAL_SPACE = 0.9;
 const ROOM_AGAIN = 1.15;
+/** Per quanto si aspetta il giocatore fermo in mezzo prima di girargli attorno. */
+const PATIENCE = 1.5;
+/** Chi sta fermo e si sente addosso qualcuno per tanto così, gli fa posto; poi torna dov'era. */
+const CROWDED = 0.8;
+const SQUEEZED_FOR = 0.7;
+const MAKE_ROOM = 0.9;
+const ASIDE_SPEED = 0.8;
+/** Fin dove chi cerca un'altra strada tiene conto delle persone ferme. */
+const DETOUR_SIGHT = 4;
 const FADE = 0.25;
 /** Sedersi e alzarsi prendono più tempo: il corpo scende e sale, non salta. */
 const SIT_FADE = 0.55;
@@ -150,8 +170,19 @@ interface Character {
   /** Segno arancione sopra la testa: ha un favore da chiedere. */
   mark: Mesh;
   asking: boolean;
-  /** Fermo per lasciar passare il giocatore. */
+  /** Fermo per lasciar passare il giocatore, e da quanto. */
   waiting: boolean;
+  halted: number;
+  /** Il proprio ingombro, visto dagli altri. */
+  body: Body;
+  steps: Steps;
+  /** Quando si fa posto: da quanto si è stretti, quanto resta da spostarsi, da dove e dove tornare. */
+  pressed: number;
+  yielding: number;
+  pusher: Body | null;
+  home: { x: number; z: number } | null;
+  /** La posizione del fumetto, riusata a ogni richiesta. */
+  anchor: [number, number, number];
   /** Sosta con un collega incrociato per strada. */
   meetLeft: number;
   meetWith: Id | null;
@@ -260,8 +291,94 @@ export default ((game) => {
 
   game.provideAnchor('npc', (id) => {
     const c = characters.get(id);
-    return c ? [c.walker.x, c.height, c.walker.z] : null;
+    if (!c) return null;
+    // Sempre lo stesso elenco per persona: il giocatore la chiede a ogni fotogramma.
+    c.anchor[0] = c.walker.x;
+    c.anchor[1] = c.height;
+    c.anchor[2] = c.walker.z;
+    return c.anchor;
   });
+
+  /** Gli altri corpi attorno a `me`: lo stesso elenco riempito ogni volta. */
+  const others: Body[] = [];
+  const playerBody: Body = { x: 0, z: 0, gap: PLAYER_GAP };
+  function peopleAround(me: Character): Body[] {
+    others.length = 0;
+    for (const c of characters.values()) {
+      if (c === me) continue;
+      c.body.x = c.walker.x;
+      c.body.z = c.walker.z;
+      others.push(c.body);
+    }
+    if (player) {
+      playerBody.x = player[0];
+      playerBody.z = player[2];
+      others.push(playerBody);
+    }
+    return others;
+  }
+
+  const ground: Ground = {
+    isFree: (point) => navigator!.isFree(point),
+    plan: (from, to, exact) => plan!(from, to, exact),
+    around(walker, to, people) {
+      const near = people.filter(
+        (other) => Math.hypot(other.x - walker.x, other.z - walker.z) < DETOUR_SIGHT,
+      );
+      const ids = near.map((_, i) => `person-${i}`);
+      near.forEach(({ x, z, gap }, i) =>
+        navigator!.setObstacle(ids[i]!, { kind: 'circle', center: [x, z], radius: gap - CLEARANCE }),
+      );
+      const route = navigator!.findPath(walker, to);
+      for (const id of ids) navigator!.setObstacle(id, null);
+      return route.complete ? route.points : null;
+    },
+  };
+
+  /** Chi sta fermo in piedi non fa da tappo: si scosta da chi gli è addosso, e dopo torna al suo posto. */
+  function makeRoom(c: Character, people: readonly Body[], delta: number): void {
+    const { walker } = c;
+    if (c.yielding <= 0) {
+      const close = nearest(walker.x, walker.z, people);
+      const gap = close ? Math.hypot(walker.x - close.x, walker.z - close.z) : Infinity;
+      // Chi spinge: il giocatore addosso, o qualcuno che da qui non riesce a passare.
+      let waiting = close === playerBody && gap < CROWDED ? close : null;
+      for (const other of characters.values())
+        if (
+          other !== c &&
+          other.steps.blocked > 0.5 &&
+          Math.hypot(walker.x - other.walker.x, walker.z - other.walker.z) < CROWDED + 0.2
+        )
+          waiting = other.body;
+      c.pressed = waiting ? c.pressed + delta : 0;
+      if (waiting && c.pressed >= SQUEEZED_FOR) {
+        c.pusher = waiting;
+        c.yielding = MAKE_ROOM;
+        c.pressed = 0;
+        c.home ??= { x: walker.x, z: walker.z };
+      }
+    }
+    if (c.yielding > 0) {
+      c.yielding -= delta;
+      stepAway(walker, c.pusher!, ASIDE_SPEED * delta, people, ground);
+      return;
+    }
+    if (!c.home) return;
+    const dx = c.home.x - walker.x;
+    const dz = c.home.z - walker.z;
+    const distance = Math.hypot(dx, dz);
+    const taken = people.some((other) => Math.hypot(c.home!.x - other.x, c.home!.z - other.z) < CROWDED);
+    if (taken || distance < 1e-3) {
+      if (distance < 1e-3) c.home = null;
+      return;
+    }
+    const length = Math.min(distance, ASIDE_SPEED * delta);
+    const x = walker.x + (dx / distance) * length;
+    const z = walker.z + (dz / distance) * length;
+    if (!clearOf(walker.x, walker.z, x, z, people)) return;
+    walker.x = x;
+    walker.z = z;
+  }
 
   /** Parlando con chi è seduto in un posto a due, ci si siede accanto. */
   function joinAtTable(id: Id): void {
@@ -589,9 +706,12 @@ export default ((game) => {
     c.pending = 0;
 
     const sitting = c.walker.animation === 'sit';
-    const inTheWay: boolean =
-      c.walker.animation === 'walk' && distance < (c.waiting ? ROOM_AGAIN : PERSONAL_SPACE);
+    // Ci si ferma per lasciar passare il giocatore; se resta lì in mezzo, gli si gira attorno.
+    const close = c.walker.animation === 'walk' && distance < (c.waiting ? ROOM_AGAIN : PERSONAL_SPACE);
+    if (distance >= ROOM_AGAIN) c.halted = 0;
+    const inTheWay: boolean = close && c.halted < PATIENCE;
     c.waiting = inTheWay;
+    if (inTheWay) c.halted += elapsed;
     if (!talking) meet(c);
     const chatting = characters.get(talks.partnerOf(c.definition.id) ?? '');
     const partner = c.meetLeft > 0 ? characters.get(c.meetWith!) : undefined;
@@ -619,7 +739,8 @@ export default ((game) => {
       heading = headingTo(partner.walker.x - c.walker.x, partner.walker.z - c.walker.z);
       c.meetLeft -= elapsed;
     } else {
-      advance(c.walker, c.routine, elapsed, plan);
+      walkAmong(c.walker, c.steps, c.routine, elapsed, peopleAround(c), ground);
+      if (c.walker.animation === 'walk') c.home = null;
       animation = c.walker.animation;
       heading = c.walker.heading;
       const friend = animation === 'walk' || animation === 'sit' ? null : company(c);
@@ -628,6 +749,14 @@ export default ((game) => {
         heading = headingTo(friend.walker.x - c.walker.x, friend.walker.z - c.walker.z);
       } else post = postOf(c);
       if (post?.clip) animation = post.clip;
+    }
+
+    // Chi è in piedi e si sente stretto fa posto, anche mentre saluta o chiacchiera.
+    if (!talking && !sitting && (animation !== 'walk' || inTheWay)) {
+      const fromX = c.walker.x;
+      const fromZ = c.walker.z;
+      makeRoom(c, peopleAround(c), elapsed);
+      if (Math.hypot(c.walker.x - fromX, c.walker.z - fromZ) > 1e-4) animation = 'walk';
     }
 
     const turn = Math.atan2(Math.sin(heading - c.root.rotation.y), Math.cos(heading - c.root.rotation.y));
@@ -779,6 +908,14 @@ export default ((game) => {
             mark,
             asking: false,
             waiting: false,
+            halted: 0,
+            body: { x: walker.x, z: walker.z, gap: NPC_GAP },
+            steps: newSteps(),
+            pressed: 0,
+            yielding: 0,
+            pusher: null,
+            home: null,
+            anchor: [0, 0, 0],
             meetLeft: 0,
             meetWith: null,
             metAt: -MEET_GAP,
