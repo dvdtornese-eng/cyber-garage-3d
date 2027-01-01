@@ -5,18 +5,10 @@ import { Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
 import lightUrl from '../../../../assets/rooms/ideas-light.webp?url';
 import light from '../../../../assets/rooms/ideas-light.json';
 import { DESKS, TABLE, WALL_MAP } from '../../../../content/rooms/garage-ideas';
-import { bakedRoom, type WindowPane } from '../../baked-room';
+import { bakedRoom } from '../../baked-room';
 import { Batch, codeTexture, type RoomFactory } from '../../kit';
 import { createNetwork } from './network';
 import { editorTexture, mapTexture, sketchTexture } from './screens';
-
-const pane = (x: number, mirrored: boolean): WindowPane => ({
-  width: 4,
-  height: 2.95,
-  at: [x, 2.625, 6.42],
-  turn: Math.PI,
-  mirrored,
-});
 
 /** Punto di una postazione: la stanza è una mesh unica, quindi si evidenzia l'anello a terra. */
 function spot(name: string, x: number, z: number): Group {
@@ -68,7 +60,7 @@ const createIdeas: RoomFactory = async (tools) => {
       model: 'room-ideas',
       light: lightUrl,
       scale: light.scala,
-      view: { brightness: 1.15, panes: [pane(-2.45, true), pane(2.45, false)] },
+      view: { brightness: 1.15 },
       eye: [0.6, 1.6, 0.6],
       gloss: 0.12,
       contrast: 1.1,

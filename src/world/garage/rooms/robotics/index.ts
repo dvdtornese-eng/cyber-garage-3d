@@ -30,8 +30,6 @@ const createRobotics: RoomFactory = async (tools) => {
       view: {
         screened: true,
         brightness: 1.15,
-        // I vetri stanno nel modello.
-        panes: [],
       },
       eye: [0, 1.7, 1.6],
       gloss: 0.24,

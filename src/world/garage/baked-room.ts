@@ -60,10 +60,10 @@ export interface BakedRoomFiles {
   light: string;
   scale: number;
   /**
-   * Fuori delle finestre: dove stanno e quanto è chiaro. Senza `url` si vede l'esterno vero. I vetri modellati nella
-   * stanza (mesh `vetro` e `vetro-satinato`) prendono il posto di `panes` e della fotografia in `url`.
+   * Le finestre: quanto è chiaro il vetro nei riflessi e, se nel modello non ci sono vetri (mesh `vetro` e
+   * `vetro-satinato`), dove stanno.
    */
-  view?: { url?: string; screened?: boolean; brightness: number; panes: readonly WindowPane[] };
+  view?: { screened?: boolean; brightness: number; panes?: readonly WindowPane[] };
   /** Da dove si prendono i riflessi. */
   eye: Triple;
   /** Quanto specchia il pavimento: vedi `RoomLook`. */
@@ -79,7 +79,6 @@ export interface WindowPane {
   at: Triple;
   /** Rotazione attorno a Y: 0 guarda verso +Z. */
   turn: number;
-  mirrored?: boolean;
 }
 
 export async function bakedRoom(
@@ -95,11 +94,7 @@ export async function bakedRoom(
   moving: ReadonlyMap<string, Mesh>;
 }> {
   const loader = new TextureLoader();
-  const [{ root }, sheet, outside] = await Promise.all([
-    models.load(model),
-    loader.loadAsync(light),
-    view?.url ? loader.loadAsync(view.url) : undefined,
-  ]);
+  const [{ root }, sheet] = await Promise.all([models.load(model), loader.loadAsync(light)]);
   if (game.quality.level === 'low') {
     // Un quarto della memoria. shortcut: chi cambia qualità dentro il Garage la trova rientrando.
     const { width, height } = sheet.image;
@@ -152,28 +147,20 @@ export async function bakedRoom(
   });
 
   const objects: Object3D[] = [root];
-  const modelled = glass.length > 0;
-  const photo = modelled ? undefined : outside;
   if (view) {
-    if (photo) photo.colorSpace = SRGBColorSpace;
-    const material = new MeshBasicMaterial(photo ? { map: photo } : { color: '#9aa4c4' });
+    const material = new MeshBasicMaterial({ color: '#9aa4c4' });
     material.color.multiplyScalar(view.brightness);
     for (const pane of glass) pane.material = material;
-    // Le finestre di una stanza in una mesh sola.
-    const panes = (modelled ? [] : view.panes).map(({ width, height, at, turn, mirrored }) => {
-      const pane = new PlaneGeometry(width, height).rotateY(turn).translate(...at);
-      if (mirrored) {
-        const uv = pane.getAttribute('uv');
-        for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
-      }
-      return pane;
-    });
-    if (!modelled) {
+    if (view.panes) {
+      // Le finestre di una stanza in una mesh sola.
+      const panes = view.panes.map(({ width, height, at, turn }) =>
+        new PlaneGeometry(width, height).rotateY(turn).translate(...at),
+      );
       const window = new Mesh(mergeGeometries(panes), material);
       objects.push(window);
       glass.push(window);
+      for (const pane of panes) pane.dispose();
     }
-    for (const pane of panes) pane.dispose();
   }
 
   const finished = new Map<Mesh, MeshStandardMaterial>();
@@ -212,11 +199,10 @@ export async function bakedRoom(
   }
   for (const material of baked) material.envMap = reflections;
   // Nella foto dei riflessi basta un vetro chiaro; adesso diventa trasparente.
-  if (!photo)
-    for (const pane of glass) {
-      (pane.material as Material).dispose();
-      pane.material = windowGlass(reflections, view?.screened || pane.name === 'vetro-satinato');
-    }
+  for (const pane of glass) {
+    (pane.material as Material).dispose();
+    pane.material = windowGlass(reflections, view?.screened || pane.name === 'vetro-satinato');
+  }
   const rim = rimOf(room, materials);
   let shown: View = 'inside';
   const trim: Trim = (view) => {
@@ -243,7 +229,7 @@ export async function bakedRoom(
     objects: [...objects, rim],
     rim,
     moving,
-    glass: photo ? [] : glass,
+    glass,
     trim,
   };
 }

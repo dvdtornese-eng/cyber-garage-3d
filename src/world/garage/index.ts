@@ -51,7 +51,7 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
         new Vector3(room.min[0], 0, room.min[1]),
         new Vector3(room.max[0], CUT_HEIGHT, room.max[1]),
       );
-      const panes = instance.courtyard ? [] : (instance.glass ?? []).flatMap(panesOf);
+      const panes = (instance.glass ?? []).flatMap(panesOf);
       return { id: room.id, center, box, panes, view: undefined as View | undefined, group, ...instance };
     }),
   );

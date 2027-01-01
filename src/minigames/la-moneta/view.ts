@@ -31,7 +31,7 @@ export const BOARD = {
 const TOP = 1.54;
 const BOTTOM = 0.78;
 const CUP = 0.62;
-const MOUTH = 1.65;
+const MOUTH = 1.62;
 /** Quanto pende una levetta, in radianti. */
 const TILT = 0.55;
 

@@ -60,8 +60,7 @@ const createDrones: RoomFactory = async (tools) => {
       model: 'room-drones',
       light: lightUrl,
       scale: light.scala,
-      // I vetri stanno nel modello.
-      view: { brightness: 1.15, panes: [] },
+      view: { brightness: 1.15 },
       eye: [-2.6, 1.7, 0.4],
       gloss: 0.12,
       contrast: 0.92,

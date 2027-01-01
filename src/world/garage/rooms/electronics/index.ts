@@ -26,7 +26,7 @@ const createElectronics: RoomFactory = async (tools) => {
     light: lightUrl,
     scale: light.scala,
     // Vetri e cortile stanno nel modello: qui resta la tinta dei vetri mentre si fotografano i riflessi.
-    view: { brightness: 0.95, panes: [] },
+    view: { brightness: 0.95 },
     eye: [0, 1.5, 0.4],
     gloss: 0.12,
     contrast: 1.3,
