@@ -1,4 +1,4 @@
-/* Il Libretto: scocca arancione, pagine sul display nero. */
+/* Il Libretto è un oggetto: copertina arancione, linguette e pagine di carta tecnica. */
 dialog.cg-journal {
   width: min(70rem, 94vw);
   height: min(46rem, 92vh);
@@ -17,9 +17,16 @@ dialog.cg-journal::backdrop {
 .cg-journal header {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 0.6rem;
+  /* Le linguette toccano la pagina. */
+  margin-bottom: -0.7rem;
+}
+.cg-journal header > h2,
+.cg-journal header > .cg-btn {
+  align-self: center;
+  margin-bottom: 0.5rem;
 }
 .cg-journal h2,
 .cg-journal h3,
@@ -28,6 +35,32 @@ dialog.cg-journal::backdrop {
 }
 .cg-journal h2 {
   font-size: 1.3rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.5);
+}
+.cg-journal-tabs {
+  align-items: flex-end;
+}
+.cg-journal-tab {
+  min-height: 2.4rem;
+  padding: 0.4rem 1.1rem;
+  border: 0;
+  border-radius: 10px 10px 0 0;
+  background: #cdbf9f;
+  color: #3a3025;
+  font: 700 0.95rem var(--font-ui);
+  cursor: pointer;
+  box-shadow: inset 0 -5px 6px -4px rgb(0 0 0 / 0.35);
+}
+.cg-journal-tab[aria-selected='true'] {
+  min-height: 2.9rem;
+  background: #efe6d2;
+  box-shadow: 0 -3px 0 #2b241d;
+}
+.cg-journal-tab:focus-visible {
+  outline: 3px solid #1c1712;
+  outline-offset: -5px;
 }
 .cg-journal-tabs,
 .cg-journal-copies {
@@ -36,7 +69,6 @@ dialog.cg-journal::backdrop {
   align-items: center;
   gap: 0.4rem;
 }
-.cg-journal [role='tab'][aria-selected='true'],
 .cg-journal [aria-pressed='true'].cg-btn {
   outline: 3px solid var(--on-key);
   outline-offset: 2px;
@@ -45,11 +77,17 @@ dialog.cg-journal::backdrop {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 0.9rem;
-  border-radius: var(--radius-panel);
-  background: var(--mat-slab);
-  color: #f4f1ea;
-  box-shadow: inset 0 4px 12px rgb(0 0 0 / 0.6);
+  padding: 0.9rem 1rem 0.9rem 2rem;
+  border-radius: 6px 12px 12px 6px;
+  /* Carta a quadretti, con la rilegatura a sinistra. */
+  background:
+    radial-gradient(circle, #7d7260 2.5px, transparent 3.5px) 6px 0 / 14px 28px repeat-y,
+    linear-gradient(90deg, rgb(0 0 0 / 0.18), transparent 22px),
+    repeating-linear-gradient(rgb(63 90 95 / 0.13) 0 1px, transparent 1px 24px),
+    repeating-linear-gradient(90deg, rgb(63 90 95 / 0.13) 0 1px, transparent 1px 24px),
+    #efe6d2;
+  color: #2b241d;
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.25);
 }
 .cg-journal-continue {
   display: flex;
@@ -63,64 +101,107 @@ dialog.cg-journal::backdrop {
   display: flex;
   flex-direction: column;
 }
-.cg-journal-districts {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: 0.8rem;
-}
-.cg-journal-district,
 .cg-journal-favours {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  padding: 0.7rem;
-  border: 1px solid rgb(255 255 255 / 0.16);
-  border-radius: 10px;
-}
-.cg-journal-favours {
-  margin-bottom: 0.9rem;
+  margin-top: 0.9rem;
 }
 .cg-journal-dark {
-  opacity: 0.55;
+  opacity: 0.6;
 }
-.cg-journal-building {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  padding: 0.6rem;
-  border-radius: 8px 8px 3px 3px;
-  background: linear-gradient(#3a302a, #221d19);
-  border-top: 5px solid #e8740c;
+/* La mappa stampata: l'immagine, e sopra finestre, ombre e cartellini nei posti calcolati con lei. */
+.cg-campus {
+  position: relative;
+  /* Sta tutta nella pagina, con la riga sopra e la scheda sotto. */
+  width: min(100%, 66rem, max(30rem, calc((min(92vh, 46rem) - 17rem) * 1.875)));
+  margin: 0 auto;
+  aspect-ratio: 1200 / 640;
 }
-.cg-journal-windows {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
+.cg-campus img,
+.cg-campus svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
-.cg-journal-window {
-  width: 1.9rem;
-  height: 2.2rem;
+.cg-campus svg {
+  pointer-events: none;
+}
+.cg-campus-shut {
+  fill: #1c1712;
+  opacity: 0.62;
+}
+.cg-campus-empty {
+  fill: #efe6d2;
+  opacity: 0.6;
+}
+.cg-campus-window {
+  position: absolute;
   padding: 0;
-  border: 3px solid #0d0b09;
-  border-radius: 3px;
-  background: #1b2230;
+  border: 0;
+  background: none;
   cursor: pointer;
 }
-.cg-journal-window[data-state='open'] {
-  background: #4a4630;
+.cg-campus-window span {
+  position: absolute;
+  inset: 0;
+  background: #2a241d;
 }
-.cg-journal-window[data-state='done'] {
-  background: #ffd36b;
-  box-shadow: 0 0 10px #ffb83b;
+/* Il vetro dentro il telaio. */
+.cg-campus-window span::after {
+  content: '';
+  position: absolute;
+  inset: 13% 11%;
+  background: #22303f;
 }
-.cg-journal-window[data-state='closed'] {
-  background: #14110f;
+.cg-campus-window[data-state='open'] span::after {
+  background: linear-gradient(160deg, #cfe6ee 0 35%, #6f97ad 36%);
 }
-.cg-journal-window[aria-pressed='true'] {
+.cg-campus-window[data-state='done'] {
+  filter: drop-shadow(0 0 6px #ffc34d);
+}
+.cg-campus-window[data-state='done'] span::after {
+  background: linear-gradient(#fff3bd, #ffb52e);
+}
+.cg-campus-window[aria-pressed='true'],
+.cg-campus-window:hover {
   outline: 3px solid #b8ff3a;
+  outline-offset: 2px;
 }
-.cg-journal-window:focus-visible {
-  outline: 3px solid #fff;
+.cg-campus-window:focus-visible {
+  outline: 3px solid #1c1712;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px #b8ff3a;
+}
+.cg-campus-tag {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0.1rem 0.5rem;
+  border-radius: 4px;
+  background: #fffaf0;
+  color: #2b241d;
+  font-size: 0.95rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 2px 5px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+}
+.cg-campus-dim {
+  background: #3a322a;
+  color: #e9dfc6;
+}
+.cg-campus-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem 1.4rem;
+  min-height: 2.6rem;
+  margin-top: 0.4rem;
+}
+.cg-campus-card p {
+  margin: 0;
 }
 .cg-journal-line {
   display: flex;
@@ -132,7 +213,7 @@ dialog.cg-journal::backdrop {
 .cg-journal-hint,
 .cg-journal-date {
   margin: 0;
-  color: #cfc6b8;
+  color: #6b5f50;
   font-size: 0.85rem;
 }
 .cg-journal-diary,
@@ -150,7 +231,33 @@ dialog.cg-journal::backdrop {
   justify-content: space-between;
   gap: 1rem;
   padding-bottom: 0.6rem;
-  border-bottom: 1px solid rgb(255 255 255 / 0.12);
+  border-bottom: 1px solid rgb(43 36 29 / 0.22);
+}
+.cg-journal-diary li .cg-journal-words {
+  flex: 1;
+}
+.cg-journal-diary li .cg-journal-stamp {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 4.6rem;
+  height: 4.6rem;
+  border: 3px double currentcolor;
+  border-radius: 50%;
+  color: #a4431c;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  transform: rotate(-11deg);
+  opacity: 0.9;
+}
+.cg-journal-stamp b {
+  font-size: 0.95rem;
+}
+.cg-journal-diary li:nth-child(even) .cg-journal-stamp {
+  color: #2f5a41;
+  transform: rotate(7deg);
 }
 .cg-journal-diary li div {
   display: flex;
@@ -158,11 +265,12 @@ dialog.cg-journal::backdrop {
 }
 .cg-journal-skills li::before {
   content: '✓ ';
-  color: #b8ff3a;
+  color: #2f7a3c;
+  font-weight: 700;
 }
 .cg-journal-badge {
   margin-left: 0.6rem;
-  color: #b8ff3a;
+  color: #2f7a3c;
 }
 .cg-journal-stickers {
   display: grid;
@@ -176,9 +284,10 @@ dialog.cg-journal::backdrop {
   align-items: flex-start;
   gap: 0.35rem;
   padding: 0.7rem;
-  border: 3px solid #f3e7c9;
-  border-radius: 12px;
-  background: #2a231d;
+  border: 1px solid #cbbd9f;
+  border-radius: 10px;
+  background: #fffaf0;
+  box-shadow: 0 3px 8px rgb(60 45 25 / 0.28);
 }
 .cg-journal-sticker.cg-journal-dark {
   border-style: dashed;

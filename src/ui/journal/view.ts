@@ -1,10 +1,21 @@
 // La finestra del Libretto: quattro pagine, e ogni voce porta da qualche parte.
 
 import './journal.css';
+import mapUrl from '../../assets/ui/libretto-mappa.webp?url';
 import type { GameContext, Id, InteractionTarget, TextKey } from '../../contracts';
 import { restarted, skillState } from '../../contracts/progress';
-import { el } from '../dom';
-import { continueWith, diary, districts, openFavours, opensAfter, type Building, type Item } from './model';
+import { el, svg } from '../dom';
+import { LOTS, MAP_SIZE, type Point } from './layout';
+import {
+  continueWith,
+  diary,
+  districts,
+  openFavours,
+  opensAfter,
+  type Building,
+  type District,
+  type Item,
+} from './model';
 
 const TABS = ['map', 'diary', 'album', 'skills'] as const;
 type Tab = (typeof TABS)[number];
@@ -81,41 +92,103 @@ export function createJournal(game: GameContext): Journal {
     return row;
   };
 
-  function building({ course, windows, missing }: Building): HTMLElement {
-    const node = el('div', 'cg-journal-building');
-    node.append(el('h4', '', t(course.titleKey)));
-    const front = el('div', 'cg-journal-windows');
-    windows.forEach((item, index) => {
-      const pane = button(
-        '',
-        () => {
-          picked = { courseId: course.id, index };
-          render(`${course.id}-${index}`);
-        },
-        'cg-journal-window',
-      );
-      pane.dataset.state = item.state;
-      pane.dataset.key = `${course.id}-${index}`;
-      pane.title = t(item.nameKey);
-      pane.setAttribute('aria-label', `${t(item.nameKey)}: ${t(`journal.state.${item.state}`)}`);
-      pane.setAttribute('aria-pressed', String(picked?.courseId === course.id && picked.index === index));
-      front.append(pane);
-    });
-    node.append(
-      front,
-      el(
-        'p',
-        'cg-journal-hint',
-        missing === 0
-          ? t('journal.course-done')
-          : missing === 1
-            ? t('journal.missing.one')
-            : t('journal.missing.many', { n: missing }),
-      ),
+  /** Una finestra sulla facciata: il tasto è il rettangolo attorno, il disegno segue la prospettiva. */
+  function pane(course: Building['course'], item: Item, index: number, corners: readonly Point[]) {
+    const node = button(
+      '',
+      () => {
+        picked = { courseId: course.id, index };
+        render(`${course.id}-${index}`);
+      },
+      'cg-campus-window',
     );
-    const item = picked?.courseId === course.id ? windows[picked.index] : undefined;
-    if (item) {
-      node.append(line(item));
+    const xs = corners.map(([x]) => x);
+    const ys = corners.map(([, y]) => y);
+    const left = Math.min(...xs);
+    const top = Math.min(...ys);
+    const width = Math.max(...xs) - left;
+    const height = Math.max(...ys) - top;
+    const percent = (value: number) => `${(value * 100).toFixed(2)}%`;
+    Object.assign(node.style, {
+      left: percent(left),
+      top: percent(top),
+      width: percent(width),
+      height: percent(height),
+    });
+    const shape = el('span');
+    shape.style.clipPath = `polygon(${corners
+      .map(([x, y]) => `${percent((x - left) / width)} ${percent((y - top) / height)}`)
+      .join(',')})`;
+    node.append(shape);
+    node.dataset.state = item.state;
+    node.dataset.key = `${course.id}-${index}`;
+    node.title = t(item.nameKey);
+    node.setAttribute('aria-label', `${t(item.nameKey)}: ${t(`journal.state.${item.state}`)}`);
+    node.setAttribute('aria-pressed', String(picked?.courseId === course.id && picked.index === index));
+    return node;
+  }
+
+  /** Il campus di sbieco: finestre accese sui corsi, in ombra i quartieri che non si conoscono. */
+  function campus(all: readonly District[]): HTMLElement {
+    const board = el('div', 'cg-campus');
+    const image = el('img');
+    image.src = mapUrl;
+    image.alt = '';
+    const shade = svg('svg', {
+      viewBox: `0 0 ${MAP_SIZE.width} ${MAP_SIZE.height}`,
+      'aria-hidden': 'true',
+    });
+    board.append(image, shade);
+    for (const { subject, buildings, loose } of all) {
+      const lot = LOTS[subject];
+      const items = [...buildings.flatMap((building) => building.windows), ...loose];
+      const unknown = items.every((item) => item.state === 'closed');
+      if (unknown)
+        shade.append(
+          svg('path', { d: lot.shade, class: items.length ? 'cg-campus-shut' : 'cg-campus-empty' }),
+        );
+      // Più corsi nello stesso quartiere si dividono i posti sulla facciata, in ordine.
+      const panes = buildings.flatMap(({ course, windows }) =>
+        windows.map((item, index) => ({ course, item, index })),
+      );
+      panes.slice(0, lot.slots.length).forEach(({ course, item, index }, at) => {
+        // Con una o due finestre la facciata resta simmetrica.
+        const slot = panes.length === 1 ? 1 : panes.length === 2 ? at * 2 : at;
+        board.append(pane(course, item, index, lot.slots[slot]!));
+      });
+      const name = el('span', 'cg-campus-tag', t(`subject.${subject}`));
+      if (unknown) name.classList.add('cg-campus-dim');
+      name.style.left = `${lot.label[0] * 100}%`;
+      name.style.top = `${lot.label[1] * 100}%`;
+      board.append(name);
+    }
+    return board;
+  }
+
+  /** Sotto la mappa: il corso della finestra scelta. */
+  function card(all: readonly District[]): HTMLElement {
+    const node = el('div', 'cg-campus-card');
+    node.setAttribute('role', 'group');
+    const found = all
+      .flatMap((district) => district.buildings)
+      .find((building) => building.course.id === picked?.courseId);
+    const item = found?.windows[picked!.index];
+    if (!found || !item) {
+      node.append(el('p', 'cg-journal-hint', t('journal.pick')));
+      return node;
+    }
+    const { course, missing } = found;
+    node.setAttribute('aria-label', t(course.titleKey));
+    const left =
+      missing === 0
+        ? t('journal.course-done')
+        : missing === 1
+          ? t('journal.missing.one')
+          : t('journal.missing.many', { n: missing });
+    const head = el('div', 'cg-journal-line');
+    head.append(el('h4', '', t(course.titleKey)), el('span', 'cg-journal-hint', left));
+    node.append(head, line(item));
+    if (missing > 0) {
       const followed = game.save.state.course === course.id;
       const follow = button(t(followed ? 'journal.following' : 'journal.follow'), () => {
         game.save.update((draft) => {
@@ -125,7 +198,7 @@ export function createJournal(game: GameContext): Journal {
       });
       follow.dataset.key = 'follow';
       follow.setAttribute('aria-pressed', String(followed));
-      if (missing > 0) node.append(follow);
+      node.append(follow);
     }
     return node;
   }
@@ -146,35 +219,31 @@ export function createJournal(game: GameContext): Journal {
       top.append(words, go);
     } else top.append(el('strong', '', t('journal.all-done')));
 
-    const grid = el('div', 'cg-journal-districts');
-    for (const { subject, buildings, loose } of districts(save, game.content)) {
-      const block = el('section', 'cg-journal-district');
-      block.append(
-        el('h3', '', t(`subject.${subject}`)),
-        ...buildings.map(building),
-        ...loose.map((item) => line(item)),
-      );
-      if (!buildings.length && !loose.length) {
-        block.classList.add('cg-journal-dark');
-        block.append(el('p', 'cg-journal-hint', t('journal.empty-district')));
-      }
-      grid.append(block);
-    }
+    const all = districts(save, game.content);
+    const nodes: Node[] = [top, campus(all), card(all)];
 
+    const loose = all.flatMap((district) => district.loose);
     const favours = openFavours(save, game.content);
-    if (!favours.length) return [top, grid];
-    const asked = el('section', 'cg-journal-favours');
-    asked.append(el('h3', '', t('journal.favours')));
-    for (const favour of favours) {
-      const name = game.content.npcs.get(favour.npcId)?.nameKey;
-      const row = el('div', 'cg-journal-line');
-      row.append(
-        el('span', '', t('journal.favour', { title: t(favour.titleKey), name: name ? t(name) : '' })),
-        action({ target: favour.target, nameKey: favour.titleKey, state: 'open' }),
-      );
-      asked.append(row);
+    if (favours.length) {
+      const asked = el('section', 'cg-journal-favours');
+      asked.append(el('h3', '', t('journal.favours')));
+      for (const favour of favours) {
+        const name = game.content.npcs.get(favour.npcId)?.nameKey;
+        const row = el('div', 'cg-journal-line');
+        row.append(
+          el('span', '', t('journal.favour', { title: t(favour.titleKey), name: name ? t(name) : '' })),
+          action({ target: favour.target, nameKey: favour.titleKey, state: 'open' }),
+        );
+        asked.append(row);
+      }
+      nodes.push(asked);
     }
-    return [top, asked, grid];
+    if (loose.length) {
+      const other = el('section', 'cg-journal-favours');
+      other.append(el('h3', '', t('journal.loose')), ...loose.map((item) => line(item)));
+      nodes.push(other);
+    }
+    return nodes;
   }
 
   function diaryPage(): Node[] {
@@ -184,13 +253,22 @@ export function createJournal(game: GameContext): Journal {
     const list = el('ol', 'cg-journal-diary');
     for (const { activity, at } of pages) {
       const entry = el('li');
-      const words = el('div');
+      // Il timbro, come su un libretto vero.
+      const stamp = el('span', 'cg-journal-stamp');
+      stamp.setAttribute('aria-hidden', 'true');
+      stamp.append(el('b', '', t('journal.stamp')), el('span', '', at === null ? '' : format.format(at)));
+      const words = el('div', 'cg-journal-words');
       words.append(
         el('span', 'cg-journal-date', at === null ? t('journal.before') : format.format(at)),
         el('strong', '', t(activity.titleKey)),
-        el('span', '', activity.learnedKeys?.[0] ? t(activity.learnedKeys[0]) : ''),
+        el(
+          'span',
+          '',
+          activity.learnedKeys?.[0] ? t('journal.can', { text: t(activity.learnedKeys[0]) }) : '',
+        ),
       );
       entry.append(
+        stamp,
         words,
         action({
           target: { kind: 'activity', activityId: activity.id },
@@ -263,7 +341,8 @@ export function createJournal(game: GameContext): Journal {
     // Senza competenze scritte, valgono le frasi dei finali.
     if (!list.childElementCount)
       for (const { activity } of diary(save, game.content))
-        for (const key of activity.learnedKeys ?? []) list.append(el('li', '', t(key)));
+        for (const key of activity.learnedKeys ?? [])
+          list.append(el('li', '', t('journal.can', { text: t(key) })));
     return list.childElementCount ? [list] : [el('p', 'cg-journal-hint', t('journal.skills.empty'))];
   }
 
@@ -301,10 +380,14 @@ export function createJournal(game: GameContext): Journal {
     const tabs = el('div', 'cg-journal-tabs');
     tabs.setAttribute('role', 'tablist');
     for (const name of TABS) {
-      const node = button(t(`journal.tab.${name}`), () => {
-        tab = name;
-        render(`tab-${name}`);
-      });
+      const node = button(
+        t(`journal.tab.${name}`),
+        () => {
+          tab = name;
+          render(`tab-${name}`);
+        },
+        'cg-journal-tab',
+      );
       node.dataset.key = `tab-${name}`;
       node.setAttribute('role', 'tab');
       node.setAttribute('aria-selected', String(name === tab));

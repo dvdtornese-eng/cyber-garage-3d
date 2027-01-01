@@ -34,8 +34,8 @@ export default {
   'leddrawer.step.verso.look': 'Confronta le due gambe: una è più lunga.',
   'leddrawer.step.verso.why': 'Al contrario il LED non si accende.',
   'leddrawer.step.verso.done': 'Tutti dalla parte giusta. Il cassetto è in ordine.',
-  'leddrawer.learned.1': 'Il colore di un LED si riconosce anche da spento.',
-  'leddrawer.learned.2': 'La gamba lunga va verso il più.',
+  'leddrawer.learned.1': 'riconoscere il colore di un LED anche da spento.',
+  'leddrawer.learned.2': 'trovare il più guardando la gamba lunga.',
 
   'decide.scene': 'Banco per decidere',
   'decide.keys': 'Leggi, poi scegli. Si fa anche con Tab e Invio.',
@@ -70,6 +70,6 @@ export default {
   'basil.step.decidi.look': 'Terra asciutta e niente pioggia.',
   'basil.step.decidi.why': 'Poca acqua quando serve è meglio di tanta tutta insieme.',
   'basil.step.decidi.done': 'Il basilico sta di nuovo bene.',
-  'basil.learned.1': 'Un sensore dice ciò che a occhio non si vede.',
-  'basil.learned.2': 'Anche troppa acqua fa male a una pianta.',
+  'basil.learned.1': 'leggere un sensore per sapere ciò che a occhio non si vede.',
+  'basil.learned.2': 'dare a una pianta l’acqua giusta, né poca né troppa.',
 };
