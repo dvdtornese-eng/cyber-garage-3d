@@ -11,5 +11,12 @@ export default {
     source: 'https://polyhaven.com/models',
   },
   budget: { triangles: 96_000, kilobytes: 3000, textureSize: 512 },
-  nodes: ['foglio-colori', 'vertici-colori', 'luci', 'vetro', 'vertici-cortile-colori'],
+  nodes: [
+    'foglio-colori',
+    'vertici-colori',
+    'luci',
+    'vetro',
+    'vertici-cortile-colori',
+    'vertici-cortile-foglie',
+  ],
 } satisfies ModelDefinition;
