@@ -59,7 +59,8 @@ type Quad = [Point3, Point3, Point3, Point3];
 /** Aggiunge un pezzo alla mesh di pietra, legno e metallo. */
 type Piece = (geometry: BufferGeometry, color: string, kind: SurfaceKind) => void;
 
-export function buildGround(world: Group, _solid: Batch): void {
+/** `near`: dove vanno erba alta, cordoli e ferri, che da lontano non si distinguono. */
+export function buildGround(world: Group, _solid: Batch, near = world): void {
   const maps = textures();
   const built: BufferGeometry[] = [];
   const led: BufferGeometry[] = [];
@@ -75,7 +76,7 @@ export function buildGround(world: Group, _solid: Batch): void {
   manholeRound(piece, -3.9, 11.2, Y.plaza);
   manholeSquare(piece, 1.3, 5.2, Y.avenue);
   ledLines(piece, led);
-  tufts(world);
+  tufts(near);
 
   const details = new Mesh(
     merge(built),
@@ -86,7 +87,8 @@ export function buildGround(world: Group, _solid: Batch): void {
   // Il rosso resta quasi a zero, così il ciano non sbianca.
   const light = new Color().setRGB(0.015, 1.15, 1.9);
   // Senza mappa dei toni resta ciano anche quando si disegna direttamente.
-  world.add(details, new Mesh(merge(led), new MeshBasicMaterial({ color: light, toneMapped: false })));
+  near.add(details);
+  world.add(new Mesh(merge(led), new MeshBasicMaterial({ color: light, toneMapped: false })));
 }
 
 /* ---------------------------------------------------------------- geometrie */

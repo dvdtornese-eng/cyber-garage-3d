@@ -22,7 +22,7 @@ const createOutlook: OutlookFactory = () => {
 
   const solid = new Batch();
   const glow = new Batch();
-  buildGround(object, solid);
+  buildGround(object, solid, details);
   const fountain = buildFountain(object, solid, solid, glow);
   const globe = buildGlobe(object);
   buildSurroundings(object);

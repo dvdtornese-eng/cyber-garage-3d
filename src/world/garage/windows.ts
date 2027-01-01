@@ -2,6 +2,8 @@
 
 import {
   Box3,
+  Color,
+  Float32BufferAttribute,
   FrontSide,
   Frustum,
   InstancedBufferAttribute,
@@ -21,6 +23,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { PlacedRoom } from '../../contracts';
+import { CONCRETE } from '../campus/facade-kit';
 
 /** I muri finiscono dietro i vetri; in cima un filo di parapetto. */
 const THICK = 0.45;
@@ -49,13 +52,15 @@ interface Pane {
 /** Ogni triangolo del vetro conta da sé: una stanza può avere finestre su più pareti in una mesh sola. */
 export function panesOf(glass: Mesh): Pane[] {
   glass.updateWorldMatrix(true, false);
-  const { index, attributes } = (glass.geometry as BufferGeometry).clone().applyMatrix4(glass.matrixWorld);
+  const { index, attributes } = glass.geometry as BufferGeometry;
   const position = attributes.position!;
   const panes: Pane[] = [];
   const triangle = new Triangle();
   for (let i = 0; i < (index ?? position).count; i += 3) {
     const [a, b, c] = [0, 1, 2].map((k) => index?.getX(i + k) ?? i + k) as [number, number, number];
     triangle.setFromAttributeAndIndices(position, a, b, c);
+    // Un vertice alla volta: in un modello compresso le posizioni sono interi e in metri non ci starebbero.
+    for (const corner of [triangle.a, triangle.b, triangle.c]) corner.applyMatrix4(glass.matrixWorld);
     panes.push({
       box: new Box3().setFromPoints([triangle.a, triangle.b, triangle.c]),
       inward: triangle.getNormal(new Vector3()),
@@ -205,6 +210,10 @@ export function placeOutside(outside: Object3D, rooms: readonly PlacedRoom[]): (
   };
 }
 
+/** Lato dei pannelli di cemento, come sulla facciata, e fondo scuro dei giunti. */
+const PANEL = 1.4;
+const JOINT = '#6c655a';
+
 /** I muri visti da fuori, solo dove non c'è un'altra stanza. Guardano in fuori: da dentro non si disegnano. */
 export function outerWalls(rooms: readonly PlacedRoom[]): Mesh {
   const inRoom = (x: number, z: number) =>
@@ -212,6 +221,20 @@ export function outerWalls(rooms: readonly PlacedRoom[]): Mesh {
       ({ min, max }) => x > min[0] - THICK && x < max[0] + THICK && z > min[1] - THICK && z < max[1] + THICK,
     );
   const walls: PlaneGeometry[] = [];
+  const tint = new Color();
+  const add = (width: number, height: number, color: string, move: (plane: PlaneGeometry) => void) => {
+    const plane = new PlaneGeometry(width, height);
+    tint.set(color);
+    plane.setAttribute(
+      'color',
+      new Float32BufferAttribute(
+        [0, 1, 2, 3].flatMap(() => tint.toArray()),
+        3,
+      ),
+    );
+    move(plane);
+    walls.push(plane);
+  };
   for (const { min, max } of rooms)
     for (const along of [0, 1] as const) {
       const across = along === 0 ? 1 : 0;
@@ -229,10 +252,23 @@ export function outerWalls(rooms: readonly PlacedRoom[]): Mesh {
           const [x, z] = along === 0 ? [(a + b) / 2, wall] : [wall, (a + b) / 2];
           if (along === 0 ? inRoom(x, z + out * 0.05) : inRoom(x + out * 0.05, z)) continue;
           const turn = along === 0 ? (out > 0 ? 0 : Math.PI) : (out * Math.PI) / 2;
-          walls.push(new PlaneGeometry(b - a, HEIGHT).rotateY(turn).translate(x, HEIGHT / 2, z));
+          add(b - a, HEIGHT, JOINT, (plane) => plane.rotateY(turn).translate(x, HEIGHT / 2, z));
+          const columns = Math.max(1, Math.round((b - a) / PANEL));
+          const wide = (b - a) / columns;
+          const rows = HEIGHT / PANEL;
+          for (let n = 0; n < columns * rows; n++) {
+            const [column, row] = [n % columns, Math.floor(n / columns)];
+            const tone = CONCRETE[(column * 7 + row * 5 + walls.length) % CONCRETE.length]!;
+            add(wide - 0.03, PANEL - 0.03, tone, (plane) =>
+              plane
+                .translate((column + 0.5) * wide - (b - a) / 2, (row + 0.5) * PANEL, 0.02)
+                .rotateY(turn)
+                .translate(x, 0, z),
+            );
+          }
         }
     }
-  const mesh = new Mesh(mergeGeometries(walls), new MeshStandardMaterial({ color: '#8d8478' }));
+  const mesh = new Mesh(mergeGeometries(walls), new MeshStandardMaterial({ vertexColors: true }));
   for (const wall of walls) wall.dispose();
   return mesh;
 }

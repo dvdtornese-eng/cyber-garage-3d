@@ -111,6 +111,8 @@ export interface AreaInstance {
   update?(delta: number): void;
   /** Fin dove si vede, in metri, se non dipende dal livello di qualità. */
   reach?: number;
+  /** Falso se da dove sta la camera un muro copre di sicuro quel punto. Assente: si vede tutto. */
+  sees?(x: number, z: number): boolean;
   /** Taglia tutto ciò che supera la sua quota: la vista dall'alto lo abbassa a CUT_HEIGHT. */
   cutaway?: Plane;
   /** Solo ciò che non sta nella scena: geometrie, materiali e texture della scena li libera il motore. */
