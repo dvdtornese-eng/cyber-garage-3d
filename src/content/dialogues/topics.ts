@@ -1,0 +1,126 @@
+// La forma di ogni conversazione: un saluto, le domande (uguali per tutti) e una risposta breve per ciascuna.
+// Da ogni risposta si torna alle domande o si saluta. I testi sono `dlg.<id>.<battuta>`.
+
+import type {
+  Condition,
+  DialogueChoice,
+  DialogueDefinition,
+  DialogueEffect,
+  DialogueNode,
+  CharacterAnimation,
+  Id,
+  TextKey,
+} from '../../contracts';
+
+const HUB = 'hub';
+const back: DialogueChoice = { textKey: 'dlg.common.back', next: HUB };
+const bye: DialogueChoice = { textKey: 'dlg.common.later', next: null };
+
+/** Una risposta a «Dove vado?» o «Dammi un indizio»: cambia con il punto della storia. */
+export interface Variant {
+  node: Id;
+  when?: readonly Condition[];
+}
+
+export interface Person {
+  /** Id del dialogo: dà il nome ai testi. */
+  id: Id;
+  /** Chi parla, se diverso dall'id del dialogo. */
+  speaker?: Id;
+  entries: DialogueDefinition['entries'];
+  /** Le battute di saluto: portano le stesse domande di `hub`. */
+  greetings: readonly Id[];
+  /** Effetti e gesti dei saluti che ne hanno. */
+  effects?: Readonly<Record<Id, readonly DialogueEffect[]>>;
+  waves?: readonly Id[];
+  /** Di queste, per ogni punto della storia ne vale una sola. */
+  where: readonly Variant[];
+  hint: readonly Variant[];
+  /** Il gioco a cui porta «Giochiamo», se ne ha uno. */
+  play?: { minigameId: Id; when?: readonly Condition[] };
+  /** Domande solo sue, con le loro battute. */
+  asks?: readonly DialogueChoice[];
+  nodes?: readonly DialogueNode[];
+  favour?: { entry: DialogueDefinition['entries'][number]; ask: DialogueChoice[]; nodes: DialogueNode[] };
+  project?: { ask: DialogueChoice[]; nodes: DialogueNode[] };
+}
+
+export function conversation(person: Person): DialogueDefinition {
+  const speaker = person.speaker ?? person.id;
+  const say = (id: Id, animation: CharacterAnimation = 'talk', rest: Partial<DialogueNode> = {}) => ({
+    id,
+    speaker,
+    animation,
+    textKey: `dlg.${person.id}.${id}` as TextKey,
+    ...rest,
+  });
+  const ask = (textKey: TextKey, node: Id, when?: readonly Condition[]): DialogueChoice => ({
+    textKey,
+    next: node,
+    ...(when ? { when } : {}),
+  });
+  const { play, favour, project } = person;
+  const questions: DialogueChoice[] = [
+    ask('dlg.common.who', 'who'),
+    ask('dlg.common.here', 'here'),
+    ...person.where.map((variant) => ask('dlg.common.where', variant.node, variant.when)),
+    ...person.hint.map((variant) => ask('dlg.common.hint', variant.node, variant.when)),
+    ...(play ? [ask('dlg.common.play', 'play', play.when)] : []),
+    ...(person.asks ?? []),
+    ...(favour?.ask ?? []),
+    ...(project?.ask ?? []),
+    bye,
+  ];
+  const answers: DialogueNode[] = [
+    ...['who', 'here', ...[...person.where, ...person.hint].map(({ node }) => node)].map((id) => say(id)),
+    ...(person.nodes ?? []),
+    ...(favour?.nodes ?? []),
+    ...(project?.nodes ?? []),
+  ];
+  return {
+    id: person.id,
+    entries: favour ? [favour.entry, ...person.entries] : person.entries,
+    nodes: [
+      ...[...person.greetings, HUB].map((id) =>
+        say(id, person.waves?.includes(id) ? 'wave' : 'talk', {
+          ...(person.effects?.[id] ? { effects: person.effects[id] } : {}),
+          choices: questions,
+        }),
+      ),
+      ...answers.map(closed),
+      // Il gioco si apre a dialogo finito: qui si può solo andare.
+      ...(play
+        ? [
+            say('play', 'wave', {
+              effects: [{ kind: 'play', minigameId: play.minigameId }],
+              choices: [{ textKey: 'dlg.common.go', next: null }],
+            }),
+          ]
+        : []),
+    ],
+  };
+}
+
+/** Ogni risposta offre di tornare alle domande o salutare; le battute concatenate tirano dritto. */
+function closed(node: DialogueNode): DialogueNode {
+  if (node.next) return node;
+  const own = (node.choices ?? []).filter((choice) => choice.next !== null);
+  return { ...node, choices: [...own, back, bye] };
+}
+
+/** Una battuta in più, per le domande solo di un personaggio. */
+export const answer = (
+  speaker: Id,
+  id: Id,
+  textKey: TextKey,
+  rest: Partial<DialogueNode> = {},
+): DialogueNode => ({
+  id,
+  speaker,
+  animation: 'talk',
+  textKey,
+  ...rest,
+});
+
+// Il file sta fra i dialoghi, che si raccolgono tutti: di suo non ne ha.
+export default [] satisfies DialogueDefinition[];
