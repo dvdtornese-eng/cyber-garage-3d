@@ -56,6 +56,8 @@ export const layout = {
   secrets: {
     /** Sgabello con la vecchia radio, oltre il capo della panchina di Tullio. */
     radio: [6, -5.7] as Point,
+    /** Dove BYTE saltella sulla canalina, dopo che la si è seguita. */
+    drainByte: [-2, 8.6] as Point,
     /** Schermo del portatile lasciato acceso sulla pedana a est. */
     laptop: { x: 24.14, z: 10.66, turn: 2.2 },
     /** Segno per terra sotto la ronda del drone. */
@@ -177,6 +179,18 @@ export default {
       secret: true,
       requires: [{ kind: 'discovered', discoveryId: 'la-fontana-chiede' }],
       actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'getti-a-tempo' }],
+    },
+    {
+      // A metà canalina: BYTE aspetta lì chi l'ha seguita tutta.
+      id: 'drain-byte',
+      labelKey: 'station.drain-byte',
+      position: at(layout.secrets.drainByte),
+      radius: 1.4,
+      labelHeight: 1.2,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'discovered', discoveryId: 'la-canalina' }],
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'salta-la-canalina' }],
     },
     {
       id: 'lawn-laptop',

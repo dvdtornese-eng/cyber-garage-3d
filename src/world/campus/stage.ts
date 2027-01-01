@@ -2,11 +2,20 @@
 // un'altra zona, una messa in piedi per l'occasione con gli stessi pezzi.
 
 import {
+  Box3,
   Color,
+  DirectionalLight,
   Group,
+  HemisphereLight,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
   Scene,
+  SkinnedMesh,
+  Vector3,
+  type BufferGeometry,
   type Camera,
   type Texture,
 } from 'three';
@@ -89,4 +98,115 @@ export function piazzaStage(setup: {
   buildPark(world, glow);
   sealBatches(world, solid, glass, glow);
   return { scene, fountain, release: () => disposeTree(scene) };
+}
+
+/** Per i giochi serali: si abbassa la luce della piazza (vetrine e lampioni restano). Torna la funzione che la rimette. */
+export function dimPiazza(scene: Scene, level: number): () => void {
+  const dimmed: [DirectionalLight | HemisphereLight, number][] = [];
+  scene.traverse((node) => {
+    if (node instanceof DirectionalLight || node instanceof HemisphereLight)
+      dimmed.push([node, node.intensity]);
+  });
+  const reflected = scene.environmentIntensity;
+  for (const [lamp, full] of dimmed) lamp.intensity = full * level;
+  scene.environmentIntensity = reflected * (0.4 + level * 0.6);
+  return () => {
+    for (const [lamp, full] of dimmed) lamp.intensity = full;
+    scene.environmentIntensity = reflected;
+  };
+}
+
+/** Un punto della piazza da sgombrare: centro e raggio. */
+export type Spot = readonly [x: number, z: number, radius: number];
+
+/**
+ * Pali, panchine e simili fra l'obiettivo e la scena si fanno da parte. Torna l'interruttore: `true` li
+ * toglie, `false` li rimette. Si prepara una volta: scambiare poi non crea niente.
+ * Gli oggetti a sé si nascondono; quelli fusi in un blocco unico hanno i vertici spinti sotto terra.
+ */
+export function setAside(scene: Scene, spots: readonly Spot[]): (away: boolean) => void {
+  const inside = (x: number, z: number): boolean =>
+    spots.some(([cx, cz, radius]) => Math.hypot(x - cx, z - cz) < radius);
+  const whole: Mesh[] = [];
+  const sunk: { attribute: Mesh['geometry']['attributes'][string]; at: number[]; y: number[] }[] = [];
+  const copies: { mesh: InstancedMesh; index: number; full: Matrix4; none: Matrix4 }[] = [];
+  const uses = new Map<BufferGeometry, number>();
+  const box = new Box3();
+  const point = new Vector3();
+  scene.updateMatrixWorld(true);
+  scene.traverse((node) => {
+    if (node instanceof Mesh) uses.set(node.geometry, (uses.get(node.geometry) ?? 0) + 1);
+  });
+  scene.traverse((node) => {
+    if (!(node instanceof Mesh) || node instanceof SkinnedMesh || !node.visible) return;
+    if (node instanceof InstancedMesh) {
+      for (let index = 0; index < node.count; index++) {
+        const full = new Matrix4();
+        node.getMatrixAt(index, full);
+        point.setFromMatrixPosition(full).applyMatrix4(node.matrixWorld);
+        if (inside(point.x, point.z))
+          copies.push({ mesh: node, index, full, none: full.clone().scale(new Vector3()) });
+      }
+      return;
+    }
+    box.setFromObject(node);
+    if (box.max.y < 0.12) return;
+    const corners = [box.min, box.max];
+    if (corners.every((a) => corners.every((b) => inside(a.x, b.z)))) {
+      whole.push(node);
+      return;
+    }
+    // Solo i blocchi non ruotati né scalati: lì «giù» è giù.
+    const e = node.matrixWorld.elements;
+    const straight = [e[0], e[5], e[10]].every((scale) => Math.abs(scale! - 1) < 1e-6);
+    if (!straight || uses.get(node.geometry)! > 1) return;
+    const attribute = node.geometry.getAttribute('position');
+    const at: number[] = [];
+    const y: number[] = [];
+    for (let i = 0; i < attribute.count; i++) {
+      if (attribute.getY(i) + e[13]! < 0.12) continue;
+      if (!inside(attribute.getX(i) + e[12]!, attribute.getZ(i) + e[14]!)) continue;
+      at.push(i);
+      y.push(attribute.getY(i));
+    }
+    if (at.length) sunk.push({ attribute, at, y });
+  });
+  let gone = false;
+  return (away) => {
+    if (away === gone) return;
+    gone = away;
+    for (const mesh of whole) mesh.visible = !away;
+    for (const { mesh, index, full, none } of copies) {
+      mesh.setMatrixAt(index, away ? none : full);
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    for (const { attribute, at, y } of sunk) {
+      for (let k = 0; k < at.length; k++) attribute.setY(at[k]!, away ? y[k]! - 20 : y[k]!);
+      if ('data' in attribute) attribute.data.needsUpdate = true;
+      else attribute.needsUpdate = true;
+    }
+  };
+}
+
+/**
+ * Chi sta fra l'obiettivo e la scena del gioco si fa da parte. `update` va chiamata a ogni fotogramma,
+ * `restore` alla chiusura.
+ */
+export function clearPeople(scene: Scene, inTheWay: (x: number, z: number) => boolean) {
+  const people: [SkinnedMesh, boolean][] = [];
+  scene.traverse((node) => {
+    if (node instanceof SkinnedMesh) people.push([node, node.visible]);
+  });
+  const spot = new Vector3();
+  return {
+    update(): void {
+      for (const [person] of people) {
+        person.getWorldPosition(spot);
+        if (inTheWay(spot.x, spot.z)) person.visible = false;
+      }
+    },
+    restore(): void {
+      for (const [person, shown] of people) person.visible = shown;
+    },
+  };
 }
