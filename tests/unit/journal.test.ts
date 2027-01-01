@@ -47,4 +47,9 @@ describe('Libretto', () => {
       'led-circuit',
     ]);
   });
+
+  it('ciò che si sa fare continua la frase dopo «So»', () => {
+    const texts = [...content.activities.values()].flatMap((activity) => activity.learnedKeys ?? []);
+    expect(texts.filter((key) => !/^\p{Ll}/u.test(content.texts.get(key)!))).toEqual([]);
+  });
 });

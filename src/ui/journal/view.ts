@@ -220,7 +220,12 @@ export function createJournal(game: GameContext): Journal {
     } else top.append(el('strong', '', t('journal.all-done')));
 
     const all = districts(save, game.content);
-    const nodes: Node[] = [top, campus(all), card(all)];
+    // La mappa a tutta pagina; a destra da dove continuare, il corso scelto e ciò che c'è d'altro.
+    const side = el('div', 'cg-journal-side');
+    side.append(top, card(all));
+    const sheet = el('div', 'cg-journal-map');
+    sheet.append(campus(all), side);
+    const nodes: Node[] = [sheet];
 
     const loose = all.flatMap((district) => district.loose);
     const favours = openFavours(save, game.content);
@@ -236,12 +241,12 @@ export function createJournal(game: GameContext): Journal {
         );
         asked.append(row);
       }
-      nodes.push(asked);
+      side.append(asked);
     }
     if (loose.length) {
       const other = el('section', 'cg-journal-favours');
       other.append(el('h3', '', t('journal.loose')), ...loose.map((item) => line(item)));
-      nodes.push(other);
+      side.append(other);
     }
     return nodes;
   }

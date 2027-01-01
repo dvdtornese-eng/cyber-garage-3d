@@ -66,3 +66,17 @@ test('Decidi: il basilico, con una scelta sbagliata e poi quella giusta', async 
   await page.screenshot({ path: info.outputPath('bene.png') });
   expect(problems).toEqual([]);
 });
+
+test('«Completalo per me» ripremuto mentre stampa salta alla fine senza andare avanti', async ({ page }) => {
+  const problems = await open(page, 'print-3d');
+  const help = page.locator('[data-key="mode-assisted"]');
+  const removing = page.getByText('Lascia raffreddare, poi togli il pezzo.').first();
+  // Sei passi: il sesto avvia la stampa, che cresce strato per strato.
+  for (let i = 0; i < 6; i++) await help.click();
+  await expect(removing).toBeVisible();
+  await help.click();
+  await expect(removing).toBeVisible();
+  await help.click();
+  await expect(removing).toBeHidden();
+  expect(problems).toEqual([]);
+});

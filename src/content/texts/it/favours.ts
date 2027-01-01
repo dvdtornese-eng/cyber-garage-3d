@@ -5,7 +5,7 @@ export default {
   'station.gino': 'Gino, il drone di Rocco',
   'gino.title': 'L’elica di Gino',
   'gino.summary': 'Trova l’elica che gira al contrario e fai alzare Gino.',
-  'gino.learned': 'Due eliche girano in un verso e due nell’altro: le diagonali vanno d’accordo.',
+  'gino.learned': 'che due eliche girano in un verso e due nell’altro.',
   'gino.module.title': 'L’elica al contrario',
   'gino.module.goal': 'Gino si alza da terra.',
   'gino.step.trova.task': 'Un’elica gira al contrario. Trovala e mettila per il verso giusto.',

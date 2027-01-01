@@ -453,7 +453,7 @@ for node in scene.collection.objects:
 xs = [p.dot(right) for p in points]
 ys = [p.dot(up) for p in points]
 span_x, span_y = max(xs) - min(xs), max(ys) - min(ys)
-camera_data.ortho_scale = max(span_x, span_y * WIDTH / HEIGHT) * 1.015
+camera_data.ortho_scale = max(span_x, span_y * WIDTH / HEIGHT) * 1.035
 camera.location = right * (max(xs) + min(xs)) / 2 + up * (max(ys) + min(ys)) / 2 + back * 120
 bpy.context.view_layer.update()
 
@@ -555,11 +555,17 @@ for index, subject in enumerate(SUBJECTS):
 png = os.path.join('/tmp', 'libretto-mappa.png')
 scene.render.filepath = png
 bpy.ops.render.render(write_still=True)
-from PIL import Image
+from PIL import Image, ImageChops
 
 picture = Image.open(png).convert('RGBA')
 # L'alone appena percettibile del piano d'appoggio sulla carta sembra una macchia: si toglie.
 alpha = picture.getchannel('A').point(lambda value: 0 if value < 40 else min(255, int((value - 40) * 255 / 215)))
+# Verso il bordo l'ombra sfuma: non finisce mai con un taglio netto.
+fade = Image.new('L', picture.size)
+fade.putdata(
+    [round(255 * min(1, min(x, y, WIDTH - 1 - x, HEIGHT - 1 - y) / 28)) for y in range(HEIGHT) for x in range(WIDTH)]
+)
+alpha = ImageChops.multiply(alpha, fade)
 picture.putalpha(alpha)
 picture.save(IMAGE, 'WEBP', quality=int(os.environ.get('QUALITY', '72')), method=6, alpha_quality=70)
 print('immagine', os.path.getsize(IMAGE), 'byte')

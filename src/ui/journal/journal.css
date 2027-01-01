@@ -1,7 +1,7 @@
 /* Il Libretto è un oggetto: copertina arancione, linguette e pagine di carta tecnica. */
 dialog.cg-journal {
-  width: min(70rem, 94vw);
-  height: min(46rem, 92vh);
+  width: min(80rem, 98vw);
+  height: min(46rem, 96vh);
   padding: 1rem 1.2rem;
   border: 0;
   font-family: var(--font-ui);
@@ -89,13 +89,24 @@ dialog.cg-journal::backdrop {
   color: #2b241d;
   box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.25);
 }
-.cg-journal-continue {
+.cg-journal-map {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.8rem;
-  margin-bottom: 0.9rem;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.cg-journal-side {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.cg-journal-continue {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.7rem 0.9rem;
 }
 .cg-journal-continue div {
   display: flex;
@@ -105,7 +116,6 @@ dialog.cg-journal::backdrop {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  margin-top: 0.9rem;
 }
 .cg-journal-dark {
   opacity: 0.6;
@@ -113,9 +123,9 @@ dialog.cg-journal::backdrop {
 /* La mappa stampata: l'immagine, e sopra finestre, ombre e cartellini nei posti calcolati con lei. */
 .cg-campus {
   position: relative;
-  /* Sta tutta nella pagina, con la riga sopra e la scheda sotto. */
-  width: min(100%, 66rem, max(30rem, calc((min(92vh, 46rem) - 17rem) * 1.875)));
-  margin: 0 auto;
+  /* Larga quanto può, senza uscire dalla pagina in altezza. */
+  flex: 0 1 max(30rem, calc((min(96vh, 46rem) - 13rem) * 1.875));
+  max-width: 100%;
   aspect-ratio: 1200 / 640;
 }
 .cg-campus img,
@@ -193,12 +203,9 @@ dialog.cg-journal::backdrop {
 }
 .cg-campus-card {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem 1.4rem;
-  min-height: 2.6rem;
-  margin-top: 0.4rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
 }
 .cg-campus-card p {
   margin: 0;
