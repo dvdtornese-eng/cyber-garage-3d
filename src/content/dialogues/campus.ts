@@ -1,5 +1,6 @@
 import type { Condition, DialogueDefinition } from '../../contracts';
 import { NEWS_FLAG } from '../../npc/logic/campus';
+import { favourTalk } from '../../npc/logic/favours';
 import { projectTalk } from '../../npc/logic/projects';
 
 const flag = (name: string): Condition => ({ kind: 'flag', flag: name });
@@ -77,9 +78,15 @@ const pixel: DialogueDefinition = {
   ],
 };
 
+const nivesBasil = favourTalk('nives', 'basil', 'il-basilico-ha-sete', {
+  kind: 'activity-completed',
+  activityId: 'basil-water',
+});
+
 const nives: DialogueDefinition = {
   id: 'nives',
   entries: [
+    nivesBasil.entry,
     { nodeId: 'done', when: [ledDone, flag('met-nives')] },
     { nodeId: 'again', when: [flag('met-nives')] },
     { nodeId: 'hello' },
@@ -93,6 +100,7 @@ const nives: DialogueDefinition = {
       effects: [met('nives')],
       choices: [
         { textKey: 'dlg.nives.ask-sensors', next: 'sensors' },
+        ...nivesBasil.ask,
         { textKey: 'dlg.common.later', next: null },
       ],
     },
@@ -104,6 +112,7 @@ const nives: DialogueDefinition = {
       choices: [
         { textKey: 'dlg.nives.ask-sensors', next: 'sensors' },
         { textKey: 'dlg.nives.ask-start', next: 'start' },
+        ...nivesBasil.ask,
         { textKey: 'dlg.common.later', next: null },
       ],
     },
@@ -114,6 +123,7 @@ const nives: DialogueDefinition = {
       textKey: 'dlg.nives.done',
       choices: [
         { textKey: 'dlg.nives.ask-sensors', next: 'sensors' },
+        ...nivesBasil.ask,
         { textKey: 'dlg.common.thanks', next: null },
       ],
     },
@@ -128,6 +138,7 @@ const nives: DialogueDefinition = {
       ],
     },
     { id: 'start', speaker: 'nives', animation: 'talk', textKey: 'dlg.nives.start' },
+    ...nivesBasil.nodes,
   ],
 };
 

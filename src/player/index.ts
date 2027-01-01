@@ -17,6 +17,7 @@ import { frameSpeaker, type Framing } from './framing';
 import { profiles, type Profile } from './obstacles';
 import { inside, occluders } from './occluders';
 import { createOverview } from './overview';
+import { REACH as CLEAR, seeThrough, thinScene } from './see-through';
 import { glance, type Glance } from './stations';
 
 const WALK = 2.2;
@@ -24,6 +25,7 @@ const RUN = 4.8;
 /** Passo svelto di chi segue il percorso scelto dall'alto. */
 const ROUTE = 3.6;
 const HEAD = 1.45;
+const CHEST = 0.95;
 const SNEAK = 1.4;
 /** Quanto si abbassa lo sguardo da accovacciati. */
 const DUCK = 0.5;
@@ -415,6 +417,8 @@ const createPlayer: SystemFactory = (game) => {
     const lookZ = focus.z + (seen.target[2] - focus.z) * lean;
     camera.lookAt(lookX, lookY, lookZ);
     overview.apply(delta, instant);
+    // Dall'alto e nei dialoghi nulla si dirada.
+    seeThrough.value.set(feet[0], feet[1] + CHEST, feet[2], overview.open || talking ? 0 : CLEAR);
 
     const wanted = talking && !overview.open ? 1 : 0;
     close += (wanted - close) * (instant ? 1 : damp(6, delta));
@@ -453,6 +457,7 @@ const createPlayer: SystemFactory = (game) => {
       pressed = '';
       returning = false;
       overview.enter(definition, instance.cutaway);
+      thinScene(instance.scene, arrival.position[1]);
       updateGates();
       point.x = arrival.position[0];
       point.z = arrival.position[2];
@@ -477,6 +482,7 @@ const createPlayer: SystemFactory = (game) => {
 
     areaLeaving() {
       drag = null;
+      seeThrough.value.w = 0;
       if (overview.open) game.events.emit('overview:changed', { open: false });
       overview.leave();
       navigator = null;
