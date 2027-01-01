@@ -1,0 +1,266 @@
+// La fila vera sotto la pergola, vista da dentro: le lampadine del livello appese al suo filo, la presa,
+// la sonda e le mollette dove il buio ha risposto.
+
+import {
+  AdditiveBlending,
+  BoxGeometry,
+  Color,
+  ConeGeometry,
+  Group,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Scene,
+  SphereGeometry,
+  TorusGeometry,
+  Vector3,
+  type Texture,
+} from 'three';
+import type { QualityProfile, TextKey } from '../../contracts';
+import { buildBulbs, bulbAt, FILA, FILA_NAME, filaAt } from '../../world/campus/fila';
+import { canvasTexture } from '../../world/campus/kit';
+import { clearPeople, dimPiazza, piazzaStage } from '../../world/campus/stage';
+import type { Run } from './logic';
+
+/** Quanto è larga a schermo la parte da tenere in vista, metà per parte, in metri. */
+const HALF = 4.1;
+const EYE = { x: FILA.x - 5.4, y: 1.9, z: (FILA.from + FILA.to) / 2 };
+/** Lampadine al secondo mentre la corrente corre. */
+const FLOW = 45;
+
+const ORANGE = '#ff9a2e';
+const WARM = new Color('#ff9d33').multiplyScalar(1.5);
+const NONE = new Color(0);
+
+function haloTexture() {
+  return canvasTexture(64, 64, (paint) => {
+    const light = paint.createRadialGradient(32, 32, 0, 32, 32, 32);
+    light.addColorStop(0, 'rgba(255,255,255,0.85)');
+    light.addColorStop(0.3, 'rgba(255,255,255,0.3)');
+    light.addColorStop(1, 'rgba(255,255,255,0)');
+    paint.fillStyle = light;
+    paint.fillRect(0, 0, 64, 64);
+  });
+}
+
+/** Ciò che lo schermo deve mostrare oltre a quel che dice la partita. */
+export interface Show {
+  /** La lampadina sotto il segno. */
+  cursor: number;
+  calm: boolean;
+  /** `null` finché si gioca; poi se si è indovinato. */
+  ending: boolean | null;
+}
+
+export interface BulbView {
+  readonly scene: Scene;
+  readonly camera: PerspectiveCamera;
+  readonly contact: number;
+  /** La lampadina più vicina al punto dello schermo (da -1 a 1), o -1 se si è lontani dalla fila. */
+  pick(x: number, y: number): number;
+  draw(run: Run, show: Show, delta: number): void;
+  dispose(): void;
+}
+
+export function createBulbView(
+  count: number,
+  tests: number,
+  setup: { quality: QualityProfile; reflections: Texture; t(key: TextKey): string },
+  reducedMotion: boolean,
+): BulbView {
+  const camera = new PerspectiveCamera(46, 16 / 9, 0.1, 400);
+  camera.position.set(EYE.x, EYE.y, EYE.z);
+  camera.lookAt(FILA.x, 2.4, EYE.z);
+  camera.updateMatrixWorld();
+  const stage = piazzaStage({ camera, ...setup });
+  const { scene } = stage;
+  const restoreLight = dimPiazza(scene, 0.3);
+  const people = clearPeople(scene, (x, z) => x > EYE.x - 1 && x < FILA.x + 0.5 && z > 4 && z < 14);
+  const own = scene.getObjectByName(FILA_NAME);
+  if (own) own.visible = false;
+
+  const world = new Group();
+  scene.add(world);
+  // Più ce ne sono, più sono piccole.
+  const size = count <= 10 ? 2.4 : count <= 16 ? 2 : count <= 24 ? 1.7 : count <= 32 ? 1.45 : 1.3;
+  const bulbs = buildBulbs(count, size);
+  world.add(bulbs.group);
+
+  const matrix = new Matrix4();
+  const hidden = new Matrix4().makeScale(0, 0, 0);
+
+  const halo = haloTexture();
+  const halos = new InstancedMesh(
+    new PlaneGeometry(0.26 + 0.1 * size, 0.26 + 0.1 * size).rotateY(-Math.PI / 2),
+    new MeshBasicMaterial({
+      map: halo,
+      transparent: true,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    }),
+    count,
+  );
+  for (let i = 0; i < count; i++) {
+    halos.setMatrixAt(i, matrix.makeTranslation(bulbs.points[i]!));
+    halos.setColorAt(i, NONE);
+  }
+
+  // In modalità tranquilla le escluse si coprono col loro cappuccio di tela.
+  const caps = new InstancedMesh(
+    new ConeGeometry(0.06 * size, 0.13 * size, 10, 1, true),
+    new MeshStandardMaterial({ color: '#7c8a6a', roughness: 0.95, side: 2 }),
+    count,
+  );
+  for (let i = 0; i < count; i++) caps.setMatrixAt(i, hidden);
+
+  // La presa: una scatola sul palo, con la sua spia.
+  const plug = new Group();
+  const box = new Mesh(
+    new BoxGeometry(0.16, 0.22, 0.16),
+    new MeshStandardMaterial({ color: '#2a2d31', roughness: 0.5, metalness: 0.4 }),
+  );
+  const led = new Mesh(
+    new SphereGeometry(0.022, 10, 8),
+    new MeshBasicMaterial({ color: new Color('#a8f030').multiplyScalar(1.8) }),
+  );
+  led.position.set(-0.09, 0.04, 0);
+  plug.add(box, led);
+  filaAt(0.02, plug.position);
+  plug.position.y -= 0.08;
+
+  // La sonda: una pinza arancione a cavallo del filo, con la spia che risponde.
+  const clip = new Group();
+  const jaw = new Mesh(
+    new BoxGeometry(0.09, 0.15, 0.065),
+    new MeshStandardMaterial({ color: ORANGE, roughness: 0.45 }),
+  );
+  const answer = new MeshBasicMaterial();
+  const eye = new Mesh(new SphereGeometry(0.03, 10, 8), answer);
+  eye.position.set(-0.055, 0.03, 0);
+  clip.add(jaw, eye);
+  clip.visible = false;
+
+  const pegs = new InstancedMesh(
+    new BoxGeometry(0.035, 0.17, 0.05),
+    new MeshStandardMaterial({ color: '#b8402c', roughness: 0.6 }),
+    tests,
+  );
+  for (let i = 0; i < tests; i++) pegs.setMatrixAt(i, hidden);
+
+  const ring = new Mesh(
+    new TorusGeometry(0.05 + 0.028 * size, 0.008, 8, 28).rotateY(Math.PI / 2),
+    new MeshBasicMaterial({ color: new Color(ORANGE).multiplyScalar(1.5) }),
+  );
+  world.add(halos, caps, plug, clip, pegs, ring);
+
+  const state = new Int8Array(count).fill(-1);
+  const light = (index: number, on: boolean): void => {
+    if (state[index] === Number(on)) return;
+    state[index] = Number(on);
+    bulbs.set(index, on);
+    halos.setColorAt(index, on ? WARM : NONE);
+    halos.instanceColor!.needsUpdate = true;
+  };
+  for (let i = 0; i < count; i++) light(i, false);
+
+  const spot = new Vector3();
+  let aspect = 0;
+  let flow = 0;
+  let clock = 0;
+  let probed = 0;
+
+  /** Il punto del filo fra la lampadina `at` e la successiva. */
+  const between = (at: number, out: Vector3) => filaAt(bulbAt(at + 0.5, count), out);
+
+  return {
+    scene,
+    camera,
+    contact: 0.3,
+    pick(x, y) {
+      let best = -1;
+      // Le distanze in altezza di schermo: la fila è stretta in orizzontale, larga di tolleranza in verticale.
+      let near = 0.2;
+      for (let i = 0; i < count; i++) {
+        spot.copy(bulbs.points[i]!).project(camera);
+        const d = Math.hypot((spot.x - x) * camera.aspect, (spot.y - y) * 0.6);
+        if (d < near) {
+          near = d;
+          best = i;
+        }
+      }
+      return best;
+    },
+    draw(run, { cursor, calm, ending }, delta) {
+      if (camera.aspect !== aspect) {
+        aspect = camera.aspect;
+        camera.fov = (2 * Math.atan(HALF / (FILA.x - EYE.x) / aspect) * 180) / Math.PI;
+        camera.updateProjectionMatrix();
+      }
+      people.update();
+      clock += delta;
+
+      // La corrente arriva fin dove si sa che è sano; con la risposta giusta, fino in fondo.
+      let want = run.low;
+      const last = run.probes[run.probes.length - 1];
+      if (ending !== null) want = count;
+      flow = reducedMotion ? want : Math.min(want, flow + FLOW * delta);
+      const blink = reducedMotion || Math.floor(clock * 4) % 2 === 0;
+      for (let i = 0; i < count; i++) {
+        let on = i < flow;
+        // La colpevole: riparata se si è trovata, altrimenti lampeggia.
+        if (ending === false && i === run.broken) on = blink && clock < 60;
+        light(i, on);
+        const out = calm && ending === null && i > run.high;
+        caps.setMatrixAt(
+          i,
+          out
+            ? matrix.makeTranslation(bulbs.points[i]!.x, bulbs.points[i]!.y + 0.02, bulbs.points[i]!.z)
+            : hidden,
+        );
+      }
+      caps.instanceMatrix.needsUpdate = true;
+
+      if (run.probes.length !== probed) {
+        probed = run.probes.length;
+        clip.visible = true;
+        between(last!, clip.position);
+        answer.color.set(run.broken > last! ? '#a8f030' : '#ff5a36').multiplyScalar(1.8);
+        let pegged = 0;
+        for (let k = 0; k < probed; k++) {
+          const at = run.probes[k]!;
+          if (run.broken > at) continue;
+          between(at, spot);
+          pegs.setMatrixAt(pegged++, matrix.makeTranslation(spot.x, spot.y + 0.07, spot.z));
+        }
+        pegs.instanceMatrix.needsUpdate = true;
+      }
+      if (ending !== null) clip.visible = false;
+
+      ring.visible = ending === null || (ending && clock < 60);
+      ring.position.copy(bulbs.points[ending ? run.broken : cursor]!);
+    },
+    dispose() {
+      people.restore();
+      restoreLight();
+      if (own) own.visible = true;
+      scene.remove(world);
+      bulbs.dispose();
+      for (const mesh of [halos, caps, pegs]) {
+        mesh.geometry.dispose();
+        (mesh.material as MeshBasicMaterial).dispose();
+        mesh.dispose();
+      }
+      for (const mesh of [box, led, jaw, eye, ring]) {
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+      }
+      halo.dispose();
+      stage.release();
+    },
+  };
+}

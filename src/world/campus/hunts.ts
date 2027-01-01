@@ -6,6 +6,17 @@ import { layout, roverSpot } from '../../content/areas/campus';
 import { droneAt } from './life';
 
 const SECTORS = 8;
+
+/** Il posto sul divano ovest della pergola, rivolto a est. */
+const PERGOLA_SEAT = {
+  position: [
+    layout.lounge.center[0] + layout.sofas[0]![0] + 0.1,
+    0,
+    layout.lounge.center[1] + layout.sofas[0]![1],
+  ],
+  heading: Math.PI / 2,
+  view: Math.PI / 2,
+} satisfies { position: [number, number, number]; heading: number; view: number };
 /** Riusato a ogni fotogramma. */
 const drone: [number, number] = [0, 0];
 
@@ -70,6 +81,10 @@ export function followDrain(from: number, x: number, z: number): number | 'done'
 export function watchHunts(game: GameContext) {
   let posture: Posture = 'stand';
   const off = game.events.on('player:posture', (event) => (posture = event.posture));
+  // Sotto la pergola ci si siede davvero: sul divano, guardando la fila di lampadine.
+  const offSeat = game.events.on('discovery:found', ({ discoveryId }) => {
+    if (discoveryId === 'la-fila-spenta') game.events.emit('player:sit', PERGOLA_SEAT);
+  });
   const visited = new Set<number>();
   const found = (id: string) => id in game.save.state.discoveries;
   let still = 0;
@@ -103,6 +118,9 @@ export function watchHunts(game: GameContext) {
       if (!found('il-drone-in-ronda') && ducks(posture, x, z, time, game.reducedMotion))
         game.discover('il-drone-in-ronda');
     },
-    dispose: off,
+    dispose() {
+      off();
+      offSeat();
+    },
   };
 }
