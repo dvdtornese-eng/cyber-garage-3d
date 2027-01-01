@@ -1,5 +1,6 @@
 import type { NpcDefinition, Pose, RoomDefinition, RoutineStep, Vec3 } from '../../contracts';
 import { SEATS } from '../rooms/garage-break';
+import { post, type Post } from '../../animation/gesture';
 import drones, { BUILD_BENCH, CONSOLE } from '../rooms/garage-drones';
 import ideas, { CHAIRS, TABLE } from '../rooms/garage-ideas';
 import network, { NET_BENCH, PEDESTAL } from '../rooms/garage-network';
@@ -62,6 +63,33 @@ const NET_DOOR = at(9.7, -11.2);
 const WALL_MAP = at(-19.1, -0.6);
 const BRAIN = inRoom(ideas, TABLE.x + TABLE.radius + 0.6, TABLE.z + 0.9);
 const CODE_DESK = inRoom(ideas, CHAIRS[1][0], CHAIRS[1][1] + 0.75);
+/** Davanti al distributore e al bancone dell'area pausa. */
+const VENDING = at(14.3, -4.4);
+const COUNTER_SPOT = at(15.9, -4.4);
+
+/** Dove ognuno sta quando fa qualcosa di preciso: le mani raccontano il lavoro di quel posto. */
+export const POSTS: readonly Post[] = [
+  post('byte', at(-4, 3.5), 'count'),
+  post('byte', at(-4, -1.5), 'scan'),
+  post('byte', at(-15, 2.2), 'scan'),
+  post('byte', at(-4, 0), 'scan'),
+  post('ada', at(-5.7, -15), 'solder'),
+  post('ada', VENDING, 'press'),
+  post('ada', at(13.6, -0.6), 'sip'),
+  post('rocco', ARM_BENCH, 'assemble'),
+  post('rocco', ARM_CELL, 'press'),
+  post('rocco', at(-2, -5.2), 'assemble'),
+  post('amal-studio', WALL_MAP, 'draw'),
+  post('amal-studio', CODE_DESK, 'type'),
+  post('miro-rete', NET_TABLE, 'assemble', 'work'),
+  post('miro-rete', LOCK, 'press'),
+  post('lina', COUNTER_SPOT, 'press'),
+  post('lina', DESK_SEAT.position, 'type', 'sit-work'),
+  post('teo', TEST_PRINTS, 'assemble'),
+  post('teo', VENDING, 'press'),
+  post('tullio-droni', DRONE_BENCH, 'assemble', 'work'),
+  post('tullio-droni', PILOT, 'pilot'),
+];
 
 /** Aspetto di chi usa il modello degli avatar: capelli e colori dei materiali. */
 export const STYLES: Readonly<Record<string, string>> = { lina: 'ponytail', teo: 'curly' };
@@ -93,14 +121,7 @@ export default [
     modelId: 'npc-ada',
     // Lavora al banco del LED, poi va a prendersi da bere nell'area pausa.
     start: { position: at(-5.7, -15), heading: NORTH },
-    routine: [
-      work(30, NORTH),
-      to(14.3, -4.4),
-      work(5, NORTH),
-      to(13.6, -0.6),
-      wait(14, -EAST),
-      to(-5.7, -15),
-    ],
+    routine: [work(30, NORTH), step(VENDING), work(5, NORTH), to(13.6, -0.6), wait(14, -EAST), to(-5.7, -15)],
     dialogueId: 'ada',
   },
   {
@@ -169,7 +190,7 @@ export default [
     start: TABLE_SEAT,
     routine: [
       sit(45, TABLE_SEAT),
-      to(15.9, -4.4),
+      step(COUNTER_SPOT),
       work(5, NORTH),
       // Un po' di codice alla scrivania dello studio.
       go(DESK_SEAT),
@@ -190,7 +211,7 @@ export default [
       work(45, 0),
       go(SOFA_SEAT),
       sit(40, SOFA_SEAT),
-      to(14.3, -4.4),
+      step(VENDING),
       work(4, NORTH),
       step(TEST_PRINTS),
     ],

@@ -1,4 +1,5 @@
 import type { NpcDefinition, RoutineStep, Vec3 } from '../../contracts';
+import { post, type Post } from '../../animation/gesture';
 
 const stay = (
   seconds: number,
@@ -19,6 +20,14 @@ const npc = (id: string, start: Vec3, heading: number, routine: RoutineStep[]): 
 
 const EAST = Math.PI / 2;
 const WEST = -Math.PI / 2;
+
+/** Dove ognuno sta quando fa qualcosa di preciso. */
+export const POSTS: readonly Post[] = [
+  post('pixel', [4, 0, 4], 'paint'),
+  post('nives', [-9, 0, -1], 'tend'),
+  post('nives', [-14, 0, -6], 'tend'),
+  post('amal', [9, 0, 8], 'sketch'),
+];
 
 export default [
   // Vicino all'arrivo, appena fuori dal viale: è la prima che si incontra.
