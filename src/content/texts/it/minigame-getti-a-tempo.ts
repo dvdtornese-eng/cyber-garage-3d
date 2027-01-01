@@ -3,7 +3,7 @@ export default {
   'mg-jets.title': 'Getti a tempo',
   'mg-jets.rule': 'Premi quando il getto tocca l’anello di luce.',
   'mg-jets.place': 'La fontana del campus',
-  'mg-jets.record': '{n} getti di fila',
+  'mg-jets.record': 'Getti di fila: {n}',
   'mg-jets.help': 'Clic o Spazio, quando la goccia è dentro l’anello.',
   'mg-jets.count': 'Presi {hit} · ne servono {need}',
   'mg-jets.streak': 'Di fila {n}',

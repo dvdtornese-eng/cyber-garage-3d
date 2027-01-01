@@ -15,7 +15,11 @@ const create: ShellFactory = (context: ShellContext) => {
   const { host, t } = context;
   const play = chart(context.level, context.calm, context.seed);
   const state = startJets(play);
-  const view = createJetsView(play, context.environment('day'), context.reducedMotion);
+  const view = createJetsView(
+    play,
+    { quality: context.quality, reflections: context.environment('day'), t },
+    context.reducedMotion,
+  );
 
   const count = make('p');
   const streak = make('p');

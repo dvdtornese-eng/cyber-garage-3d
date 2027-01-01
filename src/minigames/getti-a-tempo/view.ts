@@ -1,5 +1,5 @@
-// La fontana vera, di sera e dal basso: la stessa pietra e la stessa acqua della piazza, con i getti che
-// salgono uno alla volta verso un anello di luce.
+// La fontana vera, nella piazza vera: si guarda dal basso verso il Garage, e i getti salgono uno alla
+// volta verso un anello di metallo con un filo di luce.
 
 import {
   AdditiveBlending,
@@ -16,6 +16,7 @@ import {
   PerspectiveCamera,
   QuadraticBezierCurve3,
   Scene,
+  SkinnedMesh,
   SphereGeometry,
   Sprite,
   SpriteMaterial,
@@ -25,11 +26,11 @@ import {
   type Material,
   type Texture,
 } from 'three';
+import type { QualityProfile, TextKey } from '../../contracts';
 import { layout } from '../../content/areas/campus';
-import { withSurfaces } from '../../rendering/surfaces';
-import { buildFountain, jetGeometry, nozzleAt, waterMaterial } from '../../world/campus/features-fountain';
-import { plazaFloor } from '../../world/campus/ground';
-import { Batch, C, canvasTexture, random } from '../../world/campus/kit';
+import { jetGeometry, nozzleAt, waterMaterial } from '../../world/campus/features-fountain';
+import { canvasTexture, random } from '../../world/campus/kit';
+import { piazzaStage } from '../../world/campus/stage';
 import { NOZZLES, type Chart, type JetsState } from './logic';
 
 /** Da che parte stanno gli ugelli del gioco, in radianti dal lato di chi guarda: sinistra e destra, a coppie. */
@@ -42,68 +43,23 @@ const SEGMENTS = 24;
 /** Indici di un tratto del tubo (5 facce). */
 const PER_SEGMENT = 5 * 6;
 const DROPS = 40;
+/** Quota dello specchio d'acqua, per il riflesso dell'anello. */
+const WATER = 0.595;
 
 const CYAN = '#6fe0ff';
 const LIME = '#a8f030';
 const ORANGE = '#ff9a2e';
 
-/** Cielo della sera con le sagome dei palazzi, le finestre accese e le chiome. */
-function eveningTexture(): CanvasTexture {
-  return canvasTexture(1024, 576, (paint) => {
-    const rand = random(41);
-    const sky = paint.createLinearGradient(0, 0, 0, 430);
-    sky.addColorStop(0, '#111938');
-    sky.addColorStop(0.6, '#43406a');
-    sky.addColorStop(0.85, '#b9706a');
-    sky.addColorStop(1, '#e8a86c');
-    paint.fillStyle = sky;
-    paint.fillRect(0, 0, 1024, 576);
-    // Due file di palazzi: dietro più chiari, davanti più scuri.
-    for (const [base, color, lit] of [
-      [330, '#2b2b48', 0.25],
-      [375, '#191c2e', 0.4],
-    ] as const)
-      for (let x = -20; x < 1044;) {
-        const width = 60 + rand() * 90;
-        const top = base - 40 - rand() * 90;
-        paint.fillStyle = color;
-        paint.fillRect(x, top, width - 4, 576 - top);
-        for (let wy = top + 12; wy < 420; wy += 18)
-          for (let wx = x + 8; wx < x + width - 16; wx += 15) {
-            if (rand() > lit) continue;
-            paint.fillStyle = rand() < 0.75 ? '#ffc97a' : '#7fd8ff';
-            paint.globalAlpha = 0.55;
-            paint.fillRect(wx, wy, 6, 8);
-            paint.globalAlpha = 1;
-          }
-        x += width;
-      }
-    // Chiome scure a mucchi.
-    paint.fillStyle = '#0f1a1c';
-    for (let i = 0; i < 260; i++) {
-      const x = rand() * 1024;
-      paint.beginPath();
-      paint.arc(x, 420 + rand() * 40 - Math.abs(Math.sin(x / 90)) * 34, 10 + rand() * 22, 0, Math.PI * 2);
-      paint.fill();
-    }
-    paint.fillStyle = '#121a1e';
-    paint.fillRect(0, 440, 1024, 136);
-    // Fuori fuoco, come visto da qui: si rimpicciolisce e si ringrandisce (ctx.filter costa troppo).
-    const small = document.createElement('canvas');
-    small.width = 256;
-    small.height = 144;
-    small.getContext('2d')!.drawImage(paint.canvas, 0, 0, 256, 144);
-    paint.imageSmoothingQuality = 'high';
-    paint.drawImage(small, 0, 0, 1024, 576);
-    // E qualche luce vicina alla strada, sfocata anche lei.
-    for (let i = 0; i < 26; i++) {
-      const [x, y, r] = [rand() * 1024, 330 + rand() * 90, 5 + rand() * 13];
-      const glow = paint.createRadialGradient(x, y, 0, x, y, r);
-      glow.addColorStop(0, rand() < 0.8 ? 'rgba(255,196,120,0.75)' : 'rgba(120,220,255,0.7)');
-      glow.addColorStop(1, 'rgba(255,196,120,0)');
-      paint.fillStyle = glow;
-      paint.fillRect(x - r, y - r, r * 2, r * 2);
-    }
+/** Un anello sfumato: la luce del cerchio vista nell'acqua. */
+function mirrorTexture(): CanvasTexture {
+  return canvasTexture(128, 128, (paint) => {
+    const light = paint.createRadialGradient(64, 64, 20, 64, 64, 64);
+    light.addColorStop(0, 'rgba(255,255,255,0)');
+    light.addColorStop(0.35, 'rgba(255,255,255,0.75)');
+    light.addColorStop(0.55, 'rgba(255,255,255,0.25)');
+    light.addColorStop(1, 'rgba(255,255,255,0)');
+    paint.fillStyle = light;
+    paint.fillRect(0, 0, 128, 128);
   });
 }
 
@@ -131,46 +87,41 @@ export interface JetsView {
   dispose(): void;
 }
 
-export function createJetsView(chart: Chart, reflections: Texture, reducedMotion: boolean): JetsView {
-  const scene = new Scene();
-  scene.environment = reflections;
-  scene.environmentIntensity = 0.3;
-
+export function createJetsView(
+  chart: Chart,
+  setup: { quality: QualityProfile; reflections: Texture; t(key: TextKey): string },
+  reducedMotion: boolean,
+): JetsView {
   const textures: Texture[] = [];
   const materials: Material[] = [];
   const keep = <T extends Texture>(texture: T): T => (textures.push(texture), texture);
   const surface = <T extends Material>(material: T): T => (materials.push(material), material);
 
-  scene.background = keep(eveningTexture());
   const tall = chart.jets.some((jet) => jet.high);
-  const camera = new PerspectiveCamera(36, 16 / 9, 0.1, 40);
   const [fx, fz] = layout.fountain;
+  const camera = new PerspectiveCamera(36, 16 / 9, 0.1, 200);
   camera.position.set(fx, 1.75, fz + AWAY);
-  camera.lookAt(fx, tall ? 1.6 : 1.15, fz);
+  camera.lookAt(fx, tall ? 1.7 : 1.35, fz);
   const halfHeight = tall ? 2.75 : 2.15;
 
-  const sun = new DirectionalLight('#ffc08a', 2);
-  sun.position.set(fx - 3.5, 4, fz + 3);
-  sun.target.position.set(fx, 0, fz);
-  scene.add(sun, sun.target, new HemisphereLight('#8da6ff', '#4a3a30', 0.9));
-
-  // La fontana della piazza, al suo posto, sulle sue lastre.
-  const solid = new Batch();
-  const glass = new Batch();
-  const glow = new Batch();
-  scene.add(plazaFloor(36, fx, fz - 10, '#a3928c'));
-  const water = buildFountain(scene, solid, glass, glow, false);
-  // Due lampioni dietro la vasca: danno profondità alla sera.
-  for (const side of [-1, 1]) {
-    const [x, z] = [fx + side * 4.6, fz - 5];
-    solid.cylinder(0.05, 0.08, 3, C.dark, x, 1.5, z, 8);
-    glow.cylinder(0.16, 0.12, 0.2, '#ffd39a', x, 3.1, z, 10);
-  }
-  scene.add(
-    solid.mesh(withSurfaces(new MeshStandardMaterial({ vertexColors: true })), 'receive'),
-    glass.mesh(new MeshStandardMaterial({ vertexColors: true, roughness: 0.18, metalness: 0.15 }), 'none'),
-    glow.mesh(new MeshBasicMaterial({ vertexColors: true }), 'none'),
-  );
+  const piazza = piazzaStage({ camera, ...setup });
+  const scene = piazza.scene;
+  // È sera: si abbassa la luce della piazza, così vetrine, lampioni e getti staccano. Alla fine torna.
+  const dimmed: [DirectionalLight | HemisphereLight, number][] = [];
+  scene.traverse((node) => {
+    if (node instanceof DirectionalLight || node instanceof HemisphereLight)
+      dimmed.push([node, node.intensity]);
+  });
+  for (const [lamp, full] of dimmed) lamp.intensity = full * 0.4;
+  const reflected = scene.environmentIntensity;
+  scene.environmentIntensity = reflected * 0.65;
+  // Chi sta fra l'obiettivo e la fontana si fa da parte finché si gioca.
+  const people: SkinnedMesh[] = [];
+  scene.traverse((node) => {
+    if (node instanceof SkinnedMesh) people.push(node);
+  });
+  const shown = people.map((person) => person.visible);
+  const spot = new Vector3();
 
   const halo = keep(haloTexture());
   const light = (color: string, size: number) => {
@@ -190,28 +141,49 @@ export function createJetsView(chart: Chart, reflections: Texture, reducedMotion
     stage.add(sprite);
     return sprite;
   };
-  // Tutto ciò che è del gioco sta attorno al centro della vasca.
+  // Tutto ciò che è del gioco sta attorno al centro della vasca, e se ne va con lui.
   const stage = new Group();
   stage.position.set(fx, 0, fz);
   scene.add(stage);
-  for (const side of [-1, 1]) {
-    const lamp = light('#ffb45a', 1.6);
-    lamp.position.set(side * 4.6, 3.1, -5);
-    lamp.material.opacity = 0.7;
-  }
 
-  // Anelli di luce sospesi.
-  const ringShape = new TorusGeometry(0.3, 0.025, 10, 48);
+  // Anelli sospesi: un cerchio di metallo sottile con il filo di luce dentro.
+  const frameShape = new TorusGeometry(0.33, 0.035, 10, 56);
+  const wireShape = new TorusGeometry(0.29, 0.012, 8, 56);
+  const steel = surface(new MeshStandardMaterial({ color: '#8d94a3', metalness: 0.95, roughness: 0.28 }));
   const rings = (tall ? [LOW, HIGH] : [LOW]).map((height) => {
     const material = surface(new MeshBasicMaterial({ color: CYAN, toneMapped: false }));
-    const mesh = new Mesh(ringShape, material);
+    const mesh = new Group();
+    mesh.add(new Mesh(frameShape, steel), new Mesh(wireShape, material));
     mesh.position.set(0, height, 0);
     stage.add(mesh);
+    // Un'ombra morbida dietro: il filo di luce si stacca anche davanti alle vetrine.
+    const shade = new Sprite(
+      surface(new SpriteMaterial({ map: halo, color: '#000000', opacity: 0.75, depthWrite: false })),
+    );
+    shade.scale.setScalar(1.7);
+    shade.position.set(0, height, -0.2);
+    stage.add(shade);
     const aura = light(CYAN, 0.9);
     aura.position.set(0, height, -0.05);
-    aura.material.opacity = 0.5;
+    aura.material.opacity = 0.35;
     return { mesh, material, aura, flashed: -1, good: false };
   });
+  // Il riflesso dell'anello sull'acqua: un cerchio di luce morbido, allungato verso chi guarda.
+  const mirror = surface(
+    new MeshBasicMaterial({
+      map: keep(mirrorTexture()),
+      color: CYAN,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      transparent: true,
+      toneMapped: false,
+    }),
+  );
+  const pool = new Mesh(new CircleGeometry(0.75, 40).rotateX(-Math.PI / 2), mirror);
+  pool.position.set(0, WATER, 0.55);
+  pool.scale.z = 1.9;
+  pool.renderOrder = 2;
+  stage.add(pool);
 
   // Le luci alla base dei quattro ugelli.
   const lampShape = new CircleGeometry(0.07, 20).rotateX(-Math.PI / 2);
@@ -309,7 +281,12 @@ export function createJetsView(chart: Chart, reflections: Texture, reducedMotion
     draw(state) {
       frame();
       const now = state.elapsed;
-      water(reducedMotion ? 0 : now);
+      // I getti fissi della fontana tacciono: parlano solo quelli del gioco.
+      piazza.fountain(reducedMotion ? 0 : now, 0);
+      for (const person of people) {
+        person.getWorldPosition(spot);
+        if (Math.abs(spot.x - fx) < 6 && spot.z > fz - 2 && spot.z < fz + AWAY) person.visible = false;
+      }
       (stream.uniforms.uTime as { value: number }).value = reducedMotion ? 0 : now;
 
       let used = 0;
@@ -371,17 +348,19 @@ export function createJetsView(chart: Chart, reflections: Texture, reducedMotion
         const color = flash > 0 ? (ring.good ? LIME : ORANGE) : CYAN;
         ring.material.color.set(color);
         ring.aura.material.color.set(color);
-        ring.aura.material.opacity = 0.45 + flash * 0.5;
+        ring.aura.material.opacity = 0.3 + flash * 0.6;
         if (!reducedMotion) ring.mesh.scale.setScalar(1 + (ring.good ? flash * 0.18 : 0));
+        if (ring === rings[0]) {
+          mirror.color.copy(ring.material.color);
+          mirror.opacity = 0.5 + flash * 0.5;
+        }
       }
     },
     dispose() {
-      const shapes = new Set<BufferGeometry>();
-      scene.traverse((node) => {
-        if (!(node instanceof Mesh)) return;
-        shapes.add(node.geometry);
-        const used = node.material as Material;
-        if (!materials.includes(used)) materials.push(used);
+      scene.remove(stage);
+      const shapes = new Set<BufferGeometry>([frameShape, wireShape, lampShape, dropShape]);
+      stage.traverse((node) => {
+        if (node instanceof Mesh) shapes.add(node.geometry);
       });
       for (const shape of shapes) shape.dispose();
       for (const crown of crowns) crown.mesh.dispose();
@@ -389,7 +368,10 @@ export function createJetsView(chart: Chart, reflections: Texture, reducedMotion
       bright.dispose();
       dim.dispose();
       for (const texture of textures) texture.dispose();
-      sun.dispose();
+      people.forEach((person, i) => (person.visible = shown[i]!));
+      for (const [lamp, full] of dimmed) lamp.intensity = full;
+      scene.environmentIntensity = reflected;
+      piazza.release();
     },
   };
 }
