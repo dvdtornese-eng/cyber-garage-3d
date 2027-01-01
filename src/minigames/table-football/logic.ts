@@ -71,6 +71,16 @@ export interface Opponent {
   style: Style;
 }
 
+/** I sei avversari, dal più facile: tarati con la prova delle cento partite. */
+export const OPPONENTS: readonly (Opponent & { id: string })[] = [
+  { id: 'lina', reaction: 0.42, speed: 0.45, error: 0.06, style: 'distracted' },
+  { id: 'teo', reaction: 0.54, speed: 0.35, error: 0.05, style: 'eager' },
+  { id: 'nives', reaction: 0.32, speed: 0.6, error: 0.028, style: 'wall' },
+  { id: 'rocco', reaction: 0.28, speed: 0.7, error: 0.035, style: 'predictable' },
+  { id: 'ada', reaction: 0.24, speed: 0.75, error: 0.017, style: 'patient' },
+  { id: 'tullio', reaction: 0.2, speed: 0.85, error: 0.02, style: 'banks' },
+];
+
 interface Team {
   /** Posizione delle stecche, da -1 a 1. */
   slide: number;
@@ -276,14 +286,13 @@ function touch(match: Match): Happening {
     if (Math.abs(dx) > KICK_X) continue;
     const team = match.teams[on.side];
     const forward = on.side === 0 ? 1 : -1;
-    const offset = on.side === 0 ? team.slide * on.travel : team.slide * on.travel;
+    const offset = team.slide * on.travel;
     for (const man of on.men) {
       const dz = match.z - man - offset;
       if (team.kick > 0 && Math.abs(dz) <= KICK_Z && match.vx * forward < KICK_POWER * 0.5) {
-        const pace = match.calm ? CALM_BALL : 1;
-        match.vx = forward * KICK_POWER * pace * (0.9 + random(match) * 0.2);
+        match.vx = forward * KICK_POWER * (0.9 + random(match) * 0.2);
         // Di punta va dritta, di lato esce di sbieco.
-        match.vz = ((dz / KICK_Z) * 0.75 + (random(match) - 0.5) * 0.12) * KICK_POWER * pace;
+        match.vz = ((dz / KICK_Z) * 0.75 + (random(match) - 0.5) * 0.12) * KICK_POWER;
         return 'kick';
       }
       // La parata ferma solo ciò che va verso la propria porta: in avanti la palla passa.
@@ -313,7 +322,7 @@ function score(match: Match, side: Side): void {
 }
 
 function tick(match: Match, input: Input, opponent: Opponent): Happening {
-  const [mine, theirs] = match.teams;
+  const [mine] = match.teams;
   const target = input.slide ?? mine.slide + input.move;
   mine.slide = approach(mine.slide, clamp(target, 1), PLAYER_SLIDE * STEP);
   if (input.kick) startKick(mine);
@@ -336,8 +345,10 @@ function tick(match: Match, input: Input, opponent: Opponent): Happening {
       return 'none';
     }
     happened = touch(match);
-    match.x += match.vx * STEP;
-    match.z += match.vz * STEP;
+    // «Senza fretta» rallenta la palla in tutto, tiri compresi.
+    const pace = match.calm ? CALM_BALL : 1;
+    match.x += match.vx * STEP * pace;
+    match.z += match.vz * STEP * pace;
     const side = FIELD.width / 2 - BALL_RADIUS;
     if (Math.abs(match.z) > side) {
       match.z = Math.sign(match.z) * side;
@@ -356,8 +367,7 @@ function tick(match: Match, input: Input, opponent: Opponent): Happening {
       happened = 'wall';
     }
     const speed = Math.hypot(match.vx, match.vz);
-    const limit = MAX_SPEED * (match.calm ? CALM_BALL : 1);
-    const slow = Math.min(1, limit / Math.max(speed, 1e-6)) * (1 - FRICTION * STEP);
+    const slow = Math.min(1, MAX_SPEED / Math.max(speed, 1e-6)) * (1 - FRICTION * STEP * pace);
     match.vx *= slow;
     match.vz *= slow;
     match.stuck = speed < 0.05 ? match.stuck + STEP : 0;
