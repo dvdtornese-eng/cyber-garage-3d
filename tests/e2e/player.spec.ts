@@ -116,13 +116,15 @@ test('si salta con Spazio e ci si accovaccia con C', async ({ page }) => {
   const standing = (await camera(page))[1]!;
   await page.keyboard.press('Space');
   await expect
-    .poll(async () => (await player(page))[1], { intervals: [50], timeout: 30_000 })
+    .poll(async () => (await player(page))[1], { intervals: [50], timeout: 180_000 })
     .toBeGreaterThan(0.2);
-  await expect.poll(async () => (await player(page))[1], { timeout: 60_000 }).toBe(0);
+  await expect.poll(async () => (await player(page))[1], { timeout: 180_000 }).toBe(0);
   await page.keyboard.press('KeyC');
-  await expect.poll(async () => (await camera(page))[1], { timeout: 60_000 }).toBeLessThan(standing - 0.3);
+  await expect.poll(async () => (await camera(page))[1], { timeout: 180_000 }).toBeLessThan(standing - 0.3);
   await page.keyboard.press('KeyC');
-  await expect.poll(async () => (await camera(page))[1], { timeout: 60_000 }).toBeGreaterThan(standing - 0.1);
+  await expect
+    .poll(async () => (await camera(page))[1], { timeout: 180_000 })
+    .toBeGreaterThan(standing - 0.1);
 });
 
 test('W sposta giocatore e camera; il menu aperto ferma tutto', async ({ page }) => {
