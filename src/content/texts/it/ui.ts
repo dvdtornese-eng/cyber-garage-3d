@@ -2,6 +2,7 @@ export default {
   'ui.hud.label': 'Informazioni sul gioco',
   'ui.keys': 'Frecce o WASD: cammina · Maiusc: corri · Spazio: salta · C: accovacciati',
   'ui.prompt.hint': 'Premi E per interagire',
+  'ui.prompt.play': 'Premi E per giocare',
   'ui.prompt.talk': 'Premi E per parlare',
   'ui.prompt.locked': 'Non ancora disponibile',
   'ui.map.title': 'Mappa',

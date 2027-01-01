@@ -78,6 +78,17 @@ export default {
       availability: 'ready',
       actions: [{ labelKey: 'action.leave', kind: 'travel', areaId: 'campus', spawnId: 'from-garage' }],
     },
+    {
+      id: 'rover',
+      labelKey: 'station.rover',
+      position: [ROVER.x, 0, ROVER.z],
+      radius: 1.7,
+      labelHeight: 1.2,
+      highlightNode: 'rover',
+      availability: 'ready',
+      secret: true,
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'byte-sequence' }],
+    },
   ],
   npcIds: ['byte', 'rocco'],
 } satisfies RoomDefinition;

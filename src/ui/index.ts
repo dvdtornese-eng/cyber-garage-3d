@@ -284,7 +284,9 @@ function createHud(game: GameContext) {
       !station
         ? 'ui.prompt.talk'
         : open
-          ? 'ui.prompt.hint'
+          ? station.actions.every(({ kind }) => kind === 'play')
+            ? 'ui.prompt.play'
+            : 'ui.prompt.hint'
           : station.availability === 'soon'
             ? 'common.soon'
             : 'ui.prompt.locked',
