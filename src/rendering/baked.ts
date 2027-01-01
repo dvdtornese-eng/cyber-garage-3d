@@ -16,6 +16,9 @@ const DECLARE_VERTEX = /* glsl */ `#include <common>
   varying vec3 vBaked;
 #endif`;
 const DECLARE_FRAGMENT = /* glsl */ `#include <common>
+// Oltre KNEE una superficie illuminata cresce sempre meno e mai oltre FULL: da 1 in su comincerebbe a brillare.
+#define KNEE 0.7
+#define FULL 0.95
 #ifdef ROOM_LOOK
   uniform vec3 roomMin;
   uniform vec3 roomMax;
@@ -105,6 +108,9 @@ export function withBakedLight<T extends MeshStandardMaterial>(
           // Scava le ombre e basta: dove la luce è già piena non ne aggiunge, o i banchi si brucerebbero.
           baked *= tint * pow(clamp(dot(baked, vec3(0.2126, 0.7152, 0.0722)), 0.01, 1.0), contrast - 1.0);
         #endif
+        // Al sole una parete bianca è bianca e basta: brillare spetta a ciò che fa luce.
+        float full = RECIPROCAL_PI * dot(baked * diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+        if (full > KNEE) baked *= (FULL - (FULL - KNEE) * exp((KNEE - full) / (FULL - KNEE))) / full;
         baked *= mix(${(1 - SHADE).toFixed(2)}, 1.0, getShadowMask());
         irradiance = baked;
         #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
