@@ -15,6 +15,7 @@ import { BALL_RADIUS, RIM, THROW_HEIGHT, basketAt, type Game } from './logic';
 const COLOR = {
   night: '#16110e',
   wire: '#aab2bf',
+  net: '#5a6272',
   paper: '#f2efe6',
   fan: '#2a2f38',
   blade: '#4fd8f0',
@@ -28,25 +29,43 @@ const RADIUS = 0.17;
 const TRAIL = 60;
 const AIM = 7;
 
-/** Rete di metallo: il bordo, il fondo e le sbarre, in un pezzo solo. */
-export function basketGeometry(): THREE.BufferGeometry {
-  const bars = Array.from({ length: 16 }, (_, i) => {
-    const angle = (i / 16) * Math.PI * 2;
-    const bar = new THREE.CylinderGeometry(0.005, 0.005, RIM - 0.02, 3, 1, true);
-    bar.translate(Math.cos(angle) * RADIUS, RIM / 2, Math.sin(angle) * RADIUS);
-    return bar;
-  });
-  const ring = (y: number, thick: number) =>
-    new THREE.TorusGeometry(RADIUS, thick, 4, 24).rotateX(Math.PI / 2).translate(0, y, 0);
-  const parts = [
-    ...bars,
-    ring(RIM, 0.012),
-    ring(0.015, 0.01),
-    new THREE.CircleGeometry(RADIUS, 24).rotateX(-Math.PI / 2).translate(0, 0.012, 0),
-  ];
+const ring = (radius: number, thick: number, y: number) =>
+  new THREE.TorusGeometry(radius, thick, 4, 20).rotateX(Math.PI / 2).translate(0, y, 0);
+
+const join = (parts: THREE.BufferGeometry[]): THREE.BufferGeometry => {
   const merged = mergeGeometries(parts);
   for (const part of parts) part.dispose();
   return merged;
+};
+
+/** La rete di metallo: fili incrociati a rombi, il fondo e l'anello di base. Il bordo è a parte, più chiaro. */
+function netGeometry(): THREE.BufferGeometry {
+  const up = new THREE.Vector3(0, 1, 0);
+  const at = (angle: number, y: number) =>
+    new THREE.Vector3(Math.cos(angle) * RADIUS, y, Math.sin(angle) * RADIUS);
+  const wires = Array.from({ length: 12 }, (_, i) => (i / 12) * Math.PI * 2).flatMap((angle) =>
+    [-0.7, 0.7].map((twist) => {
+      const from = at(angle, 0.015);
+      const way = at(angle + twist, RIM).sub(from);
+      const wire = new THREE.CylinderGeometry(0.004, 0.004, way.length(), 3, 1, true);
+      wire.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, way.clone().normalize()));
+      const middle = from.addScaledVector(way, 0.5);
+      return wire.translate(middle.x, middle.y, middle.z);
+    }),
+  );
+  const bottom = new THREE.CircleGeometry(RADIUS, 20).rotateX(-Math.PI / 2).translate(0, 0.012, 0);
+  return join([...wires, ring(RADIUS, 0.009, 0.015), bottom]);
+}
+
+/** La griglia davanti alle pale: due cerchi e quattro raggi. */
+function grilleGeometry(): THREE.BufferGeometry {
+  const rings = [0.06, 0.115].map((radius) =>
+    new THREE.TorusGeometry(radius, 0.004, 3, 20).rotateY(Math.PI / 2),
+  );
+  const spokes = Array.from({ length: 4 }, (_, i) =>
+    new THREE.BoxGeometry(0.006, 0.34, 0.006).rotateX((i * Math.PI) / 4),
+  );
+  return join([...rings, ...spokes]).translate(-0.045, 0.68, 0);
 }
 
 /** Un foglio accartocciato: un sasso di carta, sempre uguale. */
@@ -142,10 +161,20 @@ export function createScene({
 
   const metal = new THREE.MeshStandardMaterial({ color: COLOR.wire, roughness: 0.35, metalness: 0.8 });
   metal.envMap = environment('studio');
+  const gunmetal = new THREE.MeshStandardMaterial({ color: COLOR.net, roughness: 0.4, metalness: 0.8 });
+  gunmetal.envMap = metal.envMap;
   const dark = new THREE.MeshStandardMaterial({ color: COLOR.fan, roughness: 0.6 });
+  const paper = new THREE.MeshStandardMaterial({ color: COLOR.paper, roughness: 0.9, flatShading: true });
+  const sheet3d = paperGeometry();
 
   const basket = new THREE.Group();
-  add(basketGeometry(), metal, basket);
+  const body = new THREE.Group();
+  add(netGeometry(), gunmetal, body);
+  add(ring(RADIUS, 0.012, RIM), metal, body);
+  // Due fogli finiti dentro chissà quando.
+  add(sheet3d, paper, body).position.set(0.05, 0.055, 0.03);
+  add(sheet3d, paper, body).position.set(-0.06, 0.05, -0.02);
+  basket.add(body);
   // Il carrello: un pianale basso con le ruote.
   const cart = new THREE.Group();
   add(new THREE.BoxGeometry(0.46, 0.03, 0.4).translate(0, -0.02, 0), dark, cart);
@@ -166,6 +195,7 @@ export function createScene({
   add(new THREE.CylinderGeometry(0.13, 0.15, 0.03, 20).translate(0, 0.015, 0), dark, fan);
   add(new THREE.CylinderGeometry(0.018, 0.018, 0.55, 8).translate(0, 0.3, 0), metal, fan);
   add(new THREE.TorusGeometry(0.17, 0.012, 6, 28).rotateY(Math.PI / 2).translate(-0.02, 0.68, 0), metal, fan);
+  add(grilleGeometry(), metal, fan);
   const rotor = new THREE.Group();
   rotor.position.set(0, 0.68, 0);
   const blade = new THREE.MeshStandardMaterial({ color: COLOR.blade, roughness: 0.4 });
@@ -183,10 +213,14 @@ export function createScene({
   ribbon.position.set(-0.04, 0.8, 0);
   scene.add(fan);
 
-  const ball = add(
-    paperGeometry(),
-    new THREE.MeshStandardMaterial({ color: COLOR.paper, roughness: 0.9, flatShading: true }),
+  const ball = add(sheet3d, paper);
+  // Un filo arancione attorno: si vede anche davanti alle lattine accese.
+  const edge = new THREE.Mesh(
+    sheet3d,
+    new THREE.MeshBasicMaterial({ color: COLOR.aim, side: THREE.BackSide, toneMapped: false }),
   );
+  edge.scale.setScalar(1.25);
+  ball.add(edge);
 
   const dots = (count: number, color: string, size: number) => {
     const material = new THREE.MeshBasicMaterial({ color, toneMapped: false });
@@ -235,7 +269,7 @@ export function createScene({
       // Il bordo sta all'altezza delle regole anche quando il cestino è sul carrello.
       cart.visible = level.cart > 0;
       basket.position.y = level.cart > 0 ? 0.06 : 0;
-      basket.children[0]!.scale.y = level.cart > 0 ? (RIM - 0.06) / RIM : 1;
+      body.scale.y = level.cart > 0 ? (RIM - 0.06) / RIM : 1;
       fan.visible = level.wind > 0;
       if (!reducedMotion) rotor.rotation.x += delta * 14;
       const points = strip.getAttribute('position');
@@ -285,7 +319,7 @@ export function createScene({
     dispose() {
       gone = true;
       // Gli ambienti sono del gioco: si staccano, non si liberano.
-      metal.envMap = null;
+      metal.envMap = gunmetal.envMap = null;
       trail.dispose();
       guide.dispose();
       disposeTree(scene);

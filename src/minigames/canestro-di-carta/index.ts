@@ -2,7 +2,7 @@
 // Spazio tenuto premuto per la forza.
 
 import type { ShellFactory } from '../shell/types';
-import { ANGLE, BALLS, NEEDED, advance, createGame, isOver, launch, type Flight } from './logic';
+import { ANGLE, BALLS, NEEDED, advance, advice, createGame, isOver, launch, type Flight } from './logic';
 import { createScene } from './view';
 
 /** Che frazione dell'altezza del riquadro va trascinata per la forza massima. */
@@ -36,7 +36,8 @@ const create: ShellFactory = (context) => {
   function aiming(): void {
     const line = context.t('mg.basket.aim', {
       angle: Math.round(shot.angle),
-      force: Math.round(shot.force * 10) * 10,
+      // A passi di 5: chi usa la tastiera deve vedere che cosa ha cambiato.
+      force: Math.round(shot.force * 20) * 5,
       ball: game.thrown + 1,
       made: game.made,
     });
@@ -146,13 +147,14 @@ const create: ShellFactory = (context) => {
           over = true;
           const won = game.made >= NEEDED;
           const made = word(game.made);
+          const line = context.t(`mg.basket.${won ? 'won' : 'lost'}${game.level.wind ? '-wind' : ''}`, {
+            made: made.charAt(0).toUpperCase() + made.slice(1),
+            balls: word(BALLS),
+          });
           context.finish({
             won,
             score: game.best,
-            line: context.t(`mg.basket.${won ? 'won' : 'lost'}${game.level.wind ? '-wind' : ''}`, {
-              made: made.charAt(0).toUpperCase() + made.slice(1),
-              balls: word(BALLS),
-            }),
+            line: won ? line : `${line} ${context.t(`mg.basket.try-${advice(game)}`)}`,
           });
           return;
         }
