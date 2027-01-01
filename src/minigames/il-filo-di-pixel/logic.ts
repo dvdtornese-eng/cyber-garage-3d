@@ -116,15 +116,22 @@ export function move(run: Run, pen: Point): boolean {
   if (run.state !== 'playing') return false;
   const from = Math.max(0, run.tip - Math.round(BEHIND / STEP));
   const to = Math.min(run.wire.length - 1, run.tip + Math.round(AHEAD / STEP));
+  const far = (i: number) => Math.hypot(run.wire[i]![0] - pen[0], run.wire[i]![1] - pen[1]);
   let near = run.tip;
   let best = Infinity;
   for (let i = from; i <= to; i++) {
-    const d = Math.hypot(run.wire[i]![0] - pen[0], run.wire[i]![1] - pen[1]);
+    const d = far(i);
     if (d < best) {
       best = d;
       near = i;
     }
   }
+  // Dove il filo torna sui suoi passi due punti stanno nello stesso posto: conta quello ancora da fare.
+  for (let i = run.tip + 1; i <= to; i++)
+    if (far(i) <= best + STEP / 2) {
+      near = i;
+      break;
+    }
   if (best > run.width / 2) {
     // Un errore tenuto premuto si conta una volta sola.
     if (run.out) return false;
@@ -134,6 +141,8 @@ export function move(run: Run, pen: Point): boolean {
     if (run.smudges.length > SMUDGES) run.state = 'lost';
     return false;
   }
+  // Rientrati, si conta di nuovo solo se si è tornati bene dentro: sul bordo non si sbava a raffica.
+  if (run.out && best > run.width * 0.4) return false;
   run.out = false;
   if (near <= run.tip) return false;
   run.streak += near - run.tip;
@@ -147,6 +156,50 @@ export function move(run: Run, pen: Point): boolean {
 export function canStart(run: Run, pen: Point): boolean {
   const [x, y] = run.wire[run.tip]!;
   return run.state === 'playing' && Math.hypot(pen[0] - x, pen[1] - y) <= Math.max(1, run.width);
+}
+
+/**
+ * La matita tocca il foglio, anche un poco accanto alla linea: la sbavatura si conta solo quando si esce
+ * dal bordo dopo esserci entrati.
+ */
+export function touch(run: Run): void {
+  run.out = true;
+}
+
+/** La mano da tastiera: quanto trema (in larghezze di bordo), e quanto va svelta e corregge (cm al secondo). */
+const SHAKE = 0.66;
+const PACE = 2.6;
+const NUDGE = 1.3;
+
+export interface Hand {
+  /** Quanto l'hanno spostata le frecce. */
+  x: number;
+  y: number;
+  /** Da dove parte il tremolio, e da quanto va. */
+  clock: number;
+}
+
+export const hand = (seed: number): Hand => ({ x: 0, y: 0, clock: seed % 97 });
+
+/** Dove va la punta da tastiera: segue il filo un poco avanti, tremando; `push` sono le frecce premute. */
+export function steer(run: Run, state: Hand, pen: Point, push: Point, delta: number): Point {
+  state.clock += delta;
+  const room = run.width;
+  // Lasciata la freccia, la mano torna piano sulla linea.
+  const ease = Math.exp(-delta);
+  state.x = Math.max(-room, Math.min(room, state.x * ease + push[0] * NUDGE * delta));
+  state.y = Math.max(-room, Math.min(room, state.y * ease + push[1] * NUDGE * delta));
+  const i = Math.min(run.wire.length - 1, run.tip + 3);
+  const aim = run.wire[i]!;
+  const back = run.wire[Math.max(0, i - 5)]!;
+  const along = Math.hypot(aim[0] - back[0], aim[1] - back[1]) || 1;
+  // Uno sbandamento di traverso, lungo e ogni tanto forte. Segue il bordo del livello: con «Senza fretta»
+  // il bordo si allarga, la mano no.
+  const sway = Math.sin(state.clock * 0.4) ** 5 * run.level.width * SHAKE;
+  const dx = aim[0] + state.x - ((aim[1] - back[1]) / along) * sway - pen[0];
+  const dy = aim[1] + state.y + ((aim[0] - back[0]) / along) * sway - pen[1];
+  const step = Math.min(1, (PACE * delta) / (Math.hypot(dx, dy) || 1));
+  return [pen[0] + dx * step, pen[1] + dy * step];
 }
 
 /** La matita si stacca: all'ultimo livello il tratto è rovinato. */
