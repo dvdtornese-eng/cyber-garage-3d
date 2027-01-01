@@ -62,6 +62,8 @@ export interface DroneScene {
   group: THREE.Group;
   set(view: DroneView): void;
   animate(delta: number): void;
+  /** Porta subito il drone dove stava andando. Vero se era ancora in viaggio. */
+  finish(): boolean;
   pick(ray: THREE.Raycaster): { part?: string; corner?: Corner };
   /** Sfera da inquadrare. */
   focus(mode: Mode, open: boolean): { center: THREE.Vector3; radius: number; direction: THREE.Vector3 };
@@ -438,6 +440,15 @@ export function createDroneScene(
       });
       chained = null;
       drawChains(state);
+    },
+    finish() {
+      const last = queue.at(-1);
+      if (!last && !(bump && bump.time < 1)) return false;
+      if (last) Object.assign(pose, last);
+      queue = [];
+      if (bump) bump.time = 1;
+      place();
+      return true;
     },
     animate(delta) {
       if (!view) return;

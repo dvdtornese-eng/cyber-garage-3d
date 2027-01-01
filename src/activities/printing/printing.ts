@@ -234,6 +234,7 @@ export async function createPrinting(
         return group('cg-activity-self', make('p', 'cg-activity-touch', t(`print.act.${type}.how`)));
       },
       celebrate: () => bench.stage.zoom(0.8),
+      finish: () => scene.finish(),
       react(action, outcome) {
         const key = outcome.completed ? undefined : outcome.feedbackKey;
         return {

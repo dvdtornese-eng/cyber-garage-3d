@@ -1,14 +1,7 @@
 // Chi passa nella piazza visto dalle finestre: figure leggere (circa 400 triangoli) che fanno il loro giro.
 
-import {
-  CapsuleGeometry,
-  CylinderGeometry,
-  Group,
-  IcosahedronGeometry,
-  InstancedMesh,
-  MeshStandardMaterial,
-  SphereGeometry,
-} from 'three';
+import { Group, InstancedMesh, MeshStandardMaterial } from 'three';
+import { leg, torso, type Look } from './figure';
 import { Batch } from './kit';
 
 /** Anello a pista: due tratti dritti lunghi `straight` uniti da due mezzi giri. */
@@ -23,7 +16,7 @@ interface Round {
   start: number;
 }
 
-export const ROUNDS: readonly (Round & { coat: string; skin: string; hair: string; bag?: string })[] = [
+export const ROUNDS: readonly (Round & Look)[] = [
   // Davanti: mai a meno di 12 metri dai vetri, da vicino sono solo sagome.
   {
     x: 10,
@@ -66,28 +59,42 @@ export const ROUNDS: readonly (Round & { coat: string; skin: string; hair: strin
   },
 ];
 
-/** Dove si trova chi ha fatto `walked` metri, e da che parte guarda. */
-export function onRound({ x, z, straight, radius, along }: Round, walked: number): [number, number, number] {
+/** Dove si trova chi ha fatto `walked` metri, e da che parte guarda. Scrive in `out`: si chiama a ogni fotogramma. */
+export function onRound(
+  { x, z, straight, radius, along }: Round,
+  walked: number,
+  out: [x: number, z: number, heading: number] = [0, 0, 0],
+): [x: number, z: number, heading: number] {
   const turn = Math.PI * radius;
   let s = walked % (2 * straight + 2 * turn);
+  // Posizione (u lungo i tratti dritti, v di traverso) e direzione di marcia.
   let u: number;
-  let v: number;
-  let du: number;
-  let dv: number;
-  if (s < straight) [u, v, du, dv] = [s - straight / 2, -radius, 1, 0];
+  let v = -radius;
+  let du = 1;
+  let dv = 0;
+  if (s < straight) u = s - straight / 2;
   else if ((s -= straight) < turn) {
-    const a = s / radius;
-    [u, v, du, dv] = [straight / 2 + Math.sin(a) * radius, -Math.cos(a) * radius, Math.cos(a), Math.sin(a)];
-  } else if ((s -= turn) < straight) [u, v, du, dv] = [straight / 2 - s, radius, -1, 0];
-  else {
+    du = Math.cos(s / radius);
+    dv = Math.sin(s / radius);
+    u = straight / 2 + dv * radius;
+    v = -du * radius;
+  } else if ((s -= turn) < straight) {
+    u = straight / 2 - s;
+    v = radius;
+    du = -1;
+  } else {
     const a = (s - straight) / radius;
-    [u, v, du, dv] = [-straight / 2 - Math.sin(a) * radius, Math.cos(a) * radius, -Math.cos(a), -Math.sin(a)];
+    du = -Math.cos(a);
+    dv = -Math.sin(a);
+    u = -straight / 2 + dv * radius;
+    v = -du * radius;
   }
-  return along === 'x' ? [x + u, z + v, Math.atan2(du, dv)] : [x + v, z + u, Math.atan2(dv, du)];
+  const alongX = along === 'x';
+  out[0] = x + (alongX ? u : v);
+  out[1] = z + (alongX ? v : u);
+  out[2] = alongX ? Math.atan2(du, dv) : Math.atan2(dv, du);
+  return out;
 }
-
-const TROUSERS = '#2b2f3a';
-const SHOES = '#d9d4c8';
 
 /** A copia unica, come il drone: le finestre tolgono i triangoli di ciò che sta fermo, non di chi cammina. */
 function part(batch: Batch): InstancedMesh {
@@ -95,30 +102,16 @@ function part(batch: Batch): InstancedMesh {
   return new InstancedMesh(geometry, material, 1);
 }
 
-function person({ coat, skin, hair, bag }: (typeof ROUNDS)[number]) {
+function person(look: Look) {
   const figure = new Group();
-  const torso = new Batch();
-  torso.add(new CapsuleGeometry(0.19, 0.34, 2, 8).scale(1.1, 1, 0.75), coat, 0, 1.17, 0);
-  torso.add(new IcosahedronGeometry(0.135, 1), skin, 0, 1.66, 0);
-  torso.add(
-    new SphereGeometry(0.148, 8, 4, 0, Math.PI * 2, 0, Math.PI * 0.55).rotateX(-0.35),
-    hair,
-    0,
-    1.675,
-    -0.008,
-  );
-  for (const side of [-1, 1]) {
-    torso.add(new CylinderGeometry(0.052, 0.038, 0.6, 5).rotateZ(side * 0.09), coat, side * 0.27, 1.1, 0);
-    torso.add(new IcosahedronGeometry(0.043, 0), skin, side * 0.3, 0.77, 0);
-  }
-  if (bag) torso.box(0.3, 0.4, 0.14, bag, 0, 1.2, -0.21);
-  const body = new Group().add(part(torso));
+  const upper = new Batch();
+  torso(upper, look);
+  const body = new Group().add(part(upper));
 
   const legs = [-1, 1].map((side) => {
-    const leg = new Batch();
-    leg.cylinder(0.075, 0.055, 0.78, TROUSERS, 0, -0.39, 0, 6);
-    leg.box(0.11, 0.08, 0.24, SHOES, 0, -0.8, 0.04);
-    const hip = new Group().add(part(leg));
+    const batch = new Batch();
+    leg(batch);
+    const hip = new Group().add(part(batch));
     hip.position.set(side * 0.095, 0.84, 0);
     return hip;
   });
@@ -129,14 +122,15 @@ function person({ coat, skin, hair, bag }: (typeof ROUNDS)[number]) {
 export function buildPassersby(world: Group): (time: number) => void {
   const people = ROUNDS.map((round) => ({ round, ...person(round) }));
   world.add(...people.map((p) => p.figure));
+  const at: [number, number, number] = [0, 0, 0];
   const walk = (time: number) => {
     for (const { round, figure, legs } of people) {
       const walked = round.start + time * round.speed;
-      const [x, z, heading] = onRound(round, walked);
+      onRound(round, walked, at);
       // Un passo ogni 70 cm.
       const step = (walked / 1.4) * Math.PI * 2;
-      figure.position.set(x, Math.abs(Math.cos(step)) * 0.035, z);
-      figure.rotation.y = heading;
+      figure.position.set(at[0], Math.abs(Math.cos(step)) * 0.035, at[1]);
+      figure.rotation.y = at[2];
       legs[0]!.rotation.x = Math.sin(step) * 0.42;
       legs[1]!.rotation.x = -Math.sin(step) * 0.42;
     }

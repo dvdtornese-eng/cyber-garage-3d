@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import type { Color } from 'three';
 
 interface Handle {
   cyberGarage: {
@@ -6,6 +7,10 @@ interface Handle {
     save: { update(change: (draft: { activities: object; settings: object }) => void): void };
     events: { emit(type: 'settings:changed', event: object): void };
     stats(): { area: string | null; quality: string; calls: number; triangles: number };
+    content: { areas: Map<string, object> };
+    enter(area: object, at: { position: [number, number, number]; heading: number }): Promise<void>;
+    renderer: { domElement: HTMLCanvasElement };
+    area: { instance: { scene: { background: Color } } };
   };
 }
 
@@ -69,4 +74,48 @@ test('il garage si apre senza errori e sta nel tetto di disegno', async ({ page 
   expect(medium.quality).toBe('medium');
   expect(medium.calls).toBeLessThanOrEqual(200);
   expect(problems).toEqual([]);
+});
+
+test('dalle finestre non si vede mai il vuoto: dietro i vetri c’è sempre la piazza o il cielo', async ({
+  page,
+}) => {
+  await page.goto('/apps/cyber-garage-3d/?debug');
+  await page.getByRole('button', { name: 'Nuova partita' }).click();
+  await expect(page.getByText('Preparo l’ambiente…')).toBeHidden();
+  const holes = await page.evaluate(async () => {
+    const { cyberGarage: game } = window as unknown as Handle;
+    const garage = game.content.areas.get('garage')!;
+    // Officina, Studio e Area pausa verso sud; Stampa 3D a ovest, Reti a est, Robotica e Droni a nord.
+    const views = {
+      officina: [0, 2, 0],
+      studio: [-15.4, 2, 0],
+      pausa: [15.4, 2, 0],
+      stampa: [-17.5, -13.5, -1.3],
+      reti: [16.5, -12.6, 1.57],
+      robotica: [2.6, -11, 3.14],
+      droni: [-10.5, -21.5, 1.3],
+    } as const;
+    const found: Record<string, number> = {};
+    for (const [name, [x, z, heading]] of Object.entries(views)) {
+      await game.enter(garage, { position: [x, 0, z], heading });
+      game.area.instance.scene.background.set('#ff00ff');
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      const canvas = game.renderer.domElement;
+      const copy = new OffscreenCanvas(480, 270).getContext('2d')!;
+      // Nello stesso fotogramma: dopo, la tela è già vuota.
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => {
+          copy.drawImage(canvas, 0, 0, 480, 270);
+          resolve();
+        }),
+      );
+      const { data } = copy.getImageData(0, 0, 480, 270);
+      let empty = 0;
+      for (let i = 0; i < data.length; i += 4)
+        if (data[i]! > 150 && data[i + 2]! > 150 && data[i + 1]! < 60) empty++;
+      found[name] = empty;
+    }
+    return found;
+  });
+  expect(Object.values(holes), JSON.stringify(holes)).toEqual(Object.values(holes).map(() => 0));
 });

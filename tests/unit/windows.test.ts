@@ -1,5 +1,6 @@
 import {
   BoxGeometry,
+  BufferAttribute,
   Group,
   InstancedMesh,
   Matrix4,
@@ -36,6 +37,17 @@ describe('finestre', () => {
     expect(lookout(view(-5, 9, -5, 0), windows).distance).toBe(Infinity);
     group.visible = false;
     expect(lookout(view(-5, 0, -5, 9), windows).distance).toBe(Infinity);
+  });
+
+  it('legge i vetri anche da un modello con le posizioni compresse', () => {
+    const small = new PlaneGeometry(2, 2);
+    const values = Int8Array.from(small.attributes.position!.array, (v) => v * 127);
+    small.setAttribute('position', new BufferAttribute(values, 3, true));
+    const packed = new Mesh(small);
+    packed.scale.set(2, 1, 1);
+    packed.position.set(-5, 2, 4.4);
+    expect(panesOf(packed)[0]!.box.min.toArray()).toEqual([-7, 1, 4.4]);
+    expect(panesOf(packed)[0]!.box.max.toArray()).toEqual([-3, 3, 4.4]);
   });
 
   it('i muri esterni guardano in fuori e non attraversano le stanze', () => {

@@ -5,6 +5,8 @@ import { layout } from '../../content/areas/campus';
 import { droneAt } from './life';
 
 const SECTORS = 8;
+/** Riusato a ogni fotogramma. */
+const drone: [number, number] = [0, 0];
 
 /** Segna lo spicchio attorno al globo in cui si trova chi gioca; vero a giro completo. Allontanandosi si ricomincia. */
 export function globeLap(visited: Set<number>, x: number, z: number): boolean {
@@ -23,8 +25,8 @@ export function ducks(posture: Posture, x: number, z: number, time: number, stil
   const [mx, mz] = layout.secrets.droneMark;
   if (posture !== 'crouch' || Math.hypot(x - mx, z - mz) > 1.2) return false;
   if (still) return true;
-  const [dx, dz] = droneAt(time);
-  return Math.hypot(dx - mx, dz - mz) < 3.5;
+  droneAt(time, drone);
+  return Math.hypot(drone[0] - mx, drone[1] - mz) < 3.5;
 }
 
 export function watchHunts(game: GameContext) {

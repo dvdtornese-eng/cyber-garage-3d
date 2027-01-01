@@ -54,6 +54,8 @@ export interface GuideParts {
   onView(view: GuideView): void;
   /** «Funziona!»: l'inquadratura va su ciò che si è fatto. */
   celebrate?(): void;
+  /** Porta in fondo il disegno che si sta ancora muovendo. Vero se ce n'era uno. */
+  finish?(): boolean;
 }
 
 export interface Reaction {
@@ -275,6 +277,8 @@ export function createGuide(host: HTMLElement, { game, activityId }: GuideOption
   function helpWith(mode: 'demo' | 'assisted'): void {
     const current = step();
     if (!current) return;
+    // Premuto di nuovo mentre BYTE lavora: si salta alla fine, senza andare avanti.
+    if (mode === 'assisted' && parts.finish?.()) return;
     stopDemo();
     feedback =
       mode === 'assisted' ? current.demo.flatMap((b) => (b.kind === 'say' ? [t(b.textKey)] : [])) : [];

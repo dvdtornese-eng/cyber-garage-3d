@@ -19,6 +19,7 @@ import {
 import {
   type AnchorTarget,
   type AreaDefinition,
+  type AreaInstance,
   type CharacterAnimation,
   type Id,
   type NpcDefinition,
@@ -139,6 +140,7 @@ export default ((game) => {
   let lineAnimation: CharacterAnimation = 'talk';
   let player: Vec3 | null = null;
   let area: AreaDefinition | null = null;
+  let place: AreaInstance | null = null;
   let navigator: Navigator | null = null;
   let plan: Planner | undefined;
   /** Vista dall'alto: si guarda tutta la pianta, quindi niente risparmi per la distanza. */
@@ -407,7 +409,8 @@ export default ((game) => {
       greet(c);
 
     // Le stanze sono tante: si disegnano solo i più vicini, quanti ne regge la qualità.
-    c.root.visible = closer(c, distance) < game.quality.maxNpcs;
+    c.root.visible =
+      closer(c, distance) < game.quality.maxNpcs && (place?.sees?.(c.walker.x, c.walker.z) ?? true);
     c.mark.visible = c.asking && !talking;
     if (c.mark.visible && !game.reducedMotion) c.mark.rotation.y += delta * 1.5;
     const seen = c.root.visible && inView(c);
@@ -493,6 +496,7 @@ export default ((game) => {
       talkingTo = null;
       overview = false;
       area = definition;
+      place = instance;
       navigator = createNavigator(definition);
       plan = plannerFor(navigator);
       updateGates();
@@ -581,7 +585,7 @@ export default ((game) => {
       characters.clear();
       for (const paint of paints) paint.dispose();
       paints.length = 0;
-      area = null;
+      area = place = null;
       navigator = null;
     },
 

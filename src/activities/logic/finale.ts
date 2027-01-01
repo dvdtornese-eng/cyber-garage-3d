@@ -98,7 +98,11 @@ export function createFinale(options: FinaleOptions): { element: HTMLElement; ma
   const next = following(game, activityId);
   if (next)
     others.append(
-      button(t('finale.next', { title: next.name }), 'finale-next', () => options.next(next.target)),
+      button(
+        t(next.target.kind === 'explore' ? 'finale.next.explore' : 'finale.next', { title: next.name }),
+        'finale-next',
+        () => options.next(next.target),
+      ),
     );
   others.append(
     button(t('journal.open'), 'finale-journal', () => {

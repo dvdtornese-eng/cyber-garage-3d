@@ -62,6 +62,11 @@ export const layout = {
     droneMark: [9, -5] as Point,
     notebook: [5.9, 10.4] as Point,
   },
+  /** Rastrelliere con le biciclette: centro, per tre posti lungo X. */
+  bikes: [
+    [18.7, -1],
+    [-18.8, -8],
+  ] as const satisfies readonly Point[],
   /** Muretti al bordo dei prati, con varchi per passare. */
   walls: [
     [17.2, -17, 0.5, 8],
@@ -117,6 +122,7 @@ const colliders: Collider[] = [
   circle(layout.globe, 3),
   circle(layout.fountain, 3.2),
   circle(layout.secrets.radio, 0.25),
+  ...layout.bikes.map(([x, z]) => box(x, z, 2.5, 1.3)),
   ...layout.benches.map(([x, z]) => box(x, z, 0.8, 2.2)),
   ...layout.posts.map((p) => circle(p, 0.25)),
   ...layout.pergolaPosts.map(([x, z]) => circle([lx + x, lz + z], 0.2)),

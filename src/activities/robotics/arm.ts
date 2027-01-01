@@ -346,6 +346,16 @@ export function createArm(body: HTMLElement, game: GameContext, activityId: Id):
           cue: failed ? 'try-again' : action.type === 'joint' ? 'part-pick' : 'part-place',
         };
       },
+      finish() {
+        const last = queue.at(-1);
+        if (!last) return false;
+        shown = last;
+        queue = [];
+        waited = 0;
+        paint();
+        paintHit(hit);
+        return true;
+      },
       onStep() {
         flash = null;
       },

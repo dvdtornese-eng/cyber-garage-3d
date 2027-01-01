@@ -86,8 +86,11 @@ function person(ctx: CanvasRenderingContext2D, x: number, side: number): void {
   limb(7, [12, 382], [21, 383]);
 }
 
-/** Lo sfondo di una stanza, dipinto: pareti calde, banchi, scaffali, schermi e lampade. */
-export function roomTexture(seed: number, hall = false): Texture {
+/**
+ * Lo sfondo di una stanza, dipinto: pareti calde, banchi, scaffali, schermi e lampade. `bare` lascia solo
+ * parete, luci e schermi: dove si guarda da vicino il resto ha volume (interiors.ts).
+ */
+export function roomTexture(seed: number, hall = false, bare = false): Texture {
   return canvasTexture(1024, 384, (ctx) => {
     const rand = random(seed);
     const wall = ctx.createLinearGradient(0, 0, 0, 384);
@@ -105,7 +108,7 @@ export function roomTexture(seed: number, hall = false): Texture {
     };
     for (let x = 90; x < 1024; x += 220) glowAt(x, 40, 190, 'rgba(255,214,150,0.55)');
     // Scaffali con scatole e strumenti.
-    for (let shelf = 0; shelf < (hall ? 2 : 4); shelf++) {
+    for (let shelf = 0; shelf < (bare ? 0 : hall ? 2 : 4); shelf++) {
       const x = hall ? 40 + shelf * 780 : 30 + shelf * 260 + rand() * 40;
       for (let level = 0; level < 3; level++) {
         const y = 110 + level * 62;
@@ -128,6 +131,7 @@ export function roomTexture(seed: number, hall = false): Texture {
       ctx.fillStyle = '#38c6e8';
       for (let line = 0; line < 5; line++) ctx.fillRect(x + 10, y + 12 + line * 11, 20 + rand() * 70, 4);
     }
+    if (bare) return;
     // Banchi e persone al lavoro, in controluce.
     ctx.fillStyle = '#2b2119';
     ctx.fillRect(0, 292, 1024, 14);

@@ -83,20 +83,23 @@ for lato, (t, meta) in LATI.items():
             for i in range(1, int(lungo / 1.25)):
                 pezzo(lato, a + lungo * i / int(lungo / 1.25), 0.64, 0.004, (0.012, 0.98, 0.008), NERO, "paint", r=0)
 
-# Finestre grandi verso la piazza: ferro nero, imbotte profonda, davanzale.
+# Finestre grandi verso la piazza: ferro nero, imbotte profonda, davanzale. Le minuterie stanno in una mesh a sé:
+# l'Officina è al limite dei triangoli e, quando le finestre sono alle spalle, non si disegnano.
+serramenti = Cantiere("serramenti")
+vetri = []
 for u, w, sotto, sopra in VANI["sud"]:
-    t, alto, fondo = LATI["sud"][0], sopra - sotto, 0.3
+    t, fondo = LATI["sud"][0], 0.42
     for s in (-1, 1):
         a = u + s * w / 2
         q = [t(a, sotto), t(a, sotto, -fondo), t(a, sopra, -fondo), t(a, sopra)]
         k.lastra(q if s < 0 else q[::-1], CALCE, "plaster")
     k.lastra([t(u - w / 2, sopra), t(u - w / 2, sopra, -fondo), t(u + w / 2, sopra, -fondo), t(u + w / 2, sopra)], CALCE, "plaster")
-    pezzo("sud", u, sotto, -0.08, (w + 0.1, 0.05, 0.42), QUERCIA, "wood", r=0.008)
-    for y in (sotto + 0.05, sotto + alto * 0.68, sopra - 0.03):
-        pezzo("sud", u, y, -0.22, (w, 0.055, 0.06), NERO, r=0.006)
-    for i in range(7):
-        largo = 0.07 if i % 2 == 0 else 0.032
-        pezzo("sud", u - w / 2 + 0.035 + (w - 0.07) * i / 6, sotto + alto / 2, -0.22, (largo, alto, 0.055), NERO, r=0.006)
+    serramento(
+        lambda *q, **c: pezzo("sud", *q, **c), u, w, sotto, sopra, 7, NERO, (QUERCIA, "wood"),
+        minuterie=lambda *q, **c: pezzo("sud", *q, dove=serramenti, **c),
+    )
+    a, b, giu, su = u - w / 2 + 0.06, u + w / 2 - 0.06, sotto + 0.08, sopra - 0.06
+    vetri.append([t(a, giu, -0.255), t(b, giu, -0.255), t(b, su, -0.255), t(a, su, -0.255)])
 
 
 # Portali in acciaio: colonne sui lati, travi in alto, un filo blu sotto ogni trave.
@@ -732,4 +735,6 @@ if MODO == "prova":
     ))
     sys.exit()
 
-cuoci_stanza(*pezzi, USCITA, LATO, CAMPIONI)
+minuterie = serramenti.oggetto(materiale_colori("serramenti_colori"))
+minuterie.name = minuterie.data.name = "serramenti"
+cuoci_stanza(*pezzi, USCITA, LATO, CAMPIONI, vetri={"vetro": vetri}, parti=(minuterie,))
