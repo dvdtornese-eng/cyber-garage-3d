@@ -65,9 +65,13 @@ export function buildDome(width: number): Mesh<BufferGeometry, MeshBasicMaterial
     new MeshBasicMaterial({ map: art, fog: false, depthWrite: false, toneMapped: false }),
   );
   sky.frustumCulled = false;
+  // Grande finché non si disegna: chi toglie dall'esterno ciò che cade nelle stanze non deve bucare il cielo.
+  sky.scale.setScalar(20);
   sky.onBeforeRender = (_renderer, _scene, camera) => {
     sky.scale.setScalar(((camera as PerspectiveCamera).far * 0.9) / RADIUS);
     sky.position.copy(camera.position);
+    // Dalle finestre la piazza è spostata rispetto alla stanza: la cupola resta comunque attorno a chi guarda.
+    sky.parent?.worldToLocal(sky.position);
     sky.updateMatrixWorld();
   };
   return sky;

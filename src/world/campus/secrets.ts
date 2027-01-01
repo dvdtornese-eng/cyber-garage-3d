@@ -1,0 +1,145 @@
+// Le cose nascoste della piazza: la radio di Tullio, il portatile con il gioco del drone e gli indizi delle scoperte.
+// Ciò che sta fermo finisce nelle mesh che ci sono già; si muovono solo il quadrante e lo schermo.
+
+import {
+  BoxGeometry,
+  Color,
+  CylinderGeometry,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  TorusGeometry,
+  type Vector3,
+} from 'three';
+import { layout } from '../../content/areas/campus';
+import { C, type Batch } from './kit';
+
+const ORANGE = '#f2811d';
+const NIGHT = '#15181d';
+const METAL = '#b9c0c8';
+const LEATHER = '#7a4a2e';
+/** I giochi si fanno notare da 6 m: la telecamera sta qualche metro dietro a chi gioca. */
+const NOTICE = 10;
+
+/** Vecchia radio a valvole su uno sgabello, con un filo staccato che penzola. */
+function radio(solid: Batch, glow: Batch): void {
+  const [x, z] = layout.secrets.radio;
+  solid.cylinder(0.2, 0.2, 0.05, C.wood, x, 0.45, z, 8);
+  for (const [dx, dz] of [
+    [-0.12, -0.12],
+    [0.12, -0.12],
+    [-0.12, 0.12],
+    [0.12, 0.12],
+  ] as const)
+    solid.box(0.035, 0.43, 0.035, C.woodDark, x + dx, 0.215, z + dz);
+  // La cassa guarda il viale (-x).
+  solid.box(0.17, 0.24, 0.38, LEATHER, x, 0.595, z);
+  solid.box(0.01, 0.17, 0.2, '#d8c9a3', x - 0.09, 0.6, z - 0.06);
+  for (const i of [-2, 0, 2]) solid.box(0.008, 0.16, 0.014, LEATHER, x - 0.097, 0.6, z - 0.06 + i * 0.03);
+  for (const dz of [0.075, 0.145])
+    solid.add(
+      new CylinderGeometry(0.026, 0.026, 0.035, 5).rotateZ(Math.PI / 2),
+      NIGHT,
+      x - 0.095,
+      0.545,
+      z + dz,
+    );
+  solid.add(new CylinderGeometry(0.006, 0.006, 0.42, 4).rotateX(0.5), METAL, x, 0.9, z + 0.22);
+  solid.add(new TorusGeometry(0.085, 0.01, 3, 6, Math.PI).rotateY(Math.PI / 2), METAL, x, 0.715, z);
+  // Il filo allentato: è il primo indizio.
+  solid.add(
+    new TorusGeometry(0.11, 0.008, 3, 7, Math.PI * 1.2).rotateZ(Math.PI * 0.9),
+    NIGHT,
+    x - 0.05,
+    0.5,
+    z - 0.22,
+  );
+  glow.box(0.028, 0.028, 0.028, ORANGE, x - 0.15, 0.42, z - 0.22);
+}
+
+/** Indizi delle scoperte: segnalibro sul quaderno, frecce attorno al globo, fotocamera sotto il drone. */
+function clues(solid: Batch, glow: Batch): void {
+  solid.box(0.03, 0.006, 0.12, ORANGE, 5.9, 0.527, 10.44, 0.32);
+
+  const [gx, gz] = layout.globe;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const x = gx + Math.sin(a) * 3.65;
+    const z = gz + Math.cos(a) * 3.65;
+    // Una punta di freccia rivolta nel verso del giro, sopra i conci attorno al globo.
+    for (const side of [-1, 1])
+      glow.box(
+        0.22,
+        0.006,
+        0.045,
+        '#2792b5',
+        x + Math.sin(a) * side * 0.07,
+        0.032,
+        z + Math.cos(a) * side * 0.07,
+        a + side * 0.7,
+      );
+  }
+
+  const [x, z] = layout.secrets.droneMark;
+  const paint = '#d8d3c4';
+  for (const dz of [-0.2, 0.2]) solid.box(0.62, 0.006, 0.04, paint, x, 0.014, z + dz);
+  for (const dx of [-0.31, 0.31]) solid.box(0.04, 0.006, 0.44, paint, x + dx, 0.014, z);
+  solid.box(0.18, 0.006, 0.08, paint, x - 0.14, 0.014, z - 0.25);
+  solid.add(new TorusGeometry(0.11, 0.022, 3, 12).rotateX(Math.PI / 2), paint, x, 0.016, z);
+  // Due frecce in giù, cioè abbassati.
+  for (const dz of [0.38, 0.54])
+    for (const side of [-1, 1])
+      solid.box(0.2, 0.006, 0.04, ORANGE, x + side * 0.08, 0.014, z + dz, side * 0.6);
+}
+
+/** Il quadrante della radio lampeggia; il portatile sulla pedana pulsa quando ci si avvicina. */
+function signals(world: Group, viewer: Vector3): (time: number) => void {
+  const [rx, rz] = layout.secrets.radio;
+  const lime = new Color('#8fdc14');
+  const dial = new Mesh(new BoxGeometry(0.008, 0.05, 0.1), new MeshBasicMaterial());
+  dial.position.set(rx - 0.09, 0.665, rz + 0.11);
+
+  // Sullo schermo del portatile passa la sagoma di un drone.
+  const { x, z, turn } = layout.secrets.laptop;
+  const screen = new Group();
+  screen.position.set(x, 0.195, z);
+  screen.rotation.y = turn;
+  const shade = new MeshBasicMaterial({ color: '#0d1b14' });
+  const drone = new Group();
+  const body = new Mesh(new BoxGeometry(0.05, 0.016, 0.002), shade);
+  const rotor = new BoxGeometry(0.028, 0.005, 0.002);
+  drone.add(body);
+  for (const side of [-1, 1]) {
+    const blade = new Mesh(rotor, shade);
+    blade.position.set(side * 0.034, 0.014, 0);
+    drone.add(blade);
+  }
+  const light = new Mesh(new BoxGeometry(0.31, 0.18, 0.002), new MeshBasicMaterial());
+  screen.add(light, drone);
+  drone.position.z = 0.003;
+  world.add(dial, screen);
+  dial.material.color.copy(lime).multiplyScalar(1.5);
+
+  // Fermo (movimento ridotto): quadrante acceso e sagoma al centro dello schermo.
+  light.material.color.set('#3fbf86');
+
+  return (time) => {
+    dial.material.color.copy(lime).multiplyScalar(Math.sin(time * 4) > 0.2 ? 1.9 : 0.35);
+    const near = Math.hypot(viewer.x - x, viewer.z - z) < NOTICE;
+    light.material.color.set('#3fbf86').multiplyScalar(near ? 1 + 0.55 * Math.sin(time * 5) : 0.55);
+    drone.position.x = ((time * 0.09) % 0.36) - 0.18;
+    drone.position.y = Math.sin(time * 2.2) * 0.035;
+    drone.visible = near && Math.abs(drone.position.x) < 0.12;
+  };
+}
+
+export function buildSecrets(
+  world: Group,
+  solid: Batch,
+  glow: Batch,
+  viewer: Vector3,
+): (time: number) => void {
+  radio(solid, glow);
+  clues(solid, glow);
+  return signals(world, viewer);
+}
