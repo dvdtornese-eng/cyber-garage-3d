@@ -11,7 +11,7 @@ const minigames: ExperienceFactory = async ({ game, targetId, target, panel, mod
   const create = games[`./${targetId}/index.ts`];
   if (!definition || !create) throw new Error(`Manca il minigioco «${targetId}»`);
   panel.setTitle(game.text(definition.titleKey));
-  return createShell(panel.body, {
+  const shell = createShell(panel.body, {
     game,
     models,
     definition,
@@ -19,6 +19,7 @@ const minigames: ExperienceFactory = async ({ game, targetId, target, panel, mod
     level: target.kind === 'play' ? target.level : undefined,
     onExit: () => panel.close(),
   });
+  return { ...shell, still: true };
 };
 
 export default minigames;

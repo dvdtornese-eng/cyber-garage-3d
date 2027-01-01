@@ -99,10 +99,12 @@ scaricano già i modelli `room-*`.
 
 Camminando si disegnano solo la stanza della camera e quelle dietro i varchi inquadrati (`src/world/garage/sight.ts`).
 
-Fuori dalle finestre c'è la piazza vera, leggera (`src/world/outlook.ts`, contratto `Outlook`): sta nella stessa scena, dietro i
-vetri, e si disegna solo con un vetro in vista (`src/world/garage/windows.ts`); oltre 14 m dal vetro si spegne `details`.
-Una stanza la mostra quando la sua `view` non ha `url`; il vetro è in `src/rendering/glass.ts`, il sole in `daylight.ts`.
-Peso in media: `details` compresi, fino a 50.000 triangoli e 14 chiamate; senza, 4.000.
+Fuori dalle finestre c'è la piazza vera, leggera (`src/world/outlook.ts`, contratto `Outlook`): sta nella stessa scena,
+dietro i vetri, e si disegna solo con un vetro in vista (`src/world/garage/windows.ts`); oltre 14 m dal vetro si spegne
+`details`. È una sola e si sposta a filo della facciata da cui si guarda (`facade`: davanti o dietro). Una stanza la mostra
+quando la sua `view` non ha `url`. I vetri modellati nella stanza si chiamano `vetro` e `vetro-satinato`, una mesh per tipo.
+Il vetro è in `src/rendering/glass.ts`, il sole in `daylight.ts`. Peso in media: `details` compresi, fino a 50.000 triangoli
+e 14 chiamate; senza, 4.000.
 
 **Vista dall'alto** (`src/player/overview.ts`): con M tutto ciò che supera `CUT_HEIGHT` sparisce, si clicca un punto e il
 personaggio ci va da solo. Ciò che deve riconoscersi dall'alto sta sotto quella quota; ciò che sta sopra non fa ombra.

@@ -3,7 +3,6 @@
 
 import { Group, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3 } from 'three';
 import lightUrl from '../../../../assets/rooms/robotics-light.webp?url';
-import viewUrl from '../../../../assets/rooms/hangar-view.webp?url';
 import light from '../../../../assets/rooms/robotics-light.json';
 import { CELL, TEST_BENCH } from '../../../../content/rooms/garage-robotics';
 import { bakedRoom } from '../../baked-room';
@@ -22,14 +21,14 @@ const createRobotics: RoomFactory = async (tools) => {
     .set(TEST_BENCH.x + 0.72, 1.32, TEST_BENCH.z - 0.24)
     .add(new Vector3(0, 0, 0.0145).applyEuler(monitor.rotation));
 
-  const { objects, rim, trim, moving } = await bakedRoom(
+  const { objects, rim, trim, glass, moving } = await bakedRoom(
     tools,
     {
       model: 'room-robotics',
       light: lightUrl,
       scale: light.scala,
       view: {
-        url: viewUrl,
+        screened: true,
         brightness: 1.15,
         panes: [-1, 1].map((side) => ({
           width: 2.05,
@@ -82,6 +81,8 @@ const createRobotics: RoomFactory = async (tools) => {
   return {
     objects: [...objects, screen, monitor, cell, bench],
     rim,
+    glass,
+    facade: 'back',
     trim,
     // Illuminano solo i personaggi: dove stanno le lampade vere della stanza.
     lights: [

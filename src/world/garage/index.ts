@@ -4,7 +4,7 @@ import { createSight } from './sight';
 import { createMaterials, type RoomFactory, type View } from './kit';
 import { buildLights } from './lights';
 import { createShutter } from './shutter';
-import { clearRooms, createLookout, outerWalls, panesOf } from './windows';
+import { createLookout, outerWalls, panesOf, placeOutside } from './windows';
 import { underTheSun } from '../../rendering/daylight';
 import { SUN } from '../campus/sky';
 import createOutlook from '../outlook';
@@ -17,8 +17,6 @@ const CLOSE = 5.5;
 const DISTANT = 15;
 /** Lo stesso per la vista dall'alto con tutta la pianta. */
 const OVERVIEW = 11;
-/** Dove sta la piazza rispetto al Garage, lungo Z: la facciata dell'Officina è a z = 8. */
-const FRONT = 27;
 /** Oltre questa distanza dal vetro i dettagli della piazza non si disegnano, in metri. */
 const CLEAR = 14;
 /** Oltre l'orizzonte che si vede dalle finestre, in metri. */
@@ -50,7 +48,7 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
         new Vector3(room.min[0], 0, room.min[1]),
         new Vector3(room.max[0], CUT_HEIGHT, room.max[1]),
       );
-      const panes = instance.glass ? panesOf(instance.glass) : [];
+      const panes = (instance.glass ?? []).flatMap(panesOf);
       return { id: room.id, center, box, panes, view: undefined as View | undefined, group, ...instance };
     }),
   );
@@ -73,8 +71,8 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
   // Dopo il piano di taglio, che non lo riguarda: nella vista dall'alto non si disegna affatto.
   const outlook = await createOutlook(game);
   // Un gradino sotto i pavimenti.
-  outlook.object.position.set(0, -0.1, FRONT);
-  clearRooms(outlook.object, places);
+  outlook.object.position.y = -0.1;
+  const place = placeOutside(outlook.object, places);
   const walls = outerWalls(places);
   underTheSun(walls, SUN);
   const outside = new Group().add(outlook.object, walls);
@@ -112,12 +110,13 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
         if (view !== room.view) room.trim?.(view);
         room.view = view;
         room.rim.visible = cut;
-        if (room.glass) room.glass.visible = !cut;
+        for (const glass of room.glass ?? []) glass.visible = !cut;
         room.group.visible = !seen || seen.has(room.id);
       }
-      const window = cut ? Infinity : lookout(game.camera, rooms);
-      outside.visible = window < Infinity;
-      outlook.details.visible = window < CLEAR;
+      const { distance, facade } = lookout(game.camera, rooms);
+      outside.visible = !cut && distance < Infinity;
+      outlook.details.visible = distance < CLEAR;
+      if (outside.visible) place(facade);
       for (const { object, requires } of gates) object.visible = !game.meets(requires);
       if (game.reducedMotion) return;
       time += delta;

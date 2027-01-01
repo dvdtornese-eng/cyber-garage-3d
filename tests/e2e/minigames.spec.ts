@@ -55,6 +55,16 @@ test('i minigiochi: si trovano, si vince da tastiera, si esce senza lasciare nie
 
   // I cavi: si apre, si prende e si rimette con Esc senza chiudere il gioco.
   await play('untangle');
+  // Dietro il gioco il mondo resta fermo all'ultima immagine.
+  const still = await page.evaluate(async () => {
+    const { render } = (window as unknown as Handle).cyberGarage.renderer.info;
+    const pause = () => new Promise((resolve) => setTimeout(resolve, 600));
+    await pause();
+    const before = render.frame;
+    await pause();
+    return render.frame - before;
+  });
+  expect(still).toBe(0);
   await page.keyboard.press('Enter');
   await expect(hint).toContainText('Cavi intrecciati');
   await shot('cavi');

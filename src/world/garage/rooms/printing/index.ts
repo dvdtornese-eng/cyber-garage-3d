@@ -3,7 +3,6 @@
 
 import { CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
 import lightUrl from '../../../../assets/rooms/printing-light.webp?url';
-import viewUrl from '../../../../assets/rooms/hangar-view.webp?url';
 import light from '../../../../assets/rooms/printing-light.json';
 import { PRINTER, TEST_BENCH } from '../../../../content/rooms/garage-printing';
 import { bakedRoom } from '../../baked-room';
@@ -18,14 +17,13 @@ const createPrinting: RoomFactory = async (tools) => {
   const screen = new Mesh(new PlaneGeometry(3.24, 1.74), new MeshBasicMaterial({ map: layersTexture() }));
   screen.position.set(-1.95, 2.95, -4.985);
 
-  const { objects, rim, trim } = await bakedRoom(
+  const { objects, rim, trim, glass } = await bakedRoom(
     tools,
     {
       model: 'room-printing',
       light: lightUrl,
       scale: light.scala,
       view: {
-        url: viewUrl,
         brightness: 1.15,
         panes: [-2.75, 0.6].map((z, i) => ({
           width: 2.85,
@@ -63,6 +61,8 @@ const createPrinting: RoomFactory = async (tools) => {
   return {
     objects: [...objects, screen, printer, bench],
     rim,
+    glass,
+    facade: 'back',
     trim(view) {
       trim(view);
       beam.visible = head.visible = view !== 'far';
