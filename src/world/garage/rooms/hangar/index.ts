@@ -11,7 +11,6 @@ import {
   SpriteMaterial,
 } from 'three';
 import lightUrl from '../../../../assets/rooms/hangar-light.webp?url';
-import viewUrl from '../../../../assets/rooms/hangar-view.webp?url';
 import light from '../../../../assets/rooms/hangar-light.json';
 import { BENCH_X, BENCH_Z, ISLAND, ROVER } from '../../../../content/rooms/garage-hangar';
 import { bakedRoom, type WindowPane } from '../../baked-room';
@@ -58,13 +57,13 @@ const createHangar: RoomFactory = async (tools) => {
   );
   wave.position.set(0.6, 1.98, -7.985);
 
-  const { objects, rim, trim } = await bakedRoom(
+  const { objects, rim, trim, glass } = await bakedRoom(
     tools,
     {
       model: 'room-hangar',
       light: lightUrl,
       scale: light.scala,
-      view: { url: viewUrl, brightness: 1.15, panes: [pane(-5.75, false), pane(5.75, true)] },
+      view: { brightness: 1.15, panes: [pane(-5.75, false), pane(5.75, true)] },
       eye: [0, 1.8, 3.4],
     },
     [screen],
@@ -98,6 +97,7 @@ const createHangar: RoomFactory = async (tools) => {
     ],
     rim,
     trim,
+    glass,
     // Illuminano solo i personaggi: dove stanno le lampade vere della stanza.
     lights: [
       { color: '#f1f5ff', intensity: 9, distance: 9, at: [2, 3, -3.4] },

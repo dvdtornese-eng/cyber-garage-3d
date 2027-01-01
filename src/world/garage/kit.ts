@@ -228,6 +228,8 @@ export interface RoomInstance {
   rim: Object3D;
   /** Toglie dal disegno ciò che da lì non si vedrebbe comunque. */
   trim?: Trim;
+  /** I vetri da cui si vede fuori. */
+  glass?: Mesh | undefined;
   /** Al massimo tre. */
   lights: readonly RoomLight[];
   /** Movimento delle parti decorative; `time` in secondi. */
