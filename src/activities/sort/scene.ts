@@ -9,6 +9,16 @@ import { createWall } from '../workshop';
 const BIN = { width: 1.7, depth: 1.5, gap: 0.25, z: -0.75 };
 const WAITING = { z: 1.15, step: 0.8 };
 const LIFT = 0.28;
+export const CARD = { width: 0.72, height: 0.5 };
+
+/** Dove sta il pezzo `n` di `total` dentro uno scomparto, rispetto al suo centro. */
+export function seat(look: SortItem['look'], n: number, total: number): number {
+  const from = n - (total - 1) / 2;
+  // I biglietti non si devono coprire: sopra c'è scritto ciò che serve leggere.
+  if (look === 'card') return from * (CARD.width + 0.04);
+  // I LED lasciano libero il «+».
+  return from * 0.55 + 0.1;
+}
 
 export interface SortView {
   state: SortState;
@@ -59,7 +69,7 @@ function buildLed(item: SortItem, detail: Detail): THREE.Group {
 
 function buildCard(text: string): THREE.Group {
   const group = new THREE.Group();
-  const card = createLabel(0.72, 0.5);
+  const card = createLabel(CARD.width, CARD.height);
   card.write(text);
   card.mesh.rotation.x = -Math.PI / 2;
   card.mesh.position.y = 0.06;
@@ -75,6 +85,8 @@ export function createSortScene(detail: Detail, state: SortState, name: (key: st
   mat.box([7.4, 0.1, 4.4], 0x2f3b36, [0, -0.06, 0.1], 'rubber', 0.04);
   group.add(wall, mat.build('tappetino'));
 
+  // Il «+» riguarda i LED: con i biglietti non si disegna.
+  const polar = state.items.some((item) => item.look === 'led');
   const targets: THREE.Object3D[] = [];
   const binAt = new Map<string, number>();
   const width = state.bins.length * (BIN.width + BIN.gap) - BIN.gap;
@@ -111,20 +123,21 @@ export function createSortScene(detail: Detail, state: SortState, name: (key: st
     plus.write('+');
     plus.mesh.rotation.x = -Math.PI / 2;
     plus.mesh.position.set(x - BIN.width / 2 + 0.28, 0.09, BIN.z + 0.35);
-    group.add(tray, plate.mesh, plus.mesh);
+    group.add(tray, plate.mesh);
+    if (polar) group.add(plus.mesh);
   });
   // Il «+» anche per i pezzi in attesa.
   const plus = createLabel(0.34, 0.34, '#f3e7c9', '#241a10');
   plus.write('+');
   plus.mesh.rotation.x = -Math.PI / 2;
   plus.mesh.position.set(-((state.items.length - 1) * WAITING.step) / 2 - 0.6, 0.01, WAITING.z + 0.2);
-  group.add(plus.mesh);
+  if (polar) group.add(plus.mesh);
 
   const pieces = new Map<string, THREE.Group>();
   for (const item of state.items) {
     const piece = item.look === 'led' ? buildLed(item, detail) : buildCard(name(item.nameKey));
     piece.userData.pick = { item: item.id };
-    piece.scale.setScalar(1.15);
+    piece.scale.setScalar(item.look === 'led' ? 1.15 : 1);
     pieces.set(item.id, piece);
     targets.push(piece);
     group.add(piece);
@@ -152,7 +165,7 @@ export function createSortScene(detail: Detail, state: SortState, name: (key: st
           const n = inside.get(bin) ?? 0;
           inside.set(bin, n + 1);
           const total = now.items.filter((other) => now.placed[other.id] === bin).length;
-          piece.position.set(binAt.get(bin)! + (n - (total - 1) / 2) * 0.55 + 0.1, 0.08, BIN.z - 0.1);
+          piece.position.set(binAt.get(bin)! + seat(item.look, n, total), 0.08, BIN.z - 0.1);
         }
         // Girato: le gambe si scambiano di posto.
         piece.children.at(-1)!.scale.x = now.turned[item.id] ? -1 : 1;
