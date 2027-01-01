@@ -95,7 +95,11 @@ test('«Portami lì» lascia pronta la postazione chiesta, anche con qualcuno pi
       // Un favore già reso toglie la sua postazione.
       if (!game.meets(wanted?.requires)) continue;
       if (!(await game.goTo({ kind: 'activity', activityId: id }))) found.push(`${id}: non ci arriva`);
-      await new Promise((done) => setTimeout(done, 400));
+      // Senza scheda grafica un fotogramma dura anche un secondo: si aspetta la risposta, non un tempo fisso.
+      for (let tries = 0; tries < 50 && focused !== wanted?.id; tries++)
+        await new Promise((done) => setTimeout(done, 200));
+      // E deve restare quella.
+      await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 300)));
       if (focused !== wanted?.id) found.push(`${id}: ${focused} invece di ${wanted?.id}`);
     }
     return found;
