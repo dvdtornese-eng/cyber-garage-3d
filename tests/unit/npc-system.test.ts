@@ -422,6 +422,10 @@ describe('il sistema dei personaggi', () => {
     world.game.player = [0, 0, 25];
     world.run(0.1);
     world.game.events.emit('dialogue:line', { npcId: 'nives', dialogueId: 'nives', nodeId: 'none' });
+    // Prima finisce il passo e si gira: l'inquadratura non parte subito.
+    world.run(0.1);
+    expect(world.emitted.some(([type]) => type === 'dialogue:framing')).toBe(false);
+    world.run(1.5);
     const [, framing] = world.emitted.find(([type]) => type === 'dialogue:framing')!;
     const { head, heading } = framing as GameEvents['dialogue:framing'];
     const [x, , z] = world.at('nives')!;
@@ -429,5 +433,26 @@ describe('il sistema dei personaggi', () => {
     expect(head[2]).toBeCloseTo(z);
     expect(head[1]).toBeGreaterThan(1);
     expect(heading).toBeCloseTo(Math.atan2(0 - x, 25 - z));
+  });
+
+  it('chi sta fra la camera e il viso di chi parla non si disegna, finché si parla', async () => {
+    const world = fakeGame();
+    await world.enter();
+    world.run(0.1);
+    const other = world.scene.getObjectByName('npc-tullio')!;
+    const [x, , z] = world.at('nives')!;
+    const camera = new PerspectiveCamera();
+    camera.position.set(2 * other.position.x - x, 1.5, 2 * other.position.z - z);
+    Object.assign(world.game, { camera });
+    world.game.player = [other.position.x, 0, other.position.z];
+    world.run(0.1);
+    expect(other.visible).toBe(true);
+    world.game.events.emit('dialogue:line', { npcId: 'nives', dialogueId: 'nives', nodeId: 'none' });
+    world.run(1.5);
+    expect(other.visible).toBe(false);
+    expect(world.scene.getObjectByName('npc-nives')!.visible).toBe(true);
+    world.game.events.emit('dialogue:ended', { dialogueId: 'nives', npcId: 'nives' });
+    world.run(0.1);
+    expect(other.visible).toBe(true);
   });
 });

@@ -3,6 +3,7 @@
 import {
   AnimationMixer,
   Box3,
+  Color,
   CylinderGeometry,
   Frustum,
   Matrix4,
@@ -42,7 +43,7 @@ import { POSTS as GARAGE_POSTS, STYLES } from '../content/npcs/garage';
 import { SEATS } from '../content/rooms/garage-break';
 import { createNavigator, type Navigator } from '../navigation';
 import { createGaze, type Gaze } from './gaze';
-import { calmHair } from './hair';
+import { preparePerson } from './skin';
 import { createKeepsakes } from './keepsakes';
 import { CAMPUS_KEY, NEWS_FLAG, campusFlags, evolve, readCampus } from './logic/campus';
 import {
@@ -85,6 +86,23 @@ const SIT_FADE = 0.55;
 /** Quanto si può essere lontani dal proprio posto per fare il gesto, in metri. */
 const AT_POST = 0.35;
 const TURN_SPEED = 8;
+/** Prima dell'inquadratura chi parla finisce il passo e si gira: entro quanto, e al massimo quando. */
+const FACING = 0.2;
+/** Fin dove arriva una testa di persona sopra il suo osso: chi l'ha più grande si inquadra più su. */
+const CROWN = 0.28;
+const SHOT_LATEST = 1.2;
+/** La luce calda sul viso nei dialoghi: si accende e si spegne in mezzo secondo. */
+const FACE_LIGHT = new Color('#ffd7ac').multiplyScalar(1.6);
+/** Di quanto cambia per chi ha la pelle scura o un muro chiaro alle spalle, e per chi è già in luce. */
+const FACE_STRENGTH: Record<Id, number> = {
+  ada: 3.2,
+  rocco: 1.6,
+  'amal-studio': 1.2,
+  'miro-rete': 0.7,
+  nives: 0.7,
+  teo: 0.8,
+};
+const FACE_FADE = 0.5;
 const HEARTBEAT = 60;
 /** Più vicini di così, chi è fermo risponde a chi parla. */
 const COMPANY = 2;
@@ -141,6 +159,11 @@ interface Character {
   /** Parti da disegnare intere o, da lontano, più rade. */
   parts: readonly { geometry: BufferGeometry; near: Range; far: Range }[];
   sketched: boolean;
+  /** Quanto la testa supera quella di una persona (i robot), in metri. */
+  tall: number;
+  /** La luce sul viso e quanto è accesa, da 0 a 1. */
+  fill: Color;
+  lit: number;
 }
 
 export default ((game) => {
@@ -155,6 +178,11 @@ export default ((game) => {
   let nextChat = CHAT_EVERY;
   let heartbeat = 0;
   let talkingTo: Id | null = null;
+  /** Chi sta dicendo una battuta, e da quanto lo si aspetta per inquadrarlo. */
+  let speaker: Id | null = null;
+  let waited = 0;
+  const face = new Vector3();
+  const shot: { head: [number, number, number]; heading: number } = { head: [0, 0, 0], heading: 0 };
   /** Attività appena finita, ancora da commentare. */
   let justDone: Id | null = null;
   let lineAnimation: CharacterAnimation = 'talk';
@@ -251,23 +279,68 @@ export default ((game) => {
     c.mixer.update(FADE);
   }
 
-  /** Dice alla camera dov'è il viso di chi parla e da che parte si girerà. */
+  /** Prepara chi parla: la camera arriva quando si è fermato e girato (`aim`). */
   function showSpeaker(id: Id): void {
     const c = characters.get(id);
     if (!c) return;
+    if (speaker !== id) {
+      speaker = id;
+      waited = 0;
+    }
     // Chi era fuori vista ha lo scheletro fermo, magari ancora in piedi: si mette in posa subito.
     pose(c);
     c.root.updateMatrixWorld(true);
-    const bone = c.root.getObjectByName('head');
-    const head = bone
-      ? bone.getWorldPosition(new Vector3()).toArray()
-      : ([c.walker.x, c.height - 0.6, c.walker.z] as Vec3);
+  }
+
+  /** Dov'è il viso di chi parla e da che parte guarda: la camera lo segue a ogni fotogramma. */
+  function aim(delta: number): void {
+    const c = speaker ? characters.get(speaker) : undefined;
+    if (!c) return;
     // Chi è seduto non si gira; chi è in piedi si volta verso il giocatore.
     const heading =
       c.walker.animation === 'sit' || !player
         ? c.walker.heading
         : headingTo(player[0] - c.walker.x, player[2] - c.walker.z);
-    game.events.emit('dialogue:framing', { head, heading });
+    if (waited < SHOT_LATEST) {
+      waited += delta;
+      const left = Math.atan2(Math.sin(heading - c.root.rotation.y), Math.cos(heading - c.root.rotation.y));
+      if (waited < FADE || (Math.abs(left) > FACING && waited < SHOT_LATEST)) return;
+      waited = SHOT_LATEST;
+    }
+    const bone = c.root.getObjectByName('head');
+    if (bone) bone.getWorldPosition(face);
+    else face.set(c.walker.x, c.height - 0.6, c.walker.z);
+    shot.head[0] = face.x;
+    shot.head[1] = face.y + c.tall;
+    shot.head[2] = face.z;
+    shot.heading = heading;
+    game.events.emit('dialogue:framing', shot);
+  }
+
+  /** Chi passa fra la camera e il viso di chi parla lo coprirebbe: per quel momento non si disegna. */
+  function clearView(): void {
+    const from = game.camera?.position;
+    if (!from || !speaker || waited < SHOT_LATEST) return;
+    const dx = face.x - from.x;
+    const dz = face.z - from.z;
+    const length = Math.hypot(dx, dz) || 1;
+    for (const c of characters.values()) {
+      if (c.definition.id === speaker) continue;
+      const x = c.walker.x - from.x;
+      const z = c.walker.z - from.z;
+      const along = (x * dx + z * dz) / length;
+      const off = Math.abs(x * dz - z * dx) / length;
+      // Più è lontano dalla camera, più è largo ciò che si vede.
+      if (along > -0.5 && along < length - 0.2 && off < 0.5 + Math.max(0, along) * 0.5)
+        c.root.visible = false;
+    }
+  }
+
+  function light(c: Character, delta: number): void {
+    const wanted = speaker === c.definition.id ? 1 : 0;
+    if (c.lit === wanted) return;
+    c.lit = Math.min(1, Math.max(0, c.lit + (wanted ? delta : -delta) / FACE_FADE));
+    c.fill.copy(FACE_LIGHT).multiplyScalar(c.lit * (FACE_STRENGTH[c.definition.id] ?? 1));
   }
 
   /** Capelli e colori di chi usa un modello condiviso. */
@@ -354,7 +427,7 @@ export default ((game) => {
     greeted(memoryOf(target.npcId).manners, clock);
   });
   game.events.on('experience:closed', ({ target }) => {
-    if (target.kind === 'talk') talkingTo = null;
+    if (target.kind === 'talk') talkingTo = speaker = null;
   });
   game.events.on('dialogue:line', ({ npcId, dialogueId, nodeId }) => {
     const node = game.content.dialogues.get(dialogueId)?.nodes.find((n) => n.id === nodeId);
@@ -362,7 +435,7 @@ export default ((game) => {
     lineAnimation = !node || node.speaker === 'player' ? 'idle' : (node.animation ?? 'talk');
     showSpeaker(npcId);
   });
-  game.events.on('dialogue:ended', () => (talkingTo = null));
+  game.events.on('dialogue:ended', () => (talkingTo = speaker = null));
   game.events.on('favour:offered', updateMarks);
   // Chi tiene a una scoperta fatta lì vicino la commenta.
   game.events.on('discovery:found', ({ discoveryId }) => {
@@ -597,7 +670,7 @@ export default ((game) => {
     async areaEntered(instance, definition, _arrival, models) {
       const current = ++generation;
       characters.clear();
-      talkingTo = null;
+      talkingTo = speaker = null;
       overview = false;
       area = definition;
       place = instance;
@@ -624,7 +697,10 @@ export default ((game) => {
           const root = model.root;
           const height = new Box3().setFromObject(root).max.y;
           dress(root, npc);
-          calmHair(root);
+          const fill = preparePerson(root, paints);
+          root.updateMatrixWorld(true);
+          const crown = root.getObjectByName('head')?.getWorldPosition(new Vector3()).y;
+          const tall = crown === undefined ? 0 : Math.max(0, height - crown - CROWN);
           allowForPoses(root);
           root.name = `npc-${npc.id}`;
           const parts: Character['parts'][number][] = [];
@@ -671,6 +747,9 @@ export default ((game) => {
             metAt: -MEET_GAP,
             parts,
             sketched: false,
+            tall,
+            fill,
+            lit: 0,
           };
           const stride = model.animations.find((clip) => clip.name === 'walk');
           if (stride)
@@ -694,7 +773,7 @@ export default ((game) => {
     areaLeaving() {
       keepsakes.leaving();
       generation++;
-      talkingTo = null;
+      talkingTo = speaker = null;
       for (const c of characters.values()) {
         c.mixer.stopAllAction();
         c.root.removeFromParent();
@@ -726,7 +805,12 @@ export default ((game) => {
         frustum.setFromProjectionMatrix(projection);
       }
       if (justDone && game.mode === 'world') react();
-      for (const c of characters.values()) step(c, delta);
+      for (const c of characters.values()) {
+        step(c, delta);
+        light(c, delta);
+      }
+      aim(delta);
+      clearView();
       chatter();
     },
   };

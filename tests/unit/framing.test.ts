@@ -1,49 +1,87 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Vec3 } from '../../src/contracts';
-import { frameSpeaker, type Framing } from '../../src/player/framing';
+import { blankFraming, chooseShot, frameSpeaker, type Framing } from '../../src/player/framing';
 
-const HEAD: Vec3 = [2, 1.45, -3];
-const open = () => Infinity;
+const SCREENS = [
+  { width: 1000, height: 562, wide: 55 },
+  { width: 1280, height: 720, wide: 55 },
+  { width: 1920, height: 1080, wide: 55 },
+];
+/** Le persone stanno in piedi o sedute. */
+const HEADS: Vec3[] = [
+  [2, 1.5, -3],
+  [-4, 1.12, 6],
+];
+const open = () => true;
+const EYES = 0.12;
 
 /** Dove finisce un punto sullo schermo: x e y fra -1 e 1, da sinistra e dal basso. */
-function onScreen({ position, target, fov }: Framing, point: Vec3): Vector3 {
-  const camera = new PerspectiveCamera(fov, 16 / 9, 0.1, 100);
+function onScreen({ position, target, fov }: Framing, aspect: number, point: Vec3): Vector3 {
+  const camera = new PerspectiveCamera(fov, aspect, 0.1, 100);
   camera.position.set(...position);
   camera.lookAt(...target);
   camera.updateMatrixWorld();
   return new Vector3(...point).project(camera);
 }
 
-const distance = ({ position }: Framing) => Math.hypot(position[0] - HEAD[0], position[2] - HEAD[2]);
+const frame = (head: Vec3, heading: number, screen: (typeof SCREENS)[number], clear = open) =>
+  frameSpeaker(blankFraming(), head, heading, chooseShot(head, heading, screen, clear), screen);
 
 describe('l’inquadratura di chi parla', () => {
-  it.each([0, 1.6, 3.14, -1.2])('tiene il viso in alto, a sinistra del riquadro (verso %f)', (heading) => {
-    const shot = frameSpeaker(HEAD, heading, open, 55);
-    const face = onScreen(shot, [HEAD[0], HEAD[1] + 0.12, HEAD[2]]);
-    expect(face.x).toBeLessThan(0);
-    expect(face.x).toBeGreaterThan(-0.5);
-    expect(face.y).toBeGreaterThan(0.1);
-    expect(face.y).toBeLessThan(0.5);
-    // Sta davanti al viso, non alle spalle.
-    const ahead =
-      (shot.position[0] - HEAD[0]) * Math.sin(heading) + (shot.position[2] - HEAD[2]) * Math.cos(heading);
-    expect(ahead).toBeGreaterThan(1);
+  it.each(SCREENS)('tiene la testa intera nella parte libera a $width×$height', (screen) => {
+    // Il riquadro occupa i 451 pixel di destra; in alto c'è una fascia di 72.
+    const right = 1 - (2 * 451) / screen.width;
+    const top = 1 - (2 * 72) / screen.height;
+    const aspect = screen.width / screen.height;
+    for (const head of HEADS)
+      for (const heading of [0, 1.6, 3.14, -1.2]) {
+        const shot = frame(head, heading, screen);
+        const eyes = onScreen(shot, aspect, [head[0], head[1] + EYES, head[2]]);
+        expect(eyes.y).toBeCloseTo(1 / 3, 4);
+        expect(eyes.x).toBeCloseTo(-451 / screen.width, 4);
+        // La testa: larga un quarto di metro, dal mento al cucuzzolo con i capelli.
+        for (const dx of [-0.13, 0.13])
+          for (const dz of [-0.13, 0.13])
+            for (const dy of [-0.02, 0.3]) {
+              const point = onScreen(shot, aspect, [head[0] + dx, head[1] + dy, head[2] + dz]);
+              expect(point.x).toBeGreaterThan(-1);
+              expect(point.x).toBeLessThan(right);
+              expect(point.y).toBeGreaterThan(-1);
+              expect(point.y).toBeLessThan(top);
+            }
+        // Sta davanti al viso, non alle spalle.
+        const ahead =
+          (shot.position[0] - head[0]) * Math.sin(heading) + (shot.position[2] - head[2]) * Math.cos(heading);
+        expect(ahead).toBeGreaterThan(0.5);
+      }
   });
 
   it('dal petto in su: la vita resta fuori', () => {
-    const shot = frameSpeaker(HEAD, 0, open, 55);
-    expect(onScreen(shot, [HEAD[0], HEAD[1] - 0.65, HEAD[2]]).y).toBeLessThan(-1);
-    expect(onScreen(shot, [HEAD[0], HEAD[1] - 0.25, HEAD[2]]).y).toBeGreaterThan(-1);
+    const [head] = HEADS as [Vec3];
+    const shot = frame(head, 0, SCREENS[1]!);
+    expect(onScreen(shot, 16 / 9, [head[0], head[1] - 0.65, head[2]]).y).toBeLessThan(-1);
+    expect(onScreen(shot, 16 / 9, [head[0], head[1] - 0.25, head[2]]).y).toBeGreaterThan(-1);
   });
 
-  it('sceglie il lato libero, e contro un muro si avvicina allargando l’obiettivo', () => {
-    const wide = frameSpeaker(HEAD, 0, open, 55);
-    const leftOnly = frameSpeaker(HEAD, 0, (dx) => (dx < 0 ? 4 : 0.5), 55);
-    expect(leftOnly.position[0]).toBeLessThan(HEAD[0]);
-    const tight = frameSpeaker(HEAD, 0, () => 1, 55);
-    expect(distance(tight)).toBeLessThan(distance(wide));
-    expect(tight.fov).toBeGreaterThan(wide.fov);
-    expect(tight.fov).toBeLessThanOrEqual(55);
+  it('se qualcosa copre il viso si sposta di lato, senza avvicinarsi', () => {
+    const [head] = HEADS as [Vec3];
+    const screen = SCREENS[1]!;
+    const first = chooseShot(head, 0, screen, open);
+    const other = chooseShot(head, 0, screen, (position) => position[0] < head[0]);
+    expect(frameSpeaker(blankFraming(), head, 0, other, screen).position[0]).toBeLessThan(head[0]);
+    expect(other.turn).not.toBe(first.turn);
+    expect(other.distance).toBe(first.distance);
+  });
+
+  it('contro un muro si avvicina allargando l’obiettivo', () => {
+    const [head] = HEADS as [Vec3];
+    const screen = SCREENS[1]!;
+    const near = (position: Vec3) => Math.hypot(position[0] - head[0], position[2] - head[2]) < 1.5;
+    const tight = chooseShot(head, 0, screen, near);
+    expect(tight.distance).toBeLessThan(chooseShot(head, 0, screen, open).distance);
+    const { fov } = frameSpeaker(blankFraming(), head, 0, tight, screen);
+    expect(fov).toBeGreaterThan(35);
+    expect(fov).toBeLessThanOrEqual(55);
   });
 });

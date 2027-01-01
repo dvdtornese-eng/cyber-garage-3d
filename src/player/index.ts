@@ -1,3 +1,4 @@
+import type { Object3D } from 'three';
 import {
   roomAt,
   type AreaDefinition,
@@ -24,7 +25,8 @@ import {
 } from './logic/camera';
 import { PLAYER_RADIUS, resolve } from './logic/collision';
 import { fall, jump, STEP, type Vertical } from './logic/jump';
-import { frameSpeaker, type Framing } from './framing';
+import { blankFraming, chooseShot, frameSpeaker, type Shot } from './framing';
+import { clearSight } from './sightline';
 import { profiles, type Profile } from './obstacles';
 import { inside, occluders } from './occluders';
 import { createOverview } from './overview';
@@ -128,24 +130,41 @@ const createPlayer: SystemFactory = (game) => {
   let roomId: string | null = null;
   /** Ostacoli dell'area più i varchi ancora chiusi. */
   let solid: Pick<AreaDefinition, 'bounds' | 'colliders'> | null = null;
+  /** La scena dell'area, per sapere se qualcosa copre il viso di chi parla. */
+  let stage: Object3D | null = null;
   /** Da seduti: dove si era in piedi, per rialzarsi (e da salvare al posto della sedia). */
   let stood: { x: number; z: number } | null = null;
 
   /** L'obiettivo di quando si cammina. */
   const wide = camera.fov;
-  let framing: Framing | null = null;
+  /** Dove deve andare la camera su chi parla, e dove è: la segue con morbidezza. */
+  const framing = blankFraming();
+  const shown = blankFraming();
+  let shot: Shot | null = null;
   let talking = false;
   /** 0 camera alle spalle, 1 su chi parla. */
   let close = 0;
+  const screen = { width: 1280, height: 720, wide };
   game.events.on('dialogue:framing', ({ head, heading: facing }) => {
-    if (!area || !sight) return;
-    const walls = area.rooms !== undefined;
-    framing = frameSpeaker(
-      head,
-      facing,
-      (dx, dz) => clearance(head[0], head[2], dx, dz, sight!, walls),
-      wide,
-    );
+    if (!area || !sight || !stage) return;
+    screen.width = globalThis.innerWidth || 1280;
+    screen.height = globalThis.innerHeight || 720;
+    // La parte si sceglie una volta sola, all'inizio: poi si segue soltanto la testa.
+    if (!talking || !shot) {
+      const walls = area.rooms !== undefined;
+      const [room, scene, skip] = [sight, stage, avatar!.root];
+      shot = chooseShot(head, facing, screen, (position, eyes) => {
+        const dx = position[0] - head[0];
+        const dz = position[2] - head[2];
+        const length = Math.hypot(dx, dz);
+        return (
+          clearance(head[0], head[2], dx / length, dz / length, room, walls) >= length &&
+          clearSight(scene, game.camera!, eyes, position, skip)
+        );
+      });
+      frameSpeaker(shown, head, facing, shot, screen);
+    }
+    frameSpeaker(framing, head, facing, shot, screen);
     talking = true;
   });
   game.events.on('dialogue:ended', () => (talking = false));
@@ -469,8 +488,14 @@ const createPlayer: SystemFactory = (game) => {
     const wanted = talking && !overview.open ? 1 : 0;
     close += (wanted - close) * (instant ? 1 : damp(6, delta));
     if (close < 0.001) close = 0;
-    if (framing && close > 0) {
-      const { position, target, fov } = framing;
+    if (close > 0) {
+      const follow = instant ? 1 : damp(5, delta);
+      for (const i of [0, 1, 2] as const) {
+        shown.position[i] += (framing.position[i] - shown.position[i]) * follow;
+        shown.target[i] += (framing.target[i] - shown.target[i]) * follow;
+      }
+      shown.fov += (framing.fov - shown.fov) * follow;
+      const { position, target, fov } = shown;
       camera.position.set(
         camera.position.x + (position[0] - camera.position.x) * close,
         camera.position.y + (position[1] - camera.position.y) * close,
@@ -500,6 +525,8 @@ const createPlayer: SystemFactory = (game) => {
       route = null;
       stood = null;
       talking = false;
+      shot = null;
+      stage = instance.scene;
       close = 0;
       roomId = null;
       pressed = '';
