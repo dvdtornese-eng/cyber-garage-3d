@@ -102,6 +102,16 @@ export default {
       secret: true,
       actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'byte-sequence' }],
     },
+    {
+      id: 'cart-lights',
+      labelKey: 'station.cart-lights',
+      position: [CARTS[0].x, 0, CARTS[0].z + 0.75],
+      radius: 1.2,
+      labelHeight: 1.6,
+      availability: 'ready',
+      secret: true,
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'spegni-le-spie' }],
+    },
   ],
   npcIds: ['byte', 'rocco'],
 } satisfies RoomDefinition;

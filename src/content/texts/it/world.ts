@@ -19,6 +19,7 @@ export default {
   'station.robotics-bench': 'Banco robotica',
   'station.robotics-weight': 'Il peso del braccio',
   'station.network-door': 'La spia della plancia',
+  'station.cart-lights': 'La pulsantiera del carrello',
   'station.network-bench': 'Tavolo delle reti',
   'station.second-brain': 'Il tuo secondo cervello',
   'station.concept-wall': 'Parete delle mappe',
