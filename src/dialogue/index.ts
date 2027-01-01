@@ -77,7 +77,7 @@ const openDialogue: ExperienceFactory = async ({ game, targetId, panel }) => {
   let current = 0;
   /** La risposta appena data, da tenere in vista con la replica. */
   let mine: HTMLElement | undefined;
-  /** Il minigioco proposto, da aprire alla fine. */
+  /** Il minigioco o l'attività proposta, da aprire alla fine. */
   let next: InteractionTarget | undefined;
   const conversation = startConversation({
     npcId: targetId,
@@ -88,8 +88,7 @@ const openDialogue: ExperienceFactory = async ({ game, targetId, panel }) => {
     perform(effect) {
       if (effect.kind === 'offer') game.offer(effect.favourId);
       else if (effect.kind === 'discover') game.discover(effect.discoveryId);
-      // Con l'effetto 'activity' (integratore) si aggiunge qui next = { kind: 'activity', activityId }.
-      else next = { kind: 'play', minigameId: effect.minigameId };
+      else next = effect;
     },
   });
 

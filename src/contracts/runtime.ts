@@ -140,7 +140,7 @@ export interface Outlook {
 }
 
 /**
- * Sistema sempre attivo: src/{player,interaction,npc,ui,audio}/index.ts, `export default` di una SystemFactory.
+ * Sistema sempre attivo: src/{player,interaction,npc,ui,audio,voce,segni}/index.ts, `export default` di una SystemFactory.
  * Il motore trova i file da solo: aggiungere un sistema non richiede modifiche altrove.
  */
 export type SystemFactory = (game: GameContext) => GameSystem;

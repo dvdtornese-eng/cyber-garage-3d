@@ -59,6 +59,10 @@ export interface Settings {
   muted: boolean;
   /** «Senza fretta», la casella dei minigiochi. */
   calm: boolean;
+  /** Le voci dei personaggi nei dialoghi. */
+  voice: boolean;
+  /** I segni sopra ciò con cui si può giocare. */
+  signs: boolean;
   /** 0..1 per canale. */
   volumes: Record<AudioChannel, number>;
 }
@@ -74,6 +78,8 @@ export const newSave = (): SaveState => ({
     highContrast: false,
     muted: false,
     calm: false,
+    voice: true,
+    signs: true,
     volumes: { music: 0.5, effects: 0.8, ambience: 0.5 },
   },
   activities: {},

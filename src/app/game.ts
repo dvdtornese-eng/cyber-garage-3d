@@ -48,10 +48,13 @@ import { button, el, openDialog } from './dom';
 import { standingBy } from './places';
 
 const areaFiles = import.meta.glob<AreaFactory>('../world/*/index.ts', { import: 'default' });
-const systemFiles = import.meta.glob<SystemFactory>('../{player,interaction,npc,ui,audio}/index.ts', {
-  eager: true,
-  import: 'default',
-});
+const systemFiles = import.meta.glob<SystemFactory>(
+  '../{player,interaction,npc,ui,audio,voce,segni}/index.ts',
+  {
+    eager: true,
+    import: 'default',
+  },
+);
 const experienceFiles = import.meta.glob<ExperienceFactory>(
   '../{explorer,activities,dialogue,minigames}/index.ts',
   {
