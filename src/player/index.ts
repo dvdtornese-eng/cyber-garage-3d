@@ -5,9 +5,11 @@ import {
   type GameSystem,
   type Posture,
   type SystemFactory,
+  type Vec3,
 } from '../contracts';
 import { createNavigator, follow as walk, type Mover, type Navigator, type Travel } from '../navigation';
 import { createAvatar, type Avatar, type Stance } from './avatar';
+import { aside } from './logic/aside';
 import { angleDiff, approach, armLength, clearance, damp, swing, type Arm } from './logic/camera';
 import { PLAYER_RADIUS, resolve } from './logic/collision';
 import { fall, jump, STEP, type Vertical } from './logic/jump';
@@ -166,6 +168,28 @@ const createPlayer: SystemFactory = (game) => {
     return !crouched;
   };
 
+  /** Appena posati in un punto: al primo fotogramma utile si controlla di non essere addosso a qualcuno. */
+  let arriving = false;
+  const free = (x: number, z: number) => {
+    const trial = { x, z };
+    resolve(trial, solid!, PLAYER_RADIUS, passable);
+    return Math.hypot(trial.x - x, trial.z - z) < 0.01;
+  };
+  const makeRoom = () => {
+    arriving = false;
+    const people: Vec3[] = [];
+    for (const id of game.content.npcs.keys()) {
+      const at = game.locate({ kind: 'npc', id });
+      if (at) people.push(at);
+    }
+    if (!aside(point, heading, people, free)) return;
+    feet[0] = focus.x = point.x;
+    feet[2] = focus.z = point.z;
+    avatar?.root.position.set(...feet);
+    savePose();
+    follow(0);
+  };
+
   const standUp = () => {
     if (!stood) return;
     point.x = stood.x;
@@ -207,6 +231,7 @@ const createPlayer: SystemFactory = (game) => {
     setOverview(false);
     savePose();
     follow(0);
+    arriving = true;
   });
   let posture: Posture = 'stand';
   const tellPosture = () => {
@@ -447,6 +472,7 @@ const createPlayer: SystemFactory = (game) => {
       avatar.root.rotation.y = heading;
       instance.scene.add(avatar.root);
       follow(0);
+      arriving = true;
     },
 
     areaLeaving() {
@@ -464,6 +490,7 @@ const createPlayer: SystemFactory = (game) => {
       if (!area || !avatar || !solid) return;
       const enabled = active();
       if (!enabled) release();
+      else if (arriving) makeRoom();
 
       let forward = 0;
       let side = 0;

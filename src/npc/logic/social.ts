@@ -5,6 +5,8 @@ export const GREET_DISTANCE = 3;
 export const REARM_DISTANCE = 6;
 export const GREET_COOLDOWN = 90;
 export const WAVE_SECONDS = 1.8;
+/** Chi sta entro questa distanza commenta subito un'attività appena finita. */
+export const REACT_DISTANCE = 7;
 /** Pausa minima fra due fumetti, di chiunque siano. */
 export const BARK_GAP = 5;
 export const CHAT_EVERY = 14;
@@ -44,4 +46,11 @@ export function lineFor(has: (key: string) => boolean, base: string, turn: numbe
   let count = 0;
   while (has(`${base}.${count + 1}`)) count++;
   return count === 0 ? null : `${base}.${(turn % count) + 1}`;
+}
+
+/** La battuta per un'attività finita: quella fatta apposta, se c'è, altrimenti quella di sempre. */
+export function cheerFor(has: (key: string) => boolean, npcId: string, activityId: string): string | null {
+  const general = `npc.${npcId}.cheer`;
+  const own = `${general}.${activityId}`;
+  return has(own) ? own : has(general) ? general : null;
 }

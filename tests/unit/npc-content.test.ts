@@ -146,6 +146,12 @@ describe('i dialoghi', () => {
         save.activities[id] = { ...progress([], true).activities['led-circuit']! };
       saves.push(meeting(save));
     }
+    // Con i favori accettati, prima e dopo averli fatti.
+    const asked = meeting(newSave());
+    asked.favours.push(...content.favours.keys());
+    const helped = structuredClone(asked);
+    helped.activities['gino-prop'] = { ...progress([], true).activities['led-circuit']! };
+    saves.push(asked, helped);
     const news = meeting(newSave());
     news.world.flags['campus-news'] = true;
     saves.push(news);

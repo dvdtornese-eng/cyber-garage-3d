@@ -216,7 +216,22 @@ describe('il sistema dei personaggi', () => {
     const [x, , z] = t.at('pixel')!;
     t.game.player = [x + 1.5, 0, z];
     t.run(2);
-    expect(t.barks().map((b) => b.textKey)).toContain('npc.pixel.cheer');
+    expect(t.barks().map((b) => b.textKey)).toContain('npc.pixel.cheer.led-circuit');
+  });
+
+  it('appena si torna nel Garage, il più vicino commenta quell’attività senza farsi raggiungere', async () => {
+    const t = fakeGame();
+    await t.enter();
+    const [x, , z] = t.at('pixel')!;
+    // Troppo lontano per un saluto, abbastanza vicino per un commento.
+    t.game.player = [x - 5, 0, z];
+    t.game.mode = 'experience';
+    t.game.events.emit('activity:completed', { activityId: 'led-circuit' });
+    t.run(1);
+    expect(t.barks()).toEqual([]);
+    t.game.mode = 'world';
+    t.run(1);
+    expect(t.barks().map((b) => b.textKey)).toEqual(['npc.pixel.cheer.led-circuit']);
   });
 
   it('segna le novità solo a una nuova visita', async () => {
@@ -252,6 +267,30 @@ describe('il sistema dei personaggi', () => {
     t.run(1);
     t.game.events.emit('experience:opened', { target: { kind: 'talk', npcId: 'teo' } });
     expect(t.emitted.filter(([type]) => type === 'player:sit')).toEqual([['player:sit', SEATS[1].guest]]);
+  });
+
+  it('chi ha un favore da chiedere porta il segno, finché non si dice di sì', async () => {
+    const t = fakeGame();
+    await t.enterGarage();
+    const mark = () => t.scene.getObjectByName('npc-rocco')!.getObjectByName('favour-mark')!;
+    t.run(0.1);
+    expect(mark().visible).toBe(true);
+    expect(t.scene.getObjectByName('npc-byte')!.getObjectByName('favour-mark')!.visible).toBe(false);
+    t.save.favours.push('l-elica-di-gino');
+    t.game.events.emit('favour:offered', { favourId: 'l-elica-di-gino' });
+    t.run(0.1);
+    expect(mark().visible).toBe(false);
+  });
+
+  it('dopo una partita commenta solo chi ha una frase per quel gioco', async () => {
+    const t = fakeGame();
+    await t.enterGarage();
+    const [x, , z] = t.at('lina')!;
+    t.game.player = [x - 1, 0, z];
+    const result = { level: 0, won: true, score: 2, record: true };
+    t.game.events.emit('minigame:finished', { minigameId: 'table-football', ...result });
+    t.run(0.1);
+    expect(t.barks()[0]?.textKey).toBe('npc.lina.cheer.table-football');
   });
 
   it('dietro il menu il campus sta fermo', async () => {
