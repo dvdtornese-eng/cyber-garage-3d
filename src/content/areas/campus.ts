@@ -60,6 +60,8 @@ export const layout = {
     drainByte: [-2, 8.6] as Point,
     /** Schermo del portatile lasciato acceso sulla pedana a est. */
     laptop: { x: 24.14, z: 10.66, turn: 2.2 },
+    /** Accanto alla sedia che guarda la fila di lampadine, sotto la pergola. */
+    pergola: [-13.3, 7.9] as Point,
     /** Segno per terra sotto la ronda del drone. */
     droneMark: [9, -5] as Point,
     notebook: [5.9, 10.4] as Point,
@@ -206,6 +208,32 @@ export default {
       secret: true,
       requires: [{ kind: 'discovered', discoveryId: 'il-giro-del-robot' }],
       actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'una-linea-sola' }],
+    },
+    {
+      // Sotto la pergola: la prima volta ci si siede e si scopre che mezza fila è spenta.
+      id: 'pergola-seat',
+      labelKey: 'station.pergola-seat',
+      position: at(layout.secrets.pergola),
+      radius: 1.4,
+      labelHeight: 1.2,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'not', condition: { kind: 'discovered', discoveryId: 'la-fila-spenta' } }],
+      actions: [{ labelKey: 'action.sit', kind: 'discover', discoveryId: 'la-fila-spenta' }],
+    },
+    {
+      id: 'pergola-string',
+      labelKey: 'station.pergola-string',
+      position: at(layout.secrets.pergola),
+      radius: 1.4,
+      labelHeight: 1.2,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'discovered', discoveryId: 'la-fila-spenta' }],
+      actions: [
+        { labelKey: 'action.play', kind: 'play', minigameId: 'la-lampadina-colpevole' },
+        { labelKey: 'action.sit', kind: 'discover', discoveryId: 'la-fila-spenta' },
+      ],
     },
     {
       id: 'lawn-laptop',

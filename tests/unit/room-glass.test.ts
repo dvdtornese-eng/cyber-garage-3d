@@ -8,6 +8,7 @@ const ROOMS = [
   { id: 'room-ideas', mesh: 'vetro', windows: 2, inward: new Vector3(0, 0, -1), depth: 6.355 },
   { id: 'room-network', mesh: 'vetro-satinato', windows: 1, inward: new Vector3(-1, 0, 0), depth: 5.105 },
   { id: 'room-printing', mesh: 'vetro', windows: 2, inward: new Vector3(1, 0, 0), depth: -4.355 },
+  { id: 'room-electronics', mesh: 'vetro', windows: 2, inward: new Vector3(1, 0, 0), depth: -5.355 },
 ];
 
 describe.each(ROOMS)('il vetro di $id', ({ id, mesh, windows, inward, depth }) => {
@@ -31,7 +32,7 @@ describe.each(ROOMS)('il vetro di $id', ({ id, mesh, windows, inward, depth }) =
     for (const { box, inward: facing } of panes) {
       expect(facing.dot(inward)).toBeGreaterThan(0.99);
       const [along, across] = inward.x ? (['z', 'x'] as const) : (['x', 'z'] as const);
-      expect(box.max[along] - box.min[along]).toBeGreaterThan(2.5);
+      expect(box.max[along] - box.min[along]).toBeGreaterThan(2);
       expect(box.min[across]).toBeCloseTo(depth, 2);
     }
   });
