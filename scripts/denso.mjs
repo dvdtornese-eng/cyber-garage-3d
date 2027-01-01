@@ -1,6 +1,8 @@
 // Nel file unico modelli, immagini e suoni stanno dentro stringhe. In base64 pesano un terzo in più: qui ogni carattere
 // porta 7 bit e l'aggiunta scende a un quinto. Alla partenza ogni stringa torna un file in memoria, con il suo indirizzo.
 
+import { gzipSync } from 'node:zlib';
+
 /** Caratteri che in una stringa dentro una pagina non possono stare: al loro posto quelli da U+00C0. */
 const FORBIDDEN = [0, 10, 13, 34, 60, 92];
 const FIRST = 0xc0;
@@ -43,17 +45,29 @@ export function decode(text, forbidden, first) {
   return bytes;
 }
 
-/** Riscrive la pagina: ogni `data:` in base64 di uno script diventa testo denso, aperto da `__file`. */
+/**
+ * Riscrive la pagina: ogni `data:` in base64 diventa testo denso e il codice del gioco, che scritto per esteso pesa quasi
+ * tre volte tanto, parte da una copia compressa. Il modulo che lo apre aspetta la pagina intera, come faceva il gioco.
+ */
 export function dense(html) {
-  const reader =
-    `<script>${decode}\nfunction __file(type,text){` +
-    `return URL.createObjectURL(new Blob([decode(text,${JSON.stringify(FORBIDDEN)},${FIRST})],{type}))}</script>`;
+  const files = [];
+  const list = () => `<script>${decode}
+const __read=(text)=>decode(text,${JSON.stringify(FORBIDDEN)},${FIRST});
+const __files=[${files.map((file) => `"${file}"`).join(',')}];
+const __file=(i,type)=>URL.createObjectURL(new Blob([__read(__files[i])],{type}));</script>`;
+  const open = (code) => `<script type="module">
+const code=new Blob([__read("${encode(gzipSync(code, { level: 9 }))}")]).stream().pipeThrough(new DecompressionStream('gzip'));
+const script=document.createElement('script');
+script.type='module';
+script.textContent=await new Response(code).text();
+document.head.append(script);</script>`;
   return html
     .replace(
       /([`"'])data:([\w/.+-]+);base64,([\w+/=]+)\1/g,
-      (_, _quote, type, base64) => `__file("${type}","${encode(Buffer.from(base64, 'base64'))}")`,
+      (_, _quote, type, base64) =>
+        `__file(${files.push(encode(Buffer.from(base64, 'base64'))) - 1},"${type}")`,
     )
-    .replace('<script', () => `${reader}\n<script`);
+    .replace(/<script type="module"[^>]*>([^]*?)<\/script>/, (_, code) => `${list()}\n${open(code)}`);
 }
 
 /** Plugin del file unico: va dopo quello che mette tutto nella pagina. */

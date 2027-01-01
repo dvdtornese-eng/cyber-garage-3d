@@ -20,6 +20,7 @@ python strumenti_banco.py GREZZI              # prop-oscilloscope, prop-power-su
 python smontabili.py GREZZI                   # object-drone, object-printer
 python mobile.py GREZZI                       # prop-games-cabinet
 LIBRERIE=<cartella con @gltf-transform> node ottimizza.mjs GREZZI OTTIMI
+mv OTTIMI/prop-{monitor,oscilloscope,power-supply}.glb ../../../../scripts/stanze/strumenti/ # solo per le stanze
 cp OTTIMI/*.glb ..
 python definizioni.py <radice del repository> # src/content/models/*.ts
 ```

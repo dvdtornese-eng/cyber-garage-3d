@@ -12,16 +12,23 @@ it('i file nella pagina densa tornano identici, di ogni lunghezza e con ogni byt
   const page = dense(`<head><script type="module">out.push(${urls.join(',')})</script></head>`);
   expect(page).not.toContain('base64');
 
-  // Dentro gli script nessun carattere che la pagina leggerebbe in un altro modo.
-  const [reader, module] = [...page.matchAll(/<script[^>]*>([^]*?)<\/script>/g)].map((match) => match[1]!);
-  expect(module).not.toMatch(/[\0\r\n\\<]/);
+  // Il codice del gioco è compresso e negli script nessun carattere che la pagina leggerebbe in un altro modo.
+  expect(page).not.toContain('out.push');
+  const [reader, opener] = [...page.matchAll(/<script[^>]*>([^]*?)<\/script>/g)].map((match) => match[1]!);
+  const texts = [/__files=\[(.*)\];/.exec(reader!)![1]!, /__read\("(.*)"\)/.exec(opener!)![1]!];
+  for (const text of texts) expect(text).not.toMatch(/[\0\r\n\\<]/);
 
   const blobs: Blob[] = [];
   const create = vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
     blobs.push(blob as Blob);
     return `blob:${blobs.length}`;
   });
-  new Function('out', `${reader}\n${module}`)([]);
+  const script = { textContent: '' };
+  const document = { createElement: () => script, head: { append() {} } };
+  const AsyncFunction = (async () => {}).constructor as FunctionConstructor;
+  await new AsyncFunction('document', `${reader}\n${opener}`)(document);
+  expect(script.textContent).toContain('out.push');
+  new Function('out', `${reader}\n${script.textContent}`)([]);
   create.mockRestore();
   expect(blobs[0]!.type).toBe('image/webp');
   const back = await Promise.all(blobs.map(async (blob) => new Uint8Array(await blob.arrayBuffer())));

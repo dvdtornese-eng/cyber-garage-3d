@@ -20,9 +20,9 @@
     "stationery_supplies": { "triangoli": 900, "foto": 256 },
     "office_notepads": { "triangoli": 300, "foto": 256 },
     "clipboard": { "triangoli": 300, "foto": 256 },
-    "prop-oscilloscope": { "da": "src/assets/models/prop-oscilloscope.glb", "foto": 512 },
-    "prop-power-supply": { "da": "src/assets/models/prop-power-supply.glb", "foto": 512 },
-    "prop-monitor": { "da": "src/assets/models/prop-monitor.glb", "foto": 512 },
+    "prop-oscilloscope": { "da": "scripts/stanze/strumenti/prop-oscilloscope.glb", "foto": 512 },
+    "prop-power-supply": { "da": "scripts/stanze/strumenti/prop-power-supply.glb", "foto": 512 },
+    "prop-monitor": { "da": "scripts/stanze/strumenti/prop-monitor.glb", "foto": 512 },
     "vintage_spacecraft_instrument": { "triangoli": 2200, "foto": 512 }
   },
   "cieli": ["sunny_vondelpark"]
