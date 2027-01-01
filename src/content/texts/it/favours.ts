@@ -21,6 +21,8 @@ export default {
 
   'favour.leds.title': 'Un cassetto di LED',
   'favour.leds.summary': 'Ada ha un cassetto di LED in disordine. È sul banco di Elettronica.',
+  'favour.radio.title': 'Una voce nel fruscio',
+  'favour.radio.summary': 'La radio di Tullio ha perso la sua stazione del giovedì. È accanto alla panchina.',
   'favour.basil.title': 'Il basilico ha sete?',
   'favour.basil.summary': 'Il vaso di Nives è sul banco di Elettronica, dove c’è il sensore.',
   'gino-prop.did': 'Hai montato le eliche di Gino nel verso giusto e lo hai fatto decollare.',

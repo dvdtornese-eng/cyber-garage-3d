@@ -143,6 +143,14 @@ export default {
   'dlg.tullio.story': 'Una signora mi portò una radio che parlava solo il giovedì.',
   'dlg.tullio.story-end':
     'Era un filo allentato. Il giovedì passava il camion e lo faceva toccare. Che meraviglia.',
+  'dlg.tullio.ask-help': 'Ti serve una mano?',
+  'dlg.tullio.radio-ask': 'Questa è la radio del giovedì. Oggi fa solo fruscio. Me la ritrovi, quella voce?',
+  'dlg.tullio.yes': 'Ci provo.',
+  'dlg.tullio.radio-yes': 'È sullo sgabello, qui di fianco. Gira piano, finché le due onde combaciano.',
+  'dlg.tullio.ask-radio': 'Dov’è la radio?',
+  'dlg.tullio.radio-where': 'Sullo sgabello, oltre il capo della panchina. Fruscia, la senti subito.',
+  'dlg.tullio.radio-thanks': 'La senti? È il bollettino dei pescatori. Non pesco, ma mi mancava.',
+  'dlg.tullio.radio-already': 'Ah, allora sei tu che l’hai fatta cantare. Me lo segno: ti devo un tè.',
 
   'dlg.miro.hello': 'Ciao! Invento cose che non servono. Qualcuno deve pur farlo.',
   'dlg.miro.again': 'Eccoti! Ho avuto altre tre idee inutili da stamattina.',

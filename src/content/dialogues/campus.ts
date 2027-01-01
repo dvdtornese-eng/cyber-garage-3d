@@ -142,9 +142,18 @@ const nives: DialogueDefinition = {
   ],
 };
 
+const tullioRadio = favourTalk(
+  'tullio',
+  'radio',
+  'una-voce-nel-fruscio',
+  { kind: 'minigame-done', minigameId: 'radio-tuner' },
+  true,
+);
+
 const tullio: DialogueDefinition = {
   id: 'tullio',
   entries: [
+    tullioRadio.entry,
     { nodeId: 'done', when: [ledDone, flag('met-tullio')] },
     { nodeId: 'again', when: [flag('met-tullio')] },
     { nodeId: 'hello' },
@@ -159,12 +168,14 @@ const tullio: DialogueDefinition = {
       choices: [
         { textKey: 'dlg.tullio.ask-tip', next: 'tip' },
         { textKey: 'dlg.tullio.ask-story', next: 'story' },
+        ...tullioRadio.ask,
         { textKey: 'dlg.common.later', next: null },
       ],
     })),
     { id: 'tip', speaker: 'tullio', animation: 'talk', textKey: 'dlg.tullio.tip' },
     { id: 'story', speaker: 'tullio', animation: 'talk', textKey: 'dlg.tullio.story', next: 'story-end' },
     { id: 'story-end', speaker: 'tullio', animation: 'talk', textKey: 'dlg.tullio.story-end' },
+    ...tullioRadio.nodes,
   ],
 };
 
