@@ -622,6 +622,19 @@ function farTree(): BufferGeometry {
   return plant.geometry();
 }
 
+type LightSpot = readonly [x: number, z: number, scale: number, y?: number];
+
+/** Alberi e cespugli per i posti che si guardano solo da lontano: un foglio di foglie per tutti. */
+export function lightPlants(world: Group, trees: readonly LightSpot[], shrubs: readonly LightSpot[]): void {
+  const rand = random(7331);
+  const material = foliageMaterial(leafSheet());
+  const green = new Color('#ffffff');
+  const spots = (list: readonly LightSpot[]) =>
+    list.map(([x, z, scale, y = 0]) => ({ x, y, z, scale, turn: rand() * 6.3, color: green }));
+  instances(world, farTree(), material, spots(trees), 'none');
+  if (shrubs.length) instances(world, hedge(), material, spots(shrubs), 'none');
+}
+
 /** Un tratto di siepe (o un cespuglio): circa 1,1 × 0,8 × 0,75 m, con i rametti che sporgono. */
 function hedge(): BufferGeometry {
   const rand = random(313370);

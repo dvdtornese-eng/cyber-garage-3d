@@ -8,6 +8,8 @@ import { buildBanners, buildFurniture } from './campus/furniture';
 import { buildGround } from './campus/ground';
 import { Batch } from './campus/kit';
 import { buildPark } from './campus/park';
+import { buildBackyard, buildCourt } from './campus/backyard';
+import { buildPassersby } from './campus/passersby';
 import { buildDome, SUN } from './campus/sky';
 import { buildSurroundings } from './campus/surroundings';
 import { buildVegetation } from './campus/vegetation';
@@ -18,21 +20,34 @@ const SIMPLE_TREES = -2;
 const createOutlook: OutlookFactory = () => {
   const object = new Group();
   const details = new Group();
+  details.name = 'details';
   object.add(details);
+
+  /** Ogni pezzo in un gruppo col suo nome: si sa quanto pesa. */
+  const part = <T>(name: string, build: (group: Group) => T, into: Group = object): T => {
+    const group = new Group();
+    group.name = name;
+    into.add(group);
+    return build(group);
+  };
 
   const solid = new Batch();
   const glow = new Batch();
-  buildGround(object, solid, details);
-  const fountain = buildFountain(object, solid, solid, glow);
-  const globe = buildGlobe(object);
-  buildSurroundings(object);
+  part('ground', (g) => buildGround(g, solid, details));
+  const fountain = part('fountain', (g) => buildFountain(g, solid, solid, glow));
+  const globe = part('globe', buildGlobe);
+  part('surroundings', buildSurroundings);
+  const yard = part('backyard', (g) => {
+    return buildBackyard(g, solid, glow, buildCourt(solid, glow));
+  });
   object.add(solid.mesh(new MeshStandardMaterial({ vertexColors: true })));
 
   const furniture = new Batch();
   buildFurniture(furniture, glow);
-  const banners = buildBanners(details);
-  buildVegetation(details, SIMPLE_TREES);
-  buildPark(details, glow);
+  const banners = part('banners', buildBanners, details);
+  part('vegetation', (g) => buildVegetation(g, SIMPLE_TREES), details);
+  part('park', (g) => buildPark(g, glow), details);
+  const passersby = part('passersby', buildPassersby, details);
   details.add(
     furniture.mesh(new MeshStandardMaterial({ vertexColors: true })),
     glow.mesh(new MeshBasicMaterial({ vertexColors: true })),
@@ -51,6 +66,8 @@ const createOutlook: OutlookFactory = () => {
       globe(time);
       fountain(time);
       banners(time);
+      yard(time);
+      passersby(time);
     },
   };
 };
