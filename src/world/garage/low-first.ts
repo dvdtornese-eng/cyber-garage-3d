@@ -28,6 +28,8 @@ const ALL: Range = [0, Infinity];
 
 /** Con tutto il Garage in vista un pixel copre circa tanto, in metri. */
 const CELL = 0.06;
+/** E da dietro una porta lontana. */
+const DOOR_CELL = 0.03;
 
 /** I modelli restano in memoria fra una visita e l'altra: ogni geometria si riordina e si sfoltisce una volta sola. */
 const known = new WeakMap<BufferGeometry, LowFirst>();
@@ -86,11 +88,12 @@ export function lowFirst(mesh: Mesh, height: number): LowFirst {
   const result: LowFirst = {
     shares,
     refine() {
-      if (seen[1] && !refined)
-        shares.far = appendIndices(
-          geometry,
-          coarse(geometry, index.array.slice(visible, details), CELL, points),
-        );
+      if (!refined) {
+        const whole = index.array.slice(0, details);
+        if (seen[1])
+          shares.far = appendIndices(geometry, coarse(geometry, whole.slice(visible), CELL, points));
+        shares.distant = appendIndices(geometry, coarse(geometry, whole, DOOR_CELL, points));
+      }
       refined = true;
     },
   };

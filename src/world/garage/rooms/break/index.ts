@@ -4,7 +4,6 @@
 import { Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
 import lightUrl from '../../../../assets/rooms/break-light.webp?url';
 import light from '../../../../assets/rooms/break-light.json';
-import viewUrl from '../../../../assets/rooms/electronics-view.webp?url';
 import { GAMES_CABINET, MACHINES } from '../../../../content/rooms/garage-break';
 import { bakedRoom } from '../../baked-room';
 import { Batch, canvasTexture, type RoomFactory, type Triple } from '../../kit';
@@ -62,11 +61,11 @@ function label(text: string, color: string, at: Triple): Mesh {
 
 const createBreak: RoomFactory = async (tools) => {
   const { game, materials } = tools;
-  const { objects, rim, trim } = await bakedRoom(tools, {
+  const { objects, rim, trim, glass } = await bakedRoom(tools, {
     model: 'room-break',
     light: lightUrl,
     scale: light.scala,
-    view: { url: viewUrl, brightness: 0.95, panes: WINDOWS },
+    view: { brightness: 0.95, panes: WINDOWS },
     eye: [0, 1.5, 0.4],
   });
 
@@ -105,6 +104,7 @@ const createBreak: RoomFactory = async (tools) => {
     objects: [...objects, neon.mesh(materials.glow), ...labels, notice, cabinet, shadow],
     rim,
     trim,
+    glass,
     // Illuminano solo i personaggi: dove stanno le lampade vere della stanza.
     lights: [
       { color: '#ffd9ac', intensity: 5, distance: 7, at: [0.2, 2.6, 0.7] },
