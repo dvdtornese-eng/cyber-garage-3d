@@ -9,23 +9,22 @@ export interface Level {
   readonly mirrors: number;
   readonly walls: number;
   readonly bounces: number;
+  /** Quanti specchi bisogna girare, almeno. */
+  readonly taps: number;
 }
 
-const level = (rows: number, cols: number, mirrors: number, walls: number, bounces: number): Level => ({
-  rows,
-  cols,
-  mirrors,
-  walls,
-  bounces,
-});
+const level = (...spec: [number, number, number, number, number, number]): Level => {
+  const [rows, cols, mirrors, walls, bounces, taps] = spec;
+  return { rows, cols, mirrors, walls, bounces, taps };
+};
 
 export const LEVELS: readonly Level[] = [
-  level(4, 5, 3, 0, 2),
-  level(5, 6, 4, 1, 3),
-  level(5, 7, 5, 2, 4),
-  level(6, 8, 7, 3, 5),
-  level(7, 9, 8, 4, 6),
-  level(7, 10, 10, 5, 7),
+  level(4, 5, 3, 0, 2, 1),
+  level(5, 6, 4, 1, 3, 1),
+  level(5, 7, 5, 2, 4, 2),
+  level(6, 8, 7, 3, 5, 2),
+  level(7, 9, 8, 4, 6, 3),
+  level(7, 10, 10, 5, 7, 4),
 ];
 
 /** Riga e colonna; fuori dalla griglia di uno per l'entrata e per l'uscita. */
@@ -84,6 +83,23 @@ export const solved = (puzzle: Puzzle, turned: readonly Mirror[]): boolean => {
   const { end } = trace(puzzle, turned);
   return end !== null && same(end, puzzle.target);
 };
+
+/** Quanti specchi bisogna girare, almeno, contando ogni strada che porta al nodo. */
+export function fewest(puzzle: Puzzle): number {
+  const n = puzzle.start.length;
+  const turned = [...puzzle.start];
+  let best = Infinity;
+  for (let bits = 0; bits < 1 << n; bits++) {
+    let taps = 0;
+    for (let i = 0; i < n; i++) {
+      const flip = (bits >> i) & 1;
+      taps += flip;
+      turned[i] = flip ? (puzzle.start[i] === '/' ? '\\' : '/') : puzzle.start[i]!;
+    }
+    if (taps < best && solved(puzzle, turned)) best = taps;
+  }
+  return best;
+}
 
 function dice(seed: number): (n: number) => number {
   let state = (seed ^ 0x6d2b79f5) >>> 0;
@@ -167,7 +183,12 @@ export function generate(at: number, seed: number): Puzzle {
       walls,
       start: order.map(() => (roll(2) ? '/' : '\\') as Mirror),
     };
-    if (solved(puzzle, puzzle.start)) continue;
+    // Troppo vicino alla soluzione non è un gioco. Prima il conto svelto sulla strada buona, poi quello vero.
+    const wrong = puzzle.mirrors.filter((_, i) => {
+      const k = order[i]!;
+      return k < spec.bounces && puzzle.start[i] !== good.turned[k];
+    }).length;
+    if (wrong < spec.taps || fewest(puzzle) < spec.taps) continue;
     return puzzle;
   }
   throw new Error('labirinto: nessuna strada trovata');

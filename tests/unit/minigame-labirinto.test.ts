@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   clean,
+  fewest,
   generate,
   LEVELS,
   nextMirror,
@@ -38,6 +39,19 @@ describe('il labirinto di luce', () => {
         // La strada più corta fa i rimbalzi promessi.
         const bounces = Math.max(...good.map((turned) => trace(puzzle, turned).hit.length));
         expect(bounces).toBeGreaterThanOrEqual(spec.bounces);
+      }
+    });
+  });
+
+  it('servono sempre abbastanza tocchi, contando ogni strada', () => {
+    LEVELS.forEach((spec, level) => {
+      for (let seed = 0; seed < 150; seed++) {
+        const puzzle = generate(level, seed);
+        const taps = Math.min(
+          ...answers(puzzle).map((turned) => turned.filter((m, i) => m !== puzzle.start[i]).length),
+        );
+        expect(taps).toBe(fewest(puzzle));
+        expect(taps).toBeGreaterThanOrEqual(spec.taps);
       }
     });
   });

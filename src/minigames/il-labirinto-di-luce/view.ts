@@ -81,7 +81,9 @@ export function createMazeView(
   const right = Math.max(cols - 1, target[1]);
   const midRow = (top + bottom) / 2;
   const midCol = (right - 1) / 2;
-  const cell = Math.min(4.4 / (right + 2), 2.36 / (bottom - top + 1.1), 0.52);
+  const cell = Math.min(4.4 / (right + 2), 2.24 / (bottom - top + 1.1), 0.52);
+  // Un filo più in basso del centro: in alto c'è il cartellino del livello.
+  const midY = AT.y - 0.1;
   const camera = new PerspectiveCamera(46, 16 / 9, 0.1, 400);
   camera.position.set(AT.x, AT.y, AT.z - AWAY);
   camera.lookAt(AT.x, AT.y, AT.z);
@@ -96,7 +98,7 @@ export function createMazeView(
 
   /** Dove sta una cella: le colonne vanno verso destra sullo schermo, cioè verso le x che scendono. */
   const place = ([r, c]: Cell, out: Vector3, z = AT.z) =>
-    out.set(AT.x - (c - midCol) * cell, AT.y - (r - midRow) * cell, z);
+    out.set(AT.x - (c - midCol) * cell, midY - (r - midRow) * cell, z);
 
   const world = new Group();
   scene.add(world);
@@ -209,19 +211,26 @@ export function createMazeView(
   world.add(lens, glass, ring, fill);
 
   // Il raggio: un filo chiaro e, intorno, il suo alone.
+  // Senza il bagliore dell'alta, il colore deve venire dal raggio stesso e da un alone più largo.
+  const plain = setup.quality.level !== 'high';
   const core = new InstancedMesh(
-    new BoxGeometry(1, cell * 0.05, 0.012),
-    new MeshBasicMaterial({ color: CYAN.clone().multiplyScalar(1.25) }),
+    new BoxGeometry(1, cell * (plain ? 0.09 : 0.05), 0.012),
+    // Il tono di scena sbianca i colori accesi: senza bagliore il raggio lo salta e resta ciano.
+    new MeshBasicMaterial({
+      color: plain ? new Color('#6fe9ff') : CYAN.clone().multiplyScalar(1.25),
+      toneMapped: !plain,
+    }),
     SEGMENTS,
   );
   const halo = glowTexture();
   const aura = new InstancedMesh(
-    new PlaneGeometry(1, cell * 0.36).rotateY(Math.PI),
+    new PlaneGeometry(1, cell * (plain ? 0.62 : 0.36)).rotateY(Math.PI),
     new MeshBasicMaterial({
       map: halo,
-      color: CYAN,
+      color: plain ? new Color('#12b4f0') : CYAN,
+      toneMapped: !plain,
       transparent: true,
-      opacity: 0.55,
+      opacity: plain ? 0.9 : 0.55,
       blending: AdditiveBlending,
       depthWrite: false,
       fog: false,
@@ -309,7 +318,7 @@ export function createMazeView(
       const reach = (AT.z - camera.position.z) / spot.z;
       spot.multiplyScalar(reach).add(camera.position);
       const c = Math.round((AT.x - spot.x) / cell + midCol);
-      const r = Math.round((AT.y - spot.y) / cell + midRow);
+      const r = Math.round((midY - spot.y) / cell + midRow);
       return mirrors.findIndex(([row, col]) => row === r && col === c);
     },
     draw(now, { cursor, calm }, delta) {
