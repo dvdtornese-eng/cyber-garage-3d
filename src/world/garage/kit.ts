@@ -237,6 +237,8 @@ export interface RoomInstance {
   lights: readonly RoomLight[];
   /** Movimento delle parti decorative; `time` in secondi. */
   animate?(time: number): void;
+  /** A ogni fotogramma anche col movimento ridotto: ciò che succede muovendosi. */
+  watch?(): void;
 }
 
 export interface RoomTools {

@@ -4,9 +4,11 @@
 import { Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
 import lightUrl from '../../../../assets/rooms/ideas-light.webp?url';
 import light from '../../../../assets/rooms/ideas-light.json';
-import { DESKS, TABLE, WALL_MAP } from '../../../../content/rooms/garage-ideas';
+import { DESKS, LAMP, TABLE, WALL_MAP } from '../../../../content/rooms/garage-ideas';
 import { bakedRoom } from '../../baked-room';
 import { Batch, codeTexture, type RoomFactory } from '../../kit';
+import { createLamp } from './lamp';
+import { tableLap } from './lap';
 import { createNetwork } from './network';
 import { editorTexture, mapTexture, sketchTexture } from './screens';
 
@@ -19,7 +21,7 @@ function spot(name: string, x: number, z: number): Group {
 }
 
 const createIdeas: RoomFactory = async (tools) => {
-  const { game, materials } = tools;
+  const { game, materials, room } = tools;
   const [codeDesk, sketchDesk] = DESKS;
   const board = new Mesh(
     new PlaneGeometry(WALL_MAP.w, WALL_MAP.h),
@@ -71,6 +73,22 @@ const createIdeas: RoomFactory = async (tools) => {
   const network = createNetwork(materials.halo.map!);
   network.position.set(TABLE.x, 1.5, TABLE.z);
 
+  // Chi fa tutto il giro del tavolo trova la lampada dell'ombra.
+  const lamp = createLamp(materials);
+  lamp.position.set(LAMP.x, 0.836, LAMP.z);
+  const tableX = (room.min[0] + room.max[0]) / 2 + TABLE.x;
+  const tableZ = (room.min[1] + room.max[1]) / 2 + TABLE.z;
+  const visited = new Set<number>();
+  function watch(): void {
+    const found = 'il-giro-del-tavolo' in game.save.state.discoveries;
+    lamp.visible = found;
+    if (found || game.mode !== 'world') return;
+    const player = game.locate({ kind: 'player' });
+    if (player && tableLap(visited, player[0] - tableX, player[2] - tableZ))
+      game.discover('il-giro-del-tavolo');
+  }
+  watch();
+
   return {
     objects: [
       ...objects,
@@ -78,6 +96,7 @@ const createIdeas: RoomFactory = async (tools) => {
       ...wide,
       tall,
       network,
+      lamp,
       spot('second-brain', TABLE.x, TABLE.z),
       spot('concept-wall', -4.6, 0),
       spot('code-desk', codeDesk.x, codeDesk.z + 0.2),
@@ -91,6 +110,7 @@ const createIdeas: RoomFactory = async (tools) => {
       { color: '#fff0da', intensity: 6, distance: 7, at: [-0.6, 3, -4] },
       { color: '#ffdcb0', intensity: 6, distance: 7, at: [-1.6, 2.4, 4] },
     ],
+    watch,
     animate(time) {
       network.rotation.y = time * 0.25;
       network.position.y = 1.5 + Math.sin(time * 1.1) * 0.03;

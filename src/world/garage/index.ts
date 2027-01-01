@@ -135,6 +135,7 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
       outlook.details.visible = coarse * distance < CLEAR;
       if (outside.visible) place(facade);
       for (const { object, requires } of gates) object.visible = !game.meets(requires);
+      for (const room of rooms) room.watch?.();
       if (game.reducedMotion) return;
       time += delta;
       if (outside.visible) outlook.update?.(time);
