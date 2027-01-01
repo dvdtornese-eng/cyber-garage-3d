@@ -1,14 +1,17 @@
 // «Guarda le luci di BYTE e ripetile»: clic sul segnale, oppure le quattro frecce.
 
+import { Vector3 } from 'three';
 import type { ShellFactory } from '../shell/types';
 import { key } from '../shell/dom';
 import { CALM_BEAT, createRound, judge, LEVELS, SIGNALS } from './logic';
+import { createByteScene } from './scene';
 import { createVisor } from './view';
 
 const NOTES = [392, 494, 587, 330];
 const ARROWS: Readonly<Record<string, number>> = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3 };
 
-const create: ShellFactory = ({ level, calm, seed, host, t, sound, hint, finish, tone }) => {
+const create: ShellFactory = (context) => {
+  const { level, calm, seed, host, canvas, t, sound, hint, finish, tone } = context;
   const rules = LEVELS[level]!;
   const round = createRound(level, seed);
   const beat = calm ? CALM_BEAT : rules.beat;
@@ -18,6 +21,30 @@ const create: ShellFactory = ({ level, calm, seed, host, t, sound, hint, finish,
     SIGNALS.map((_, i) => name(i)),
     press,
   );
+
+  const stage = createByteScene(context);
+  const at = new Vector3();
+  /** I tasti invisibili seguono i pulsanti della scena, anche se la finestra cambia. */
+  function layout(): void {
+    const area = canvas.getBoundingClientRect();
+    const box = visor.element.getBoundingClientRect();
+    if (area.width === 0 || area.height === 0) return;
+    stage.camera.aspect = area.width / area.height;
+    stage.camera.updateProjectionMatrix();
+    for (let side = 0; side < 4; side++) {
+      const pad = visor.pads[visor.at(side)]!;
+      stage.spot(side, area.width, area.height, at);
+      pad.style.left = `${at.x + area.left - box.left}px`;
+      pad.style.top = `${at.y + area.top - box.top}px`;
+    }
+  }
+  const watcher = new ResizeObserver(layout);
+  watcher.observe(visor.element);
+
+  function light(signal: number, on: boolean, double = false): void {
+    visor.light(signal, on, double);
+    stage.light(signal, on);
+  }
 
   let position = 0;
   let mistakes = 0;
@@ -37,9 +64,9 @@ const create: ShellFactory = ({ level, calm, seed, host, t, sound, hint, finish,
     visor.ticks(round.expected.length, position, calm || mistakes >= 3 ? round.expected : null);
 
   function flash(signal: number, seconds: number, double = false): void {
-    if (lit) visor.light(lit.signal, false);
+    if (lit) light(lit.signal, false);
     lit = { signal, left: seconds };
-    visor.light(signal, true, double);
+    light(signal, true, double);
     tone(NOTES[signal]!, Math.min(seconds, 0.4));
   }
 
@@ -74,6 +101,7 @@ const create: ShellFactory = ({ level, calm, seed, host, t, sound, hint, finish,
       t('mg-byte.clap'),
     ];
     // Il record conta solo le sequenze riuscite al primo colpo.
+    stage.cheer();
     finish({ won: true, score: mistakes === 0 ? rules.steps : 0, line: words.join(' ') });
   }
 
@@ -86,15 +114,22 @@ const create: ShellFactory = ({ level, calm, seed, host, t, sound, hint, finish,
   host.addEventListener('keydown', onKey);
   listen(t('mg-byte.watch'));
 
+  function fade(delta: number): void {
+    stage.update(delta);
+    if (!lit) return;
+    lit.left -= delta;
+    if (lit.left <= 0) {
+      light(lit.signal, false);
+      lit = null;
+    }
+  }
+
   return {
+    view: { scene: stage.scene, camera: stage.camera },
+    // A partita vinta BYTE finisce di esultare.
+    after: fade,
     update(delta) {
-      if (lit) {
-        lit.left -= delta;
-        if (lit.left <= 0) {
-          visor.light(lit.signal, false);
-          lit = null;
-        }
-      }
+      fade(delta);
       if (listening === null) return;
       listening += delta;
       if (listening < shown * beat) return;
@@ -106,6 +141,8 @@ const create: ShellFactory = ({ level, calm, seed, host, t, sound, hint, finish,
       } else if (round.swap && !swapped) {
         swapped = true;
         visor.swap(...round.swap);
+        stage.swap(...round.swap);
+        layout();
         hint(t('mg-byte.swap'));
         // Il tempo dello scambio, prima di toccare a chi gioca.
         shown++;
@@ -114,6 +151,8 @@ const create: ShellFactory = ({ level, calm, seed, host, t, sound, hint, finish,
     },
     dispose() {
       host.removeEventListener('keydown', onKey);
+      watcher.disconnect();
+      stage.dispose();
     },
   };
 };
