@@ -233,11 +233,8 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
     view.append(card);
     // Il testo entra dopo il riquadro, così i lettori di schermo lo annunciano.
     words.append(make('p', 'mg-line-result', result.line));
-    const best = recordText(played);
-    if (best)
-      words.append(
-        make('p', '', outcome.record && progress().plays > 1 ? `${t('mg.new-record')} ${best}` : best),
-      );
+    // Il record sta già in alto: qui si dice solo quando è nuovo.
+    if (outcome.record && progress().plays > 1) words.append(make('p', '', t('mg.new-record')));
     if (last) words.append(make('p', '', t('mg.all-done')));
     primary.focus();
   }

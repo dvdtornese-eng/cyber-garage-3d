@@ -585,3 +585,26 @@
   fill: #fff;
   stroke: #000;
 }
+
+/* Il tasto del Libretto, sotto il nome dell'area. */
+.cg-hud .cg-journal-button {
+  position: absolute;
+  top: calc(16px + 3.4rem);
+  left: 16px;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  pointer-events: auto;
+}
+.cg-journal-button kbd {
+  padding: 0 0.45em;
+  border: 1px solid currentcolor;
+  border-radius: 4px;
+  font-family: var(--font-ui);
+  font-size: 0.8em;
+}
+.cg-map-next {
+  fill: none;
+  stroke: #b8ff3a;
+  stroke-width: 1.6;
+}

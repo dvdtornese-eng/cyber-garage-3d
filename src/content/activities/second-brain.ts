@@ -28,6 +28,7 @@ export default {
   subject: 'ideas',
   titleKey: 'brain.title',
   summaryKey: 'brain.summary',
+  learnedKeys: ['brain.learned.1', 'brain.learned.2'],
   level: 'intro',
   minutes: 6,
   simulationId: 'second-brain',

@@ -31,6 +31,7 @@ export default {
   subject: 'robotics',
   titleKey: 'robot.title',
   summaryKey: 'robot.summary',
+  learnedKeys: ['robot.learned.1', 'robot.learned.2', 'robot.learned.3'],
   level: 'basic',
   minutes: 10,
   simulationId: 'robot-arm',

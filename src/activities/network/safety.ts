@@ -363,6 +363,7 @@ export function createSafety(body: HTMLElement, game: GameContext, activityId: I
         if (!type) return null;
         return group('cg-activity-self', make('p', 'cg-activity-touch', t(`net.act.${type}.how`)));
       },
+      celebrate: () => stage.zoom(0.85),
       react(action, outcome) {
         const failed = !outcome.accepted;
         const key = outcome.completed ? undefined : outcome.feedbackKey;

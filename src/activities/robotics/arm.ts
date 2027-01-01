@@ -328,6 +328,7 @@ export function createArm(body: HTMLElement, game: GameContext, activityId: Id):
         if (!type) return null;
         return group('cg-activity-self', make('p', 'cg-activity-touch', t(`robot.act.${type}.how`)));
       },
+      celebrate: () => stage.zoom(0.8),
       react(action, outcome) {
         const state = outcome.session.state as ArmState;
         flash = null;

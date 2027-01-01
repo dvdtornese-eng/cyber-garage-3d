@@ -94,7 +94,12 @@ const factory: ExperienceFactory = async ({ game, targetId, target, models, pane
     frame();
   }
 
-  controls = createActivityPanel(host, { game, activityId: targetId, onScene: show });
+  controls = createActivityPanel(host, {
+    game,
+    activityId: targetId,
+    onScene: show,
+    onCelebrate: () => stage.zoom(0.8),
+  });
 
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();

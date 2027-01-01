@@ -33,6 +33,7 @@ export default {
   subject: 'drones',
   titleKey: 'drone.title',
   summaryKey: 'drone.summary',
+  learnedKeys: ['drone.learned.1', 'drone.learned.2', 'drone.learned.3'],
   level: 'basic',
   minutes: 12,
   simulationId: 'drone-build',

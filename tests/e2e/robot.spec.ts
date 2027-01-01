@@ -59,7 +59,7 @@ test('il braccio robotico: area libera, giunti, urto, presa e programma', async 
   await key('remove').click();
   for (const name of ['alto', 'supporto', 'apri']) await key(`command-${name}`).click();
   await key('run').click();
-  await done('Attività completata');
+  await expect(page.getByRole('heading', { name: 'Hai finito' })).toBeVisible();
   await page.waitForTimeout(500);
   await page.screenshot({ path: info.outputPath('finito.png') });
   expect(problems).toEqual([]);
