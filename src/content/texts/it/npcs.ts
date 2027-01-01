@@ -116,6 +116,14 @@ export default {
   'dlg.nives.again': 'Ciao di nuovo. Il basilico è cresciuto, l’hai notato?',
   'dlg.nives.done':
     'Ho saputo della luce! Chi accende un LED, un giorno costruisce un vaso che chiede acqua da solo.',
+  'dlg.nives.ask-help': 'Posso darti una mano?',
+  'dlg.nives.basil-ask': 'Il basilico ha le foglie giù, ma non so se è sete. Lo guardi tu?',
+  'dlg.nives.yes': 'Ci penso io.',
+  'dlg.nives.basil-yes':
+    'Grazie! L’ho portato sul banco di Elettronica, dentro il Garage: lì c’è il sensore. Prima di annaffiare, leggi.',
+  'dlg.nives.ask-basil': 'Dov’è il basilico?',
+  'dlg.nives.basil-where': 'Sul banco di Elettronica, dentro il Garage. Ti aspetta con le foglie basse.',
+  'dlg.nives.basil-thanks': 'Guarda come si è tirato su! Hai letto prima di versare: è tutto lì.',
   'dlg.nives.ask-sensors': 'Sensori per le piante?',
   'dlg.nives.sensors':
     'Uno sente se la terra è asciutta. Così do acqua quando serve, non quando me lo ricordo.',
@@ -171,6 +179,14 @@ export default {
   'dlg.ada.board': 'Hai già guardato la scheda pezzo per pezzo. Ora viene il bello: collegarci qualcosa.',
   'dlg.ada.wires': 'LED e resistenza sono al loro posto. Mancano i fili: rosso al più, nero al meno.',
   'dlg.ada.done': 'Funziona! La prima luce si ricorda sempre.',
+  'dlg.ada.ask-help': 'Ti serve una mano?',
+  'dlg.ada.leds-ask':
+    'Magari. Il cassetto dei LED è un minestrone: colori mischiati e qualcuno al contrario.',
+  'dlg.ada.yes': 'Lo sistemo io.',
+  'dlg.ada.leds-yes': 'Grazie! È sul banco. Un colore per scomparto, gambe lunghe tutte dalla stessa parte.',
+  'dlg.ada.ask-leds': 'Dov’è il cassetto?',
+  'dlg.ada.leds-where': 'Sul banco di Elettronica. Non puoi sbagliare: è quello che luccica.',
+  'dlg.ada.leds-thanks': 'Che ordine! Tieni, il tester: con questo si prova un LED prima di montarlo.',
   'dlg.ada.ask-led': 'Un trucco per il LED?',
   'dlg.ada.led':
     'La gamba lunga va verso il più. E in fila con il LED ci vuole la resistenza che lo protegge.',

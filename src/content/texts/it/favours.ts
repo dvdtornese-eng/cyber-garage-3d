@@ -19,6 +19,10 @@ export default {
     'Con le eliche montate la batteria si collega solo sul campo, con la radio già accesa.',
   'gino.step.decolla.done': 'Gino è in aria. Rocco non dice niente, che per lui è tantissimo.',
 
+  'favour.leds.title': 'Un cassetto di LED',
+  'favour.leds.summary': 'Ada ha un cassetto di LED in disordine. È sul banco di Elettronica.',
+  'favour.basil.title': 'Il basilico ha sete?',
+  'favour.basil.summary': 'Il vaso di Nives è sul banco di Elettronica, dove c’è il sensore.',
   'gino-prop.did': 'Hai montato le eliche di Gino nel verso giusto e lo hai fatto decollare.',
   'discovery.scope.title': 'L’oscilloscopio saluta',
   'discovery.scope.clue': 'Uno schermo in Elettronica aspetta che la luce sia accesa.',
