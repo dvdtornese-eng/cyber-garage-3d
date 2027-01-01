@@ -58,10 +58,12 @@ function world(area: AreaDefinition) {
     },
   };
   const npcSystem = system(game as unknown as GameContext);
+  const scene = new Scene();
   return {
+    scene,
     game,
     npcSystem,
-    enter: () => npcSystem.areaEntered!({ scene: new Scene() }, area, area.spawns.default, models),
+    enter: () => npcSystem.areaEntered!({ scene }, area, area.spawns.default, models),
     at: (id: string): [number, number] => {
       const [x, , z] = anchor(id)!;
       return [x, z];
@@ -88,9 +90,16 @@ describe.each(['campus', 'garage'])('in %s nessuno passa dentro un altro', (area
     let closest = Infinity;
     let pair = '';
     let inside = 0;
+    let sharpest = 0;
+    const yaws = t.scene.children.map((child) => child.rotation.y);
     const still = new Map(ids.map((id) => [id, { at: t.at(id), since: 0, longest: 0 }]));
     for (let frame = 0; frame < 36_000; frame++) {
       t.npcSystem.update!(0.05);
+      t.scene.children.forEach((child, i) => {
+        const turned = child.rotation.y - (yaws[i] ?? child.rotation.y);
+        sharpest = Math.max(sharpest, Math.abs(Math.atan2(Math.sin(turned), Math.cos(turned))));
+        yaws[i] = child.rotation.y;
+      });
       const now = ids.map((id) => t.at(id));
       now.forEach((a, i) => {
         for (let j = i + 1; j < now.length; j++)
@@ -108,6 +117,8 @@ describe.each(['campus', 'garage'])('in %s nessuno passa dentro un altro', (area
       });
     }
     expect(closest, pair).toBeGreaterThanOrEqual(TOUCH);
+    // Chi è lontano si aggiorna più di rado: anche così nessuno si gira di colpo.
+    expect(sharpest, 'svolta in un solo aggiornamento, in radianti').toBeLessThan(1.4);
     expect(inside, 'fotogrammi dentro un arredo, lontano da ogni posto').toBe(0);
     // Le soste più lunghe della routine stanno sotto il minuto: chi resta fermo di più è incastrato.
     const routines = ids.filter((id) => content.npcs.get(id)!.routine.some((s) => s.kind === 'walk'));

@@ -52,4 +52,25 @@ describe('lo sguardo di chi parla', () => {
     scene.updateMatrixWorld(true);
     expect(head.getWorldQuaternion(new Quaternion()).angleTo(rest)).toBeLessThan(1e-2);
   });
+
+  it('chi gira dietro le spalle non fa scattare la testa: si segue piano e poi si lascia', async () => {
+    const { scene } = await loadModel('npc-ada');
+    scene.updateMatrixWorld(true);
+    const head = scene.getObjectByName('head')!;
+    const rest = head.getWorldQuaternion(new Quaternion());
+    const gaze = createGaze(scene)!;
+    let before = rest.clone();
+    let most = 0;
+    // Un giro intero attorno alla persona, in quattro secondi.
+    for (let i = 0; i <= 80; i++) {
+      const at = (i / 80) * Math.PI * 2;
+      gaze.restore();
+      gaze.apply(0.05, new Vector3(Math.sin(at) * 2, 1.5, Math.cos(at) * 2));
+      scene.updateMatrixWorld(true);
+      const now = head.getWorldQuaternion(new Quaternion());
+      if (i > 10) most = Math.max(most, now.angleTo(before));
+      before = now;
+    }
+    expect(most).toBeLessThan(0.3);
+  });
 });
