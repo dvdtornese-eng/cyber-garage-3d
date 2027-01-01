@@ -93,7 +93,11 @@ function fakeGame(maxNpcs = 8) {
     run,
     barks,
     emitted,
-    at: (id: string) => anchor(id),
+    // Una copia: l'elenco che il personaggio dà è sempre lo stesso.
+    at: (id: string): Vec3 | null => {
+      const found = anchor(id);
+      return found && [...found];
+    },
   };
 }
 
