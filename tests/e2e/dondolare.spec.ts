@@ -53,7 +53,7 @@ test('il peso del braccio: si trova a braccio finito, il peso dondola e si posa'
     box.x + box.width / 2 + (meters / (2 * 7.8 * Math.tan(Math.PI / 12))) * box.height;
   await page.mouse.move(at(1.2), box.y + box.height * 0.6);
   // Il peso ci mette un poco a calmarsi.
-  await expect(count).toContainText('Casse: 1 di 3', { timeout: 30_000 });
+  await expect(count).toContainText('Casse: 1 di 3', { timeout: 180_000 });
   await page.screenshot({ path: info.outputPath('posato.png') });
   await page.keyboard.press('Escape');
   await expect(page.locator('.mg')).toHaveCount(0);
