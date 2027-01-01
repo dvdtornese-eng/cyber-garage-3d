@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { Color } from 'three';
+import type { Color, Mesh, Scene } from 'three';
 
 interface Handle {
   cyberGarage: {
@@ -10,7 +10,7 @@ interface Handle {
     content: { areas: Map<string, object> };
     enter(area: object, at: { position: [number, number, number]; heading: number }): Promise<void>;
     renderer: { domElement: HTMLCanvasElement };
-    area: { instance: { scene: { background: Color } } };
+    area: { instance: { scene: Scene & { background: Color } } };
   };
 }
 
@@ -118,4 +118,39 @@ test('dalle finestre non si vede mai il vuoto: dietro i vetri c’è sempre la p
     return found;
   });
   expect(Object.values(holes), JSON.stringify(holes)).toEqual(Object.values(holes).map(() => 0));
+});
+
+test('rientrando prima che le stanze siano pronte, quella in cui si è resta intera', async ({ page }) => {
+  // I momenti liberi li decide la prova: il lavoro lasciato dalla prima visita arriva per ultimo.
+  await page.addInitScript(() => {
+    const idle: (() => void)[] = [];
+    Object.assign(window, { idle, requestIdleCallback: (run: () => void) => idle.push(run) });
+  });
+  await page.goto('/apps/cyber-garage-3d/?debug');
+  await page.getByRole('button', { name: 'Nuova partita' }).click();
+  await expect(page.getByText('Preparo l’ambiente…')).toBeHidden();
+  const result = await page.evaluate(async () => {
+    const { cyberGarage: game, idle } = window as unknown as Handle & { idle: (() => void)[] };
+    /** Entra, aspetta che ogni stanza chieda il suo primo momento libero e lo mette da parte. */
+    const visit = async (x: number, z: number) => {
+      await game.enter(game.content.areas.get('garage')!, { position: [x, 0, z], heading: 0 });
+      await new Promise((resolve) => setTimeout(resolve, 1700));
+      return idle.splice(0);
+    };
+    const finish = (work: (() => void)[]) => {
+      idle.push(...work);
+      while (idle.length) idle.shift()!();
+      const drawn: string[] = [];
+      game.area.instance.scene.getObjectByName('room-printing')!.traverse((node) => {
+        const { name, geometry } = node as Mesh;
+        if (geometry) drawn.push(`${name}: ${geometry.drawRange.start}, ${geometry.drawRange.count}`);
+      });
+      return drawn;
+    };
+    const left = await visit(13, 2);
+    const settled = finish(await visit(-15, -13));
+    return { left: left.length, settled, after: finish(left) };
+  });
+  expect(result.left).toBeGreaterThan(0);
+  expect(result.after).toEqual(result.settled);
 });
