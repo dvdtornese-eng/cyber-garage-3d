@@ -3,30 +3,53 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { ShellContext } from '../shell/types';
-import { createStage, painted } from '../shell/stage';
+import { createStage, keepWidth, painted } from '../shell/stage';
 
 const WIDTH = 2.5;
 const HEIGHT = 1.4;
 /** Quanto è inclinato indietro lo schermo. */
 const LEAN = 0.16;
 
+/** Tasti con il bordo smussato e un filo di luce fra l'uno e l'altro. */
 const keyboard = () =>
   painted(512, 256, (c) => {
-    c.fillStyle = '#55524b';
+    c.fillStyle = '#4c4942';
     c.fillRect(0, 0, 512, 256);
-    c.fillStyle = '#1b1916';
+    // Il fondo sotto i tasti lascia passare la luce.
+    c.fillStyle = '#9a6f35';
+    c.fillRect(8, 6, 496, 172);
+    const cap = (x: number, y: number, w: number, h: number) => {
+      const face = c.createLinearGradient(0, y, 0, y + h);
+      face.addColorStop(0, '#45413a');
+      face.addColorStop(0.18, '#2a2723');
+      face.addColorStop(1, '#171512');
+      c.fillStyle = face;
+      c.beginPath();
+      c.roundRect(x, y, w, h, 5);
+      c.fill();
+    };
+    const wide = (496 - 13 * 3) / 13;
     for (let row = 0; row < 5; row++)
-      for (let col = 0; col < 13; col++) c.fillRect(14 + col * 37.5, 12 + row * 28, 32, 23);
-    c.fillRect(140, 152, 230, 23);
-    c.fillStyle = '#48453f';
-    c.fillRect(176, 184, 160, 62);
+      for (let col = 0; col < 13; col++) cap(9.5 + col * (wide + 3), 8 + row * 34, wide, 31);
+    // La barra spaziatrice e il riquadro del tocco.
+    c.fillStyle = '#4c4942';
+    c.fillRect(136, 142, 240, 36);
+    c.fillStyle = '#9a6f35';
+    c.fillRect(138, 142, 236, 36);
+    cap(141, 145, 230, 30);
+    cap(176, 188, 160, 60);
   });
 
-export function createLaptopScene(context: Pick<ShellContext, 'environment'>, display: HTMLCanvasElement) {
+export function createLaptopScene(
+  context: Pick<ShellContext, 'environment' | 'quality'>,
+  display: HTMLCanvasElement,
+) {
   const stage = createStage(context);
   const { camera, scene, mesh, standard, keep } = stage;
   camera.position.set(0, 1.5, 3.85);
   camera.lookAt(0, 0.8, -0.2);
+  // Lo schermo del portatile si deve vedere tutto.
+  keepWidth(scene, camera, 1.28);
 
   const metal = standard('#8d8a83', 0.35, 0.85);
   const dark = standard('#1a1815', 0.4, 0.5);

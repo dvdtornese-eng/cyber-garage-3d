@@ -55,6 +55,18 @@ export default {
       actions: [{ labelKey: 'robot.open', kind: 'activity', activityId: 'robot-arm' }],
     },
     {
+      // A braccio finito, davanti alla barriera: il peso che il braccio tiene appeso.
+      id: 'robotics-weight',
+      labelKey: 'station.robotics-weight',
+      position: [CELL.x, 0, CELL.z + CELL.d / 2 + 0.35],
+      radius: 1.3,
+      labelHeight: 1.6,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'activity-completed', activityId: 'robot-arm' }],
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'non-farlo-dondolare' }],
+    },
+    {
       id: 'emergency-stop',
       labelKey: 'station.emergency-stop',
       position: [STOP_BUTTON[0], 0, STOP_BUTTON[1] + 0.3],

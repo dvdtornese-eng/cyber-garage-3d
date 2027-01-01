@@ -1,0 +1,186 @@
+// Il carrello sul binario, il cavo, il pezzo appeso e la cassa dove posarlo, sul tavolo delle prove.
+
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import lightUrl from '../../assets/rooms/robotics-light.webp?url';
+import light from '../../assets/rooms/robotics-light.json';
+import { CELL } from '../../content/rooms/garage-robotics';
+import { addRoom } from '../shell/room';
+import { createStage, keepWidth, painted } from '../shell/stage';
+import type { ShellContext } from '../shell/types';
+import { GATE_LIMIT, type Rules } from './logic';
+
+const RAIL = 2.35;
+const RIM = 0.36;
+/** Il cavo più lungo si accorcia un poco a schermo: sotto deve restare la cassa. */
+const LONGEST = 1.5;
+const CLEAR = 2.5;
+
+const stripes = () =>
+  painted(64, 256, (c) => {
+    c.fillStyle = '#fa9f0b';
+    c.fillRect(0, 0, 64, 256);
+    c.fillStyle = '#1f1b16';
+    for (let y = -64; y < 256; y += 48) {
+      c.beginPath();
+      c.moveTo(0, y);
+      c.lineTo(64, y + 40);
+      c.lineTo(64, y + 64);
+      c.lineTo(0, y + 24);
+      c.fill();
+    }
+  });
+
+export function createSwayScene(
+  context: Pick<ShellContext, 'environment' | 'models' | 'quality'>,
+  rules: Rules,
+) {
+  const stage = createStage(context, true);
+  const { scene, camera, mesh, standard, keep } = stage;
+  camera.position.set(0, 1.95, 7.8);
+  camera.lookAt(0, 1.4, 0);
+  // Ciò che sta fra la camera e il gioco (il muro della porta, uno sgabello) non si disegna. Nelle finestre
+  // strette si vede più pavimento, e il taglio arretra.
+  camera.near = camera.position.z - CLEAR;
+  keepWidth(scene, camera, 1.35, (narrow) => {
+    camera.near = camera.position.z - (narrow ? CLEAR + 1 : CLEAR);
+  });
+  // Dietro c'è la cella del braccio: il carrello sta appena fuori dalla barriera.
+  const removeRoom = addRoom(scene, context.models, {
+    model: 'room-robotics',
+    light: lightUrl,
+    scale: light.scala,
+    at: [-CELL.x, 0, -(CELL.z + CELL.d / 2 + 0.45)],
+  });
+
+  const steel = standard('#8b8f94', 0.35, 0.85);
+  const dark = standard('#26221d', 0.4, 0.6);
+  const orange = standard('#fa9f0b', 0.45, 0.25);
+  const rubber = standard('#1d1a17', 0.85);
+  const plywood = standard('#c59a63', 0.65);
+  const block = (
+    size: readonly [number, number, number],
+    material: THREE.Material,
+    at: readonly [number, number, number],
+    parent: THREE.Object3D = scene,
+  ) => mesh(new RoundedBoxGeometry(...size, 2, Math.min(...size) * 0.2), material, at, parent);
+
+  // Il binario, con i suoi due montanti.
+  block([5, 0.11, 0.16], steel, [0, RAIL + 0.16, 0]);
+  for (const side of [-2.45, 2.45]) block([0.14, RAIL + 0.2, 0.18], steel, [side, (RAIL + 0.2) / 2, -0.05]);
+
+  const cart = new THREE.Group();
+  scene.add(cart);
+  block([0.46, 0.22, 0.3], orange, [0, RAIL + 0.08, 0], cart);
+  for (const side of [-0.15, 0.15])
+    mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.34, 18), steel, [side, RAIL + 0.22, 0], cart).rotation.x =
+      Math.PI / 2;
+  mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.36, 20), steel, [0, RAIL, 0], cart).rotation.x = Math.PI / 2;
+
+  // Cavo, gancio e pezzo: girano insieme attorno al perno.
+  const length = Math.min(LONGEST, rules.cable);
+  const pendulum = new THREE.Group();
+  pendulum.position.y = RAIL;
+  cart.add(pendulum);
+  const cable = mesh(
+    new THREE.CylinderGeometry(0.016, 0.016, 1, 8),
+    standard('#dfe2e8', 0.4, 0.4),
+    [0, -length / 2, 0],
+    pendulum,
+  );
+  cable.scale.y = length;
+  const load = new THREE.Group();
+  load.position.y = -length;
+  pendulum.add(load);
+  mesh(new THREE.TorusGeometry(0.06, 0.018, 10, 24), steel, [0, 0, 0], load);
+
+  // Un pezzo diverso per ogni cassa: ingranaggio, motore, pacco di celle.
+  const pieces = [new THREE.Group(), new THREE.Group(), new THREE.Group()] as const;
+  for (const piece of pieces) {
+    piece.position.y = -0.22;
+    load.add(piece);
+  }
+  const gear = pieces[0];
+  mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.09, 32), orange, [0, 0, 0], gear).rotation.x = Math.PI / 2;
+  for (let i = 0; i < 10; i++) {
+    const angle = (i * Math.PI) / 5;
+    block([0.07, 0.07, 0.08], orange, [Math.cos(angle) * 0.19, Math.sin(angle) * 0.19, 0], gear).rotation.z =
+      angle;
+  }
+  mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 20), steel, [0, 0, 0], gear).rotation.x = Math.PI / 2;
+  const motor = pieces[1];
+  mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.26, 32), steel, [0, -0.02, 0], motor);
+  mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.06, 32), dark, [0, 0.08, 0], motor);
+  mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.1, 14), dark, [0, 0.16, 0], motor);
+  const pack = pieces[2];
+  block([0.38, 0.22, 0.22], standard('#2f5a41', 0.5), [0, -0.02, 0], pack);
+  for (const side of [-0.09, 0.09])
+    mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 14), steel, [side, 0.12, 0], pack);
+
+  // La cassa: compensato, con il bordo di gomma largo quanto il margine concesso.
+  const crate = new THREE.Group();
+  scene.add(crate);
+  const wide = rules.margin * 2 + 0.34;
+  block([wide, 0.04, 0.5], plywood, [0, 0.03, 0], crate);
+  for (const z of [-0.25, 0.25]) block([wide + 0.06, RIM - 0.08, 0.04], plywood, [0, 0.15, z], crate);
+  for (const x of [-wide / 2, wide / 2]) {
+    block([0.05, RIM - 0.04, 0.54], plywood, [x, 0.17, 0], crate);
+    block([0.08, 0.05, 0.58], rubber, [x, RIM - 0.01, 0], crate);
+  }
+  const lamp = standard('#3a4a1c', 0.4);
+  lamp.emissive.set('#b8ff3a');
+  lamp.emissiveIntensity = 0;
+  block([0.16, 0.07, 0.03], lamp, [0, 0.2, 0.29], crate);
+
+  // Il passaggio stretto: due montanti a strisce, il pezzo deve passarci in mezzo.
+  if (rules.gate) {
+    const paint = standard('#ffffff', 0.5);
+    paint.map = keep(stripes());
+    for (const z of [-0.34, 0.34]) block([0.1, 1.15, 0.1], paint, [0, 0.575, z]);
+  }
+
+  // Un arco di puntini segna fin dove arriva l'oscillazione.
+  const ink = keep(new THREE.MeshBasicMaterial({ color: '#b8ff3a', toneMapped: false }));
+  const dot = keep(new THREE.SphereGeometry(0.018, 10, 8));
+  const arc = Array.from({ length: 29 }, (_, i) => {
+    const degrees = (i - 14) * 3;
+    const angle = (degrees * Math.PI) / 180;
+    const bead = new THREE.Mesh(dot, ink);
+    bead.position.set(Math.sin(angle) * 0.55, RAIL - Math.cos(angle) * 0.55, 0.06);
+    cart.add(bead);
+    return { bead, degrees };
+  });
+
+  return {
+    scene,
+    camera,
+    /** Dove stanno carrello e pezzo, e quanto è ampia l'oscillazione. */
+    pose(x: number, angle: number, swing: number): void {
+      cart.position.x = x;
+      pendulum.rotation.z = angle;
+      for (const { bead, degrees } of arc) bead.visible = Math.abs(degrees) <= Math.max(1, swing);
+      ink.color.set(rules.gate && swing > GATE_LIMIT ? '#ff6a3d' : '#b8ff3a');
+    },
+    /** La cassa da riempire: dove sta e quale pezzo è appeso. */
+    next(at: number, which: number): void {
+      crate.position.x = at;
+      lamp.emissiveIntensity = 0;
+      pieces.forEach((piece, i) => (piece.visible = i === which % pieces.length));
+      load.position.y = -length;
+      cable.scale.y = length;
+      cable.position.y = -length / 2;
+    },
+    /** Il cavo cala e il pezzo entra nella cassa: da 0 a 1. */
+    lower(amount: number): void {
+      const depth = length + amount * Math.max(0, RAIL - length - 0.22 - 0.22);
+      load.position.y = -depth;
+      cable.scale.y = depth;
+      cable.position.y = -depth / 2;
+      lamp.emissiveIntensity = amount;
+    },
+    dispose(): void {
+      removeRoom();
+      stage.dispose();
+    },
+  };
+}

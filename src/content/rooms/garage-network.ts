@@ -69,6 +69,17 @@ export default {
       actions: [{ labelKey: 'net.open', kind: 'activity', activityId: 'network-safety' }],
     },
     {
+      // Davanti alla plancia: qualcuno bussa.
+      id: 'network-door',
+      labelKey: 'station.network-door',
+      position: [0.4, 0, -0.95],
+      radius: 1.2,
+      labelHeight: 1.7,
+      availability: 'ready',
+      secret: true,
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'chi-ha-bussato' }],
+    },
+    {
       id: 'server-lights',
       labelKey: 'station.server-lights',
       position: [SIGNAL[0], 0, SIGNAL[1] - 0.6],

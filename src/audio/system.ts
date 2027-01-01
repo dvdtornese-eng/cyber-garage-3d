@@ -7,6 +7,7 @@ import type { GameContext, GameSystem } from '../contracts/runtime';
 import type { AreaDefinition } from '../contracts/world';
 import { bedLevel, bedsFor, type Bed } from './ambience';
 import { AMBIENCE_LOOPS } from './ambience-loops';
+import { HEADPHONES_DISCOVERY, HEADPHONES_RATE, renderHeadphones } from './headphones';
 import { LOOPS } from './loops';
 import { channelVolume, cueVariants, musicFor, pickVariant } from './logic';
 
@@ -64,6 +65,8 @@ export function createAudioSystem(
   let music: Track | null = null;
   let room: { areaId: Id; roomId: Id } | null = null;
   let talking = false;
+  /** Il brano delle cuffie, finché suona: il resto si fa da parte. */
+  let headphones: AudioBufferSourceNode | null = null;
   /** Fondi in riproduzione, e i loro suoni già decodificati. */
   const beds = new Map<Id, Voice & { bed: Bed }>();
   const ambient = new Map<Id, Promise<AudioBuffer>>();
@@ -257,8 +260,8 @@ export function createAudioSystem(
     if (!context) return;
     const busy = experience === 'activity' || experience === 'explore';
     const factors = {
-      music: (talking ? DUCK.music : 1) * beside(),
-      ambience: talking || busy ? DUCK.ambience : 1,
+      music: (talking ? DUCK.music : 1) * beside() * (headphones ? 0 : 1),
+      ambience: (talking || busy ? DUCK.ambience : 1) * (headphones ? 0.3 : 1),
     };
     for (const [name, node] of ducks)
       node.gain.setTargetAtTime(
@@ -335,6 +338,32 @@ export function createAudioSystem(
     }, warn(sound.id));
   }
 
+  const takeOff = () => {
+    headphones?.stop();
+  };
+
+  /** Il brano che si sente solo con le cuffie, sul canale della musica. */
+  function wearHeadphones(): void {
+    const target = context;
+    if (!target || headphones || hidden()) return;
+    const [left, right] = renderHeadphones(HEADPHONES_RATE);
+    const buffer = target.createBuffer(2, left.length, HEADPHONES_RATE);
+    buffer.getChannelData(0).set(left);
+    buffer.getChannelData(1).set(right);
+    const source = target.createBufferSource();
+    source.buffer = buffer;
+    source.connect(channels.get('music')!);
+    source.onended = () => {
+      source.disconnect();
+      if (headphones !== source) return;
+      headphones = null;
+      applyDucking();
+    };
+    headphones = source;
+    source.start();
+    applyDucking();
+  }
+
   // Ogni tasto fisico dell'interfaccia fa il suo scatto, con il mouse come con la tastiera.
   const onKey = (event: Event) => {
     const hit = event.target as Element | null;
@@ -344,6 +373,7 @@ export function createAudioSystem(
   const subscriptions = [
     game.events.on('settings:changed', applyVolumes),
     game.events.on('experience:opened', ({ target }) => {
+      takeOff();
       experience = target.kind;
       syncMusic();
       applyDucking();
@@ -369,6 +399,9 @@ export function createAudioSystem(
       syncAmbience();
     }),
     game.events.on('sound', ({ cue }) => play(cue)),
+    game.events.on('discovery:found', ({ discoveryId }) => {
+      if (discoveryId === HEADPHONES_DISCOVERY) wearHeadphones();
+    }),
   ];
   for (const type of GESTURES) env.window.addEventListener(type, unlock, true);
   env.document.addEventListener('visibilitychange', onVisibility);
@@ -377,6 +410,8 @@ export function createAudioSystem(
 
   return {
     areaEntered(_instance, definition) {
+      // Uscendo dal posto le cuffie restano sul loro supporto.
+      if (area && area.id !== definition.id) takeOff();
       area = definition;
       syncMusic();
       syncAmbience();
@@ -409,6 +444,8 @@ export function createAudioSystem(
       }
       music = null;
       beds.clear();
+      takeOff();
+      headphones = null;
       for (const node of [...ducks.values(), ...channels.values()]) node.disconnect();
       ducks.clear();
       channels.clear();

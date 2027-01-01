@@ -123,14 +123,19 @@ export function createBoardScene(
   // Il muro di mattoni di Elettronica, con una mensola e una matassa: il quadro sta in una stanza vera.
   const bricks = keep(
     canvasTexture(256, (c, size) => {
-      c.fillStyle = '#6f5a4c';
+      // Mattoni del laboratorio: spenti, ognuno con la sua grana.
+      c.fillStyle = '#8b8078';
       c.fillRect(0, 0, size, size);
       for (let row = 0; row < 8; row++)
         for (let col = -1; col < 4; col++) {
           const shade = (((row * 7 + col * 13) % 5) + 5) % 5;
-          c.fillStyle = ['#9b4f36', '#a65a3d', '#8c4630', '#b06446', '#95503a'][shade]!;
+          c.fillStyle = ['#8a6455', '#937060', '#7d5a4c', '#9b7866', '#856052'][shade]!;
           c.fillRect(col * 64 + (row % 2) * 32 + 2, row * 32 + 2, 60, 28);
         }
+      for (let i = 0; i < 2600; i++) {
+        c.fillStyle = i % 2 ? 'rgba(45,30,24,0.28)' : 'rgba(225,205,190,0.18)';
+        c.fillRect((i * 97.13) % size, (i * 57.77 + i * i * 0.013) % size, 1.5, 1.5);
+      }
     }),
   );
   bricks.wrapS = bricks.wrapT = THREE.RepeatWrapping;
@@ -139,8 +144,28 @@ export function createBoardScene(
   mesh(new THREE.PlaneGeometry(6, 4), wall, [0, 0, -0.08]).castShadow = false;
   const plank = standard(0x8a5c38, 0.55, 0);
   mesh(new THREE.BoxGeometry(0.5, 0.035, 0.2), plank, [1.2, 0.12, 0.02]);
-  mesh(new THREE.BoxGeometry(0.16, 0.13, 0.15), standard(0xd98a1f, 0.6, 0), [1.07, 0.2, 0.02]);
-  mesh(new THREE.BoxGeometry(0.14, 0.09, 0.14), standard(0x3f5a5f, 0.6, 0.1), [1.27, 0.18, 0.02]);
+  // Due scatole di cartone, col nastro e l'etichetta.
+  const carton = keep(
+    new THREE.MeshStandardMaterial({
+      map: keep(
+        canvasTexture(128, (c, size) => {
+          c.fillStyle = '#b28a5e';
+          c.fillRect(0, 0, size, size);
+          c.fillStyle = '#d9c7a0';
+          c.fillRect(0, 0, size, 26);
+          c.fillStyle = '#8d6b47';
+          c.fillRect(0, 26, size, 2);
+          c.fillStyle = '#efe8d8';
+          c.fillRect(24, 56, 80, 44);
+          c.fillStyle = '#3a2f24';
+          for (const y of [66, 78, 90]) c.fillRect(32, y, y === 90 ? 36 : 64, 5);
+        }),
+      ),
+      roughness: 0.9,
+    }),
+  );
+  mesh(new THREE.BoxGeometry(0.17, 0.13, 0.15), carton, [1.07, 0.2, 0.02]);
+  mesh(new THREE.BoxGeometry(0.13, 0.09, 0.14), carton, [1.27, 0.18, 0.02]).rotation.y = -0.12;
   mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.12, 20), standard(0xcfc7b4, 0.35, 0.6), [1.4, 0.2, 0.03]);
   const coil = standard(0x24201c, 0.6, 0.2);
   for (const [dy, r] of [
