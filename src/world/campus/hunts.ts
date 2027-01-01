@@ -74,17 +74,43 @@ export function followDrain(from: number, x: number, z: number): number | 'done'
   return from === -at ? 'done' : at;
 }
 
+/**
+ * La pista al neon si segue con i piedi dal primo nodo all'ultimo. `walked` sono i metri già fatti: si va
+ * avanti solo da lì vicino, senza salti; torna `done` in fondo.
+ */
+export function followNeon(walked: number, x: number, z: number): number | 'done' {
+  const path = layout.secrets.neon;
+  let before = 0;
+  let next = walked;
+  for (let i = 1; i < path.length; i++) {
+    const [ax, az] = path[i - 1]!;
+    const [bx, bz] = path[i]!;
+    const length = Math.hypot(bx - ax, bz - az);
+    const t = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / length ** 2));
+    const s = before + t * length;
+    if (Math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) < 0.9 && s > next && s - walked < 1.6)
+      next = s;
+    before += length;
+  }
+  return next > before - 0.4 ? 'done' : next;
+}
+
 export function watchHunts(game: GameContext) {
   let posture: Posture = 'stand';
   const off = game.events.on('player:posture', (event) => (posture = event.posture));
   // Sotto la pergola ci si siede davvero: sul divano, guardando la fila di lampadine.
-  const offSeat = game.events.on('discovery:found', ({ discoveryId }) => {
+  const offSeat = game.events.on('discovery:found', ({ discoveryId, first }) => {
     if (discoveryId === 'la-fila-spenta') game.events.emit('player:sit', PERGOLA_SEAT);
+    // In fondo alla pista ci si volta verso il circuito, sul muro.
+    const node = layout.secrets.neon[layout.secrets.neon.length - 1]!;
+    if (discoveryId === 'la-pista-al-neon' && first)
+      game.events.emit('player:place', { position: [node[0], 0, node[1]], heading: 0 });
   });
   const visited = new Set<number>();
   const found = (id: string) => id in game.save.state.discoveries;
   let still = 0;
   let drain = 0;
+  let neon = 0;
   const last: [number, number] = [0, 0];
 
   return {
@@ -109,6 +135,11 @@ export function watchHunts(game: GameContext) {
         const along = followDrain(drain, x, z);
         if (along === 'done') game.discover('la-canalina');
         else drain = along;
+      }
+      if (!found('la-pista-al-neon')) {
+        const along = followNeon(neon, x, z);
+        if (along === 'done') game.discover('la-pista-al-neon');
+        else neon = along;
       }
       if (!found('il-globo-ti-conosce') && globeLap(visited, x, z)) game.discover('il-globo-ti-conosce');
       if (!found('il-drone-in-ronda') && ducks(posture, x, z, time, game.reducedMotion))

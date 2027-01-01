@@ -1,0 +1,121 @@
+// Il labirinto di luce: clic su uno specchio per girarlo di un quarto. Con la tastiera: frecce e Spazio.
+// Non si perde.
+
+import './maze.css';
+import { make } from '../shell/dom';
+import type { ShellContext, ShellFactory } from '../shell/types';
+import { clean, nextMirror, startRun, turn } from './logic';
+import { createMazeView } from './view';
+
+/** Secondi per guardare il nodo che si riempie prima del risultato. */
+const REST = 2;
+
+const ARROWS: Record<string, readonly [number, number]> = {
+  ArrowUp: [-1, 0],
+  ArrowDown: [1, 0],
+  ArrowLeft: [0, -1],
+  ArrowRight: [0, 1],
+};
+
+const create: ShellFactory = (context: ShellContext) => {
+  const { host, canvas, t, level, calm } = context;
+  const run = startRun(level, context.seed);
+  const view = createMazeView(
+    run,
+    { quality: context.quality, reflections: context.environment('day'), t },
+    context.reducedMotion,
+  );
+  const show = { cursor: 0, calm };
+
+  const bounces = make('p');
+  const turns = make('p');
+  const hud = make('div', 'lm-hud');
+  hud.append(bounces, turns);
+  host.append(hud);
+  context.hint(t('mg-maze.help'));
+
+  function words(): void {
+    bounces.textContent = t('mg-maze.bounces', { n: run.beam.hit.length });
+    turns.textContent = t('mg-maze.turns', { n: run.turns.reduce((sum, n) => sum + n, 0) });
+  }
+
+  function flip(at: number): void {
+    if (!turn(run, at)) return;
+    show.cursor = at;
+    context.tone(run.done ? 880 : 300 + run.beam.hit.length * 60, run.done ? 0.35 : 0.09);
+    words();
+    if (run.done) return context.hint(t('mg-maze.won', { n: run.beam.hit.length }));
+    const end = run.beam.end;
+    const blocked = end !== null && run.puzzle.walls.some(([r, c]) => r === end[0] && c === end[1]);
+    context.hint(t(blocked ? 'mg-maze.blocked' : 'mg-maze.wide'));
+  }
+
+  /** Lo specchio sotto il mouse, o -1. */
+  function under(event: PointerEvent): number {
+    const box = canvas.getBoundingClientRect();
+    return view.pick(
+      ((event.clientX - box.left) / box.width) * 2 - 1,
+      1 - ((event.clientY - box.top) / box.height) * 2,
+    );
+  }
+
+  const down = (event: PointerEvent) => {
+    if (event.button !== 0) return;
+    const at = under(event);
+    if (at < 0) return;
+    event.preventDefault();
+    host.focus();
+    flip(at);
+  };
+  const hover = (event: PointerEvent) => {
+    const at = under(event);
+    if (at >= 0) show.cursor = at;
+  };
+  const keyDown = (event: KeyboardEvent) => {
+    const arrow = ARROWS[event.code];
+    if (arrow) {
+      event.preventDefault();
+      show.cursor = nextMirror(run.puzzle, show.cursor, arrow[0], arrow[1]);
+      return;
+    }
+    if (event.code !== 'Space' && event.code !== 'Enter') return;
+    event.preventDefault();
+    // Un tasto tenuto giù conta una volta.
+    if (!event.repeat) flip(show.cursor);
+  };
+  host.addEventListener('pointerdown', down);
+  host.addEventListener('pointermove', hover);
+  host.addEventListener('keydown', keyDown);
+  words();
+  view.draw(run, show, 0);
+
+  let rest = 0;
+  let over = false;
+
+  return {
+    view,
+    update(delta: number) {
+      view.draw(run, show, delta);
+      if (over || !run.done) return;
+      rest += delta;
+      if (rest < REST) return;
+      over = true;
+      context.finish({
+        won: true,
+        score: clean(run) ? 1 : 0,
+        line: t('mg-maze.won', { n: run.beam.hit.length }),
+      });
+    },
+    after(delta: number) {
+      view.draw(run, show, delta);
+    },
+    dispose() {
+      host.removeEventListener('pointerdown', down);
+      host.removeEventListener('pointermove', hover);
+      host.removeEventListener('keydown', keyDown);
+      view.dispose();
+    },
+  };
+};
+
+export default create;
