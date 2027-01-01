@@ -44,23 +44,41 @@ const dusk = () =>
     }
   });
 
+/** Il legno chiaro dei banchi: assi di toni un poco diversi, ciascuna con la sua venatura. */
 const wood = () =>
   painted(512, 512, (c) => {
-    c.fillStyle = '#a06f45';
-    c.fillRect(0, 0, 512, 512);
-    c.strokeStyle = '#6d452a';
-    for (let i = 0; i < 90; i++) {
-      const y = scatter(i) * 512;
-      c.globalAlpha = 0.15 + scatter(i + 7) * 0.35;
-      c.lineWidth = 1 + scatter(i + 11) * 3;
-      c.beginPath();
-      c.moveTo(0, y);
-      c.bezierCurveTo(160, y + scatter(i + 3) * 24 - 12, 340, y + scatter(i + 5) * 24 - 12, 512, y);
-      c.stroke();
+    const tones = ['#907763', '#846c59', '#987e69', '#8a725f', '#7f6755'];
+    for (let plank = 0; plank < 5; plank++) {
+      const top = plank * 102.4;
+      c.globalAlpha = 1;
+      c.fillStyle = tones[plank]!;
+      c.fillRect(0, top, 512, 103);
+      c.strokeStyle = '#5f432c';
+      for (let i = 0; i < 16; i++) {
+        const seed = plank * 31 + i;
+        const y = top + 4 + scatter(seed) * 94;
+        const from = scatter(seed + 200) * 360 - 60;
+        const long = 130 + scatter(seed + 400) * 330;
+        c.globalAlpha = 0.12 + scatter(seed + 7) * 0.3;
+        c.lineWidth = 0.8 + scatter(seed + 11) * 2;
+        c.beginPath();
+        c.moveTo(from, y);
+        c.bezierCurveTo(
+          from + long / 3,
+          y + scatter(seed + 3) * 12 - 6,
+          from + long / 1.5,
+          y,
+          from + long,
+          y,
+        );
+        c.stroke();
+      }
+      c.globalAlpha = 0.55;
+      c.fillStyle = '#3f2a18';
+      c.fillRect(0, top, 512, 2);
+      // La testata fra due tavole, in un punto diverso per ogni asse.
+      c.fillRect(60 + scatter(plank + 50) * 390, top, 2, 102);
     }
-    c.globalAlpha = 0.6;
-    c.fillStyle = '#3f2616';
-    for (let x = 0; x < 512; x += 128) c.fillRect(x, 0, 2, 512);
   });
 
 /**

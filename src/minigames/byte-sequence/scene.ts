@@ -33,8 +33,9 @@ export function createByteScene(
 ) {
   const stage = createStage(context);
   const { camera, scene, mesh, standard, keep } = stage;
-  camera.position.set(0, 2.3, 4.6);
-  camera.lookAt(0, 0.62, 0.15);
+  // Un poco più indietro e più alta: le antenne di BYTE stanno sotto il cartellino del livello.
+  camera.position.set(0, 2.45, 5);
+  camera.lookAt(0, 0.72, 0.15);
 
   const base = standard('#26221d', 0.35, 0.7);
   const ring = standard('#fa9f0b', 0.4, 0.2);
