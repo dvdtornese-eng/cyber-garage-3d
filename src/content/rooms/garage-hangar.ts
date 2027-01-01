@@ -79,6 +79,19 @@ export default {
       actions: [{ labelKey: 'action.leave', kind: 'travel', areaId: 'campus', spawnId: 'from-garage' }],
     },
     {
+      // Compare quando Rocco ha chiesto una mano.
+      id: 'gino',
+      labelKey: 'station.gino',
+      position: [BENCH_X.drone, 0, BENCH_Z + 0.9],
+      radius: 1.2,
+      availability: 'ready',
+      requires: [
+        { kind: 'favour-offered', favourId: 'l-elica-di-gino' },
+        { kind: 'not', condition: { kind: 'activity-completed', activityId: 'gino-prop' } },
+      ],
+      actions: [{ labelKey: 'gino.title', kind: 'activity', activityId: 'gino-prop' }],
+    },
+    {
       id: 'rover',
       labelKey: 'station.rover',
       position: [ROVER.x, 0, ROVER.z],

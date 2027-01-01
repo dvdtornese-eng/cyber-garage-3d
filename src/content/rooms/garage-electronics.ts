@@ -61,6 +61,20 @@ export default {
       ],
     },
     {
+      // Si fa notare solo a LED acceso.
+      id: 'scope',
+      labelKey: 'station.scope',
+      position: [1.5, 0, -2.7],
+      radius: 0.8,
+      availability: 'ready',
+      secret: true,
+      requires: [
+        { kind: 'activity-completed', activityId: 'led-circuit' },
+        { kind: 'not', condition: { kind: 'discovered', discoveryId: 'l-oscilloscopio-saluta' } },
+      ],
+      actions: [{ labelKey: 'action.look-scope', kind: 'discover', discoveryId: 'l-oscilloscopio-saluta' }],
+    },
+    {
       id: 'power-box',
       labelKey: 'station.power-box',
       position: [4.6, 0, POWER_BOX.z],

@@ -173,6 +173,7 @@ export async function createDrone(
       open,
       arrows: moduleId === 'eliche' || moduleId === 'controlli',
       programming: types.includes('add') && guide.step() !== null,
+      blind: game.content.activities.get(activityId)?.kind === 'favour',
       highlights,
     });
     if (key !== framed) {

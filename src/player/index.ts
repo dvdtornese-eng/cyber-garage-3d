@@ -5,9 +5,11 @@ import {
   type GameSystem,
   type Posture,
   type SystemFactory,
+  type Vec3,
 } from '../contracts';
 import { createNavigator, follow as walk, type Mover, type Navigator, type Travel } from '../navigation';
 import { createAvatar, type Avatar, type Stance } from './avatar';
+import { aside } from './logic/aside';
 import { angleDiff, approach, armLength, clearance, damp, swing, type Arm } from './logic/camera';
 import { PLAYER_RADIUS, resolve } from './logic/collision';
 import { fall, jump, STEP, type Vertical } from './logic/jump';
@@ -15,6 +17,7 @@ import { frameSpeaker, type Framing } from './framing';
 import { profiles, type Profile } from './obstacles';
 import { inside, occluders } from './occluders';
 import { createOverview } from './overview';
+import { REACH as CLEAR, seeThrough, thinScene } from './see-through';
 import { glance, type Glance } from './stations';
 
 const WALK = 2.2;
@@ -22,6 +25,7 @@ const RUN = 4.8;
 /** Passo svelto di chi segue il percorso scelto dall'alto. */
 const ROUTE = 3.6;
 const HEAD = 1.45;
+const CHEST = 0.95;
 const SNEAK = 1.4;
 /** Quanto si abbassa lo sguardo da accovacciati. */
 const DUCK = 0.5;
@@ -166,6 +170,28 @@ const createPlayer: SystemFactory = (game) => {
     return !crouched;
   };
 
+  /** Appena posati in un punto: al primo fotogramma utile si controlla di non essere addosso a qualcuno. */
+  let arriving = false;
+  const free = (x: number, z: number) => {
+    const trial = { x, z };
+    resolve(trial, solid!, PLAYER_RADIUS, passable);
+    return Math.hypot(trial.x - x, trial.z - z) < 0.01;
+  };
+  const makeRoom = () => {
+    arriving = false;
+    const people: Vec3[] = [];
+    for (const id of game.content.npcs.keys()) {
+      const at = game.locate({ kind: 'npc', id });
+      if (at) people.push(at);
+    }
+    if (!aside(point, heading, people, free)) return;
+    feet[0] = focus.x = point.x;
+    feet[2] = focus.z = point.z;
+    avatar?.root.position.set(...feet);
+    savePose();
+    follow(0);
+  };
+
   const standUp = () => {
     if (!stood) return;
     point.x = stood.x;
@@ -207,6 +233,7 @@ const createPlayer: SystemFactory = (game) => {
     setOverview(false);
     savePose();
     follow(0);
+    arriving = true;
   });
   let posture: Posture = 'stand';
   const tellPosture = () => {
@@ -390,6 +417,8 @@ const createPlayer: SystemFactory = (game) => {
     const lookZ = focus.z + (seen.target[2] - focus.z) * lean;
     camera.lookAt(lookX, lookY, lookZ);
     overview.apply(delta, instant);
+    // Dall'alto e nei dialoghi nulla si dirada.
+    seeThrough.value.set(feet[0], feet[1] + CHEST, feet[2], overview.open || talking ? 0 : CLEAR);
 
     const wanted = talking && !overview.open ? 1 : 0;
     close += (wanted - close) * (instant ? 1 : damp(6, delta));
@@ -428,6 +457,7 @@ const createPlayer: SystemFactory = (game) => {
       pressed = '';
       returning = false;
       overview.enter(definition, instance.cutaway);
+      thinScene(instance.scene, arrival.position[1]);
       updateGates();
       point.x = arrival.position[0];
       point.z = arrival.position[2];
@@ -447,10 +477,12 @@ const createPlayer: SystemFactory = (game) => {
       avatar.root.rotation.y = heading;
       instance.scene.add(avatar.root);
       follow(0);
+      arriving = true;
     },
 
     areaLeaving() {
       drag = null;
+      seeThrough.value.w = 0;
       if (overview.open) game.events.emit('overview:changed', { open: false });
       overview.leave();
       navigator = null;
@@ -464,6 +496,7 @@ const createPlayer: SystemFactory = (game) => {
       if (!area || !avatar || !solid) return;
       const enabled = active();
       if (!enabled) release();
+      else if (arriving) makeRoom();
 
       let forward = 0;
       let side = 0;

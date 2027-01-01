@@ -22,7 +22,7 @@ export const layout = {
     [-5, -1],
     [-5, -11.5],
     [5, 12],
-    [5, 6],
+    [5, 5],
     [5, -3],
     [5, -12.5],
   ] as const satisfies readonly Point[],
@@ -52,6 +52,16 @@ export const layout = {
     [-9, 17.5, 5, 1.2],
     [9, 17.5, 5, 1.2],
   ] as const,
+  /** Cose nascoste: scoperte e giochi. Scena, ostacoli ed etichette partono da questi punti. */
+  secrets: {
+    /** Sgabello con la vecchia radio, oltre il capo della panchina di Tullio. */
+    radio: [6, -6.4] as Point,
+    /** Schermo del portatile lasciato acceso sulla pedana a est. */
+    laptop: { x: 24.14, z: 10.66, turn: 2.2 },
+    /** Segno per terra sotto la ronda del drone. */
+    droneMark: [9, -5] as Point,
+    notebook: [5.9, 10.4] as Point,
+  },
   /** Muretti al bordo dei prati, con varchi per passare. */
   walls: [
     [17.2, -17, 0.5, 8],
@@ -106,6 +116,7 @@ const colliders: Collider[] = [
   box(3.2, -18.7, 0.9, 1),
   circle(layout.globe, 3),
   circle(layout.fountain, 3.2),
+  circle(layout.secrets.radio, 0.25),
   ...layout.benches.map(([x, z]) => box(x, z, 0.8, 2.2)),
   ...layout.posts.map((p) => circle(p, 0.25)),
   ...layout.pergolaPosts.map(([x, z]) => circle([lx + x, lz + z], 0.2)),
@@ -114,6 +125,8 @@ const colliders: Collider[] = [
   ...[...layout.planters, ...layout.walls].map(([x, z, w, d]) => box(x, z, w, d)),
   ...layout.trees.map(([x, z, s]) => circle([x, z], 0.4 * s)),
 ];
+
+const at = ([x, z]: Point): [number, number, number] => [x, 0, z];
 
 export default {
   id: 'campus',
@@ -135,6 +148,36 @@ export default {
       highlightNode: 'garage-door',
       availability: 'ready',
       actions: [{ labelKey: 'action.enter', kind: 'travel', areaId: 'garage', spawnId: 'default' }],
+    },
+    {
+      id: 'tullio-radio',
+      labelKey: 'station.tullio-radio',
+      position: at(layout.secrets.radio),
+      radius: 1.6,
+      labelHeight: 1.1,
+      availability: 'ready',
+      secret: true,
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'radio-tuner' }],
+    },
+    {
+      id: 'lawn-laptop',
+      labelKey: 'station.lawn-laptop',
+      position: at([layout.secrets.laptop.x, layout.secrets.laptop.z]),
+      radius: 1.6,
+      labelHeight: 0.6,
+      availability: 'ready',
+      secret: true,
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'soft-landing' }],
+    },
+    {
+      id: 'pixel-notebook',
+      labelKey: 'station.pixel-notebook',
+      position: at(layout.secrets.notebook),
+      radius: 1.4,
+      labelHeight: 0.8,
+      availability: 'ready',
+      secret: true,
+      actions: [{ labelKey: 'action.peek', kind: 'discover', discoveryId: 'il-quaderno-di-pixel' }],
     },
   ],
   npcIds: ['pixel', 'nives', 'tullio', 'miro', 'amal'],

@@ -6,6 +6,8 @@ import {
   Frustum,
   Matrix4,
   Mesh,
+  MeshBasicMaterial,
+  OctahedronGeometry,
   Sphere,
   Vector3,
   type AnimationAction,
@@ -21,6 +23,7 @@ import {
   type Id,
   type NpcDefinition,
   type SystemFactory,
+  isDone,
   roomAt,
   type Vec3,
 } from '../contracts';
@@ -52,6 +55,8 @@ import {
   MEET_SECONDS,
   UNSEEN_INTERVAL,
   WAVE_SECONDS,
+  REACT_DISTANCE,
+  cheerFor,
   canGreet,
   greeted,
   lineFor,
@@ -77,8 +82,8 @@ interface Memory {
   manners: Manners;
   greetings: number;
   chats: number;
-  /** Deve ancora complimentarsi per un'attività finita. */
-  cheer: boolean;
+  /** L'attività finita per cui deve ancora complimentarsi. */
+  cheer: Id | null;
 }
 
 interface Character {
@@ -100,6 +105,9 @@ interface Character {
   waveLeft: number;
   /** Tempo non ancora applicato, per chi è lontano o fuori vista. */
   pending: number;
+  /** Segno arancione sopra la testa: ha un favore da chiedere. */
+  mark: Mesh;
+  asking: boolean;
   /** Fermo per lasciar passare il giocatore. */
   waiting: boolean;
   /** Sosta con un collega incrociato per strada. */
@@ -122,6 +130,8 @@ export default ((game) => {
   let nextChat = CHAT_EVERY;
   let heartbeat = 0;
   let talkingTo: Id | null = null;
+  /** Attività appena finita, ancora da commentare. */
+  let justDone: Id | null = null;
   let lineAnimation: CharacterAnimation = 'talk';
   let player: Vec3 | null = null;
   let area: AreaDefinition | null = null;
@@ -132,12 +142,24 @@ export default ((game) => {
   const frustum = new Frustum();
   const projection = new Matrix4();
   const body = new Sphere(new Vector3(), 1.2);
+  const markShape = new OctahedronGeometry(0.075);
+  const markPaint = new MeshBasicMaterial({ color: '#ff9d14', toneMapped: false });
+
+  /** Chi ha qualcosa da chiedere si riconosce da lontano. */
+  function updateMarks(): void {
+    for (const c of characters.values()) c.asking = false;
+    for (const favour of game.content.favours.values()) {
+      const c = characters.get(favour.npcId);
+      if (c && !game.save.state.favours.includes(favour.id) && !isDone(favour.target, game.save.state))
+        c.asking = true;
+    }
+  }
 
   const has = (key: string) => game.content.texts.has(key);
 
   function memoryOf(id: Id): Memory {
     let memory = memories.get(id);
-    if (!memory) memories.set(id, (memory = { manners: newManners(), greetings: 0, chats: 0, cheer: false }));
+    if (!memory) memories.set(id, (memory = { manners: newManners(), greetings: 0, chats: 0, cheer: null }));
     return memory;
   }
 
@@ -248,11 +270,23 @@ export default ((game) => {
     showSpeaker(npcId);
   });
   game.events.on('dialogue:ended', () => (talkingTo = null));
-  game.events.on('activity:completed', () => {
+  game.events.on('favour:offered', updateMarks);
+  // Dopo una partita commenta solo chi ha qualcosa da dire proprio su quel gioco.
+  game.events.on('minigame:finished', ({ minigameId }) => {
+    justDone = minigameId;
+    for (const id of game.content.npcs.keys())
+      if (has(`npc.${id}.cheer.${minigameId}`)) {
+        const memory = memoryOf(id);
+        memory.cheer = minigameId;
+        memory.manners = newManners();
+      }
+  });
+  game.events.on('activity:completed', ({ activityId }) => {
     updateGates();
+    justDone = activityId;
     for (const id of game.content.npcs.keys()) {
       const memory = memoryOf(id);
-      memory.cheer = true;
+      memory.cheer = activityId;
       memory.manners = newManners();
     }
   });
@@ -275,14 +309,23 @@ export default ((game) => {
 
   function greet(c: Character): void {
     const { memory } = c;
-    const cheer = `npc.${c.definition.id}.cheer`;
+    const cheer = memory.cheer ? cheerFor(has, c.definition.id, memory.cheer) : null;
     const locked = `npc.${c.definition.id}.locked`;
-    if (memory.cheer && has(cheer)) bark(c, cheer);
+    if (cheer) bark(c, cheer);
     else if (c.locked && has(locked)) bark(c, locked);
     else bark(c, lineFor(has, `npc.${c.definition.id}.hello`, memory.greetings++));
-    memory.cheer = false;
+    memory.cheer = null;
     greeted(memory.manners, clock);
     c.waveLeft = WAVE_SECONDS;
+  }
+
+  /** Appena si torna nel Garage, chi è più vicino dice la sua, senza aspettare di essere raggiunto. */
+  function react(): void {
+    let nearest: Character | null = null;
+    for (const c of characters.values())
+      if (c.memory.cheer && distanceTo(c) <= (nearest ? distanceTo(nearest) : REACT_DISTANCE)) nearest = c;
+    if (nearest) greet(nearest);
+    justDone = null;
   }
 
   /** Chi sta parlando lì accanto, se c'è. */
@@ -349,6 +392,8 @@ export default ((game) => {
 
     // Le stanze sono tante: si disegnano solo i più vicini, quanti ne regge la qualità.
     c.root.visible = closer(c, distance) < game.quality.maxNpcs;
+    c.mark.visible = c.asking && !talking;
+    if (c.mark.visible && !game.reducedMotion) c.mark.rotation.y += delta * 1.5;
     const seen = c.root.visible && inView(c);
     if (seen) sketch(c);
     c.pending += delta;
@@ -461,6 +506,12 @@ export default ((game) => {
           root.position.set(walker.x, 0, walker.z);
           root.rotation.y = walker.heading;
           instance.scene.add(root);
+          const mark = new Mesh(markShape, markPaint);
+          mark.name = 'favour-mark';
+          mark.scale.y = 1.5;
+          mark.position.y = (Number.isFinite(height) && height > 0 ? height : 1.7) + 0.17;
+          mark.visible = false;
+          root.add(mark);
           const mixer = new AnimationMixer(root);
           const character: Character = {
             definition: npc,
@@ -476,6 +527,8 @@ export default ((game) => {
             memory: memoryOf(npc.id),
             waveLeft: 0,
             pending: 0,
+            mark,
+            asking: false,
             waiting: false,
             meetLeft: 0,
             meetWith: null,
@@ -492,6 +545,7 @@ export default ((game) => {
           characters.set(npc.id, character);
         }),
       );
+      updateMarks();
     },
 
     areaLeaving() {
@@ -500,6 +554,7 @@ export default ((game) => {
       for (const c of characters.values()) {
         c.mixer.stopAllAction();
         c.root.removeFromParent();
+        c.mark.removeFromParent();
       }
       characters.clear();
       for (const paint of paints) paint.dispose();
@@ -524,6 +579,7 @@ export default ((game) => {
         projection.multiplyMatrices(game.camera.projectionMatrix, game.camera.matrixWorldInverse);
         frustum.setFromProjectionMatrix(projection);
       }
+      if (justDone && game.mode === 'world') react();
       for (const c of characters.values()) step(c, delta);
       chatter();
     },

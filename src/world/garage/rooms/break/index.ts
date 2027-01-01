@@ -1,10 +1,19 @@
 // Area pausa: la stanza arriva intera da Blender, con la sua luce (scripts/stanze/pausa.py).
 // Qui si aggiungono le scritte, che vengono dai testi.
 
-import { Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
+import {
+  BoxGeometry,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  PlaneGeometry,
+  SphereGeometry,
+  type BufferGeometry,
+} from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import lightUrl from '../../../../assets/rooms/break-light.webp?url';
 import light from '../../../../assets/rooms/break-light.json';
-import { GAMES_CABINET, MACHINES } from '../../../../content/rooms/garage-break';
+import { BALL, FOOSBALL, GAMES_CABINET, MACHINES } from '../../../../content/rooms/garage-break';
 import { bakedRoom } from '../../baked-room';
 import { Batch, canvasTexture, type RoomFactory, type Triple } from '../../kit';
 import { neonTubes } from './neon';
@@ -37,6 +46,20 @@ function contactShadow(width: number, depth: number): Mesh {
   );
   mesh.position.y = 0.012;
   return mesh;
+}
+
+/** Una cornice arancione accesa sul pavimento: nel mondo l'arancione dice «si usa». */
+function footlight(width: number, depth: number): Mesh<BufferGeometry, MeshBasicMaterial> {
+  const strips = [-1, 1].flatMap((side) => [
+    new BoxGeometry(width, 0.006, 0.035).translate(0, 0, (side * depth) / 2),
+    new BoxGeometry(0.035, 0.006, depth).translate((side * width) / 2, 0, 0),
+  ]);
+  const geometry = mergeGeometries(strips);
+  for (const strip of strips) strip.dispose();
+  return new Mesh(
+    geometry,
+    new MeshBasicMaterial({ color: '#ff9a3c', transparent: true, toneMapped: false }),
+  );
 }
 
 /** Una scritta accesa su un pannello trasparente: le testate dei distributori. */
@@ -101,8 +124,30 @@ const createBreak: RoomFactory = async (tools) => {
   notice.position.set(-5.42, 1.85, 4.65);
   notice.rotation.y = -PI / 2;
 
+  // La pallina del calcio balilla, rotolata sotto il tavolino: sparisce quando la si raccoglie.
+  const ball = new Mesh(
+    new SphereGeometry(0.024, 20, 14),
+    new MeshStandardMaterial({ color: '#f2efe6', roughness: 0.35, emissive: '#3a372e' }),
+  );
+  // Sopra il tappeto, che è spesso.
+  ball.position.set(BALL[0], 0.05, BALL[1]);
+  const lost = () => !game.save.state.discoveries['la-pallina-sparita'];
+  ball.visible = lost();
+
+  // Trovata la pallina, il tavolo si fa notare finché non ci si gioca la prima volta.
+  const halo = footlight(FOOSBALL.w + 0.3, FOOSBALL.d + 0.3);
+  halo.position.set(FOOSBALL.x, 0.034, FOOSBALL.z);
+  const waiting = () => !lost() && !('table-football' in game.save.state.minigames);
+  halo.visible = waiting();
+
   return {
-    objects: [...objects, neon.mesh(materials.glow), ...labels, notice, cabinet, shadow],
+    objects: [...objects, neon.mesh(materials.glow), ...labels, notice, cabinet, shadow, ball, halo],
+    animate: () => {
+      ball.visible = lost();
+      halo.visible = waiting();
+      if (halo.visible && !game.reducedMotion)
+        halo.material.opacity = 0.65 + 0.35 * Math.sin(performance.now() / 320);
+    },
     rim,
     trim(view) {
       trim(view);

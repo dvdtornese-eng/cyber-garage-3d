@@ -11,6 +11,9 @@ const codeDone: Condition = { kind: 'activity-completed', activityId: 'vibe-codi
 const printDone: Condition = { kind: 'activity-completed', activityId: 'print-3d' };
 const droneDone: Condition = { kind: 'activity-completed', activityId: 'drone-build' };
 const not = (condition: Condition): Condition => ({ kind: 'not', condition });
+const offered = (favourId: string): Condition => ({ kind: 'favour-offered', favourId });
+const ginoDone: Condition = { kind: 'activity-completed', activityId: 'gino-prop' };
+const ballFound: Condition = { kind: 'discovered', discoveryId: 'la-pallina-sparita' };
 const placed: Condition = { kind: 'module-completed', activityId: 'led-circuit', moduleId: 'posizionare' };
 const boardSeen: Condition = { kind: 'object-explored', objectId: 'electronics-board' };
 const met = (id: string) => ({ kind: 'set-flag' as const, flag: `met-${id}`, value: true });
@@ -125,6 +128,10 @@ const bye: DialogueChoice = { textKey: 'dlg.common.later', next: null };
 const rocco: DialogueDefinition = {
   id: 'rocco',
   entries: [
+    {
+      nodeId: 'gino-thanks',
+      when: [offered('l-elica-di-gino'), ginoDone, flag('met-rocco'), not(flag('gino-thanked'))],
+    },
     { nodeId: 'done', when: [armDone, flag('met-rocco')] },
     { nodeId: 'open', when: [ledDone, flag('met-rocco')] },
     { nodeId: 'again', when: [flag('met-rocco')] },
@@ -139,10 +146,37 @@ const rocco: DialogueDefinition = {
         { textKey: 'dlg.rocco.ask-arm', next: 'arm', when: [ledDone] },
         { textKey: 'dlg.rocco.ask-fly', next: 'fly' },
         { textKey: 'dlg.rocco.ask-bench', next: 'bench' },
+        { textKey: 'dlg.rocco.ask-help', next: 'gino-ask', when: [not(offered('l-elica-di-gino'))] },
+        {
+          textKey: 'dlg.rocco.ask-gino',
+          next: 'gino-where',
+          when: [offered('l-elica-di-gino'), not(ginoDone)],
+        },
         bye,
       ],
     ).map((node) => (node.id === 'hello' ? { ...node, effects: [met('rocco')] } : node)),
-    ...answers('rocco', ['door', 'arm', 'fly', 'bench']),
+    ...answers('rocco', ['door', 'arm', 'fly', 'bench', 'gino-where']),
+    {
+      id: 'gino-ask',
+      speaker: 'rocco',
+      animation: 'talk',
+      textKey: 'dlg.rocco.gino-ask',
+      choices: [{ textKey: 'dlg.rocco.yes', next: 'gino-yes' }, later],
+    },
+    {
+      id: 'gino-yes',
+      speaker: 'rocco',
+      animation: 'wave',
+      textKey: 'dlg.rocco.gino-yes',
+      effects: [{ kind: 'offer', favourId: 'l-elica-di-gino' }],
+    },
+    {
+      id: 'gino-thanks',
+      speaker: 'rocco',
+      animation: 'wave',
+      textKey: 'dlg.rocco.gino-thanks',
+      effects: [{ kind: 'set-flag', flag: 'gino-thanked', value: true }],
+    },
   ],
 };
 
@@ -248,6 +282,18 @@ const teo: DialogueDefinition = {
   ],
 };
 
+/** Lina sa dov'è finita la pallina del calcio balilla. */
+function ballTalk(dialogue: DialogueDefinition): DialogueDefinition {
+  const ask: DialogueChoice = { textKey: 'dlg.lina.ask-ball', next: 'ball', when: [not(ballFound)] };
+  return {
+    ...dialogue,
+    nodes: [
+      ...dialogue.nodes.map((node) => (node.choices ? { ...node, choices: [ask, ...node.choices] } : node)),
+      { id: 'ball', speaker: 'lina', animation: 'talk', textKey: 'dlg.lina.ball' },
+    ],
+  };
+}
+
 /** Tullio ai droni: finché la stanza è chiusa dice come si apre. */
 const tullioDrones: DialogueDefinition = {
   id: 'tullio-droni',
@@ -278,7 +324,7 @@ export default [
   rocco,
   amalStudio,
   miroNet,
-  student('lina', 'notes'),
+  ballTalk(student('lina', 'notes')),
   teo,
   tullioDrones,
 ] satisfies DialogueDefinition[];
