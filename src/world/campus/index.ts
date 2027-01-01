@@ -1,11 +1,4 @@
-import {
-  Group,
-  PMREMGenerator,
-  Scene,
-  type WebGLRenderer,
-  type WebGLRenderTarget,
-  Vector3,
-} from 'three';
+import { Group, PMREMGenerator, Scene, type WebGLRenderer, type WebGLRenderTarget, Vector3 } from 'three';
 import type { AreaFactory } from '../../contracts';
 import { buildGarage } from './building';
 import { buildFountain, buildGlobe } from './features';
