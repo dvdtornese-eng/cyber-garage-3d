@@ -26,55 +26,54 @@ export default {
   'print.module.fili.title': 'Il secondo difetto',
   'print.module.fili.goal': 'Riconoscere i fili sottili e correggerli.',
 
-  'print.step.fette.task': 'Taglia il disegno a strati, poi sfogliali dal primo fino in cima.',
+  'print.step.fette.task': 'Taglia il disegno a strati e sfogliali.',
   'print.step.fette.look':
     'Il disegno è un solido intero. La stampante però sa fare solo fette sottili, una sopra l’altra.',
   'print.step.fette.why':
     'Ogni strato è un disegno piatto di plastica fusa: il pezzo cresce dal basso verso l’alto.',
   'print.step.fette.done': 'Ecco tutti gli strati, dalla base al braccio.',
 
-  'print.step.altezza.task':
-    'Scegli l’altezza degli strati: il gancio serve stasera e deve avere una superficie liscia abbastanza.',
+  'print.step.altezza.task': 'Scegli lo spessore degli strati: serve stasera, e liscio.',
   'print.step.altezza.look': 'Guarda i gradini sulla curva del braccio e il tempo di stampa.',
   'print.step.altezza.why':
     'Strati sottili: più liscio ma molto più lento. Strati spessi: veloce ma a gradini.',
   'print.step.altezza.done': '0,2 millimetri: liscio abbastanza e pronto in tempo.',
 
-  'print.step.riempimento.task': 'Scegli il riempimento: deve reggere le cuffie senza sprecare materiale.',
+  'print.step.riempimento.task': 'Scegli quanto è pieno dentro: deve reggere le cuffie.',
   'print.step.riempimento.look': 'Il pezzo è tagliato a metà: guarda che cosa c’è dentro.',
   'print.step.riempimento.why':
     'Un reticolo leggero regge bene. Vuoto si schiaccia, pieno consuma molto di più per poco vantaggio.',
   'print.step.riempimento.done': 'Riempimento leggero: robusto e senza sprechi.',
 
-  'print.step.supporti.task': 'Decidi se servono i supporti sotto il braccio.',
+  'print.step.supporti.task': 'Il braccio resta su da solo? Scegli se sostenerlo.',
   'print.step.supporti.look':
     'Il braccio sporge nel vuoto: su che cosa si appoggia la plastica ancora morbida?',
   'print.step.supporti.why': 'Dove sotto non c’è niente serve un sostegno, che poi si stacca.',
   'print.step.supporti.done': 'Con i supporti il braccio resta dritto.',
 
-  'print.step.piatto.task': 'Pulisci il piatto e controlla che il filamento sia caricato.',
+  'print.step.piatto.task': 'Pulisci il piatto.',
   'print.step.piatto.look': 'La prima cosa stampata deve attaccarsi bene: un piatto sporco non la tiene.',
   'print.step.piatto.why':
     'Piatto pulito e filo che scorre: le due cause più comuni di una stampa fallita sono tolte.',
   'print.step.piatto.done': 'Stampante pronta.',
 
-  'print.step.avvia.task': 'Avvia la stampa e guarda il pezzo crescere.',
+  'print.step.avvia.task': 'Premi Avvia e guarda.',
   'print.step.avvia.look': 'Da adesso l’ugello è caldo: si guarda senza toccare.',
   'print.step.avvia.why': 'La testa si muove e il pezzo sale di uno strato alla volta.',
   'print.step.avvia.done': 'Stampa in corso: strato dopo strato il gancio è finito.',
 
-  'print.step.togli.task': 'Lascia raffreddare, poi togli il pezzo.',
+  'print.step.togli.task': 'Aspetta che si raffreddi, poi prendi il gancio.',
   'print.step.togli.look': 'Piatto e ugello scottano ancora anche a stampa finita.',
   'print.step.togli.why': 'Da freddo il pezzo si stacca bene e le dita restano salve.',
   'print.step.togli.done': 'Pezzo tolto, senza scottature.',
 
-  'print.step.angoli.task': 'Questo pezzo è venuto male. Indica dove, poi scegli la correzione e ristampa.',
+  'print.step.angoli.task': 'Tocca il punto venuto male.',
   'print.step.angoli.look': 'Guarda la base: tocca tutto il piatto?',
   'print.step.angoli.why':
     'La plastica raffreddandosi si ritira e tira su gli angoli: un piatto pulito e caldo li tiene giù.',
   'print.step.angoli.done': 'Angoli piatti: la base aderisce tutta.',
 
-  'print.step.fili.task': 'Un altro difetto. Indica dove, poi scegli la correzione e ristampa.',
+  'print.step.fili.task': 'Tocca il punto venuto male.',
   'print.step.fili.look': 'Guarda fra il braccio e il sostegno: che cosa resta appeso?',
   'print.step.fili.why':
     'Plastica troppo calda cola mentre la testa si sposta: abbassando un poco la temperatura i fili spariscono.',

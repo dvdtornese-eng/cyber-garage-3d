@@ -31,11 +31,6 @@
   font-weight: 700;
   letter-spacing: 0.01em;
 }
-.cg-activity-plate span {
-  color: var(--on-case-soft);
-  font-family: var(--font-readout);
-  white-space: nowrap;
-}
 
 /* Avanzamento: tre spie incassate, verdi se fatte, arancione quella in corso. */
 .cg-activity-modules {
@@ -99,14 +94,19 @@
   gap: 0.3rem;
   min-width: 0;
 }
-.cg-activity-count {
-  color: var(--on-display-soft);
-  font-size: 0.85em;
-  text-transform: uppercase;
-}
+/* Il compito è la scritta più grande del pannello. */
 .cg-activity-task {
-  font-size: 1.1em;
-  line-height: 1.4;
+  font-size: 1.45em;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.cg-activity-top {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.cg-activity-help {
+  align-self: center;
 }
 .cg-activity-readout {
   display: flex;
@@ -169,8 +169,15 @@
   color: inherit;
   font-size: 1em;
 }
-.cg-activity-safety details.cg-more > summary {
-  font-size: 1.05em;
+.cg-activity-warn {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.6rem;
+}
+.cg-activity-warn details[open] {
+  flex-basis: 100%;
 }
 
 /* I tre aiuti: tre tasti, quello in uso arancione. */
@@ -323,4 +330,55 @@ dialog.cg-ending
   .cg-finale-stamp {
     animation: none;
   }
+}
+
+/* «Come si fa»: la scheda sta sopra la scena; il pannello di fianco resta usabile. */
+.cg-howto {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: flex;
+  overflow: auto;
+  padding: 0.75rem calc(min(24.5rem, 42%) + 1.5rem) 0.75rem 0.75rem;
+  background: rgb(0 0 0 / 0.55);
+  font-family: var(--font-ui);
+}
+.cg-howto-sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  margin: auto;
+  padding: 1.2rem;
+  border: 2px solid var(--accent-main);
+  border-radius: 14px;
+  background: rgb(10 12 8 / 0.96);
+  color: #f4f6ee;
+}
+.cg-howto .bf-steps {
+  flex-wrap: wrap;
+}
+.workspace:has(> .cg-howto) > .workspace-side {
+  position: relative;
+  z-index: 6;
+}
+
+/* La cosa da toccare pulsa finché non la si tocca. */
+.robot button.robot-hint,
+.bench button.bench-hint,
+.net .net-hint,
+.studio-card.studio-hint .studio-note,
+.studio-scissors.studio-hint,
+.studio-tag.studio-hint,
+.vibe-seat.studio-hint {
+  animation: cg-touch 1.1s ease-in-out infinite;
+}
+@keyframes cg-touch {
+  50% {
+    outline-offset: 10px;
+  }
+}
+:root[data-motion='reduced']
+  :is(.robot-hint, .bench-hint, .net-hint, .studio-note, .studio-scissors, .studio-tag, .vibe-seat) {
+  animation: none;
 }

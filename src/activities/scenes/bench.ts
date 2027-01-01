@@ -179,6 +179,8 @@ export function createBench(options: BenchOptions): BenchView {
       if (TERMINALS.includes(id)) {
         object = ring(0xffb020, 0.26);
         place(object, id);
+        // I fori sono piccoli: il loro anello lampeggia più forte.
+        object.userData.swing = 0.3;
       } else if (id === 'power-switch') {
         object = frame(0xffb020, 1.25, 1.05);
         object.position.set(SWITCH.x, 0.36, SWITCH.z);
@@ -466,9 +468,12 @@ export function createBench(options: BenchOptions): BenchView {
         }
         places.needsUpdate = true;
       }
-      // Gli anelli da guardare respirano appena.
-      const pulse = reducedMotion ? 1 : 1 + Math.sin(time * 4) * 0.05;
-      for (const object of marked) object.scale.set(pulse, 1, pulse);
+      // Ciò che si indica pulsa.
+      const wave = reducedMotion ? 0 : Math.sin(time * 5);
+      for (const object of marked) {
+        const pulse = 1 + wave * ((object.userData.swing as number | undefined) ?? 0.06);
+        object.scale.set(pulse, 1, pulse);
+      }
     },
     dispose() {
       listeners.abort();

@@ -12,14 +12,17 @@ import type {
   SoundCue,
   TextKey,
 } from '../../contracts';
-import { beatMs, demoView } from './demo';
+import { briefing, howtoOf } from '../../explorer/briefing';
+import { actionTargets, beatMs, demoView } from './demo';
 import { button, group, make } from './dom';
 import { createFinale, openedSince, openThings } from './finale';
 import {
   currentPosition,
   moduleEntry,
+  nextTouch,
   openModule,
   perform,
+  restart,
   solve,
   stamp,
   startSession,
@@ -28,8 +31,10 @@ import {
 
 export interface GuideView {
   state: Json;
-  /** Ciò che la dimostrazione sta indicando. */
+  /** Ciò che si indica: il gesto della dimostrazione, o la cosa da toccare. */
   highlights: string[];
+  /** Nel passo aperto non si è ancora mosso niente. */
+  untouched: boolean;
   moduleId: Id | undefined;
   step: ActivityStep | null;
   demo: boolean;
@@ -99,30 +104,65 @@ export function createGuide(host: HTMLElement, { game, activityId }: GuideOption
   const over = () => ending !== null && ending.phase !== 'stay';
 
   const root = make('div', game.reducedMotion ? 'cg-activity cg-still' : 'cg-activity');
-  // Targhetta dello strumento: il modulo in corso e a che punto si è.
-  const plate = make('div', 'cg-activity-plate');
+  // In cima il compito, o la targhetta del finale.
+  const top = make('div', 'cg-activity-top');
   const controls = make('div', 'cg-activity-controls');
   // Sempre lo stesso nodo, così i lettori di schermo annunciano ciò che cambia.
   const status = make('div', 'cg-activity-status');
   status.setAttribute('role', 'status');
-  root.append(plate, controls, status);
-  // L'avviso sta in cima: per intero finché non si è fatto il primo passo, poi su una riga che si riapre.
-  const safety = activity.safetyKeys ? make('div', 'cg-activity-safety') : null;
-  let safetyShort: boolean | null = null;
-  function renderSafety(): void {
-    const short = Object.keys(session.progress.completionMode).length > 0;
-    if (!safety || short === safetyShort) return;
-    safetyShort = short;
+  root.append(top, status, controls);
+  // L'avviso di sicurezza: una riga sola sotto il compito, il resto dietro «Di più».
+  let safety: HTMLElement | null = null;
+  if (activity.safetyKeys) {
     const sign = make('span', 'cg-ico');
     sign.dataset.icon = 'warning';
-    const notes = activity.safetyKeys!.map((key) => make('p', 'cg-activity-note', t(key)));
-    safety.replaceChildren(
-      sign,
-      short && parts.safetyShortKey ? more('real', t(parts.safetyShortKey), ...notes) : group('', ...notes),
-    );
+    const notes = activity.safetyKeys.map((key) => make('p', 'cg-activity-note', t(key)));
+    const words = parts.safetyShortKey
+      ? group(
+          'cg-activity-warn',
+          make('span', '', t(parts.safetyShortKey)),
+          more('real', t('activity.more'), ...notes),
+        )
+      : group('', ...notes);
+    safety = group('cg-activity-safety', sign, words);
   }
-  if (safety) root.insertBefore(safety, controls);
   host.append(root);
+
+  // «Come si fa»: la spiegazione sopra la scena, prima di cominciare.
+  const workspace = host.closest<HTMLElement>('.workspace');
+  const surface = workspace?.querySelector<HTMLElement>('.workspace-surface');
+  const howto = howtoOf(activityId);
+  let card: HTMLElement | null = null;
+
+  function closeCard(): void {
+    if (!card) return;
+    card.remove();
+    card = null;
+    if (surface) surface.inert = false;
+  }
+
+  /** `back` rimette il fuoco dove si era. */
+  function openCard(back: () => void): void {
+    if (!howto || !workspace || card) return;
+    const begin = button(
+      t('activity.begin'),
+      'begin',
+      () => {
+        closeCard();
+        back();
+      },
+      'cg-btn cg-btn-primary',
+    );
+    begin.autofocus = true;
+    card = make('div', game.reducedMotion ? 'cg-howto mg-still' : 'cg-howto');
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-label', t('how.help'));
+    const words = briefing(activityId, howto, (key, values) => game.text(key, values));
+    card.append(group('cg-howto-sheet', words, begin));
+    if (surface) surface.inert = true;
+    workspace.append(card);
+    begin.focus();
+  }
 
   const step = () => currentPosition(activity, session)?.step ?? null;
   const sound = (cue: SoundCue) => game.events.emit('sound', { cue });
@@ -164,6 +204,7 @@ export function createGuide(host: HTMLElement, { game, activityId }: GuideOption
 
   function finish(opened: string[], first: boolean): void {
     stopDemo();
+    closeCard();
     ending = { phase: 'cheer', opened, first, shown: false };
     parts.celebrate?.();
     clearTimeout(cheering);
@@ -188,7 +229,8 @@ export function createGuide(host: HTMLElement, { game, activityId }: GuideOption
   /** «Funziona!» e poi la scheda, al posto di moduli, compito e comandi. */
   function renderEnding(): void {
     status.replaceChildren();
-    plate.replaceChildren(make('h3', '', t(ending!.phase === 'cheer' ? 'finale.wow' : 'finale.title')));
+    const title = make('h3', '', t(ending!.phase === 'cheer' ? 'finale.wow' : 'finale.title'));
+    top.replaceChildren(group('cg-activity-plate', title));
     controls.tabIndex = -1;
     if (ending!.phase === 'cheer') {
       const words = make('div', 'cg-activity-words cg-win cg-display');
@@ -232,6 +274,7 @@ export function createGuide(host: HTMLElement, { game, activityId }: GuideOption
   /** Un gesto del giocatore. */
   function act(action: SimAction): void {
     if (demo || over()) return;
+    closeCard();
     const current = step();
     const outcome = perform(activity, simulation, session, action);
     const reaction = parts.react(action, outcome, current);
@@ -242,6 +285,7 @@ export function createGuide(host: HTMLElement, { game, activityId }: GuideOption
 
   /** Un consiglio senza azioni: per esempio un comando che in questo passo non serve. */
   function say(key: TextKey): void {
+    closeCard();
     feedback = [t(key)];
     cheer = false;
     render();
@@ -262,6 +306,7 @@ export function createGuide(host: HTMLElement, { game, activityId }: GuideOption
   }
 
   function startDemo(): void {
+    closeCard();
     demo = { beat: 0, paused: false, slow: demo?.slow ?? false };
     feedback = [];
     cheer = false;
@@ -279,6 +324,7 @@ export function createGuide(host: HTMLElement, { game, activityId }: GuideOption
     if (!current) return;
     // Premuto di nuovo mentre BYTE lavora: si salta alla fine, senza andare avanti.
     if (mode === 'assisted' && parts.finish?.()) return;
+    closeCard();
     stopDemo();
     feedback =
       mode === 'assisted' ? current.demo.flatMap((b) => (b.kind === 'say' ? [t(b.textKey)] : [])) : [];
@@ -287,6 +333,19 @@ export function createGuide(host: HTMLElement, { game, activityId }: GuideOption
   }
 
   const key = button;
+
+  function startOver(): void {
+    closeCard();
+    stopDemo();
+    clearTimeout(cheering);
+    ending = null;
+    feedback = [];
+    cheer = false;
+    session = restart(activity, simulation, session);
+    save();
+    followStep();
+    render();
+  }
 
   function toggle(label: string, id: string, pressed: boolean, onClick: () => void): HTMLButtonElement {
     const node = key(label, id, onClick);
@@ -331,6 +390,7 @@ export function createGuide(host: HTMLElement, { game, activityId }: GuideOption
         '',
         `module-${module.id}`,
         () => {
+          closeCard();
           stopDemo();
           feedback = [];
           session = openModule(activity, simulation, session, module.id);
@@ -356,17 +416,11 @@ export function createGuide(host: HTMLElement, { game, activityId }: GuideOption
   function task(live: Node | null): HTMLElement {
     const position = currentPosition(activity, session);
     const words = make('div', 'cg-activity-words cg-display');
-    if (position) {
-      const n = position.module.steps.indexOf(position.step) + 1;
-      words.append(
-        make(
-          'p',
-          'cg-activity-count',
-          game.text('activity.step', { n, total: position.module.steps.length }),
-        ),
-      );
-    }
     words.append(make('p', 'cg-activity-task', t(position ? position.step.instructionKey : 'activity.done')));
+    // I dettagli del compito (righe, valori) stanno dietro «Di più».
+    const detail = position?.step.instructionKey.replace(/\.task$/, '.more');
+    if (position && detail && detail !== position.step.instructionKey && game.content.texts.has(detail))
+      words.append(more(`task-${position.step.id}`, t('activity.more'), make('p', '', t(detail))));
     if (live) words.append(live);
     return group('cg-activity-card', words);
   }
@@ -465,6 +519,7 @@ export function createGuide(host: HTMLElement, { game, activityId }: GuideOption
       parts.onView({
         state: session.state,
         highlights: [],
+        untouched: false,
         moduleId: session.progress.current?.moduleId,
         step: step(),
         demo: false,
@@ -480,29 +535,31 @@ export function createGuide(host: HTMLElement, { game, activityId }: GuideOption
         ? demoView(simulation, session.progress.checkpoint, current.demo, demo.beat, parts.targets)
         : null;
 
-    renderSafety();
     const moduleIndex = activity.modules.findIndex((m) => m.id === session.progress.current?.moduleId);
     const shown = view?.state ?? session.state;
-    plate.replaceChildren(
-      make('h3', '', t(activity.modules[moduleIndex]?.titleKey ?? activity.titleKey)),
-      make('span', '', moduleIndex < 0 ? '' : `${moduleIndex + 1} / ${activity.modules.length}`),
-    );
     const live = parts.readout?.(shown, moduleIndex) ?? null;
-    const content: (HTMLElement | null)[] = [modules(), task(live)];
+    top.replaceChildren(task(live), ...(safety ? [safety] : []));
+    const content: (HTMLElement | null)[] = [];
     if (!current) {
       if (ending) content.push(key(t('finale.done'), 'finale-done', () => leave(), 'cg-btn cg-btn-primary'));
-      content.push(parts.selfControls(null));
+      content.push(key(t('activity.restart'), 'restart', startOver), parts.selfControls(null));
     } else if (view) content.push(demoControls(view.textKey));
     else {
       content.push(
+        parts.selfControls(current),
         group(
           'cg-activity-modes',
           modeCard('self', 'hand'),
           modeCard('demo', 'eye', startDemo),
           modeCard('assisted', 'spark', () => helpWith('assisted')),
         ),
-        parts.selfControls(current),
       );
+    }
+    // L'unico contatore: le spie dei moduli.
+    content.push(modules());
+    if (howto) {
+      const again = () => root.querySelector<HTMLElement>('[data-key="help"]')?.focus();
+      content.push(key(t('how.help'), 'help', () => openCard(again), 'cg-btn cg-activity-help'));
     }
     controls.replaceChildren(...content.filter((node) => node !== null));
     status.replaceChildren(...advice());
@@ -519,9 +576,14 @@ export function createGuide(host: HTMLElement, { game, activityId }: GuideOption
       (next ?? controls).focus();
     }
 
+    const touch = !view && current ? nextTouch(simulation, session.state, current) : null;
     parts.onView({
       state: shown,
-      highlights: view?.highlights ?? [],
+      highlights: view?.highlights ?? (touch ? (parts.targets ?? actionTargets)(touch) : []),
+      untouched:
+        !view &&
+        current !== null &&
+        JSON.stringify(session.state) === JSON.stringify(session.progress.checkpoint),
       moduleId: session.progress.current?.moduleId,
       step: current,
       demo: view !== null,
@@ -542,12 +604,15 @@ export function createGuide(host: HTMLElement, { game, activityId }: GuideOption
     /** Da chiamare quando i comandi dell'attività sono pronti. */
     start(): void {
       followStep();
+      const fresh = Object.keys(session.progress.completionMode).length === 0;
       save();
       render();
+      if (fresh) openCard(() => surface?.focus());
     },
     dispose(): void {
       stopDemo();
       clearTimeout(cheering);
+      closeCard();
       root.remove();
     },
   };
