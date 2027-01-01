@@ -10,13 +10,14 @@ import {
 import { createNavigator, follow as walk, type Mover, type Navigator, type Travel } from '../navigation';
 import { createAvatar, type Avatar, type Stance } from './avatar';
 import { aside } from './logic/aside';
-import { angleDiff, clearance, damp, swing } from './logic/camera';
+import { angleDiff, approach, armLength, clearance, damp, swing, type Arm } from './logic/camera';
 import { PLAYER_RADIUS, resolve } from './logic/collision';
 import { fall, jump, STEP, type Vertical } from './logic/jump';
 import { frameSpeaker, type Framing } from './framing';
 import { profiles, type Profile } from './obstacles';
 import { inside, occluders } from './occluders';
 import { createOverview } from './overview';
+import { glance, type Glance } from './stations';
 
 const WALK = 2.2;
 const RUN = 4.8;
@@ -71,7 +72,14 @@ const createPlayer: SystemFactory = (game) => {
   let yaw = 0;
   let pitch = PITCH.start;
   let zoom = ZOOM.start;
+  /** La distanza scelta con la rotella, raggiunta senza scatti. */
+  let away = ZOOM.start;
   let reach = 0;
+  const arm: Arm = { soft: 0, hard: 0 };
+  /** Lo sguardo verso la postazione davanti, e quanto ci si è già spostati. */
+  const seen: Glance = { weight: 0, target: [0, 0, 0] };
+  let lean = 0;
+  const isOpen = (station: { requires?: Parameters<typeof game.meets>[0] }) => game.meets(station.requires);
   let lift = 0;
   let blend = 0;
   let stride = 0;
@@ -380,15 +388,15 @@ const createPlayer: SystemFactory = (game) => {
     const indoors = area.rooms !== undefined;
     const dx = -Math.sin(yaw);
     const dz = -Math.cos(yaw);
-    const free = zoom * Math.cos(pitch);
-    const wantedReach = Math.min(free, clearance(focus.x, focus.z, dx, dz, sight, indoors));
-    let wantedLift = zoom * Math.sin(pitch);
-    if (wantedReach < free)
-      wantedLift = Math.max(wantedLift, Math.sqrt(Math.max(0, Math.min(zoom, NEAR) ** 2 - wantedReach ** 2)));
+    away += (zoom - away) * (instant ? 1 : damp(12, delta));
+    const free = away * Math.cos(pitch);
+    armLength(arm, focus.x, focus.z, yaw, free, sight, indoors);
+    // Ci si avvicina svelti ma senza scatti (mai dentro un muro), ci si allontana con calma.
+    reach = instant ? arm.soft : approach(reach, arm, delta);
+    let wantedLift = away * Math.sin(pitch);
+    if (reach < free)
+      wantedLift = Math.max(wantedLift, Math.sqrt(Math.max(0, Math.min(away, NEAR) ** 2 - reach ** 2)));
     if (indoors) wantedLift = Math.min(wantedLift, CEILING - HEAD);
-    // Ci si avvicina subito (mai dentro un muro), ci si allontana con calma.
-    const slow = instant ? 1 : damp(4, delta);
-    reach = wantedReach < reach || instant ? wantedReach : reach + (wantedReach - reach) * slow;
     lift += (wantedLift - lift) * (instant ? 1 : damp(8, delta));
 
     // Lo sguardo segue salto e accovacciata con morbidezza; con «riduci movimento» non sobbalza col salto.
@@ -398,7 +406,14 @@ const createPlayer: SystemFactory = (game) => {
     camera.position.set(focus.x + dx * reach, y + lift, focus.z + dz * reach);
     // Guardare un poco sopra la testa lascia il giocatore in basso e mostra cosa c'è davanti.
     const ahead = y + Math.min(0.2, reach * 0.05);
-    camera.lookAt(focus.x, ahead, focus.z);
+    // Vicino a una postazione lo sguardo si sposta un poco verso di lei.
+    if (game.reducedMotion || stood) seen.weight = 0;
+    else glance(seen, area.interactables, feet, yaw, isOpen);
+    lean += (seen.weight - lean) * (delta === 0 ? 1 : damp(3, delta));
+    const lookX = focus.x + (seen.target[0] - focus.x) * lean;
+    const lookY = ahead + (seen.target[1] - ahead) * lean;
+    const lookZ = focus.z + (seen.target[2] - focus.z) * lean;
+    camera.lookAt(lookX, lookY, lookZ);
     overview.apply(delta, instant);
 
     const wanted = talking && !overview.open ? 1 : 0;
@@ -412,9 +427,9 @@ const createPlayer: SystemFactory = (game) => {
         camera.position.z + (position[2] - camera.position.z) * close,
       );
       camera.lookAt(
-        focus.x + (target[0] - focus.x) * close,
-        ahead + (target[1] - ahead) * close,
-        focus.z + (target[2] - focus.z) * close,
+        lookX + (target[0] - lookX) * close,
+        lookY + (target[1] - lookY) * close,
+        lookZ + (target[2] - lookZ) * close,
       );
       lens(wide + (fov - wide) * close);
     } else lens(wide);

@@ -109,10 +109,28 @@ export interface AreaInstance {
   /** Contiene anche luci, sfondo e nebbia. */
   scene: Scene;
   update?(delta: number): void;
+  /** Fin dove si vede, in metri, se non dipende dal livello di qualità. */
+  reach?: number;
   /** Taglia tutto ciò che supera la sua quota: la vista dall'alto lo abbassa a CUT_HEIGHT. */
   cutaway?: Plane;
   /** Solo ciò che non sta nella scena: geometrie, materiali e texture della scena li libera il motore. */
   dispose?(): void;
+}
+
+/**
+ * L'esterno leggero che si vede dalle finestre del Garage: src/world/outlook.ts, `export default`.
+ * È la piazza che si esplora, nelle sue stesse coordinate e senza il palazzo del Garage. Il motore la mette dietro
+ * i vetri, toglie ciò che cadrebbe dentro le stanze e la disegna solo con una finestra in vista. Le lampade del
+ * Garage non la toccano: i materiali si preparano con `underTheSun` (`src/rendering/daylight.ts`).
+ */
+export type OutlookFactory = (game: GameContext) => Outlook | Promise<Outlook>;
+
+export interface Outlook {
+  object: Object3D;
+  /** La parte di `object` che si spegne quando il vetro è lontano. */
+  details: Object3D;
+  /** Solo mentre si vede e con il movimento acceso. `time` in secondi. */
+  update?(time: number): void;
 }
 
 /**

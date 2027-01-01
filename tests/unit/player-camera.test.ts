@@ -1,8 +1,9 @@
 import { PerspectiveCamera, Scene } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AreaDefinition, GameContext } from '../../src/contracts';
+import type { AreaDefinition, GameContext, Vec3 } from '../../src/contracts';
 import createPlayer from '../../src/player';
-import { angleDiff, swing } from '../../src/player/logic/camera';
+import { angleDiff, approach, armLength, swing } from '../../src/player/logic/camera';
+import { glance } from '../../src/player/stations';
 
 type Listener = (event: object) => void;
 
@@ -214,5 +215,59 @@ describe('la camera alle spalle', () => {
       return angle;
     };
     expect(after(30)).toBeCloseTo(after(144), 5);
+  });
+});
+
+describe('il braccio della camera', () => {
+  const pillar = {
+    bounds: { min: [-20, -20] as const, max: [20, 20] as const },
+    colliders: [{ kind: 'box' as const, center: [0, -2] as const, size: [1, 0.3] as const }],
+  };
+
+  it('passando davanti a un ostacolo si stringe e si riallarga senza scatti, e non ci entra mai', () => {
+    const arm = { soft: 0, hard: 0 };
+    let reach = 4;
+    let shortest = reach;
+    let worst = 0;
+    for (let x = -4; x <= 4; x += 2.2 / 60) {
+      armLength(arm, x, 0, 0, 4, pillar, false);
+      const before = reach;
+      reach = approach(reach, arm, 1 / 60);
+      expect(reach).toBeLessThanOrEqual(arm.hard + 1e-9);
+      worst = Math.max(worst, Math.abs(reach - before));
+      shortest = Math.min(shortest, reach);
+    }
+    expect(shortest).toBeLessThan(1.8);
+    // Prima del raggio di lato lo scatto era di oltre due metri in un fotogramma.
+    expect(worst).toBeLessThan(0.45);
+    expect(reach).toBeGreaterThan(3.5);
+  });
+
+  it('senza niente attorno resta dove la si vuole', () => {
+    const arm = armLength({ soft: 0, hard: 0 }, 5, 5, 0, 4, pillar, false);
+    expect(arm).toEqual({ soft: 4, hard: 4 });
+  });
+});
+
+describe('lo sguardo verso la postazione', () => {
+  const station = {
+    id: 'banco',
+    labelKey: 'area.campus',
+    position: [0, 0, 2] as const,
+    radius: 2.5,
+    availability: 'ready' as const,
+    actions: [],
+  };
+  const look = (at: Vec3, yaw: number, open = true) =>
+    glance({ weight: 0, target: [0, 0, 0] }, [station], at, yaw, () => open);
+
+  it('si sposta verso ciò che si ha davanti, di poco, e non verso ciò che sta alle spalle', () => {
+    const ahead = look([0, 0, 0], 0);
+    expect(ahead.weight).toBeGreaterThan(0.05);
+    expect(ahead.weight).toBeLessThan(0.3);
+    expect(ahead.target[2]).toBe(2);
+    expect(look([0, 0, 0], Math.PI).weight).toBe(0);
+    expect(look([0, 0, -3], 0).weight).toBe(0);
+    expect(look([0, 0, 0], 0, false).weight).toBe(0);
   });
 });

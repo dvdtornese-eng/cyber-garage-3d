@@ -251,6 +251,7 @@ export class Game implements GameContext {
     // La vecchia area si libera solo quando la nuova è pronta: un errore lascia il giocatore dov'era.
     this.leaveArea();
     this.area = { definition, instance, models };
+    this.aimFar();
     for (const system of this.systems) {
       try {
         await system.areaEntered?.(instance, definition, arrival, models);
@@ -508,9 +509,14 @@ export class Game implements GameContext {
     this.setQuality(quality === 'auto' ? this.quality.level : quality);
   }
 
+  private aimFar(): void {
+    this.camera.far = this.area?.instance.reach ?? this.quality.drawDistance;
+    this.camera.updateProjectionMatrix();
+  }
+
   private setQuality(level: QualityLevel): void {
     this.quality = profileFor(level, devicePixelRatio);
-    this.camera.far = this.quality.drawDistance;
+    this.aimFar();
     if (level !== 'high') {
       this.finish?.dispose();
       this.finish = null;
