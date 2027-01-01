@@ -14,6 +14,8 @@ export const CHAIRS = [
 export const CHAIR_RADIUS = 0.3;
 /** Le cuffie sul loro supporto, sulla prima scrivania. */
 export const HEADPHONES = [DESKS[0].x + 0.92, -5.45] as const;
+/** La lampada dell'ombra, sul piano del tavolo dalla parte delle vetrate. */
+export const LAMP = { x: TABLE.x + 0.15, z: TABLE.z + 0.78 };
 /** La parete delle mappe è quella a ovest. */
 export const WALL_MAP = { x: -4.95, y: 1.75, z: 0, w: 5.6, h: 2.1 };
 export const SOFA = { x: -2, z: 5.2, w: 2.6, d: 0.9 };
@@ -63,6 +65,18 @@ export default {
       ...soon('second-brain', [TABLE.x, 0, TABLE.z], 2, 2),
       availability: 'ready',
       actions: [{ labelKey: 'brain.open', kind: 'activity', activityId: 'second-brain' }],
+    },
+    {
+      // Compare dopo il giro del tavolo.
+      id: 'shadow-lamp',
+      labelKey: 'station.shadow-lamp',
+      position: [LAMP.x + 0.2, 0, LAMP.z + 0.55],
+      radius: 0.9,
+      labelHeight: 1.35,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'discovered', discoveryId: 'il-giro-del-tavolo' }],
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'l-ombra-giusta' }],
     },
     {
       ...soon('concept-wall', [-4.6, 0, 0], 1.9, 2),
