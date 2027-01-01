@@ -79,25 +79,87 @@ for lato, meta in (("est", Z), ("ovest", Z), ("sud", X)):
                 k.scatola(t((a + b) / 2, y, s / 2), misure, tinta, "wood" if tinta == QUERCIA else "paint", r=0.005)
 k.scatola((0, 0.06, -Z + 0.012), (X * 2, 0.12, 0.024), NERO, r=0.005)
 
-# Finestre in ferro, con imbotte profonda e davanzale in legno.
+# Finestre sul cortile, con lo stesso infisso delle altre stanze e il vetro a parte.
+vetri = []
+t = LATI["ovest"]
 for u, w in FINESTRE:
-    t = LATI["ovest"]
-    alto = ARCHITRAVE - DAVANZALE
-    centro = DAVANZALE + alto / 2
-    fondo = 0.34
-    for s in (-1, 1):
-        a = u + s * w / 2
-        q = [t(a, DAVANZALE, 0), t(a, DAVANZALE, -fondo), t(a, ARCHITRAVE, -fondo), t(a, ARCHITRAVE, 0)]
-        k.lastra(q if s < 0 else q[::-1], CALCE, "plaster")
-    k.lastra([t(u - w / 2, ARCHITRAVE, 0), t(u - w / 2, ARCHITRAVE, -fondo), t(u + w / 2, ARCHITRAVE, -fondo), t(u + w / 2, ARCHITRAVE, 0)], CALCE, "plaster")
-    k.scatola(t(u, DAVANZALE, -fondo / 2 + 0.05), (fondo + 0.12, 0.045, w + 0.12), QUERCIA, "wood", r=0.008)
-    telaio = -0.24
-    for y in (DAVANZALE + 0.05, ARCHITRAVE - 0.03, DAVANZALE + alto * 0.66):
-        k.scatola(t(u, y, telaio), (0.06, 0.055, w), NERO, "metal", r=0.006)
-    for i in range(5):
-        largo = 0.055 if i in (0, 2, 4) else 0.03
-        k.scatola(t(u - w / 2 + 0.028 + (w - 0.056) * i / 4, centro, telaio), (0.055, alto, largo), NERO, "metal", r=0.006)
-    k.scatola(t(u + 0.06, DAVANZALE + 0.5, telaio + 0.05), (0.03, 0.14, 0.03), ACCIAIO, "metal", r=0.008)
+    sguancio(k, t, u, w, DAVANZALE, ARCHITRAVE, CALCE)
+    serramento(
+        lambda u_, y, d, misure, tinta, tipo="metal", **come: k.scatola(t(u_, y, d), (misure[2], misure[1], misure[0]), tinta, tipo, **come),
+        u, w, DAVANZALE, ARCHITRAVE, 5, NERO, (QUERCIA, "wood"),
+    )
+    a, b, giu, su = u - w / 2 + 0.06, u + w / 2 - 0.06, DAVANZALE + 0.08, ARCHITRAVE - 0.06
+    vetri.append([t(a, giu, -0.255), t(b, giu, -0.255), t(b, su, -0.255), t(a, su, -0.255)])
+
+# ---------------------------------------------------------------- il cortile di là dai vetri
+# Un cortile chiuso, largo due metri: mattoni, una parete verde, una lampada, la panca e il pluviale. Lo guarda solo chi sta dentro.
+cortile = Cantiere("cortile")
+caso = random.Random(21)
+V, F, NORD, SUD, SU = -X - 0.43, -X - 2.53, -3.9, 3.5, 3.6  # filo del muro di casa, muro di fondo, fianchi, altezza
+
+
+def scurita(tinta, quanto):
+    return "#" + "".join(f"{min(255, int(int(tinta[i : i + 2], 16) * quanto)):02x}" for i in (1, 3, 5))
+
+
+def griglia(angolo, passo_u, passo_v, colonne, righe, tinta, tipo, ombra=False):
+    """Parete a riquadri: la luce sta nei vertici, un quadro solo verrebbe piatto. `ombra`: più scura in basso."""
+    for c in range(colonne):
+        for r in range(righe):
+            q = [tuple(angolo[i] + passo_u[i] * (c + dc) + passo_v[i] * (r + dr) for i in range(3)) for dc, dr in ((0, 0), (1, 0), (1, 1), (0, 1))]
+            quanto = (0.62 + 0.38 * min(1, (r + 0.5) / righe * 1.8) if ombra else 1.0) * caso.uniform(0.95, 1.05)
+            cortile.lastra(q, scurita(tinta, quanto), tipo)
+
+
+lungo = SUD - NORD
+griglia((F, 0, SUD), (0, 0, -lungo / 10), (0, SU / 6, 0), 10, 6, "#93503a", "brick", True)
+griglia((F, 0, NORD), ((V - F) / 3, 0, 0), (0, SU / 6, 0), 3, 6, "#8a4a37", "brick", True)
+griglia((V, 0, SUD), (-(V - F) / 3, 0, 0), (0, SU / 6, 0), 3, 6, "#8a4a37", "brick", True)
+griglia((F, 0.001, SUD), ((V - F) / 3, 0, 0), (0, 0, -lungo / 10), 3, 10, "#9a948a", "paving")
+cortile.scatola((F + 0.03, SU + 0.03, (NORD + SUD) / 2), (0.14, 0.07, lungo), "#b9b2a4", "stone", r=0)
+
+
+def foglia(x, y, z, lato, tinta):
+    """Un rombo inclinato: due triangoli."""
+    a, b = caso.uniform(-0.5, 0.5), caso.uniform(0, math.tau)
+    du, dv = (math.sin(a) * lato, math.cos(b) * lato, math.sin(b) * lato), (math.sin(a) * lato * 0.6, -math.sin(b) * lato * 0.6, math.cos(b) * lato * 0.6)
+    q = [(x - du[0], y - du[1], z - du[2]), (x + dv[0], y + dv[1], z + dv[2]), (x + du[0], y + du[1], z + du[2]), (x - dv[0], y - dv[1], z - dv[2])]
+    # Il gioco disegna una faccia sola: ogni foglia guarda verso la stanza.
+    u_, w_ = [q[1][i] - q[0][i] for i in range(3)], [q[2][i] - q[0][i] for i in range(3)]
+    cortile.lastra(q if u_[1] * w_[2] - u_[2] * w_[1] > 0 else q[::-1], tinta, "grass")
+
+
+VERDI = ("#4f7a32", "#6b9440", "#3d6630", "#7da84a", "#557f3c", "#8fae52")
+# La parete verde: un fondo scuro, le vasche e i ciuffi che sporgono.
+for za, zb in ((-3.3, -1.4), (0.45, 2.55)):
+    griglia((F + 0.02, 0.55, zb), (0, 0, -(zb - za) / 3), (0, 2.4 / 3, 0), 3, 3, "#2f4426", "grass")
+    for riga in range(4):
+        cortile.scatola((F + 0.09, 0.62 + riga * 0.6, (za + zb) / 2), (0.14, 0.1, zb - za + 0.06), "#3b3732", "metal", r=0)
+        # A ciuffi, non sparse: quattro foglie piccole attorno a un centro.
+        for i in range(int((zb - za) * 7)):
+            cy, cz, tono = 0.76 + riga * 0.6 + caso.uniform(-0.05, 0.2), za + (i + caso.random()) / 7, caso.randrange(5)
+            for _ in range(4):
+                foglia(F + caso.uniform(0.08, 0.26), cy + caso.uniform(-0.09, 0.09), cz + caso.uniform(-0.09, 0.09), caso.uniform(0.045, 0.085), VERDI[tono + caso.randrange(2)])
+# Panca di legno sotto la finestra di destra.
+for i in range(3):
+    cortile.scatola((F + 0.36 + i * 0.13, 0.45, 1.3), (0.11, 0.035, 1.5), "#a7784c", "wood", r=0)
+for i in range(2):
+    cortile.scatola((F + 0.27, 0.66 + i * 0.16, 1.3), (0.035, 0.11, 1.5), "#a7784c", "wood", r=0)
+for z in (0.65, 1.95):
+    cortile.scatola((F + 0.49, 0.22, z), (0.42, 0.44, 0.05), NERO, "metal", r=0)
+# Vasi a terra con le loro piante.
+for x, z, r in ((F + 0.4, -2.3, 0.24), (F + 0.75, -2.75, 0.17), (F + 0.35, 3.0, 0.2)):
+    cortile.cilindro((x, r, z), r * 0.75, r, r * 2, "#b0603f", "concrete", lati=12, r=0)
+    for i in range(34):
+        foglia(x + caso.uniform(-r, r), 2 * r + caso.uniform(0, r * 2.2), z + caso.uniform(-r, r), caso.uniform(0.06, 0.12), VERDI[caso.randrange(6)])
+# Pluviale d'angolo con i collari.
+cortile.tubo([(F + 0.14, SU, -3.55), (F + 0.14, 0.28, -3.55), (F + 0.3, 0.12, -3.55)], 0.055, "#7c8288", "metal", 10, curva=0.08)
+for y in (0.7, 1.9, 3.1):
+    cortile.cilindro((F + 0.14, y, -3.55), 0.068, 0.068, 0.04, "#5d6268", "metal", 10, r=0)
+# La lanterna accesa tra le due pareti verdi.
+cortile.scatola((F + 0.06, 2.4, -1.1), (0.08, 0.26, 0.16), NERO, "metal", r=0)
+cortile.scatola((F + 0.17, 2.52, -1.1), (0.2, 0.03, 0.2), NERO, "metal", r=0)
+luci.scatola((F + 0.17, 2.39, -1.1), (0.13, 0.2, 0.13), "#ffcf8a", r=0)
 
 # Travi a doppia T e impianti a vista.
 for z in (-2.7, 0, 2.7):
@@ -344,8 +406,6 @@ posa("office_notepads", (wx + 0.1, 0.756, 1.12), solo=["a4_stack"], centro=(-0.4
 posa("stationery_supplies", (wx - 0.12, 0.83, 1.38), solo=["cup"], centro=(0.095, 0, 0), peso=2.2)
 posa("retro_multimeter", (wx - 0.02, 0.755, -0.75), ry=VOLTO + 0.3, peso=2.2)
 lampada(k, luci, (wx - 0.22, 0.755, -1.75), ry=3.6, scala=0.9, peso=2)
-posa("potted_plant_04", (wx - 0.4, 1.043, -1.05), scala=1.1, peso=2)
-posa("potted_plant_04", (wx - 0.4, 1.043, 1.6), ry=1, scala=1.3, peso=2)
 posa("cardboard_box_01", (wx - 0.05, 0, -1.9), ry=1.4, peso=1.5)
 cassetta(k, (wx, 0, 1.2), ry=VOLTO, peso=1.5)
 
@@ -425,11 +485,17 @@ for s in (-1, 1):
     fuori.scatola((s * 1.7, 1.5, Z + 0.35), (0.02, 3.6, 0.8), "#707070", r=0)
 fuori.oggetto(materiale_luce("hangar", 0.7))
 
+# Il cortile non fa ombra e non rimbalza luce: la stanza resta illuminata com'era, dal cielo.
+parte = cortile.oggetto(materiale_colori("cortile_colori"))
+parte.name = parte.data.name = "cortile"
+parte.visible_shadow = parte.visible_diffuse = parte.visible_glossy = False
+
 if MODO == "prova":
     fotografa(USCITA, (
+        ("cortile", (-2.4, 1.75, 0.5), (-7, 1.2, -0.3), 22),
         ("porta", (0.6, 2.0, 3.9), (-0.2, 1.25, -3), 20), ("banco", (0.5, 1.75, -1.6), (-0.1, 1.25, -4), 24),
         ("ovest", (1.2, 1.9, 1.2), (-5, 1.1, 0.4), 22), ("est", (-1.8, 1.9, -1.4), (4.6, 0.9, 1.2), 22),
     ))
     sys.exit()
 
-cuoci_stanza(*pezzi, USCITA, LATO, CAMPIONI)
+cuoci_stanza(*pezzi, USCITA, LATO, CAMPIONI, vetri={"vetro": vetri}, parti=(parte,))

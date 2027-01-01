@@ -11,26 +11,18 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import lightUrl from '../../../../assets/rooms/electronics-light.webp?url';
-import viewUrl from '../../../../assets/rooms/electronics-view.webp?url';
 import light from '../../../../assets/rooms/electronics-light.json';
 import { LED_BENCH, POWER_BOX } from '../../../../content/rooms/garage-electronics';
 import { bakedRoom } from '../../baked-room';
 import type { RoomFactory } from '../../kit';
-
-/** Finestre a ovest: centro lungo la parete, larghezza e altezze come in elettronica.py. */
-const PANE = { width: 2.3, height: 2.03, turn: Math.PI / 2 };
 
 const createElectronics: RoomFactory = async (tools) => {
   const { objects, rim, trim, glass } = await bakedRoom(tools, {
     model: 'room-electronics',
     light: lightUrl,
     scale: light.scala,
-    view: {
-      // La fotografia resta finché la stanza non arriva con i suoi vetri e il suo cortile.
-      url: viewUrl,
-      brightness: 0.95,
-      panes: [-1.95, 1.35].map((z) => ({ ...PANE, at: [-5.42, 2.035, z] as const })),
-    },
+    // Vetri e cortile stanno nel modello: qui resta la tinta dei vetri mentre si fotografano i riflessi.
+    view: { brightness: 0.95, panes: [] },
     eye: [0, 1.5, 0.4],
     gloss: 0.12,
     contrast: 1.3,
