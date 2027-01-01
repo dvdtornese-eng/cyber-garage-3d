@@ -17,6 +17,7 @@ export default {
   'station.printing-bench': 'Banco delle prove',
   'station.robotics-bench': 'Banco robotica',
   'station.robotics-weight': 'Il peso del braccio',
+  'station.network-door': 'La spia della plancia',
   'station.network-bench': 'Tavolo delle reti',
   'station.second-brain': 'Il tuo secondo cervello',
   'station.concept-wall': 'Parete delle mappe',

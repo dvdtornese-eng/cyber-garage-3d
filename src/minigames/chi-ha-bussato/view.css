@@ -1,0 +1,103 @@
+/* La scena è quella 3D: sopra stanno il cartellino delle regole, quello del pacchetto e i due tasti. */
+.mg-surface:has(.kn-rules) {
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+.kn-rules,
+.kn-tag {
+  border: 2px solid var(--cg-orange, #fa9f0b);
+  border-radius: 10px;
+  background: rgb(12 16 6 / 0.9);
+  color: #e9ffd0;
+  font-family: var(--font-mono);
+}
+.kn-rules {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  max-width: 19rem;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.95rem;
+}
+.kn-rules ol {
+  margin: 0.3rem 0;
+  padding-left: 1.3rem;
+}
+.kn-rules li {
+  margin: 0.2rem 0;
+}
+.kn-rules .kn-rest {
+  list-style: none;
+}
+.kn-rules .kn-decided {
+  text-decoration: underline 3px #ff6a3d;
+  text-underline-offset: 3px;
+}
+.kn-changed {
+  border-color: #ff6a3d;
+}
+.kn-head,
+.kn-first,
+.kn-count,
+.kn-errors {
+  margin: 0;
+}
+.kn-head {
+  color: #fa9f0b;
+}
+.kn-first {
+  font-size: 0.85rem;
+  color: #b8ff3a;
+}
+.kn-tag {
+  align-self: center;
+  min-width: 22rem;
+  max-width: 34rem;
+  padding: 0.5rem 1rem;
+  text-align: center;
+}
+.kn-tag dl {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0.1rem 0.5rem;
+  margin: 0.3rem 0;
+}
+.kn-tag dt {
+  color: #9fb58a;
+}
+.kn-tag dd {
+  margin: 0 1rem 0 0;
+  font-size: 1.4rem;
+  color: #b8ff3a;
+}
+.kn-timer {
+  height: 5px;
+  background: rgb(255 255 255 / 0.15);
+}
+.kn-timer span {
+  display: block;
+  height: 100%;
+  background: #fa9f0b;
+  transform-origin: left;
+}
+.kn-keys {
+  display: flex;
+  align-self: center;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 0.4rem;
+}
+.kn-key {
+  min-width: 9rem;
+  min-height: 3rem;
+  font-size: 1.1rem;
+}
+.kn-errors {
+  padding: 0.2rem 0.7rem;
+  border-radius: 6px;
+  background: rgb(12 16 6 / 0.85);
+  color: #e9ffd0;
+  font-family: var(--font-mono);
+}

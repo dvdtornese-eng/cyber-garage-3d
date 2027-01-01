@@ -66,6 +66,17 @@ export default {
       availability: 'ready',
       actions: [{ labelKey: 'net.open', kind: 'activity', activityId: 'network-safety' }],
     },
+    {
+      // Davanti alla plancia: qualcuno bussa.
+      id: 'network-door',
+      labelKey: 'station.network-door',
+      position: [0.4, 0, -0.95],
+      radius: 1.2,
+      labelHeight: 1.7,
+      availability: 'ready',
+      secret: true,
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'chi-ha-bussato' }],
+    },
   ],
   npcIds: ['miro-rete'],
 } satisfies RoomDefinition;
