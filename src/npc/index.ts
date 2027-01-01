@@ -3,17 +3,20 @@
 import {
   AnimationMixer,
   Box3,
+  CylinderGeometry,
   Frustum,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
+  MeshStandardMaterial,
   OctahedronGeometry,
+  Quaternion,
   Sphere,
   Vector3,
   type AnimationAction,
+  type AnimationClip,
   type BufferGeometry,
   type Material,
-  type MeshStandardMaterial,
   type Object3D,
 } from 'three';
 import {
@@ -29,10 +32,12 @@ import {
   type Vec3,
 } from '../contracts';
 import { gaitScale, gaitSpeed } from '../animation/gait';
+import { createGesturer, type Gesturer, type Post } from '../animation/gesture';
 import { crossfade, takeOver } from '../animation/crossfade';
 import { allowForPoses } from '../animation/pose-bounds';
 import { figureRanges, type Range } from '../rendering/coarse';
-import { STYLES } from '../content/npcs/garage';
+import { POSTS as CAMPUS_POSTS } from '../content/npcs/campus';
+import { POSTS as GARAGE_POSTS, STYLES } from '../content/npcs/garage';
 import { SEATS } from '../content/rooms/garage-break';
 import { createNavigator, type Navigator } from '../navigation';
 import { createGaze, type Gaze } from './gaze';
@@ -73,6 +78,10 @@ import {
 const PERSONAL_SPACE = 0.9;
 const ROOM_AGAIN = 1.15;
 const FADE = 0.25;
+/** Sedersi e alzarsi prendono più tempo: il corpo scende e sale, non salta. */
+const SIT_FADE = 0.55;
+/** Quanto si può essere lontani dal proprio posto per fare il gesto, in metri. */
+const AT_POST = 0.35;
 const TURN_SPEED = 8;
 const HEARTBEAT = 60;
 /** Più vicini di così, chi è fermo risponde a chi parla. */
@@ -80,6 +89,7 @@ const COMPANY = 2;
 /** Oltre questa distanza dalla camera una persona si disegna con meno triangoli, in metri. */
 const SKETCH = 16;
 const PLAYER: AnchorTarget = { kind: 'player' };
+const POSTS: readonly Post[] = [...CAMPUS_POSTS, ...GARAGE_POSTS];
 
 /** Ciò che di un personaggio resta anche passando da un'area all'altra. */
 interface Memory {
@@ -103,6 +113,12 @@ interface Character {
   playing: AnimationAction | null;
   /** Testa e occhi di chi parla; le mascotte non ne hanno. */
   gaze: Gaze | null;
+  /** Le mani al lavoro. */
+  gesturer: Gesturer | null;
+  posts: readonly Post[];
+  clips: readonly AnimationClip[];
+  /** Quanto dura la dissolvenza in corso. */
+  fade: number;
   /** Altezza del fumetto sopra i piedi. La vicinanza si misura solo sul piano XZ. */
   height: number;
   memory: Memory;
@@ -154,6 +170,8 @@ export default ((game) => {
   const watched = new Vector3();
   const markShape = new OctahedronGeometry(0.075);
   const markPaint = new MeshBasicMaterial({ color: '#ff9d14', toneMapped: false });
+  const canShape = new CylinderGeometry(0.033, 0.033, 0.12, 12);
+  const canPaint = new MeshStandardMaterial({ color: '#c8463a', metalness: 0.6, roughness: 0.35 });
 
   /** Chi ha qualcosa da chiedere si riconosce da lontano. */
   function updateMarks(): void {
@@ -229,7 +247,8 @@ export default ((game) => {
     if (!c) return;
     // Chi era fuori vista ha lo scheletro fermo, magari ancora in piedi: si mette in posa subito.
     c.gaze?.restore();
-    if (c.playing) crossfade(c.actions, c.playing, FADE, FADE);
+    c.gesturer?.restore();
+    if (c.playing) crossfade(c.actions, c.playing, SIT_FADE, SIT_FADE);
     c.mixer.update(FADE);
     c.root.updateMatrixWorld(true);
     const bone = c.root.getObjectByName('head');
@@ -260,6 +279,59 @@ export default ((game) => {
       };
       node.material = Array.isArray(node.material) ? node.material.map(recolour) : recolour(node.material);
     });
+  }
+
+  /** La lattina di chi beve: sta nella mano destra e si vede solo mentre la usa. */
+  function can(root: Object3D): Object3D | undefined {
+    const hand = root.getObjectByName('hand_r');
+    const finger = hand?.getObjectByName('middle_01_r');
+    if (!hand || !finger) return undefined;
+    const mesh = new Mesh(canShape, canPaint);
+    mesh.name = 'drink-can';
+    mesh.position.copy(finger.position).multiplyScalar(0.9);
+    // Pende un poco in avanti nella posa di partenza: a braccio piegato sta dritta, alla bocca è coricata.
+    hand.updateWorldMatrix(true, false);
+    hand
+      .getWorldQuaternion(mesh.quaternion)
+      .invert()
+      .multiply(root.getWorldQuaternion(new Quaternion()))
+      .multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.7));
+    const scale = hand.getWorldScale(new Vector3());
+    mesh.scale.set(1 / scale.x, 1 / scale.y, 1 / scale.z);
+    mesh.visible = false;
+    hand.add(mesh);
+    return mesh;
+  }
+
+  /** Il posto di lavoro in cui si trova adesso, se è fermo lì. */
+  function postOf(c: Character): Post | undefined {
+    const { animation, x, z } = c.walker;
+    if (animation === 'walk') return undefined;
+    return c.posts.find(
+      (post) =>
+        Math.hypot(x - post.at[0], z - post.at[2]) <= AT_POST &&
+        (animation !== 'sit' || post.clip !== undefined),
+    );
+  }
+
+  /** Chi non ha un movimento che gli serve lo prende da chi lo ha: lo scheletro è lo stesso per tutti. */
+  function lend(): void {
+    for (const c of characters.values()) {
+      if (!c.gaze) continue;
+      const needed = [
+        ...c.definition.routine.flatMap((step) => (step.kind === 'stay' ? [step.animation] : [])),
+        ...c.posts.flatMap((post) => (post.clip ? [post.clip] : [])),
+      ];
+      for (const name of needed) {
+        if (c.actions.has(name)) continue;
+        for (const donor of characters.values()) {
+          const clip = donor.gaze && donor.clips.find((item) => item.name === name);
+          if (!clip) continue;
+          c.actions.set(name, c.mixer.clipAction(clip));
+          break;
+        }
+      }
+    }
   }
 
   game.events.on('experience:opened', ({ target }) => {
@@ -310,9 +382,9 @@ export default ((game) => {
     }
   });
 
-  /** 'sit-talk' è un movimento in più che solo alcuni modelli hanno: chi non lo ha resta seduto e basta. */
-  function play(c: Character, name: CharacterAnimation | 'sit-talk'): void {
-    const action = c.actions.get(name) ?? c.actions.get(name === 'sit-talk' ? 'sit' : 'idle');
+  /** 'sit-talk' e gli altri movimenti in più li hanno solo alcuni modelli: chi non li ha fa quello semplice. */
+  function play(c: Character, name: string): void {
+    const action = c.actions.get(name) ?? c.actions.get(name.startsWith('sit') ? 'sit' : 'idle');
     if (!action || action === c.playing) return;
     takeOver(action, c.playing === null);
     c.playing = action;
@@ -436,8 +508,10 @@ export default ((game) => {
     c.waiting = inTheWay;
     if (!talking) meet(c);
     const partner = c.meetLeft > 0 ? characters.get(c.meetWith!) : undefined;
-    let animation: CharacterAnimation | 'sit-talk';
+    let animation: string;
     let heading = c.walker.heading;
+    /** Il posto di lavoro, quando nessuno lo distrae. */
+    let post: Post | undefined;
 
     if (talking || c.waveLeft > 0 || inTheWay) {
       // La routine aspetta. Chi è seduto resta seduto e non si gira.
@@ -457,18 +531,25 @@ export default ((game) => {
       if (friend) {
         animation = 'talk';
         heading = headingTo(friend.walker.x - c.walker.x, friend.walker.z - c.walker.z);
-      }
+      } else post = postOf(c);
+      if (post?.clip) animation = post.clip;
     }
 
     const turn = Math.atan2(Math.sin(heading - c.root.rotation.y), Math.cos(heading - c.root.rotation.y));
     c.root.rotation.y += turn * Math.min(1, elapsed * TURN_SPEED);
     c.root.position.set(c.walker.x, 0, c.walker.z);
+    const from = c.playing?.getClip().name ?? '';
     play(c, animation);
     // Fuori vista lo scheletro resta fermo: riprende da dove era quando torna inquadrato.
     if (!seen) return;
+    // Si rimette a posto al contrario di come si è aggiunto.
     c.gaze?.restore();
-    if (c.playing) crossfade(c.actions, c.playing, elapsed, FADE);
+    c.gesturer?.restore();
+    const to = c.playing?.getClip().name ?? '';
+    if (to !== from) c.fade = to.startsWith('sit') || from.startsWith('sit') ? SIT_FADE : FADE;
+    if (c.playing) crossfade(c.actions, c.playing, elapsed, c.fade);
     c.mixer.update(elapsed);
+    c.gesturer?.apply(elapsed, game.reducedMotion ? null : (post?.gesture ?? null));
     // Chi ascolta guarda da dove sta la camera del dialogo; dopo un'attività, chi è vicino guarda il giocatore.
     let target = talking ? (game.camera?.position ?? null) : null;
     if (!talking && c.lookLeft > 0) {
@@ -558,6 +639,10 @@ export default ((game) => {
             actions: new Map(model.animations.map((clip) => [clip.name, mixer.clipAction(clip)])),
             playing: null,
             gaze: createGaze(root),
+            gesturer: null,
+            posts: POSTS.filter((item) => item.npc === npc.id),
+            clips: model.animations,
+            fade: FADE,
             height: (Number.isFinite(height) && height > 0 ? height : 1.7) + 0.25,
             memory: memoryOf(npc.id),
             waveLeft: 0,
@@ -577,10 +662,16 @@ export default ((game) => {
             character.actions
               .get('walk')!
               .setEffectiveTimeScale(gaitScale(WALK_SPEED, gaitSpeed(root, stride)));
+          character.gesturer = createGesturer(
+            root,
+            character.posts.some((item) => item.gesture === 'sip') ? can(root) : undefined,
+          );
           play(character, walker.animation);
           characters.set(npc.id, character);
         }),
       );
+      if (current !== generation) return;
+      lend();
       updateMarks();
     },
 

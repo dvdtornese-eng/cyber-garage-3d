@@ -10,6 +10,6 @@ export default {
     license: 'CC0-1.0',
     source: 'https://polyhaven.com/models',
   },
-  budget: { triangles: 70_000, kilobytes: 2000, textureSize: 512 },
-  nodes: ['foglio-colori', 'vertici-colori', 'luci'],
+  budget: { triangles: 72_000, kilobytes: 2000, textureSize: 512 },
+  nodes: ['foglio-colori', 'vertici-colori', 'luci', 'vetro'],
 } satisfies ModelDefinition;
