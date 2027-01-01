@@ -35,6 +35,7 @@ export default {
   subject: 'printing',
   titleKey: 'print.title',
   summaryKey: 'print.summary',
+  learnedKeys: ['print.learned.1', 'print.learned.2', 'print.learned.3'],
   level: 'basic',
   minutes: 12,
   simulationId: 'print-3d',

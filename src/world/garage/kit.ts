@@ -24,6 +24,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { AreaDefinition, GameContext, ModelScope, PlacedRoom } from '../../contracts';
 import type { RoomLight } from './lights';
+import type { Facade } from './windows';
 import { surfaced, withSurfaces, type SurfaceKind } from '../../rendering/surfaces';
 
 export type Triple = readonly [x: number, y: number, z: number];
@@ -228,6 +229,10 @@ export interface RoomInstance {
   rim: Object3D;
   /** Toglie dal disegno ciò che da lì non si vedrebbe comunque. */
   trim?: Trim;
+  /** I vetri da cui si vede fuori. */
+  glass?: readonly Mesh[];
+  /** Da che parte danno: la piazza davanti, se non si dice altro. */
+  facade?: Facade;
   /** Al massimo tre. */
   lights: readonly RoomLight[];
   /** Movimento delle parti decorative; `time` in secondi. */

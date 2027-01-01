@@ -1,6 +1,7 @@
 // La pianta dell'area: la mini-mappa rotonda e la mappa grande usano lo stesso disegno.
 
 import type { GameContext, AreaDefinition, InteractableDefinition } from '../contracts';
+import { nextStep } from '../contracts/progress';
 import { isKnown, missing, requirementText, zoneAt, ZONES, type Zone } from './discovery';
 import { el, svg } from './dom';
 import { arrowDegrees, createProjection, footprint, nameWidth, placeNames, type Projection } from './map';
@@ -86,6 +87,27 @@ function marker(game: GameContext, station: InteractableDefinition, size: number
   });
 }
 
+/** La postazione del prossimo passo del corso seguito, fra quelle di quest'area. */
+function nextStation(game: GameContext, area: AreaDefinition): InteractableDefinition | undefined {
+  const chosen = game.save.state.course;
+  const course = chosen === null ? undefined : game.content.courses.get(chosen);
+  const target = course && nextStep(course, game.save.state, game.content);
+  if (!target) return undefined;
+  const stationId =
+    target.kind === 'activity' ? game.content.activities.get(target.activityId)?.stationId : undefined;
+  return area.interactables.find((station) =>
+    stationId
+      ? station.id === stationId
+      : station.actions.some((action) =>
+          target.kind === 'explore'
+            ? action.kind === 'explore' && action.objectId === target.objectId
+            : target.kind === 'activity' &&
+              action.kind === 'activity' &&
+              action.activityId === target.activityId,
+        ),
+  );
+}
+
 export function drawPlan(game: GameContext, area: AreaDefinition, round: boolean): Plan {
   const view = createProjection(area.bounds, round);
   const size = round ? 3.4 : 3;
@@ -163,6 +185,18 @@ export function drawPlan(game: GameContext, area: AreaDefinition, round: boolean
       element.append(name);
     });
   }
+
+  // Il prossimo passo del corso scelto, se è in quest'area.
+  const next = nextStation(game, area);
+  if (next && stations.includes(next))
+    element.append(
+      svg('circle', {
+        cx: view.x(next.position[0]),
+        cy: view.y(next.position[2]),
+        r: size * 2.1,
+        class: 'cg-map-next',
+      }),
+    );
 
   const arrow = svg('path', {
     d: 'M0 -7 L5 6 L0 3 L-5 6 Z',

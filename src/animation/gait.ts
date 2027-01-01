@@ -64,6 +64,32 @@ export function gaitSpeed(
   return planted > MEANINGFUL ? planted : (2 * stride) / clip.duration;
 }
 
+/**
+ * In che punto del giro (0..1) il primo piede è più avanti del secondo. Due andature si possono mescolare senza
+ * che le gambe si incrocino solo se vanno allineate su questo punto.
+ */
+export function gaitLead(root: Object3D, clip: AnimationClip): number {
+  const feet = footBones(root);
+  if (feet.length !== 2 || clip.duration <= 0) return 0;
+  const mixer = new AnimationMixer(root);
+  mixer.clipAction(clip).play();
+  const at = new Vector3();
+  let best = -Infinity;
+  let lead = 0;
+  for (let i = 0; i < SAMPLES; i++) {
+    mixer.setTime((clip.duration * i) / SAMPLES);
+    root.updateMatrixWorld(true);
+    const [left, right] = feet.map((foot) => root.worldToLocal(foot.getWorldPosition(at)).z);
+    if (left! - right! > best) {
+      best = left! - right!;
+      lead = i / SAMPLES;
+    }
+  }
+  mixer.stopAllAction();
+  mixer.uncacheRoot(root);
+  return lead;
+}
+
 /** Quanto accelerare l'animazione perché segua chi si muove a `speed` m/s. */
 export const gaitScale = (speed: number, natural: number): number =>
   natural > 0 ? Math.min(SCALE.max, Math.max(SCALE.min, speed / natural)) : 1;

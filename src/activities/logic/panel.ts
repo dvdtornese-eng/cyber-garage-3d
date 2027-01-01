@@ -22,9 +22,14 @@ export interface ActivityPanelOptions {
   game: GameContext;
   activityId: Id;
   onScene(scene: ActivityScene): void;
+  /** Finita l'attività: la scena si avvicina al lavoro fatto. */
+  onCelebrate?(): void;
 }
 
-export function createActivityPanel(host: HTMLElement, { game, activityId, onScene }: ActivityPanelOptions) {
+export function createActivityPanel(
+  host: HTMLElement,
+  { game, activityId, onScene, onCelebrate }: ActivityPanelOptions,
+) {
   const activity = game.content.activities.get(activityId)!;
   const objectParts = game.content.objects.get(activity.objectId ?? '')?.parts ?? [];
   const t = (key: TextKey) => game.text(key);
@@ -43,6 +48,7 @@ export function createActivityPanel(host: HTMLElement, { game, activityId, onSce
       // Sul banco il display dà anche i dati del circuito, in diretta.
       readout: (shown, moduleIndex) => (moduleIndex > 0 ? readout(shown as ElectronicsState) : null),
       selfControls,
+      celebrate: () => onCelebrate?.(),
       react(action, outcome, step) {
         const part = action.type === 'select-part' ? String(action.part) : null;
         const feedback = outcome.feedbackKey ? [t(outcome.feedbackKey)] : [];

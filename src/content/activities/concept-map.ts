@@ -34,6 +34,7 @@ export default {
   subject: 'ideas',
   titleKey: 'cmap.title',
   summaryKey: 'cmap.summary',
+  learnedKeys: ['cmap.learned.1', 'cmap.learned.2', 'cmap.learned.3'],
   level: 'intro',
   minutes: 6,
   simulationId: 'concept-map',

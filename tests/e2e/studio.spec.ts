@@ -46,11 +46,13 @@ test('il second brain si fa con le mani: appunti, forbici, fili e risposta', asy
   await note('posti').click();
   await note('zaino').click();
   await page.getByRole('button', { name: '3 posti' }).click();
-  await expect(page.getByText('Attività completata')).toBeVisible();
-  await page.waitForTimeout(500);
+  await expect(page.getByRole('heading', { name: 'Hai finito' })).toBeVisible();
+  await expect(page.locator('[data-key="finale-exit"]')).toBeFocused();
+  await expect(page.getByText('Adesso sai che')).toBeVisible();
   await page.screenshot({ path: info.outputPath('second-brain.png') });
+  await page.getByRole('button', { name: 'Resto a provare' }).click();
   await expect(page.locator('.cg-activity-module[aria-current]')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Chiudi', exact: true }).click();
+  await page.getByRole('button', { name: 'Ho finito' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(problems).toEqual([]);
 });
@@ -82,10 +84,11 @@ test('la mappa concettuale: domanda, concetti, fili scritti e correzione', async
   await word('è fra i').click();
   await card('zaino').click();
   await card('occupati').click();
-  await expect(page.getByText('Attività completata')).toBeVisible();
   await expect(page.locator('.studio-tag')).toHaveCount(4);
-  await page.waitForTimeout(500);
+  await expect(page.getByRole('heading', { name: 'Hai finito' })).toBeVisible();
   await page.screenshot({ path: info.outputPath('mappa.png') });
+  await page.keyboard.press('e');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(problems).toEqual([]);
 });
 
@@ -116,8 +119,16 @@ test('vibe coding: il cartello sbaglia, si corregge la richiesta e cambia davver
   await expect(busy).toHaveCount(1);
   await seat(3).click();
   await expect(free).toHaveCount(1);
-  await expect(page.getByText('Attività completata')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hai finito' })).toBeVisible();
   await page.waitForTimeout(500);
   await page.screenshot({ path: info.outputPath('cartello.png') });
+  expect(problems).toEqual([]);
+});
+
+test('uscire a metà lascia detto da dove si riprende', async ({ page }) => {
+  const problems = await open(page, 'concept-map');
+  await page.getByRole('button', { name: 'Completalo per me' }).click();
+  await page.getByRole('button', { name: 'Chiudi', exact: true }).click();
+  await expect(page.getByText('Il lavoro resta qui. Riprendi da:')).toBeVisible();
   expect(problems).toEqual([]);
 });

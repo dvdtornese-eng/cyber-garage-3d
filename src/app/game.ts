@@ -100,6 +100,8 @@ export class Game implements GameContext {
   }
   private opening = false;
   private lastTime = 0;
+  /** L'immagine sullo schermo non vale più: la tela è stata svuotata o il pannello è appena cambiato. */
+  private stale = true;
 
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -251,6 +253,7 @@ export class Game implements GameContext {
     // La vecchia area si libera solo quando la nuova è pronta: un errore lascia il giocatore dov'era.
     this.leaveArea();
     this.area = { definition, instance, models };
+    this.aimFar();
     for (const system of this.systems) {
       try {
         await system.areaEntered?.(instance, definition, arrival, models);
@@ -472,7 +475,7 @@ export class Game implements GameContext {
     this.lastTime = time;
     const delta = Math.min(elapsed, MAX_DELTA);
     if (this.mode !== 'menu' && !this.travelling) {
-      this.area?.instance.update?.(delta);
+      if (!this.experience?.still) this.area?.instance.update?.(delta);
       for (const system of this.systems) system.update?.(delta);
       this.experience?.update?.(delta);
       if (this.save.state.settings.quality === 'auto') {
@@ -483,6 +486,8 @@ export class Game implements GameContext {
     const view = this.view;
     // Durante un viaggio resta l'ultima immagine: disegnare fermerebbe la preparazione degli shader.
     if (!view || this.travelling) return;
+    if (this.experience?.still && !this.stale) return;
+    this.stale = false;
     // Con più passaggi i conti si sommano: si azzerano una volta per fotogramma.
     this.renderer.info.reset();
     if (this.quality.level !== 'high') return this.renderer.render(view.scene, view.camera);
@@ -508,9 +513,14 @@ export class Game implements GameContext {
     this.setQuality(quality === 'auto' ? this.quality.level : quality);
   }
 
+  private aimFar(): void {
+    this.camera.far = this.area?.instance.reach ?? this.quality.drawDistance;
+    this.camera.updateProjectionMatrix();
+  }
+
   private setQuality(level: QualityLevel): void {
     this.quality = profileFor(level, devicePixelRatio);
-    this.camera.far = this.quality.drawDistance;
+    this.aimFar();
     if (level !== 'high') {
       this.finish?.dispose();
       this.finish = null;
@@ -529,6 +539,7 @@ export class Game implements GameContext {
     if (width === 0 || height === 0) return;
     this.renderer.setPixelRatio(Math.min(this.quality.pixelRatio, devicePixelRatio));
     this.renderer.setSize(width, height, false);
+    this.stale = true;
     this.finish?.resize(width, height, this.renderer.getPixelRatio());
     for (const camera of [this.camera, this.experience?.view?.camera]) {
       if (!camera) continue;

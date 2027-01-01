@@ -30,6 +30,7 @@ export default {
   subject: 'ideas',
   titleKey: 'vibe.title',
   summaryKey: 'vibe.summary',
+  learnedKeys: ['vibe.learned.1', 'vibe.learned.2'],
   level: 'basic',
   minutes: 8,
   simulationId: 'vibe-coding',

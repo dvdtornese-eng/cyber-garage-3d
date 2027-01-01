@@ -4,7 +4,6 @@
 import { Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import lightUrl from '../../../../assets/rooms/network-light.webp?url';
-import viewUrl from '../../../../assets/rooms/hangar-view.webp?url';
 import light from '../../../../assets/rooms/network-light.json';
 import { DESKS, NET_BENCH, PEDESTAL, RACKS } from '../../../../content/rooms/garage-network';
 import { bakedRoom } from '../../baked-room';
@@ -31,14 +30,14 @@ const createNetworkRoom: RoomFactory = async (tools) => {
   screen.position.set(0.4, 3, -3.985);
   const desks = deskScreens();
 
-  const { objects, rim, trim } = await bakedRoom(
+  const { objects, rim, trim, glass } = await bakedRoom(
     tools,
     {
       model: 'room-network',
       light: lightUrl,
       scale: light.scala,
       view: {
-        url: viewUrl,
+        screened: true,
         brightness: 1.15,
         panes: [{ width: 3.6, height: 2.8, at: [5.17, 2.7, -0.4], turn: -Math.PI / 2, mirrored: true }],
       },
@@ -61,6 +60,8 @@ const createNetworkRoom: RoomFactory = async (tools) => {
   return {
     objects: [...objects, screen, desks, padlock.object, servers.mesh, bench],
     rim,
+    glass,
+    facade: 'back',
     trim(view) {
       trim(view);
       padlock.simplify(view === 'far');

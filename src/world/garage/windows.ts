@@ -1,0 +1,238 @@
+// Le finestre: quando da una di esse si vede fuori, e i muri esterni del Garage che si intravedono di lato.
+
+import {
+  Box3,
+  FrontSide,
+  Frustum,
+  InstancedBufferAttribute,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  MeshStandardMaterial,
+  Plane,
+  PlaneGeometry,
+  Triangle,
+  Vector3,
+  type BufferAttribute,
+  type BufferGeometry,
+  type Material,
+  type Object3D,
+  type PerspectiveCamera,
+} from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import type { PlacedRoom } from '../../contracts';
+
+/** I muri finiscono dietro i vetri; in cima un filo di parapetto. */
+const THICK = 0.45;
+const HEIGHT = 5.6;
+
+/**
+ * Il Garage è più grande del palazzo che si vede dalla piazza: le stanze davanti e quelle dietro la guardano da due
+ * posizioni, ognuna a filo della sua facciata. Quanto la piazza si sposta lungo Z.
+ */
+export const FACADES = { front: 27, back: 5.2 } as const;
+export type Facade = keyof typeof FACADES;
+
+interface Lookout {
+  /** `Infinity`: nessun vetro in vista. */
+  distance: number;
+  facade: Facade;
+}
+
+/** Un pezzo di vetro: da dove a dove sta e da che parte guarda dentro. */
+interface Pane {
+  box: Box3;
+  inward: Vector3;
+  at: Vector3;
+}
+
+/** Ogni triangolo del vetro conta da sé: una stanza può avere finestre su più pareti in una mesh sola. */
+export function panesOf(glass: Mesh): Pane[] {
+  glass.updateWorldMatrix(true, false);
+  const { index, attributes } = (glass.geometry as BufferGeometry).clone().applyMatrix4(glass.matrixWorld);
+  const position = attributes.position!;
+  const panes: Pane[] = [];
+  const triangle = new Triangle();
+  for (let i = 0; i < (index ?? position).count; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => index?.getX(i + k) ?? i + k) as [number, number, number];
+    triangle.setFromAttributeAndIndices(position, a, b, c);
+    panes.push({
+      box: new Box3().setFromPoints([triangle.a, triangle.b, triangle.c]),
+      inward: triangle.getNormal(new Vector3()),
+      at: triangle.a.clone(),
+    });
+  }
+  return panes;
+}
+
+/** Il vetro più vicino da cui si vede fuori: quanto dista e da che parte dà. */
+export function createLookout() {
+  const matrix = new Matrix4();
+  const frustum = new Frustum();
+  const out: Lookout = { distance: Infinity, facade: 'front' };
+  return (
+    camera: PerspectiveCamera,
+    rooms: readonly { group: Object3D; panes: readonly Pane[]; facade?: Facade | undefined }[],
+  ): Readonly<Lookout> => {
+    const { x, y, z } = camera.position;
+    matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(matrix);
+    out.distance = Infinity;
+    for (const { group, panes, facade } of rooms)
+      if (group.visible)
+        for (const { box, inward, at } of panes)
+          // Da dietro un vetro non si guarda: lo copre il suo muro.
+          if (
+            inward.x * (x - at.x) + inward.y * (y - at.y) + inward.z * (z - at.z) > 0 &&
+            frustum.intersectsBox(box)
+          ) {
+            const distance = box.distanceToPoint(camera.position);
+            if (distance < out.distance) {
+              out.distance = distance;
+              out.facade = facade ?? 'front';
+            }
+          }
+    return out;
+  };
+}
+
+/** Ciò che sta più basso di così è terreno: lo copre il pavimento delle stanze. */
+const FLAT = 0.12;
+/** Più in alto di così la camera non sale. */
+const EYES = 5;
+/** Lato sotto il quale, a un metro di distanza, un triangolo sta in un punto dello schermo. */
+const POINT = 0.007;
+
+/**
+ * Prepara l'esterno per le due facciate: toglie ciò che finirebbe dentro le stanze e ciò che da nessuna stanza si può
+ * vedere, cioè le facce girate dall'altra parte e i triangoli grandi un punto. Si fa una volta; poi la funzione che
+ * restituisce lo mette al suo posto senza altri conti.
+ */
+export function placeOutside(outside: Object3D, rooms: readonly PlacedRoom[]): (facade: Facade) => void {
+  /** Distanza dal muro più vicino; zero dentro una stanza. */
+  const away = (x: number, z: number) =>
+    rooms.reduce((least, { min, max }) => {
+      const dx = Math.max(min[0] - THICK - x, x - max[0] - THICK, 0);
+      const dz = Math.max(min[1] - THICK - z, z - max[1] - THICK, 0);
+      return Math.min(least, Math.hypot(dx, dz));
+    }, Infinity);
+  /** Gli angoli dello spazio in cui può stare chi guarda. */
+  const eyes = rooms.flatMap(({ min, max }) =>
+    [0, EYES].flatMap((y) =>
+      [min[0], max[0]].flatMap((x) => [min[1], max[1]].map((z) => new Vector3(x, y, z))),
+    ),
+  );
+  const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()];
+  const plane = new Plane();
+
+  const trees = (mesh: InstancedMesh): (() => void) => {
+    const kept: number[] = [];
+    const matrix = new Matrix4();
+    // Il fusto fuori non basta: le fronde attraverserebbero il muro.
+    mesh.geometry.computeBoundingBox();
+    const { min, max } = mesh.geometry.boundingBox!;
+    const wide = Math.max(-min.x, max.x, -min.z, max.z);
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, matrix);
+      a.setFromMatrixPosition(matrix).applyMatrix4(mesh.matrixWorld);
+      if (away(a.x, a.z) > wide * matrix.getMaxScaleOnAxis()) kept.push(i);
+    }
+    const pick = ({ array, itemSize }: InstancedBufferAttribute) => {
+      const data = new Float32Array(kept.length * itemSize);
+      kept.forEach((from, to) =>
+        data.set(array.subarray(from * itemSize, (from + 1) * itemSize), to * itemSize),
+      );
+      return new InstancedBufferAttribute(data, itemSize);
+    };
+    const matrices = pick(mesh.instanceMatrix);
+    const colors = mesh.instanceColor && pick(mesh.instanceColor);
+    return () => {
+      mesh.count = kept.length;
+      mesh.instanceMatrix = matrices;
+      mesh.instanceColor = colors;
+    };
+  };
+
+  const faces = (mesh: Mesh, index: BufferAttribute | null): number[] => {
+    const position = (mesh.geometry as BufferGeometry).getAttribute('position');
+    const oneSided = (mesh.material as Material).side === FrontSide;
+    const kept: number[] = [];
+    for (let i = 0; i < (index ?? position).count; i += 3) {
+      const corners = [0, 1, 2].map((k) => index?.getX(i + k) ?? i + k);
+      [a, b, c].forEach((corner, k) =>
+        corner.fromBufferAttribute(position, corners[k]!).applyMatrix4(mesh.matrixWorld),
+      );
+      const far = away((a.x + b.x + c.x) / 3, (a.z + b.z + c.z) / 3);
+      const size = Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a));
+      if (far === 0 ? Math.max(a.y, b.y, c.y) >= FLAT : size < far * POINT) continue;
+      plane.setFromCoplanarPoints(a, b, c);
+      if (oneSided && eyes.every((eye) => plane.distanceToPoint(eye) <= 0)) continue;
+      kept.push(...corners);
+    }
+    return kept;
+  };
+
+  const meshes: Mesh[] = [];
+  outside.traverse((node) => node instanceof Mesh && meshes.push(node));
+  const indices = new Map(meshes.map((mesh) => [mesh, (mesh.geometry as BufferGeometry).index]));
+  const shared = new Map<Mesh, number[]>();
+  const show: Record<Facade, (() => void)[]> = { front: [], back: [] };
+  for (const facade of ['front', 'back'] as const) {
+    outside.position.z = FACADES[facade];
+    outside.updateMatrixWorld(true);
+    for (const mesh of meshes) {
+      if (mesh instanceof InstancedMesh) {
+        show[facade].push(trees(mesh));
+        continue;
+      }
+      // Le due scelte stanno in fila negli stessi indici: cambiare facciata è cambiare tratto.
+      const list = shared.get(mesh) ?? [];
+      shared.set(mesh, list);
+      const start = list.length;
+      for (const corner of faces(mesh, indices.get(mesh)!)) list.push(corner);
+      const count = list.length - start;
+      show[facade].push(() => mesh.geometry.setDrawRange(start, count));
+    }
+  }
+  for (const [mesh, list] of shared) mesh.geometry.setIndex(list);
+  let shown: Facade | null = null;
+  // shortcut: una facciata per volta, quella del vetro più vicino; due insieme servono se una stanza dà su entrambe.
+  return (facade) => {
+    if (facade === shown) return;
+    shown = facade;
+    outside.position.z = FACADES[facade];
+    for (const change of show[facade]) change();
+  };
+}
+
+/** I muri visti da fuori, solo dove non c'è un'altra stanza. Guardano in fuori: da dentro non si disegnano. */
+export function outerWalls(rooms: readonly PlacedRoom[]): Mesh {
+  const inRoom = (x: number, z: number) =>
+    rooms.some(
+      ({ min, max }) => x > min[0] - THICK && x < max[0] + THICK && z > min[1] - THICK && z < max[1] + THICK,
+    );
+  const walls: PlaneGeometry[] = [];
+  for (const { min, max } of rooms)
+    for (const along of [0, 1] as const) {
+      const across = along === 0 ? 1 : 0;
+      const [start, end] = [min[along] - THICK, max[along] + THICK];
+      const stops = rooms
+        .flatMap((room) => [room.min[along] - THICK, room.max[along] + THICK])
+        .filter((stop) => stop > start && stop < end);
+      const cuts = [...new Set([start, ...stops, end])].sort((a, b) => a - b);
+      for (const [wall, out] of [
+        [min[across] - THICK, -1],
+        [max[across] + THICK, 1],
+      ] as const)
+        for (let i = 1; i < cuts.length; i++) {
+          const [a, b] = [cuts[i - 1]!, cuts[i]!];
+          const [x, z] = along === 0 ? [(a + b) / 2, wall] : [wall, (a + b) / 2];
+          if (along === 0 ? inRoom(x, z + out * 0.05) : inRoom(x + out * 0.05, z)) continue;
+          const turn = along === 0 ? (out > 0 ? 0 : Math.PI) : (out * Math.PI) / 2;
+          walls.push(new PlaneGeometry(b - a, HEIGHT).rotateY(turn).translate(x, HEIGHT / 2, z));
+        }
+    }
+  const mesh = new Mesh(mergeGeometries(walls), new MeshStandardMaterial({ color: '#8d8478' }));
+  for (const wall of walls) wall.dispose();
+  return mesh;
+}

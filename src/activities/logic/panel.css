@@ -264,3 +264,63 @@
 .workspace-side:has(.cg-activity-status:not(:empty)) .bench-keys {
   display: none;
 }
+
+/* «Funziona!» e la scheda finale */
+.cg-finale {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  align-items: stretch;
+}
+.cg-finale > .cg-mascot {
+  align-self: center;
+}
+.cg-finale-words h4 {
+  margin: 0 0 0.6rem;
+  font-size: 1.15rem;
+}
+.cg-finale-words p {
+  margin: 0 0 0.6rem;
+}
+.cg-finale-words ul {
+  margin: 0.3rem 0 0.6rem;
+  padding-left: 1.1rem;
+}
+.cg-finale-wow {
+  font-size: 1.6rem;
+  font-weight: 700;
+  text-align: center;
+}
+.cg-finale-news {
+  font-weight: 700;
+}
+/* Finito il lavoro, i comandi attorno alla scena si tolgono. */
+dialog.cg-ending
+  :is(.bench-controls, .robot-controls, .net-tray, .vibe-cards, .workspace-toolbar, .bench-keys) {
+  visibility: hidden;
+}
+
+.cg-finale-stamp {
+  align-self: flex-start;
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border: 3px double currentcolor;
+  border-radius: 6px;
+  font-weight: 700;
+  transform: rotate(-3deg);
+  animation: cg-stamp 0.35s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+@keyframes cg-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-3deg) scale(1.6);
+  }
+}
+.cg-still .cg-finale-stamp {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cg-finale-stamp {
+    animation: none;
+  }
+}

@@ -33,6 +33,7 @@ export default {
   subject: 'electronics',
   titleKey: 'led.title',
   summaryKey: 'led.summary',
+  learnedKeys: ['led.learned.1', 'led.learned.2', 'led.learned.3'],
   level: 'intro',
   minutes: 10,
   simulationId: 'electronics',

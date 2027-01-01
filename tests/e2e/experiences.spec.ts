@@ -59,5 +59,10 @@ test('il circuito si completa con l’aiuto e il LED si accende', async ({ page 
   await page.waitForTimeout(1500);
   await page.screenshot({ path: info.outputPath('led.png') });
   expect((await handle(page).stats()).calls).toBeLessThanOrEqual(120);
+  // Poi la scheda finale, con il tasto per uscire già scelto.
+  await expect(page.locator('[data-key="finale-exit"]')).toBeFocused();
+  await page.screenshot({ path: info.outputPath('led-finale.png') });
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(problems).toEqual([]);
 });

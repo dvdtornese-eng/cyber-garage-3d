@@ -3,7 +3,6 @@
 
 import { Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
 import lightUrl from '../../../../assets/rooms/ideas-light.webp?url';
-import viewUrl from '../../../../assets/rooms/hangar-view.webp?url';
 import light from '../../../../assets/rooms/ideas-light.json';
 import { DESKS, TABLE, WALL_MAP } from '../../../../content/rooms/garage-ideas';
 import { bakedRoom, type WindowPane } from '../../baked-room';
@@ -63,13 +62,13 @@ const createIdeas: RoomFactory = async (tools) => {
     );
   const tall = side.mesh(new MeshBasicMaterial({ map: code, vertexColors: true }));
 
-  const { objects, rim, trim } = await bakedRoom(
+  const { objects, rim, trim, glass } = await bakedRoom(
     tools,
     {
       model: 'room-ideas',
       light: lightUrl,
       scale: light.scala,
-      view: { url: viewUrl, brightness: 1.15, panes: [pane(-2.45, true), pane(2.45, false)] },
+      view: { brightness: 1.15, panes: [pane(-2.45, true), pane(2.45, false)] },
       eye: [0.6, 1.6, 0.6],
     },
     [board],
@@ -90,6 +89,7 @@ const createIdeas: RoomFactory = async (tools) => {
     ],
     rim,
     trim,
+    glass,
     // Illuminano solo i personaggi: dove stanno le lampade vere della stanza.
     lights: [
       { color: '#ffeacb', intensity: 8, distance: 8, at: [TABLE.x, 2.9, TABLE.z] },

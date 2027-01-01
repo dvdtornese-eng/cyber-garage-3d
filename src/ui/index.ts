@@ -4,6 +4,7 @@
 import { type AreaDefinition, type GameContext, type Id, type Pose, type SystemFactory } from '../contracts';
 import { isKnown, lockedPlaces, placeKey, zoneAt, ZONES } from './discovery';
 import { el, icon } from './dom';
+import { createJournal } from './journal/view';
 import { drawLegend, drawPlan, type Plan } from './minimap';
 import { avoid, placeAbove, showsBubble, type Box } from './place';
 import { createQueue, readingSeconds, type Notice } from './queue';
@@ -123,7 +124,40 @@ function createHud(game: GameContext) {
   game.events.on('dialogue:line', () => (keys.hidden = true));
   game.events.on('dialogue:ended', () => (keys.hidden = false));
 
-  layer.append(bubbleLayer, roomLayer, promptRegion, badge, mapButton, bigMap, overviewBar, keys, toasts);
+  // Il Libretto: dal tasto in alto, con L, e dalla fine di un'attività.
+  const journal = createJournal(game);
+  const journalButton = el('button', 'cg-journal-button cg-btn', t('journal.open'));
+  journalButton.type = 'button';
+  journalButton.hidden = true;
+  journalButton.append(el('kbd', '', 'L'));
+  journalButton.addEventListener('click', () => {
+    journalButton.blur();
+    journal.open();
+  });
+  let asked: { courseId?: Id } | null = null;
+  game.events.on('journal:open', (request) => {
+    if (game.mode === 'experience') asked = request;
+    else journal.open(request.courseId);
+  });
+  game.events.on('experience:closed', () => {
+    if (!asked) return;
+    const { courseId } = asked;
+    asked = null;
+    journal.open(courseId);
+  });
+
+  layer.append(
+    bubbleLayer,
+    roomLayer,
+    promptRegion,
+    badge,
+    journalButton,
+    mapButton,
+    bigMap,
+    overviewBar,
+    keys,
+    toasts,
+  );
   game.overlay.append(layer);
 
   let area: AreaDefinition | null = null;
@@ -253,13 +287,15 @@ function createHud(game: GameContext) {
         closeMap();
         return;
       }
-      if (event.key !== 'm' && event.key !== 'M') return;
+      const pressed = event.key.toLowerCase();
+      if (pressed !== 'm' && pressed !== 'l') return;
       const from = event.target;
       if (from instanceof HTMLElement && (from.isContentEditable || from.matches('input, select, textarea')))
         return;
-      if (game.mode !== 'world' || !area) return;
+      if (game.mode !== 'world' || !area || document.querySelector('dialog[open]')) return;
       event.preventDefault();
-      toggleMap(null);
+      if (pressed === 'l') journal.open();
+      else toggleMap(null);
     },
     { capture: true },
   );
@@ -280,11 +316,19 @@ function createHud(game: GameContext) {
     promptTarget.id = station ? station.id : npc!.id;
     prompt.classList.toggle('cg-off', !open);
     promptName.textContent = t(station ? station.labelKey : npc!.nameKey);
+    // Ciò che si è già scoperto non si presenta più come nuovo.
+    const seen = station?.actions.every(
+      (action) => action.kind === 'discover' && action.discoveryId in game.save.state.discoveries,
+    );
     promptHint.textContent = t(
       !station
         ? 'ui.prompt.talk'
         : open
-          ? 'ui.prompt.hint'
+          ? station.actions.every(({ kind }) => kind === 'play')
+            ? 'ui.prompt.play'
+            : seen
+              ? 'ui.prompt.again'
+              : 'ui.prompt.hint'
           : station.availability === 'soon'
             ? 'common.soon'
             : 'ui.prompt.locked',
@@ -339,6 +383,7 @@ function createHud(game: GameContext) {
     area = definition;
     badgeName.textContent = t(definition.nameKey);
     badge.hidden = false;
+    journalButton.hidden = false;
     const spawn = definition.spawns.default;
     player.x = spawn.position[0];
     player.z = spawn.position[2];
@@ -366,6 +411,7 @@ function createHud(game: GameContext) {
     area = null;
     mini = null;
     badge.hidden = true;
+    journalButton.hidden = true;
     mapButton.hidden = true;
   }
 
@@ -405,6 +451,18 @@ function createHud(game: GameContext) {
     const module = game.content.activities.get(activityId)?.modules.find((item) => item.id === moduleId);
     if (module) notify({ text: t('ui.toast.module-done', { title: t(module.titleKey) }), tone: 'success' });
   });
+  // Una scoperta si annuncia la prima volta; dentro una finestra l'avviso aspetta il ritorno nel mondo.
+  game.events.on('discovery:found', ({ discoveryId, first }) => {
+    const discovery = game.content.discoveries.get(discoveryId);
+    if (!first || !discovery) return;
+    if (prompted && promptTarget.kind === 'interactable') focus(promptTarget.id, null);
+    const notice: Notice = {
+      text: t('ui.toast.discovered', { name: t(discovery.titleKey) }),
+      tone: 'success',
+    };
+    if (game.mode === 'experience') finished.push(notice);
+    else notify(notice);
+  });
   game.events.on('activity:completed', ({ activityId }) => {
     const activity = game.content.activities.get(activityId);
     if (!activity) return;
@@ -417,6 +475,16 @@ function createHud(game: GameContext) {
     else notify(notice);
   });
   game.events.on('experience:closed', () => finished.splice(0).forEach((notice) => notify(notice)));
+  // Anche a metà c'è un saluto: il lavoro resta, e si dice da dove si riprende.
+  game.events.on('experience:closed', ({ target }) => {
+    if (target.kind !== 'activity') return;
+    const progress = game.save.state.activities[target.activityId];
+    if (!progress || progress.completed || !Object.keys(progress.completionMode).length) return;
+    const module = game.content.activities
+      .get(target.activityId)
+      ?.modules.find((item) => item.id === progress.current?.moduleId);
+    if (module) notify({ text: t('ui.toast.resume', { step: t(module.titleKey) }), tone: 'status' });
+  });
 
   /** Modo di gioco e preferenze. */
   function refresh(): void {

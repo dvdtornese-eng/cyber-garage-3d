@@ -1,11 +1,18 @@
 // Officina centrale: la stanza arriva intera da Blender, con la sua luce (scripts/stanze/centrale.py).
-// Qui c'è solo ciò che si muove: parete video, ologramma e spie dei server.
+// Qui c'è solo ciò che si muove: parete video, ologramma, spie dei server e fari del rover.
 
-import { AdditiveBlending, Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
+import {
+  AdditiveBlending,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  PlaneGeometry,
+  Sprite,
+  SpriteMaterial,
+} from 'three';
 import lightUrl from '../../../../assets/rooms/hangar-light.webp?url';
-import viewUrl from '../../../../assets/rooms/hangar-view.webp?url';
 import light from '../../../../assets/rooms/hangar-light.json';
-import { BENCH_X, BENCH_Z, ISLAND } from '../../../../content/rooms/garage-hangar';
+import { BENCH_X, BENCH_Z, ISLAND, ROVER } from '../../../../content/rooms/garage-hangar';
 import { bakedRoom, type WindowPane } from '../../baked-room';
 import type { RoomFactory } from '../../kit';
 import { createServerLights } from '../../server-lights';
@@ -50,13 +57,13 @@ const createHangar: RoomFactory = async (tools) => {
   );
   wave.position.set(0.6, 1.98, -7.985);
 
-  const { objects, rim, trim } = await bakedRoom(
+  const { objects, rim, trim, glass } = await bakedRoom(
     tools,
     {
       model: 'room-hangar',
       light: lightUrl,
       scale: light.scala,
-      view: { url: viewUrl, brightness: 1.15, panes: [pane(-5.75, false), pane(5.75, true)] },
+      view: { brightness: 1.15, panes: [pane(-5.75, false), pane(5.75, true)] },
       eye: [0, 1.8, 3.4],
     },
     [screen],
@@ -64,6 +71,17 @@ const createHangar: RoomFactory = async (tools) => {
   const hologram = createHologram(materials.halo.map!);
   hologram.object.position.set(ISLAND.x, 0.93, ISLAND.z);
   const servers = createServerLights(RACKS);
+  // I fari del rover chiamano: tre lampi e una pausa.
+  const lamps = new Sprite(
+    new SpriteMaterial({
+      map: materials.halo.map,
+      color: '#c8ff5a',
+      blending: AdditiveBlending,
+      depthWrite: false,
+    }),
+  );
+  lamps.position.set(ROVER.x, 0.44, ROVER.z + 0.5);
+  lamps.scale.set(1.1, 0.6, 1);
 
   return {
     objects: [
@@ -72,11 +90,14 @@ const createHangar: RoomFactory = async (tools) => {
       wave,
       hologram.object,
       servers.mesh,
+      lamps,
       ...Object.entries(BENCH_X).map(([name, x]) => spot(`${name}-bench`, x, BENCH_Z)),
       spot('campus-door', 0, 7.5),
+      spot('rover', ROVER.x, ROVER.z),
     ],
     rim,
     trim,
+    glass,
     // Illuminano solo i personaggi: dove stanno le lampade vere della stanza.
     lights: [
       { color: '#f1f5ff', intensity: 9, distance: 9, at: [2, 3, -3.4] },
@@ -87,6 +108,8 @@ const createHangar: RoomFactory = async (tools) => {
       waveMap.offset.x = (time * 0.06) % 1;
       hologram.animate(time);
       servers.animate(time);
+      const beat = time % 3.4;
+      lamps.visible = game.reducedMotion || (beat < 1.1 && beat % 0.38 < 0.2);
     },
   };
 };
