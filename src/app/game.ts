@@ -335,6 +335,8 @@ export class Game implements GameContext {
     if (!place) return false;
     if (place.area.id === this.area?.definition.id) this.events.emit('player:place', place.pose);
     else await this.enter(place.area, place.pose);
+    const { interactableId, npcId, pose } = place;
+    this.events.emit('player:brought', { interactableId, npcId, position: pose.position });
     return true;
   }
 

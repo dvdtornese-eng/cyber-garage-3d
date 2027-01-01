@@ -47,8 +47,19 @@ test('la mappa del campus si scopre arrivando nei posti e si ricorda', async ({ 
   await page.screenshot({ path: info.outputPath('mappa-inizio.png') });
   await page.keyboard.press('m');
 
+  // L'avviso dura pochi secondi e senza scheda grafica il primo fotogramma può durare di più: lo si aspetta dalla pagina.
+  const notice = page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        new MutationObserver((_, observer) => {
+          if (!document.body.textContent.includes('Hai scoperto: Ingresso del Garage')) return;
+          observer.disconnect();
+          done();
+        }).observe(document.body, { childList: true, subtree: true });
+      }),
+  );
   await page.evaluate(() => (window as unknown as Traveller).cyberGarage.travel('campus', 'from-garage'));
-  await expect(page.getByText('Hai scoperto: Ingresso del Garage')).toBeVisible();
+  await notice;
   await page.screenshot({ path: info.outputPath('scoperta.png') });
   await page.keyboard.press('m');
   await expect(map).toContainText('Zone scoperte: 2 di 7');

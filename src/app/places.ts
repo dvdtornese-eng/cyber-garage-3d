@@ -28,6 +28,9 @@ const same = (action: InteractionAction, target: InteractionTarget): boolean => 
 
 interface Spot {
   area: AreaDefinition;
+  /** Uno dei due: la postazione o la persona. */
+  interactableId: Id | null;
+  npcId: Id | null;
   x: number;
   z: number;
   radius: number;
@@ -41,10 +44,26 @@ export function spotOf(target: InteractionTarget, content: GameContent): Spot | 
     const station = area.interactables.find((item) =>
       stationId ? item.id === stationId : item.actions.some((action) => same(action, target)),
     );
-    if (station) return { area, x: station.position[0], z: station.position[2], radius: station.radius };
+    if (station)
+      return {
+        area,
+        interactableId: station.id,
+        npcId: null,
+        x: station.position[0],
+        z: station.position[2],
+        radius: station.radius,
+      };
     const npc =
       target.kind === 'talk' && area.npcIds.includes(target.npcId) && content.npcs.get(target.npcId);
-    if (npc) return { area, x: npc.start.position[0], z: npc.start.position[2], radius: 2 };
+    if (npc)
+      return {
+        area,
+        interactableId: null,
+        npcId: npc.id,
+        x: npc.start.position[0],
+        z: npc.start.position[2],
+        radius: 2,
+      };
   }
   return null;
 }
@@ -54,10 +73,10 @@ export function standingBy(
   target: InteractionTarget,
   content: GameContent,
   meets: (conditions: readonly Condition[]) => boolean,
-): { area: AreaDefinition; pose: Pose } | null {
+): (Pick<Spot, 'area' | 'interactableId' | 'npcId'> & { pose: Pose }) | null {
   const spot = spotOf(target, content);
   if (!spot) return null;
-  const { area, x, z, radius } = spot;
+  const { area, interactableId, npcId, x, z, radius } = spot;
   const navigator = createNavigator(area);
   for (const gate of area.gates ?? [])
     if (!meets(gate.requires)) navigator.setObstacle(gate.id, gate.collider);
@@ -67,5 +86,5 @@ export function standingBy(
   const distance = Math.hypot(x - end.x, z - end.z);
   if (distance > radius) return null;
   const heading = distance > 0.01 ? Math.atan2(x - end.x, z - end.z) : area.spawns.default.heading;
-  return { area, pose: { position: [end.x, y, end.z], heading } };
+  return { area, interactableId, npcId, pose: { position: [end.x, y, end.z], heading } };
 }
