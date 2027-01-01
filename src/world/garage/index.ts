@@ -105,6 +105,7 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
       lights.shadows(game.quality.shadowMapSize);
       lights.update(delta);
       const cut = cutaway.constant <= CUT_HEIGHT + 0.05;
+      lights.cover(cut || !here ? undefined : here);
       seen = cut ? null : sight(game.camera);
       for (const room of rooms) {
         const away = Math.max(room.box.distanceToPoint(game.camera.position), seen?.get(room.id) ?? 0);
