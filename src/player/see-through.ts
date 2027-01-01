@@ -40,8 +40,8 @@ if (seeThrough.w > 0.0) {
   line /= far;
   vec3 here = vSeen - cameraPosition;
   float along = dot(here, line);
-  // Solo davanti al personaggio: ciò che gli sta accanto o dietro non si tocca.
-  if (along > 0.0 && along < far - 0.45) {
+  // Solo davanti al personaggio e dalla vita in su: tavoli, banchi e panchine restano pieni.
+  if (along > 0.0 && along < far - 0.45 && vSeen.y > seeThrough.y + 0.1) {
     float wide = seeThrough.w * mix(0.45, 1.0, along / far);
     float keep = max(0.1, smoothstep(0.65 * wide, wide, length(here - line * along)));
     if (keep < seeDot(gl_FragCoord.xy)) discard;
