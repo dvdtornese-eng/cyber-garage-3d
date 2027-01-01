@@ -713,7 +713,8 @@ export default ((game) => {
     // Le stanze sono tante: si disegnano solo i più vicini, quanti ne regge la qualità.
     c.root.visible =
       closer(c, distance) < game.quality.maxNpcs && (place?.sees?.(c.walker.x, c.walker.z) ?? true);
-    c.mark.visible = c.asking && !talking;
+    // Con un gioco o un dialogo aperto il segno passerebbe davanti alla camera, enorme.
+    c.mark.visible = c.asking && game.mode === 'world' && !game.walking;
     if (c.mark.visible && !game.reducedMotion) c.mark.rotation.y += delta * 1.5;
     const seen = c.root.visible && inView(c);
     if (seen) sketch(c);

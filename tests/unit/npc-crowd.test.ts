@@ -36,6 +36,7 @@ function world(area: AreaDefinition) {
     content,
     quality: { maxNpcs: 20 },
     mode: 'world',
+    walking: false,
     events: {
       on(type: string, listener: (event: never) => void) {
         listeners.set(type, [...(listeners.get(type) ?? []), listener]);
@@ -152,5 +153,24 @@ describe('il giocatore e le persone', () => {
     t.game.player = [0, 0, 500];
     for (let i = 0; i < 100; i++) t.npcSystem.update!(0.05);
     expect(apart(t.at('amal-studio'), [x, z])).toBeLessThan(0.05);
+  });
+
+  it('il segno di chi ha un favore non resta davanti a un gioco o a un dialogo', async () => {
+    const t = world(content.areas.get('garage')!);
+    await t.enter();
+    const shown = () => {
+      t.npcSystem.update!(0.05);
+      let count = 0;
+      t.scene.traverse((node) => {
+        if (node.name === 'favour-mark' && node.visible) count++;
+      });
+      return count;
+    };
+    expect(shown()).toBeGreaterThan(0);
+    t.game.mode = 'experience';
+    expect(shown()).toBe(0);
+    t.game.mode = 'world';
+    t.game.walking = true;
+    expect(shown()).toBe(0);
   });
 });
