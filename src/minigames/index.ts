@@ -18,10 +18,11 @@ const minigames: ExperienceFactory = async ({ game, targetId, target, panel, mod
     create,
     level: target.kind === 'play' ? target.level : undefined,
     onExit: () => panel.close(),
+    onWalk: () => panel.walk(),
   });
   // Il mondo dietro resta fermo solo se il gioco non ha una scena sua. La cornice va restituita intera:
   // una copia perderebbe la camera del gioco, che è una proprietà calcolata.
-  return Object.defineProperty(shell, 'still', { get: () => !shell.view });
+  return Object.defineProperty(shell, 'still', { get: () => !shell.view && !definition.walk });
 };
 
 export default minigames;

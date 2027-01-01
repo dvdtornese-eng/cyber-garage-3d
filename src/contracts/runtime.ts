@@ -21,6 +21,10 @@ export interface GameContext {
   readonly reducedMotion: boolean;
   /** 'experience' quando è aperto un oggetto, un'attività o un dialogo: il mondo si vede ma non riceve comandi. */
   readonly mode: 'menu' | 'world' | 'experience';
+  /** C'è un'esperienza accesa mentre si cammina (`ExperiencePanel.walk`). */
+  readonly walking: boolean;
+  /** Una foto del posto in cui si è, scattata da `from` verso `to`, senza l'avatar. */
+  snapshot(from: Vec3, to: Vec3, width: number, height: number): HTMLCanvasElement;
   /** Riflessi e luce diffusa pronti per `scene.environment`. Appartengono al gioco: non si liberano. */
   environment(name: EnvironmentName): Texture;
   /**
@@ -173,6 +177,11 @@ export interface ExperiencePanel {
   setTitle(title: string): void;
   /** `next`: ciò che si apre subito dopo, per esempio la prossima attività. */
   close(next?: InteractionTarget): void;
+  /**
+   * La finestra si fa da parte: si cammina davvero nel mondo e l'esperienza resta accesa in un riquadro.
+   * Le postazioni tacciono, così E è dell'esperienza. Viaggiare la chiude.
+   */
+  walk(): void;
 }
 
 export interface ExperienceInstance {

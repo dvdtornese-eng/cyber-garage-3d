@@ -58,7 +58,8 @@ const createInteraction: SystemFactory = (game) => {
   let above = false;
   game.events.on('overview:changed', ({ open }) => (above = open));
 
-  const active = () => game.mode === 'world' && !document.querySelector('dialog[open]');
+  // Con un'esperienza a piedi le postazioni tacciono: E è sua.
+  const active = () => game.mode === 'world' && !game.walking && !document.querySelector('dialog[open]');
   const station = (key: string) => area?.interactables.find((item) => `i:${item.id}` === key);
 
   const consider = (key: string, position: Vec3, x: number, z: number, radius: number) => {
@@ -75,7 +76,7 @@ const createInteraction: SystemFactory = (game) => {
 
   const choose = (): string | null => {
     const player = game.locate({ kind: 'player' });
-    if (!area || !player || game.mode !== 'world') return null;
+    if (!area || !player || game.mode !== 'world' || game.walking) return null;
     // Copiati subito: il fornitore può riusare lo stesso array.
     const x = player[0];
     const z = player[2];

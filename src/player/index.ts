@@ -523,6 +523,8 @@ const createPlayer: SystemFactory = (game) => {
       velocity.x = velocity.z = blend = stride = sinceSave = 0;
       avatar.root.position.set(...feet);
       avatar.root.rotation.y = heading;
+      // Il nome serve a toglierlo dalle foto (Game.snapshot).
+      avatar.root.name = 'player';
       instance.scene.add(avatar.root);
       follow(0);
       arriving = true;

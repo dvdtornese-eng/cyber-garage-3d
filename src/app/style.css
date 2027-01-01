@@ -166,6 +166,34 @@ dialog {
   min-height: 0;
   overflow: hidden;
 }
+/* L'esperienza a piedi: un riquadro in un angolo, il mondo resta tutto. In basso a destra l'HUD non ha nulla. */
+.walk {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  width: min(19rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  border: 3px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--panel);
+}
+.walk > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.5rem 0.7rem;
+}
+.walk > header h2 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 1.05em;
+}
+.walk > div {
+  position: relative;
+  padding: 0.7rem;
+}
 .loading {
   position: absolute;
   inset: 0;

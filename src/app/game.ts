@@ -43,6 +43,7 @@ import {
 import { createEnvironments, createPhotographer } from '../rendering/environment';
 import { createFinish, type Finish } from '../rendering/finish';
 import { loadSurfaces } from '../rendering/surfaces';
+import { seeThrough } from '../player/see-through';
 import { button, el, openDialog } from './dom';
 import { standingBy } from './places';
 
@@ -98,6 +99,9 @@ export class Game implements GameContext {
   private readonly autoQuality = createAutoQuality();
   private area: CurrentArea | null = null;
   private experience: ExperienceInstance | null = null;
+  /** Il riquadro dell'esperienza mentre si cammina, e come chiuderla. */
+  private walkCard: HTMLElement | null = null;
+  private leaveWalk: (() => void) | null = null;
   private finish: Finish | null = null;
   private travelling = false;
   /** Si sta cambiando area: il menu aspetta. */
@@ -236,6 +240,7 @@ export class Game implements GameContext {
 
   private async enter(definition: AreaDefinition, arrival: Pose): Promise<void> {
     if (this.travelling) return;
+    this.leaveWalk?.();
     this.travelling = true;
     this.loading.hidden = false;
     const models = this.models.scope();
@@ -377,6 +382,8 @@ export class Game implements GameContext {
     if (target.kind === 'discover') return this.discover(target.discoveryId);
     // Durante un viaggio l'area sta per cambiare: niente si apre finché non è finito.
     if (this.mode !== 'world' || this.opening || this.travelling) return;
+    // Aprire altro lascia il gioco a piedi.
+    this.leaveWalk?.();
     this.opening = true;
     const load = experienceFiles[`../${EXPERIENCES[target.kind]}/index.ts`];
     const targetId =
@@ -390,10 +397,21 @@ export class Game implements GameContext {
     const models = this.models.scope();
     let closed = false;
     let next: InteractionTarget | undefined;
+    // A piedi non c'è una finestra che senta Esc: senza questo aprirebbe il menu.
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      close();
+    };
     const close = () => {
       closed = true;
+      window.removeEventListener('keydown', onEscape, true);
       const instance = this.experience;
       this.experience = null;
+      this.walkCard?.remove();
+      this.walkCard = null;
+      this.leaveWalk = null;
       instance?.dispose?.();
       if (instance?.view) disposeTree(instance.view.scene);
       models.dispose();
@@ -409,19 +427,26 @@ export class Game implements GameContext {
       const title = el('h2');
       const body = el('div');
       const dialog = openDialog('experience', '', close);
+      const leave = () => (this.walkCard ? close() : dialog.close());
+      const walk = () => {
+        if (closed || this.walkCard) return;
+        const card = el('aside', { class: 'walk' });
+        card.setAttribute('aria-label', dialog.getAttribute('aria-label') ?? '');
+        card.append(...dialog.childNodes);
+        // Tolta senza chiuderla: l'esperienza non finisce.
+        dialog.remove();
+        document.body.append(card);
+        this.walkCard = card;
+        this.leaveWalk = close;
+        window.addEventListener('keydown', onEscape, true);
+        this.mode = 'world';
+        this.canvas.focus({ preventScroll: true });
+      };
       const setTitle = (text: string) => {
         title.textContent = text;
         dialog.setAttribute('aria-label', text);
       };
-      dialog.append(
-        el(
-          'header',
-          {},
-          title,
-          button(this.text('common.close'), () => dialog.close()),
-        ),
-        body,
-      );
+      dialog.append(el('header', {}, title, button(this.text('common.close'), leave)), body);
       dialog.showModal();
       this.mode = 'experience';
       try {
@@ -435,8 +460,9 @@ export class Game implements GameContext {
             setTitle,
             close: (after) => {
               next = after;
-              dialog.close();
+              leave();
             },
+            walk,
           },
         });
         if (closed) {
@@ -458,6 +484,49 @@ export class Game implements GameContext {
     } finally {
       this.opening = false;
     }
+  }
+
+  get walking(): boolean {
+    return this.walkCard !== null;
+  }
+
+  snapshot(from: Vec3, to: Vec3, width: number, height: number): HTMLCanvasElement {
+    const photo = document.createElement('canvas');
+    photo.width = width;
+    photo.height = height;
+    const context = photo.getContext('2d');
+    if (!this.area || !context) return photo;
+    const { domElement } = this.renderer;
+    const camera = new PerspectiveCamera(45, domElement.width / domElement.height, 0.1, this.camera.far);
+    camera.position.set(...from);
+    camera.lookAt(...to);
+    // Chi guarda la foto non deve trovarci il proprio avatar.
+    const me = this.area.instance.scene.getObjectByName('player');
+    const shown = me?.visible ?? false;
+    if (me) me.visible = false;
+    // Il diradamento di ciò che copre il giocatore vale per la telecamera di gioco, non per la foto.
+    const thinning = seeThrough.value.w;
+    seeThrough.value.w = 0;
+    // Disegnata sulla tela di gioco e copiata subito: il fotogramma dopo la ricopre.
+    this.renderer.render(this.area.instance.scene, camera);
+    seeThrough.value.w = thinning;
+    if (me) me.visible = shown;
+    const scale = Math.max(width / domElement.width, height / domElement.height);
+    const wide = width / scale;
+    const high = height / scale;
+    context.drawImage(
+      domElement,
+      (domElement.width - wide) / 2,
+      (domElement.height - high) / 2,
+      wide,
+      high,
+      0,
+      0,
+      width,
+      height,
+    );
+    this.stale = true;
+    return photo;
   }
 
   /** Numeri per le prove e per la pagina ?debug. */

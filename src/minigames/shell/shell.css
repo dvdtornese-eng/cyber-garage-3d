@@ -193,3 +193,39 @@
 .mg-preview > * {
   visibility: hidden;
 }
+/* A piedi il guscio sta in un riquadro piccolo (.walk): alto quanto ciò che contiene. */
+.walk .mg {
+  position: static;
+}
+.walk .mg-cabinet {
+  width: 100%;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+}
+.walk .mg-view {
+  flex: none;
+}
+.walk .mg-surface {
+  position: relative;
+  padding: 0.6rem;
+  gap: 0.5rem;
+}
+.walk .mg-result {
+  position: static;
+  width: auto;
+  max-width: none;
+  margin: 0;
+}
+.walk .mg-bar {
+  font-size: 0.95rem;
+}
+.walk .mg-result {
+  font-size: 0.9rem;
+}
+.walk .mg-line-result {
+  font-size: 1rem;
+}
