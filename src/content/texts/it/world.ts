@@ -14,6 +14,7 @@ export default {
   'station.power-box': 'Quadro elettrico',
   'station.electronics-bench': 'Banco del LED',
   'station.drone-bench': 'Banco droni',
+  'station.printing-layers': 'La stampante che non si ferma',
   'station.printing-bench': 'Banco delle prove',
   'station.robotics-bench': 'Banco robotica',
   'station.robotics-weight': 'Il peso del braccio',

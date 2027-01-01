@@ -1,0 +1,168 @@
+// Il piatto della stampante vera visto da vicino: strati di plastica che crescono, l'ugello che li porta.
+
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import lightUrl from '../../assets/rooms/printing-light.webp?url';
+import light from '../../assets/rooms/printing-light.json';
+import { PRINTER } from '../../content/rooms/garage-printing';
+import { addRoom } from '../shell/room';
+import { createStage, keepWidth } from '../shell/stage';
+import type { ShellContext } from '../shell/types';
+import type { Drop, Game } from './logic';
+
+/** Una larghezza del gioco, in metri; altezza di uno strato. */
+const UNIT = 0.5;
+const THICK = 0.06;
+
+/** Il pezzo di ogni livello: colore, quanti lati e come cambia salendo (`k` da 0 in basso a 1 in cima). */
+const SHAPES: readonly {
+  color: string;
+  sides: number;
+  profile(k: number): number;
+  twist?: number;
+}[] = [
+  { color: '#fa9f0b', sides: 6, profile: () => 1 },
+  { color: '#38b6c9', sides: 32, profile: (k) => 0.8 + 0.28 * Math.sin(k * 4.2) },
+  { color: '#e6e2d8', sides: 4, profile: (k) => 1 - 0.3 * k },
+  { color: '#ffd45a', sides: 8, profile: (k) => 0.75 + 0.3 * Math.sin(k * Math.PI) },
+  { color: '#8fdc14', sides: 3, profile: () => 1.1, twist: 0.2 },
+  { color: '#d8322a', sides: 32, profile: (k) => (k < 0.72 ? 0.85 : 0.85 * (1 - (k - 0.72) / 0.36)) },
+];
+
+export function createLayerScene(
+  context: Pick<ShellContext, 'environment' | 'models' | 'quality' | 'reducedMotion'>,
+  at: number,
+  layers: number,
+) {
+  const stage = createStage(context, true);
+  const { scene, camera, mesh, standard, keep } = stage;
+  camera.position.set(0.8, 1.5, 2.45);
+  camera.lookAt(0, 0.2, 0);
+  camera.near = 1.2;
+  camera.updateProjectionMatrix();
+  keepWidth(scene, camera, 1.35);
+  // Il piatto della stampante vera sta a quota zero, al centro.
+  const removeRoom = addRoom(scene, context.models, {
+    model: 'room-printing',
+    light: lightUrl,
+    scale: light.scala,
+    at: [-PRINTER.x, -PRINTER.bed, -PRINTER.z],
+    // Il vaso che la stampante sta facendo nella stanza qui non c'è: sul piatto cresce il pezzo del gioco.
+    hide: ({ x, y, z }) =>
+      y > PRINTER.bed + 0.006 && y < PRINTER.bed + 1 && Math.hypot(x - PRINTER.x, z - PRINTER.z) < 0.64,
+  });
+
+  const shape = SHAPES[at]!;
+  const round = shape.sides > 12;
+  const geometry =
+    shape.sides === 4
+      ? new RoundedBoxGeometry(1, THICK, 1, 2, THICK * 0.3)
+      : new THREE.CylinderGeometry(0.54, 0.54, THICK, shape.sides);
+  keep(geometry);
+  // Due toni alternati: si leggono le righe della stampa.
+  const filament = [0, 0.07].map((darker) => {
+    const material = standard(shape.color, 0.45);
+    material.color.offsetHSL(0, 0, -darker);
+    material.flatShading = !round && shape.sides !== 4;
+    return material;
+  });
+
+  /** Uno strato: il gruppo fa le larghezze, la forma dentro può girare. */
+  const slab = () => {
+    const group = new THREE.Group();
+    const solid = new THREE.Mesh(geometry, filament[0]);
+    solid.castShadow = solid.receiveShadow = true;
+    group.add(solid);
+    scene.add(group);
+    return { group, solid };
+  };
+  const stack = Array.from({ length: layers }, slab);
+  const chunk = slab();
+  chunk.group.visible = false;
+
+  const place = (
+    piece: ReturnType<typeof slab>,
+    index: number,
+    x: number,
+    wx: number,
+    z: number,
+    wz: number,
+  ) => {
+    const wide = shape.profile(index / Math.max(1, layers - 1));
+    piece.group.position.set(x * UNIT, THICK / 2 + index * THICK, z * UNIT);
+    piece.group.scale.set(wx * UNIT * wide, 1, wz * UNIT * wide);
+    piece.solid.material = filament[index % 2]!;
+    piece.solid.rotation.y = (shape.sides === 4 ? 0 : Math.PI / shape.sides) + (shape.twist ?? 0) * index;
+    piece.group.visible = true;
+  };
+
+  const dark = standard('#1f1d1b', 0.4, 0.6);
+  const head = new THREE.Group();
+  scene.add(head);
+  mesh(new RoundedBoxGeometry(0.17, 0.11, 0.15, 2, 0.02), dark, [0, 0.135, 0], head);
+  mesh(
+    new THREE.ConeGeometry(0.03, 0.06, 20),
+    standard('#c9a24a', 0.3, 0.9),
+    [0, 0.045, 0],
+    head,
+  ).rotation.x = Math.PI;
+  mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.6, 8), dark, [0, 0.49, 0], head);
+
+  // La riga che segna il punto giusto, per chi gioca senza fretta.
+  const ink = keep(new THREE.MeshBasicMaterial({ color: '#b8ff3a', toneMapped: false }));
+  const guide = mesh(new THREE.BoxGeometry(0.012, 0.006, 0.9), ink, [0, 0.005, 0]);
+  guide.castShadow = false;
+  guide.visible = false;
+
+  let falling = 0;
+  return {
+    scene,
+    camera,
+    /** Lo strato in volo, sopra l'ultimo posato. */
+    show(game: Game, offset: number): void {
+      // L'inquadratura sale con il pezzo.
+      const height = game.placed * THICK;
+      camera.position.y = 1.5 + height * 0.4;
+      camera.lookAt(0, 0.2 + height * 0.45, 0);
+      const piece = stack[game.placed];
+      head.visible = !!piece;
+      guide.visible = !!piece && game.calm;
+      if (!piece) return;
+      const x = game.x.center + (game.axis === 'x' ? offset : 0);
+      const z = game.z.center + (game.axis === 'z' ? offset : 0);
+      place(piece, game.placed, x, game.x.width, z, game.z.width);
+      head.position.set(x * UNIT, (game.placed + 1) * THICK, z * UNIT);
+      guide.rotation.y = game.axis === 'x' ? 0 : Math.PI / 2;
+      guide.position.set(game.x.center * UNIT, 0.005, game.z.center * UNIT);
+    },
+    /** Lo strato si ferma dov'è rimasto, e ciò che sporgeva comincia a cadere. */
+    settle(game: Game, { cut, axis }: Drop, index: number): void {
+      const piece = stack[index]!;
+      if (game.lost) piece.group.visible = false;
+      else place(piece, index, game.x.center, game.x.width, game.z.center, game.z.width);
+      if (!cut) return;
+      const alongX = axis === 'x';
+      place(
+        chunk,
+        index,
+        alongX ? cut.center : game.x.center,
+        alongX ? cut.width : game.x.width,
+        alongX ? game.z.center : cut.center,
+        alongX ? game.z.width : cut.width,
+      );
+      chunk.group.visible = !context.reducedMotion;
+      falling = 0;
+    },
+    fall(delta: number): void {
+      if (!chunk.group.visible) return;
+      falling += delta;
+      chunk.group.position.y -= falling * delta * 4;
+      chunk.group.rotation.z += delta * 2.5;
+      if (chunk.group.position.y < 0.02) chunk.group.visible = false;
+    },
+    dispose(): void {
+      removeRoom();
+      stage.dispose();
+    },
+  };
+}

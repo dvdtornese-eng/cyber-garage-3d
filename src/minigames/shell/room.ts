@@ -6,10 +6,38 @@ import { disposeTree } from '../../rendering/dispose';
 import { withSurfaces } from '../../rendering/surfaces';
 import type { ShellContext } from './types';
 
+/** Toglie dalla forma i triangoli il cui centro cade dove il gioco mette del suo. */
+export function cutAway(
+  geometry: THREE.BufferGeometry,
+  matrix: THREE.Matrix4,
+  hide: (point: THREE.Vector3) => boolean,
+): void {
+  const position = geometry.getAttribute('position');
+  const index = geometry.index;
+  const count = index ? index.count : position.count;
+  const at = (i: number) => (index ? index.getX(i) : i);
+  const kept: number[] = [];
+  const centre = new THREE.Vector3();
+  const corner = new THREE.Vector3();
+  for (let i = 0; i < count; i += 3) {
+    centre.set(0, 0, 0);
+    for (let j = 0; j < 3; j++) centre.add(corner.fromBufferAttribute(position, at(i + j)));
+    if (!hide(centre.divideScalar(3).applyMatrix4(matrix))) kept.push(at(i), at(i + 1), at(i + 2));
+  }
+  geometry.setIndex(kept);
+}
+
 export function addRoom(
   scene: THREE.Scene,
   models: ShellContext['models'],
-  room: { model: string; light: string; scale: number; at: readonly [number, number, number] },
+  room: {
+    model: string;
+    light: string;
+    scale: number;
+    at: readonly [number, number, number];
+    /** Punti (nelle misure della stanza) da non disegnare. */
+    hide?: (point: THREE.Vector3) => boolean;
+  },
 ): () => void {
   let gone = false;
   let sheet: THREE.Texture | undefined;
@@ -26,12 +54,14 @@ export function addRoom(
       const lamps = new THREE.MeshBasicMaterial({ vertexColors: true });
       lamps.color.setScalar(1.7);
       const glass = new THREE.MeshBasicMaterial({ color: '#2b3350' });
+      root.updateMatrixWorld(true);
       root.traverse((node) => {
         if (!(node instanceof THREE.Mesh)) return;
         node.visible = true;
         // Le forme si copiano: la vista dall'alto ne mostra solo una parte.
         node.geometry = (node.geometry as THREE.BufferGeometry).clone();
         node.geometry.setDrawRange(0, Infinity);
+        if (room.hide) cutAway(node.geometry as THREE.BufferGeometry, node.matrixWorld, room.hide);
         if (node.name.startsWith('vetro')) node.material = glass;
         else if (node.name === 'luci') node.material = lamps;
         else {
