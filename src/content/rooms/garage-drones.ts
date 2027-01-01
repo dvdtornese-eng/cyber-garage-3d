@@ -57,6 +57,18 @@ export default {
       availability: 'ready',
       actions: [{ labelKey: 'drone.open', kind: 'activity', activityId: 'drone-build' }],
     },
+    {
+      // Dopo il primo drone montato un anello della gabbia resta acceso.
+      id: 'lit-ring',
+      labelKey: 'station.lit-ring',
+      position: [CONSOLE.x - 0.75, 0, CONSOLE.z + 1.2],
+      radius: 1.1,
+      labelHeight: 1.5,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'discovered', discoveryId: 'l-anello-acceso' }],
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'anelli-in-volo' }],
+    },
   ],
   npcIds: ['tullio-droni'],
 } satisfies RoomDefinition;

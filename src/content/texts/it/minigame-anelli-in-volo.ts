@@ -1,0 +1,30 @@
+export default {
+  'mg-rings.title': 'Anelli in volo',
+  'mg-rings.rule': 'Passa dentro gli anelli, uno dopo l’altro.',
+  'mg-rings.place': 'La gabbia di volo, ai Droni',
+  'mg-rings.record': 'Record: {n} anelli di fila',
+
+  'mg-rings.how': 'Indica il punto col mouse, oppure frecce. Il drone continua: frena prima.',
+  'mg-rings.how.calm': 'Avanza solo se tieni premuto il mouse o Spazio. Mouse o frecce per il punto.',
+  'mg-rings.count': 'Anello {ring} di {rings} · mancati {misses} su {allowed}',
+
+  'mg-rings.line': '{n} anelli su {rings}. Gino prende appunti.',
+  'mg-rings.line.clean': '{rings} anelli di fila. Gino chiede se dai lezioni.',
+  'mg-rings.lost.fast': 'Sei arrivato largo al {ordinal}: comincia a frenare un anello prima.',
+  'mg-rings.lost.late': 'Al {ordinal} non ci sei arrivato: muovi il punto appena passi quello prima.',
+  'mg-rings.nth.1': 'primo',
+  'mg-rings.nth.2': 'secondo',
+  'mg-rings.nth.3': 'terzo',
+  'mg-rings.nth.4': 'quarto',
+  'mg-rings.nth.5': 'quinto',
+  'mg-rings.nth.6': 'sesto',
+  'mg-rings.nth.7': 'settimo',
+  'mg-rings.nth.8': 'ottavo',
+  'mg-rings.nth.9': 'nono',
+  'mg-rings.nth.10': 'decimo',
+
+  'station.lit-ring': 'L’anello rimasto acceso',
+  'disc-ring.title': 'L’anello acceso',
+  'disc-ring.clue': 'Con un drone montato sul banco, la gabbia non è più la stessa.',
+  'disc-ring.story': 'Un anello della gabbia è rimasto acceso. Rocco: «Gino ci passa. Di lato, ma ci passa.»',
+};
