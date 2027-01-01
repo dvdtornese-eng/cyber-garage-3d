@@ -26,8 +26,8 @@ export interface LowFirst {
 
 const ALL: Range = [0, Infinity];
 
-/** Con tutto il Garage in vista un pixel copre circa tanto, in metri. */
-const CELL = 0.06;
+/** Con tutto il Garage in vista un pixel copre circa 6 cm. */
+const CELL = 0.075;
 /** E da dietro una porta lontana. */
 const DOOR_CELL = 0.03;
 

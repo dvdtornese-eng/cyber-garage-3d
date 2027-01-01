@@ -46,7 +46,7 @@ const createOutlook: OutlookFactory = () => {
   buildFurniture(furniture, glow);
   const banners = part('banners', buildBanners, details);
   part('vegetation', (g) => buildVegetation(g, SIMPLE_TREES), details);
-  part('park', (g) => buildPark(g, glow), details);
+  part('park', (g) => buildPark(g, glow, true), details);
   const passersby = part('passersby', buildPassersby, details);
   details.add(
     furniture.mesh(new MeshStandardMaterial({ vertexColors: true })),

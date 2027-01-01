@@ -59,7 +59,7 @@ export interface BakedRoomFiles {
   scale: number;
   /**
    * Fuori delle finestre: dove stanno e quanto è chiaro. Senza `url` si vede l'esterno vero. I vetri modellati nella
-   * stanza (mesh `vetro` e `vetro-satinato`) prendono il posto di `panes`.
+   * stanza (mesh `vetro` e `vetro-satinato`) prendono il posto di `panes` e della fotografia in `url`.
    */
   view?: { url?: string; screened?: boolean; brightness: number; panes: readonly WindowPane[] };
   /** Da dove si prendono i riflessi. */
@@ -143,9 +143,10 @@ export async function bakedRoom(
 
   const objects: Object3D[] = [root];
   const modelled = glass.length > 0;
+  const photo = modelled ? undefined : outside;
   if (view) {
-    if (outside) outside.colorSpace = SRGBColorSpace;
-    const material = new MeshBasicMaterial(outside ? { map: outside } : { color: '#9aa4c4' });
+    if (photo) photo.colorSpace = SRGBColorSpace;
+    const material = new MeshBasicMaterial(photo ? { map: photo } : { color: '#9aa4c4' });
     material.color.multiplyScalar(view.brightness);
     for (const pane of glass) pane.material = material;
     // Le finestre di una stanza in una mesh sola.
@@ -201,7 +202,7 @@ export async function bakedRoom(
   }
   for (const material of baked) material.envMap = reflections;
   // Nella foto dei riflessi basta un vetro chiaro; adesso diventa trasparente.
-  if (!view?.url)
+  if (!photo)
     for (const pane of glass) {
       (pane.material as Material).dispose();
       pane.material = windowGlass(reflections, view?.screened || pane.name === 'vetro-satinato');
@@ -230,7 +231,7 @@ export async function bakedRoom(
     objects: [...objects, rim],
     rim,
     moving,
-    glass: view?.url ? [] : glass,
+    glass: photo ? [] : glass,
     trim,
   };
 }

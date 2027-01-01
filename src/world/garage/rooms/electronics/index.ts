@@ -21,11 +21,12 @@ import type { RoomFactory } from '../../kit';
 const PANE = { width: 2.3, height: 2.03, turn: Math.PI / 2 };
 
 const createElectronics: RoomFactory = async (tools) => {
-  const { objects, rim, trim } = await bakedRoom(tools, {
+  const { objects, rim, trim, glass } = await bakedRoom(tools, {
     model: 'room-electronics',
     light: lightUrl,
     scale: light.scala,
     view: {
+      // La fotografia resta finché la stanza non arriva con i suoi vetri e il suo cortile.
       url: viewUrl,
       brightness: 0.95,
       panes: [-1.95, 1.35].map((z) => ({ ...PANE, at: [-5.42, 2.035, z] as const })),
@@ -73,6 +74,8 @@ const createElectronics: RoomFactory = async (tools) => {
     objects: [...objects, bench, glow, box, slots, spill],
     rim,
     trim,
+    glass,
+    courtyard: true,
     // Illuminano solo i personaggi: dove stanno le lampade vere della stanza.
     lights: [
       { color: '#fff0de', intensity: 5, distance: 7, at: [0, 2.7, -1.9] },
