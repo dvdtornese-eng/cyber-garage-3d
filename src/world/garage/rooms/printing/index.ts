@@ -34,6 +34,9 @@ const createPrinting: RoomFactory = async (tools) => {
         })),
       },
       eye: [-1.2, 1.7, 1.6],
+      gloss: 0.22,
+      contrast: 1.1,
+      tint: '#fbf7ff',
     },
     [screen],
   );

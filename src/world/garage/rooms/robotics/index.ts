@@ -39,6 +39,9 @@ const createRobotics: RoomFactory = async (tools) => {
         })),
       },
       eye: [0, 1.7, 1.6],
+      gloss: 0.24,
+      contrast: 1.25,
+      tint: '#eef6ff',
     },
     [screen, monitor],
   );

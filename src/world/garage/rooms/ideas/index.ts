@@ -70,6 +70,9 @@ const createIdeas: RoomFactory = async (tools) => {
       scale: light.scala,
       view: { brightness: 1.15, panes: [pane(-2.45, true), pane(2.45, false)] },
       eye: [0.6, 1.6, 0.6],
+      gloss: 0.12,
+      contrast: 1.1,
+      tint: '#fffaf0',
     },
     [board],
   );
