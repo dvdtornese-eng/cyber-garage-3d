@@ -276,9 +276,10 @@ export function createScreen(host: HTMLElement, label: string) {
       c.scale(1.5, 1.5);
       drone(c, 0, 0, view.thrusting, view.spin, (GROUND - py(flight.y)) / 1.5);
       c.restore();
-      gauge(c, 24, view.names[0], flight.y, FIELD.height, null);
-      gauge(c, W - 36, view.names[1], Math.max(0, -flight.vy), level.maxDown * 2, level.maxDown);
-      if (level.battery) gauge(c, 90, view.names[2], flight.fuel, level.battery, null);
+      // Le barre stanno tutte a destra: a sinistra il drone parte.
+      gauge(c, W - 108, view.names[0], flight.y, FIELD.height, null);
+      gauge(c, W - 40, view.names[1], Math.max(0, -flight.vy), level.maxDown * 2, level.maxDown);
+      if (level.battery) gauge(c, W - 176, view.names[2], flight.fuel, level.battery, null);
     },
   };
 }
