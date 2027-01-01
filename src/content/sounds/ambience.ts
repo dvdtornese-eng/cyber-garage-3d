@@ -3,6 +3,7 @@ import type { SoundDefinition } from '../../contracts';
 import ambienceBirds from '../../assets/audio/ambience-birds.mp3?url';
 import ambienceWater from '../../assets/audio/ambience-water.mp3?url';
 import ambienceRoom from '../../assets/audio/ambience-room.mp3?url';
+import ambienceRadio from '../../assets/audio/ambience-radio.mp3?url';
 
 export default [
   {
@@ -31,6 +32,17 @@ export default [
     id: 'ambience-room',
     channel: 'ambience',
     url: ambienceRoom,
+    loop: true,
+    credit: {
+      author: 'original',
+      license: 'original',
+      source: 'https://github.com/dvdtornese-eng/cyber-garage-3d/blob/main/scripts/audio/ambience.mjs',
+    },
+  },
+  {
+    id: 'ambience-radio',
+    channel: 'ambience',
+    url: ambienceRadio,
     loop: true,
     credit: {
       author: 'original',
