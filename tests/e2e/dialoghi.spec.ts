@@ -58,6 +58,8 @@ const outside = (page: Page, id: string) =>
 
 for (const area of ['campus', 'garage']) {
   test(`${area}: chi parla resta in vista, a tre grandezze di schermo`, async ({ page }) => {
+    // Cinque secondi a persona.
+    test.slow();
     const problems: string[] = [];
     page.on('pageerror', (error) => problems.push(error.message));
     // Uno shader che non compila si vede solo in console.
@@ -118,7 +120,8 @@ for (const area of ['campus', 'garage']) {
           await page.screenshot({ path: `${PHOTOS}/${area}-${id}.png` });
         }
         await page.keyboard.press('Escape');
-        await expect(page.locator('.cg-dialogue')).toBeHidden();
+        // Nascosto non basta: finché la finestra non è tolta, un'altra non si apre.
+        await expect(page.locator('.cg-dialogue')).toHaveCount(0);
       });
     }
     expect(problems).toEqual([]);
