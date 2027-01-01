@@ -1,6 +1,6 @@
 import type { PerspectiveCamera, Scene } from 'three';
 import type { SoundCue } from './audio';
-import type { Id, TextKey } from './common';
+import type { Id, TextKey, Vec3 } from './common';
 import type { Condition } from './conditions';
 import type { ModelScope } from './runtime';
 
@@ -23,6 +23,15 @@ export interface MinigameDefinition {
   better: 'high' | 'low';
   /** Per esempio la pallina da trovare. */
   requires?: readonly Condition[];
+  /** Si gioca camminando nel posto vero: il gioco non copre il mondo e riceve `walker`. */
+  walk?: boolean;
+}
+
+/** Ciò che serve a un gioco «a piedi». E e gli altri tasti li ascolta lui, su `window`. */
+export interface Walker {
+  /** Dove si è, dove si guarda (radianti, 0 = verso +Z) e se si è accovacciati. */
+  here(): { position: Vec3; heading: number; crouched: boolean };
+  photo(from: Vec3, to: Vec3, width: number, height: number): HTMLCanvasElement;
 }
 
 /** Ciò che resta di un minigioco. Esiste da quando lo si è trovato. */
@@ -53,6 +62,8 @@ export interface MinigameContext {
   /** Dove disegnare se non c'è una scena, e dove ascoltare mouse e tasti. */
   host: HTMLElement;
   models: ModelScope;
+  /** Solo nei giochi «a piedi». */
+  walker?: Walker;
   t(key: TextKey, values?: Readonly<Record<string, string | number>>): string;
   sound(cue: SoundCue): void;
   /** Riga in basso, letta anche dai lettori di schermo. */

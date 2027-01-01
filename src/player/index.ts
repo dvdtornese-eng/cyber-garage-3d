@@ -28,7 +28,7 @@ import { frameSpeaker, type Framing } from './framing';
 import { profiles, type Profile } from './obstacles';
 import { inside, occluders } from './occluders';
 import { createOverview } from './overview';
-import { REACH as CLEAR, seeThrough, thinScene } from './see-through';
+import { REACH as CLEAR, seeThrough, thinScene } from '../rendering/see-through';
 import { glance, type Glance } from './stations';
 
 const WALK = 2.2;
@@ -523,6 +523,8 @@ const createPlayer: SystemFactory = (game) => {
       velocity.x = velocity.z = blend = stride = sinceSave = 0;
       avatar.root.position.set(...feet);
       avatar.root.rotation.y = heading;
+      // Il nome serve a toglierlo dalle foto (Game.snapshot).
+      avatar.root.name = 'player';
       instance.scene.add(avatar.root);
       follow(0);
       arriving = true;

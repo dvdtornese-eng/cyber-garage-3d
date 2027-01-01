@@ -1,7 +1,7 @@
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, ShaderLib } from 'three';
 import { describe, expect, it } from 'vitest';
 import { withSurfaces } from '../../src/rendering/surfaces';
-import { seeThrough, thin, thinScene } from '../../src/player/see-through';
+import { seeThrough, thin, thinScene } from '../../src/rendering/see-through';
 
 /** Il programma come lo riceve `onBeforeCompile`, prima che three.js sostituisca gli `#include`. */
 const program = () => ({

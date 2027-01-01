@@ -2,6 +2,7 @@
 // Il gioco vive nel riquadro (o nella sua scena); tutto ciò che sta intorno è uguale per tutti.
 
 import './shell.css';
+import { Vector3 } from 'three';
 import {
   meetsAll,
   newMinigame,
@@ -12,6 +13,7 @@ import {
   type MinigameResult,
   type ModelScope,
   type TextKey,
+  type Walker,
 } from '../../contracts';
 import { key, make } from './dom';
 import { createTones } from './tone';
@@ -25,6 +27,8 @@ export interface ShellOptions {
   /** Il livello chiesto (da 0); assente: il primo non ancora vinto. */
   level?: number | undefined;
   onExit(): void;
+  /** La finestra si fa da parte, per i giochi «a piedi». */
+  onWalk?(): void;
 }
 
 export function createShell(host: HTMLElement, options: ShellOptions) {
@@ -65,6 +69,23 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
     levelName.textContent = t('mg.level', { n: level + 1, total: levels });
     record.textContent = recordText(level);
   }
+
+  let crouched = false;
+  const offPosture = definition.walk
+    ? game.events.on('player:posture', ({ posture }) => (crouched = posture === 'crouch'))
+    : undefined;
+  const heading = new Vector3();
+  const walker: Walker = {
+    here() {
+      game.camera.getWorldDirection(heading);
+      return {
+        position: game.locate({ kind: 'player' }) ?? [0, 0, 0],
+        heading: Math.atan2(heading.x, heading.z),
+        crouched,
+      };
+    },
+    photo: (from, to, width, height) => game.snapshot(from, to, width, height),
+  };
 
   function stop(): void {
     run?.dispose();
@@ -152,6 +173,7 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
     surface.setAttribute('aria-label', t(definition.ruleKey));
     view.replaceChildren(surface);
     surface.focus();
+    if (definition.walk) options.onWalk?.();
     let over = false;
     const playing = level;
     begin(surface, {
@@ -173,6 +195,7 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
       calm: game.save.state.settings.calm,
       reducedMotion: game.reducedMotion,
       seed: Math.floor(Math.random() * 0x7fffffff),
+      ...(definition.walk ? { walker } : {}),
       host: surface,
       models,
       t,
@@ -192,6 +215,8 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
 
   /** Dietro la regola si vede già la scena, ferma: si capisce a che cosa si gioca. */
   function preview(card: HTMLElement): void {
+    // Un gioco a piedi non ha scena sua: dietro c'è il mondo.
+    if (definition.walk) return view.replaceChildren(card);
     const scene = make('div', 'mg-surface mg-preview');
     scene.inert = true;
     view.replaceChildren(scene, card);
@@ -256,7 +281,8 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
     // Il record sta già in alto: qui si dice solo quando è nuovo.
     if (outcome.record && progress().plays > 1) words.append(make('p', '', t('mg.new-record')));
     if (last) words.append(make('p', '', t('mg.all-done')));
-    primary.focus();
+    // A piedi il fuoco resta al mondo: le frecce continuano a far camminare.
+    if (!definition.walk) primary.focus();
   }
 
   /** Il motore aggiorna le proporzioni solo al ridimensionamento: la scena nata dopo le prende da qui. */
@@ -281,6 +307,7 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
     },
     dispose(): void {
       window.removeEventListener('resize', fit);
+      offPosture?.();
       stop();
       tones.dispose();
       root.remove();
