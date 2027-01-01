@@ -12,6 +12,8 @@ export const CHAIRS = [
   [2, -4.35],
 ] as const;
 export const CHAIR_RADIUS = 0.3;
+/** Le cuffie sul loro supporto, sulla prima scrivania. */
+export const HEADPHONES = [DESKS[0].x + 0.92, -5.45] as const;
 /** La parete delle mappe è quella a ovest. */
 export const WALL_MAP = { x: -4.95, y: 1.75, z: 0, w: 5.6, h: 2.1 };
 export const SOFA = { x: -2, z: 5.2, w: 2.6, d: 0.9 };
@@ -71,6 +73,18 @@ export default {
       ...soon('code-desk', [-1.7, 0, -5.1], 2, 1.7),
       availability: 'ready',
       actions: [{ labelKey: 'vibe.open', kind: 'activity', activityId: 'vibe-coding' }],
+    },
+    {
+      id: 'headphones',
+      labelKey: 'station.headphones',
+      position: [HEADPHONES[0], 0, HEADPHONES[1] + 0.55],
+      radius: 0.8,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'not', condition: { kind: 'discovered', discoveryId: 'le-cuffie-dello-studio' } }],
+      actions: [
+        { labelKey: 'action.wear-headphones', kind: 'discover', discoveryId: 'le-cuffie-dello-studio' },
+      ],
     },
   ],
   npcIds: ['amal-studio'],

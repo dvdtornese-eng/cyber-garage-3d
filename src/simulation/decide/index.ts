@@ -15,7 +15,7 @@ export type Choice = {
 };
 
 export type DecideState = {
-  /** La scena sul banco: 'plant' un vaso con il suo sensore, 'instrument' il solo strumento. */
+  /** La scena sul banco: 'plant' il vaso con il sensore, 'hook', 'plan' e 'bag' le cose dei favori. */
   look: string;
   readings: Reading[];
   choices: Choice[];

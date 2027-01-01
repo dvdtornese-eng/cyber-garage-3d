@@ -28,6 +28,8 @@ export const DESKS = [-1, 0, 1].map((side) => {
 });
 /** Fila degli armadi dei server. */
 export const RACKS = { x: 0.7, z: 3.62, step: 0.94, count: 5 };
+/** L'armadio che lampeggia a parole, col cartello della legenda sopra. */
+export const SIGNAL = [RACKS.x, RACKS.z - 0.39] as const;
 
 export default {
   id: 'network',
@@ -65,6 +67,16 @@ export default {
       highlightNode: 'network-bench',
       availability: 'ready',
       actions: [{ labelKey: 'net.open', kind: 'activity', activityId: 'network-safety' }],
+    },
+    {
+      id: 'server-lights',
+      labelKey: 'station.server-lights',
+      position: [SIGNAL[0], 0, SIGNAL[1] - 0.6],
+      radius: 1.1,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'not', condition: { kind: 'discovered', discoveryId: 'le-luci-dei-server' } }],
+      actions: [{ labelKey: 'action.watch-lights', kind: 'discover', discoveryId: 'le-luci-dei-server' }],
     },
   ],
   npcIds: ['miro-rete'],
