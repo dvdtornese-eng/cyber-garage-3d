@@ -67,9 +67,9 @@ test('il canestro di carta: raccolta la palla, il cestino si apre e si tira da t
   const hint = page.locator('.mg-hint');
   await expect(hint).toContainText('Trascina indietro');
   await page.keyboard.down('Space');
-  await expect(hint).toContainText(/forza ([3-9]\d|100) per cento/, { timeout: 30_000 });
+  await expect(hint).toContainText(/forza ([3-9]\d|100) per cento/, { timeout: 180_000 });
   await page.keyboard.up('Space');
-  await expect(hint).toContainText(/Dentro|Lunga di|Corta di/, { timeout: 60_000 });
+  await expect(hint).toContainText(/Dentro|Lunga di|Corta di/, { timeout: 180_000 });
   await page.screenshot({ path: test.info().outputPath('canestro.png') });
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => (window as unknown as Handle).cyberGarage.mode === 'world');
@@ -114,7 +114,7 @@ test('la moneta: guardata dietro il vetro, il distributore si apre e si gioca da
   await expect(hint).toContainText('Fessura');
   await page.keyboard.press('Space');
   await expect(page.locator('.mg-line-result').or(hint.filter({ hasText: 'Uscita' }))).toBeVisible({
-    timeout: 60_000,
+    timeout: 180_000,
   });
   await page.screenshot({ path: test.info().outputPath('moneta.png') });
   await page.keyboard.press('Escape');

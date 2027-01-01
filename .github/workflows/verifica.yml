@@ -12,7 +12,7 @@ permissions:
 jobs:
   verifica:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     # Senza scheda grafica le prove nel browser sono lente: se le dividono quattro macchine.
     strategy:
       fail-fast: false

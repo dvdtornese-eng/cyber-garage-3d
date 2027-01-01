@@ -2,9 +2,11 @@
 
 import {
   AdditiveBlending,
+  type BufferGeometry,
   Group,
   Mesh,
   MeshBasicMaterial,
+  type MeshStandardMaterial,
   PlaneGeometry,
   Sprite,
   SpriteMaterial,
@@ -13,6 +15,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import lightUrl from '../../../../assets/rooms/electronics-light.webp?url';
 import light from '../../../../assets/rooms/electronics-light.json';
 import { LED_BENCH, POWER_BOX } from '../../../../content/rooms/garage-electronics';
+import { leafCard } from '../../../campus/furniture-pergola';
+import { canvasTexture } from '../../../campus/kit';
 import { bakedRoom } from '../../baked-room';
 import type { RoomFactory } from '../../kit';
 
@@ -28,6 +32,13 @@ const createElectronics: RoomFactory = async (tools) => {
     contrast: 1.3,
     tint: '#fff6ea',
   });
+
+  // Il rampicante del cortile: nel modello ci sono le schede, le foglie si disegnano qui.
+  const ivy = objects[0]!.getObjectByName('vertici-cortile-foglie') as Mesh<
+    BufferGeometry,
+    MeshStandardMaterial
+  >;
+  ivy.material.map = canvasTexture(256, 256, leafCard);
 
   // Alone del LED acceso sulla basetta.
   const glow = new Sprite(

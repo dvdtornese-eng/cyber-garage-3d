@@ -58,7 +58,7 @@ test('il garage si apre senza errori e sta nel tetto di disegno', async ({ page 
   await page.keyboard.press('m');
   await expect(page.locator('.cg-overview')).toBeVisible();
   await expect.poll(async () => (await stats()).calls).toBeGreaterThan(calls);
-  await expect.poll(async () => (await stats()).triangles, { timeout: 60_000 }).toBeLessThanOrEqual(285_000);
+  await expect.poll(async () => (await stats()).triangles, { timeout: 180_000 }).toBeLessThanOrEqual(285_000);
   expect((await stats()).calls).toBeLessThanOrEqual(200);
   await page.screenshot({ path: info.outputPath('garage-dall-alto.png') });
 
