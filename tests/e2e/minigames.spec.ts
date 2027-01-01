@@ -51,7 +51,8 @@ test('i minigiochi: si trovano, si vince da tastiera, si esce senza lasciare nie
     }).observe(document.querySelector('.mg-hint')!, { childList: true, characterData: true, subtree: true });
   });
   await page.getByRole('button', { name: 'Comincia' }).press('Enter');
-  await expect(hint).toHaveText('Tocca a te: clic o frecce.');
+  await expect(hint).toHaveText('Tocca a te.');
+  await expect(page.getByRole('button', { name: 'Fammela rivedere' })).toBeVisible();
   const arrows: Record<string, string> = {
     sole: 'ArrowUp',
     goccia: 'ArrowRight',
@@ -79,7 +80,7 @@ test('i minigiochi: si trovano, si vince da tastiera, si esce senza lasciare nie
   expect(board.triangles).toBeLessThan(100_000);
   await shot('cavi');
   // Con uno spinotto in mano Esc lo rimette: il gioco resta aperto.
-  await page.getByRole('button', { name: 'Comincia' }).press('Enter');
+  await page.keyboard.press('Enter');
   await expect(hint).toContainText('in mano');
   await page.keyboard.press('Escape');
   await expect(hint).toContainText('Cavi intrecciati');
@@ -93,7 +94,7 @@ test('i minigiochi: si trovano, si vince da tastiera, si esce senza lasciare nie
   await play('soft-landing');
   await page.getByRole('button', { name: 'Comincia' }).press('Enter');
   await page.keyboard.down('Space');
-  await expect(hint).toContainText(/Il drone va avanti|Quota/);
+  await expect(hint).toContainText(/Il drone va avanti|piazzola/);
   await page.keyboard.up('Space');
   await shot('atterraggio');
   await page.keyboard.press('Escape');

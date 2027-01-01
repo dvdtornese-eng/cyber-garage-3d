@@ -20,7 +20,7 @@ export const LEVELS: readonly Board[] = [
 ];
 
 /** Dopo queste mosse oltre il minimo si indica un tasto giusto. */
-export const HELP_AFTER = 20;
+export const HELP_AFTER = 8;
 
 export const count = (bits: number): number => {
   let n = 0;

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   count,
   createGame,
+  HELP_AFTER,
   helpAt,
   LEVELS,
   press,
@@ -38,6 +39,10 @@ describe('Spegni le spie', () => {
     expect(count(touched(LEVELS[0]!, 0))).toBe(3);
     expect(count(touched(LEVELS[0]!, 4))).toBe(5);
     expect(touched(LEVELS[0]!, 2) & (1 << 3)).toBe(0);
+  });
+
+  it('l’aiuto arriva dopo otto mosse in più', () => {
+    expect(HELP_AFTER).toBe(8);
   });
 
   it('lo stesso seme dà la stessa partita', () => {

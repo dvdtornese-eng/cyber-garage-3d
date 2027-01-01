@@ -54,10 +54,8 @@ const create: ShellFactory = (context) => {
   let shown = 0;
   let lit: { signal: number; left: number } | null = null;
 
-  if (calm)
-    visor.side.append(
-      key(t('mg-byte.replay'), 'replay', () => listen(t('mg-byte.watch')), 'mg-replay cg-btn'),
-    );
+  // Sempre a portata: rivedere non costa niente e si continua da dove si era.
+  visor.side.append(key(t('mg-byte.replay'), 'replay', () => listen(t('mg-byte.watch')), 'mg-replay cg-btn'));
 
   const drawTicks = () =>
     // I disegni dei passi: sempre senza fretta, e dopo tre sbagli.

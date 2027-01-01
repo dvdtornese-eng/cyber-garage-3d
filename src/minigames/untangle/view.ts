@@ -245,6 +245,19 @@ export function createBoardScene(
     return { sheath, light, sign };
   });
 
+  /** Con uno spinotto in mano, un anello su ogni presa libera. */
+  const free = keep(new THREE.TorusGeometry(0.054, 0.007, 10, 36));
+  const freePaint = keep(
+    new THREE.MeshBasicMaterial({ color: 0x9fe8ff, toneMapped: false, depthTest: false }),
+  );
+  const rings = sockets.map((s) => {
+    const ring = new THREE.Mesh(free, freePaint);
+    ring.position.set(s.x, s.y, 0.03);
+    ring.renderOrder = 3;
+    ring.visible = false;
+    scene.add(ring);
+    return ring;
+  });
   /** Anello che dice dove si è, e anello dell'aiuto. */
   const cursor = mesh(
     new THREE.TorusGeometry(0.058, 0.006, 10, 44),
@@ -329,6 +342,14 @@ export function createBoardScene(
       plugs[plug]!.position.set(x, y, PLUG_Z + (lifted ? 0.07 : 0));
     },
     wire,
+    /** Accende l'anello di una presa libera. */
+    open(socket: number, on: boolean): void {
+      rings[socket]!.visible = on;
+    },
+    /** La grandezza degli anelli delle prese libere: pulsano. */
+    pulse(size: number): void {
+      for (const ring of rings) ring.scale.setScalar(size);
+    },
     /** Inquadra tutto il quadro con le proporzioni dello schermo. */
     frame(): void {
       const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));

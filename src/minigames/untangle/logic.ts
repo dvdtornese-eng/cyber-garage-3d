@@ -83,6 +83,38 @@ export function move(at: readonly number[], plug: number, socket: number): numbe
   return next;
 }
 
+export interface Tip {
+  plug: number;
+  socket: number;
+}
+
+/**
+ * Lo spostamento da consigliare, verso una presa libera: quello che lascia meno incroci. Se nessuno migliora,
+ * uno che riporta uno spinotto dov'era quando il quadro era a posto. `only` limita allo spinotto in mano.
+ */
+export function suggest(
+  { sockets, cables, solution }: Puzzle,
+  at: readonly number[],
+  only?: number,
+): Tip | null {
+  let best = total(crossingsOf(sockets, at, cables));
+  if (best === 0) return null;
+  let tip: Tip | null = null;
+  const plugs = only === undefined ? at.map((_, plug) => plug) : [only];
+  for (const plug of plugs)
+    sockets.forEach((_, socket) => {
+      if (at.includes(socket)) return;
+      const left = total(crossingsOf(sockets, move(at, plug, socket), cables));
+      if (left < best) {
+        best = left;
+        tip = { plug, socket };
+      }
+    });
+  if (tip) return tip;
+  const plug = plugs.find((p) => at[p] !== solution[p]);
+  return plug === undefined ? null : { plug, socket: solution[plug]! };
+}
+
 /** La presa più vicina andando in una direzione; se non ce n'è, quella di partenza. */
 export function neighbour(sockets: readonly Point[], from: number, dx: number, dy: number): number {
   let best = from;
