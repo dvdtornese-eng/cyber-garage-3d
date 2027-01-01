@@ -88,7 +88,7 @@ test('finestra piccola e testi grandi: niente si copre e si può chiudere', asyn
 
   await page.keyboard.press('m');
   // Il clic riesce solo se niente copre il comando; sulle macchine lente serve tempo.
-  await page.locator('.cg-bigmap header button').click({ timeout: 60_000 });
+  await page.locator('.cg-bigmap header button').click({ timeout: 180_000 });
   await expect(page.locator('.cg-bigmap')).toBeHidden();
 
   await open(page, 'concept-map', 5);

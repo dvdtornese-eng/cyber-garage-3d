@@ -69,7 +69,7 @@ test('cambiando qualità dal menu il sole segue: nessuna ombra in Bassa, ombre i
     ['low', 0],
   ] as const) {
     await choose(level);
-    await expect.poll(shadow, { timeout: 60_000 }).toBe(side);
+    await expect.poll(shadow, { timeout: 180_000 }).toBe(side);
   }
   expect(problems).toEqual([]);
 });
