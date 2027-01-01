@@ -790,7 +790,8 @@ function instances(
   world.add(mesh);
 }
 
-export function buildVegetation(world: Group): void {
+/** `beyond`: quota Z oltre la quale bastano gli alberi semplici; serve a chi guarda da lontano, dalle finestre. */
+export function buildVegetation(world: Group, beyond = Infinity): void {
   const sheet = leafSheet();
   const material = foliageMaterial(sheet);
   const rand = random(1103515);
@@ -804,14 +805,15 @@ export function buildVegetation(world: Group): void {
 
   // Alberi: le tre varianti si alternano.
   const trees: Spot[][] = [[], [], []];
+  /** Fuori dai confini: un anello rado di alberi che chiude la vista. */
+  const outside: Spot[] = [];
   layout.trees.forEach(([x, z, scale], i) =>
-    trees[i % 3]!.push({ x, z, scale, turn: turn(), color: green() }),
+    (z > beyond ? outside : trees[i % 3]!).push({ x, z, scale, turn: turn(), color: green() }),
   );
   TREES.forEach((spec, i) => instances(world, tree(spec, 104729 * (i + 1)), material, trees[i]!, 'cast'));
 
-  // Fuori dai confini: un anello rado di alberi che chiude la vista.
-  const outside: Spot[] = [];
-  while (outside.length < 34) {
+  const ring = outside.length + 34;
+  while (outside.length < ring) {
     const x = (rand() - 0.5) * 110;
     const z = (rand() - 0.5) * 110;
     if (Math.max(Math.abs(x), Math.abs(z)) < 32 || (Math.abs(x) < 17 && z < 0)) continue;
@@ -895,6 +897,7 @@ export function buildVegetation(world: Group): void {
   instances(world, grass(), material, grasses, 'receive');
   instances(world, bloom(), foliageMaterial(sheet, true), blooms, 'receive');
 
+  if (beyond < Infinity) return ironwork(world);
   // Foglie cadute: sotto le chiome e spinte contro i muretti.
   const dry = ['#ffffff', '#f2d27a', '#d9915a', '#b9a15c', '#a87448'].map((c) => new Color(c));
   const litter: Spot[] = [];

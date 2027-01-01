@@ -59,7 +59,7 @@ function hit(x: number, z: number, dx: number, dz: number, c: Collider): number 
 /**
  * Quanto la camera può allontanarsi in orizzontale dal giocatore, nella direzione (dx, dz).
  * `area.colliders`: solo gli ostacoli alti.
- * `walls`: al chiuso non si esce dalle pareti.
+ * `walls`: al chiuso non si esce dalle pareti. `margin`: quanto prima degli arredi ci si ferma.
  */
 export function clearance(
   x: number,
@@ -68,9 +68,10 @@ export function clearance(
   dz: number,
   area: Pick<AreaDefinition, 'bounds' | 'colliders'>,
   walls: boolean,
+  margin = MARGIN,
 ): number {
   let best = Infinity;
-  for (const c of area.colliders) best = Math.min(best, hit(x, z, dx, dz, c) - (c.wall ? 0 : MARGIN));
+  for (const c of area.colliders) best = Math.min(best, hit(x, z, dx, dz, c) - (c.wall ? 0 : margin));
   if (walls) {
     const { min, max } = area.bounds;
     if (dx !== 0) best = Math.min(best, ((dx > 0 ? max[0] + WALL : min[0] - WALL) - x) / dx);
@@ -79,3 +80,43 @@ export function clearance(
   // Mai del tutto sopra la testa: guardando a piombo l'inquadratura ruoterebbe a caso.
   return Math.max(0.3, best);
 }
+
+/** Raggi di lato con cui la camera si accorge di un ostacolo prima di trovarselo davanti, in radianti. */
+const WHISKERS = [-0.55, -0.4, -0.27, -0.14, 0.14, 0.27, 0.4, 0.55];
+const WIDEST = 0.68;
+/** Il poco che resta fra la camera e un arredo quando proprio lo sfiora. */
+const SKIN = 0.12;
+
+export interface Arm {
+  /** Distanza a cui conviene andare. */
+  soft: number;
+  /** Oltre, la camera entrerebbe in qualcosa. */
+  hard: number;
+}
+
+/** Quanto può stare lontana la camera che guarda verso `yaw`. Scrive in `out`: si chiama a ogni fotogramma. */
+export function armLength(
+  out: Arm,
+  x: number,
+  z: number,
+  yaw: number,
+  wanted: number,
+  area: Pick<AreaDefinition, 'bounds' | 'colliders'>,
+  walls: boolean,
+): Arm {
+  const dx = -Math.sin(yaw);
+  const dz = -Math.cos(yaw);
+  out.hard = Math.min(wanted, clearance(x, z, dx, dz, area, walls, SKIN));
+  let soft = Math.min(wanted, clearance(x, z, dx, dz, area, walls));
+  for (const offset of WHISKERS) {
+    const free = clearance(x, z, -Math.sin(yaw + offset), -Math.cos(yaw + offset), area, walls);
+    // Più il raggio è di lato, meno pesa: l'avvicinamento comincia piano e cresce.
+    if (free < wanted) soft = Math.min(soft, free + ((wanted - free) * Math.abs(offset)) / WIDEST);
+  }
+  out.soft = soft;
+  return out;
+}
+
+/** Un passo verso `arm.soft`: svelto a stringere, calmo ad allargare, mai oltre `arm.hard`. */
+export const approach = (reach: number, arm: Arm, delta: number): number =>
+  Math.min(arm.hard, reach + (arm.soft - reach) * damp(arm.soft < reach ? 12 : 3, delta));

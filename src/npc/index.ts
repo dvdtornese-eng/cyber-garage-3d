@@ -25,6 +25,7 @@ import {
   type Vec3,
 } from '../contracts';
 import { gaitScale, gaitSpeed } from '../animation/gait';
+import { crossfade, takeOver } from '../animation/crossfade';
 import { allowForPoses } from '../animation/pose-bounds';
 import { figureRanges, type Range } from '../rendering/coarse';
 import { STYLES } from '../content/npcs/garage';
@@ -59,8 +60,9 @@ import {
   type Manners,
 } from './logic/social';
 
-/** Più vicino di così, chi cammina si ferma e lascia passare. */
+/** Più vicino di così, chi cammina si ferma e lascia passare; riparte solo quando c'è un po' di spazio. */
 const PERSONAL_SPACE = 0.9;
+const ROOM_AGAIN = 1.15;
 const FADE = 0.25;
 const TURN_SPEED = 8;
 const HEARTBEAT = 60;
@@ -98,6 +100,8 @@ interface Character {
   waveLeft: number;
   /** Tempo non ancora applicato, per chi è lontano o fuori vista. */
   pending: number;
+  /** Fermo per lasciar passare il giocatore. */
+  waiting: boolean;
   /** Sosta con un collega incrociato per strada. */
   meetLeft: number;
   meetWith: Id | null;
@@ -193,6 +197,7 @@ export default ((game) => {
     if (!c) return;
     // Chi era fuori vista ha lo scheletro fermo, magari ancora in piedi: si mette in posa subito.
     c.gaze?.restore();
+    if (c.playing) crossfade(c.actions, c.playing, FADE, FADE);
     c.mixer.update(FADE);
     c.root.updateMatrixWorld(true);
     const bone = c.root.getObjectByName('head');
@@ -256,8 +261,7 @@ export default ((game) => {
   function play(c: Character, name: CharacterAnimation | 'sit-talk'): void {
     const action = c.actions.get(name) ?? c.actions.get(name === 'sit-talk' ? 'sit' : 'idle');
     if (!action || action === c.playing) return;
-    action.reset().fadeIn(FADE).play();
-    c.playing?.fadeOut(FADE);
+    takeOver(action, c.playing === null);
     c.playing = action;
   }
 
@@ -354,7 +358,9 @@ export default ((game) => {
     c.pending = 0;
 
     const sitting = c.walker.animation === 'sit';
-    const inTheWay = c.walker.animation === 'walk' && distance < PERSONAL_SPACE;
+    const inTheWay: boolean =
+      c.walker.animation === 'walk' && distance < (c.waiting ? ROOM_AGAIN : PERSONAL_SPACE);
+    c.waiting = inTheWay;
     if (!talking) meet(c);
     const partner = c.meetLeft > 0 ? characters.get(c.meetWith!) : undefined;
     let animation: CharacterAnimation | 'sit-talk';
@@ -388,6 +394,7 @@ export default ((game) => {
     // Fuori vista lo scheletro resta fermo: riprende da dove era quando torna inquadrato.
     if (!seen) return;
     c.gaze?.restore();
+    if (c.playing) crossfade(c.actions, c.playing, elapsed, FADE);
     c.mixer.update(elapsed);
     // Chi ascolta guarda da dove sta la camera del dialogo.
     c.gaze?.apply(elapsed, talking ? (game.camera?.position ?? null) : null);
@@ -469,6 +476,7 @@ export default ((game) => {
             memory: memoryOf(npc.id),
             waveLeft: 0,
             pending: 0,
+            waiting: false,
             meetLeft: 0,
             meetWith: null,
             metAt: -MEET_GAP,
