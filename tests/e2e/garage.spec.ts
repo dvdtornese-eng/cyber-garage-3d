@@ -182,3 +182,49 @@ test('in qualità alta il sole non brucia le superfici chiare di Stampa 3D', asy
   });
   expect(burnt).toBeLessThan(0.005);
 });
+
+test('una foto scattata verso un altro lato mostra la stanza oltre la porta e lascia la visuale dov’era', async ({
+  page,
+}) => {
+  await page.goto('/apps/cyber-garage-3d/?debug');
+  await page.getByRole('button', { name: 'Nuova partita' }).click();
+  await expect(page.getByText('Preparo l’ambiente…')).toBeHidden();
+  const result = await page.evaluate(async () => {
+    type Point = [number, number, number];
+    const { cyberGarage: game } = window as unknown as {
+      cyberGarage: Handle['cyberGarage'] & {
+        camera: { matrixWorld: { elements: number[] } };
+        renderer: { render(scene: Scene): void };
+        snapshot(from: Point, to: Point, width: number, height: number): HTMLCanvasElement;
+      };
+    };
+    const done = { activityVersion: 1, simulationVersion: 1, completed: true, completedModules: [] };
+    game.save.update((draft) =>
+      Object.assign(draft.activities, {
+        'led-circuit': { ...done, completionMode: {}, current: null, checkpoint: null },
+      }),
+    );
+    // In Officina, rivolti alla piazza: Robotica sta alle spalle.
+    await game.enter(game.content.areas.get('garage')!, { position: [0, 0, 3], heading: 0 });
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    const robotics = game.area.instance.scene.getObjectByName('room-robotics')!;
+    const view = () => game.camera.matrixWorld.elements.map((value) => value.toFixed(4)).join();
+    const before = { shown: robotics.visible, view: view() };
+    const { render } = game.renderer;
+    let inPhoto = false;
+    game.renderer.render = function (...args) {
+      inPhoto ||= robotics.visible;
+      return render.apply(this, args);
+    };
+    const photo = game.snapshot([0, 1.6, 3], [5.5, 1.5, -12], 60, 40);
+    game.renderer.render = render;
+    return {
+      before: before.shown,
+      inPhoto,
+      after: robotics.visible,
+      still: view() === before.view,
+      size: [photo.width, photo.height],
+    };
+  });
+  expect(result).toEqual({ before: false, inPhoto: true, after: false, still: true, size: [60, 40] });
+});

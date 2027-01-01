@@ -28,7 +28,7 @@ import { frameSpeaker, type Framing } from './framing';
 import { profiles, type Profile } from './obstacles';
 import { inside, occluders } from './occluders';
 import { createOverview } from './overview';
-import { REACH as CLEAR, seeThrough, thinScene } from './see-through';
+import { REACH as CLEAR, seeThrough, thinScene } from '../rendering/see-through';
 import { glance, type Glance } from './stations';
 
 const WALK = 2.2;

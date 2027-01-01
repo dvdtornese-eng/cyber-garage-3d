@@ -42,8 +42,8 @@ import {
 } from '../rendering/quality';
 import { createEnvironments, createPhotographer } from '../rendering/environment';
 import { createFinish, type Finish } from '../rendering/finish';
+import { seeThrough } from '../rendering/see-through';
 import { loadSurfaces } from '../rendering/surfaces';
-import { seeThrough } from '../player/see-through';
 import { button, el, openDialog } from './dom';
 import { standingBy } from './places';
 
@@ -497,20 +497,31 @@ export class Game implements GameContext {
     const context = photo.getContext('2d');
     if (!this.area || !context) return photo;
     const { domElement } = this.renderer;
-    const camera = new PerspectiveCamera(45, domElement.width / domElement.height, 0.1, this.camera.far);
+    const { camera } = this;
+    const { instance } = this.area;
+    // Scatta la telecamera di gioco, spostata per un istante: è da lei che l'area decide quali stanze e quale
+    // esterno disegnare.
+    const before = new PerspectiveCamera().copy(camera, false);
     camera.position.set(...from);
     camera.lookAt(...to);
+    camera.fov = 45;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    instance.update?.(0);
     // Chi guarda la foto non deve trovarci il proprio avatar.
-    const me = this.area.instance.scene.getObjectByName('player');
+    const me = instance.scene.getObjectByName('player');
     const shown = me?.visible ?? false;
     if (me) me.visible = false;
     // Il diradamento di ciò che copre il giocatore vale per la telecamera di gioco, non per la foto.
     const thinning = seeThrough.value.w;
     seeThrough.value.w = 0;
     // Disegnata sulla tela di gioco e copiata subito: il fotogramma dopo la ricopre.
-    this.renderer.render(this.area.instance.scene, camera);
+    this.renderer.render(instance.scene, camera);
     seeThrough.value.w = thinning;
     if (me) me.visible = shown;
+    camera.copy(before, false);
+    camera.updateMatrixWorld();
+    instance.update?.(0);
     const scale = Math.max(width / domElement.width, height / domElement.height);
     const wide = width / scale;
     const high = height / scale;
