@@ -222,13 +222,16 @@ class Cantiere:
         return bpy.context.view_layer.objects.active
 
 
-def serramento(pezzo, u, w, sotto, sopra, montanti=6, nero="#23262b", davanzale=("#c9c2b4", "stone")):
-    """Infisso di una finestra dentro un vano profondo 30 cm: cornice sul muro, telaio, montanti, traverso,
+def serramento(pezzo, u, w, sotto, sopra, montanti=6, nero="#23262b", davanzale=("#c9c2b4", "stone"), minuterie=None):
+    """Infisso di una finestra in un vano profondo 42 cm, con 13 cm fuori dal vetro: cornice sul muro, telaio, montanti, traverso,
     un'anta apribile con maniglia e davanzale. `pezzo(u, y, d, misure, tinta, tipo, ...)` appoggia una scatola
-    alla parete; `d` cresce verso la stanza. Il vetro sta dietro al telaio e non si modella qui."""
+    alla parete; `d` cresce verso la stanza. Il vetro sta dietro al telaio e non si modella qui.
+    `minuterie`: un secondo `pezzo` per guarnizioni, coprifili e anta, se devono stare in una mesh a parte."""
     alto, mezzo = sopra - sotto, (sotto + sopra) / 2
 
-    def cornice(a, b, giu, su, largo, d, fondo, tinta, tipo="metal", r=0.006, sotto_si=True):
+    fine = minuterie or pezzo
+
+    def cornice(a, b, giu, su, largo, d, fondo, tinta, tipo="metal", r=0.006, sotto_si=True, pezzo=pezzo):
         """Quattro profili dentro il rettangolo a..b, giu..su."""
         for x in (a + largo / 2, b - largo / 2):
             pezzo(x, (giu + su) / 2, d, (largo, su - giu, fondo), tinta, tipo, r=r)
@@ -237,7 +240,7 @@ def serramento(pezzo, u, w, sotto, sopra, montanti=6, nero="#23262b", davanzale=
 
     sinistra, destra, base = u - w / 2, u + w / 2, sotto + 0.025
     # Cornice in ferro a filo del muro, che chiude lo spigolo del vano.
-    cornice(sinistra - 0.07, destra + 0.07, base, sopra + 0.07, 0.07, 0.01, 0.02, nero, r=0.004, sotto_si=False)
+    cornice(sinistra - 0.05, destra + 0.05, base, sopra + 0.05, 0.05, 0.01, 0.02, nero, r=0.004, sotto_si=False)
     # Telaio fisso, con il fermavetro più arretrato che fa il secondo gradino.
     cornice(sinistra, destra, base, sopra, 0.085, -0.23, 0.12, nero, r=0.012)
     cornice(sinistra + 0.085, destra - 0.085, base + 0.085, sopra - 0.085, 0.022, -0.262, 0.036, "#3a3f47", r=0)
@@ -249,20 +252,29 @@ def serramento(pezzo, u, w, sotto, sopra, montanti=6, nero="#23262b", davanzale=
         largo = 0.06 if i % 2 == 0 else 0.038
         pezzo(x, mezzo, -0.232, (largo, alto - 0.15, 0.1), nero, "metal", r=0.008)
         # Il coprifilo chiaro davanti al montante prende la luce e ne fa leggere lo spessore.
-        pezzo(x, mezzo, -0.178, (0.012, alto - 0.17, 0.008), "#5b626d", "metal", r=0)
+        fine(x, mezzo, -0.178, (0.012, alto - 0.17, 0.008), "#5b626d", "metal", r=0)
+    # La guarnizione di gomma attorno a ogni specchiatura.
+    campi = [(sinistra + 0.085 + passo * i, sinistra + 0.085 + passo * (i + 1)) for i in range(montanti - 1)]
+    for i, (a, b) in enumerate(campi):
+        for giu, su in ((base + 0.085, traverso - 0.035), (traverso + 0.035, sopra - 0.085)):
+            anta = montanti > 3 and i == 1 and su < traverso
+            dentro = 0.076 if anta else 0.025
+            cornice(a + dentro, b - dentro, giu + (0.055 if anta else 0), su - (0.055 if anta else 0), 0.009, -0.247, 0.012, "#0c0d0f", "paint", r=0, pezzo=fine)
     # L'anta che si apre: un secondo telaio nel campo basso, con maniglia e cerniere.
     if montanti > 3:
         a = sinistra + 0.085 + passo * 1
         b, giu, su = a + passo, base + 0.09, traverso - 0.04
-        cornice(a + 0.026, b - 0.026, giu, su, 0.05, -0.2, 0.07, "#3a3f47", r=0.008)
+        cornice(a + 0.026, b - 0.026, giu, su, 0.05, -0.2, 0.07, "#3a3f47", r=0.008, pezzo=fine)
         maniglia = giu + (su - giu) * 0.46
-        pezzo(b - 0.052, maniglia, -0.158, (0.028, 0.07, 0.016), "#c7ccd4", "metal", r=0.004)
-        pezzo(b - 0.052, maniglia - 0.055, -0.14, (0.022, 0.13, 0.022), "#c7ccd4", "metal", r=0.008)
+        fine(b - 0.052, maniglia, -0.158, (0.028, 0.07, 0.016), "#c7ccd4", "metal", r=0.004)
+        fine(b - 0.052, maniglia - 0.055, -0.14, (0.022, 0.13, 0.022), "#c7ccd4", "metal", r=0.008)
         for y in (giu + 0.16, su - 0.16):
-            pezzo(a + 0.03, y, -0.16, (0.018, 0.09, 0.018), "#8b919c", "metal", r=0.005)
+            fine(a + 0.03, y, -0.16, (0.018, 0.09, 0.018), "#8b919c", "metal", r=0.005)
     # Davanzale: lastra con il bordo arrotondato, che sporge, e la fascia sotto.
     pezzo(u, sotto, -0.085, (w + 0.24, 0.05, 0.43), *davanzale, r=0.016, giri=2)
     pezzo(u, sotto - 0.06, 0.015, (w + 0.14, 0.07, 0.03), nero, "metal", r=0.006)
+    # Fuori, oltre il vetro: la soglia in pietra. Con lo sguancio prolungato la finestra ha spessore anche da lì.
+    fine(u, sotto, -0.36, (w, 0.045, 0.13), "#8f8a80", "stone", r=0.01)
 
 
 class Stanza:
@@ -306,7 +318,7 @@ class Stanza:
                     self.pezzo(lato, (a + b) / 2, 1.15, 0.015, (b - a, 0.035, 0.03), self.NERO, r=0.004)
                     self.pezzo(lato, (a + b) / 2, 1.178, 0.012, (b - a, 0.012, 0.016), self.CIANO, dove=self.luci, r=0)
 
-    def finestra(self, lato, u, w, sotto, sopra, montanti=6, fondo=0.3):
+    def finestra(self, lato, u, w, sotto, sopra, montanti=6, fondo=0.42):
         t, alto = self.lati[lato][0], sopra - sotto
         for s in (-1, 1):
             a = u + s * w / 2
@@ -793,8 +805,24 @@ def spoglia(ob, *tieni):
             ob.data.attributes.remove(ob.data.attributes[nome])
 
 
-def cuoci_stanza(grande, minuti, larghi, accese, uscita, lato, campioni, mobili=()):
-    """Dalla scena illuminata a stanza.glb, luce.png e luce.json. `mobili`: pezzi solo colorati che il gioco muove."""
+def lastre_di_vetro(nome, quadri):
+    """I vetri di un tipo, in una mesh sola: piani senza spessore né materiale, che mette il gioco.
+    Gli angoli di ogni quadro girano in senso antiorario visti dalla stanza."""
+    bm = bmesh.new()
+    for quadro in quadri:
+        bm.faces.new([bm.verts.new(P(*a)) for a in quadro])
+    maglia = bpy.data.meshes.new(nome)
+    bm.to_mesh(maglia)
+    bm.free()
+    ob = bpy.data.objects.new(nome, maglia)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def cuoci_stanza(grande, minuti, larghi, accese, uscita, lato, campioni, mobili=(), vetri={}, parti=()):
+    """Dalla scena illuminata a stanza.glb, luce.png e luce.json. `mobili`: pezzi solo colorati che il gioco muove.
+    `parti`: pezzi fermi con la luce nei vertici, in una mesh a sé (`vertici-<nome>-colori`) che si può non disegnare.
+    `vetri`: nome della mesh (`vetro`, `vetro-satinato`) -> quadri; entrano dopo la cottura, perché non fanno ombra."""
     stendi(grande, larghi, 0.0012 if lato > 1024 else 0.002)
     senza_metallo(grande)
     senza_metallo(minuti)
@@ -802,8 +830,11 @@ def cuoci_stanza(grande, minuti, larghi, accese, uscita, lato, campioni, mobili=
     bpy.context.scene.cycles.samples = campioni * 4
     sparsa = cuoci_vertici(minuti)
     mosse = [cuoci_vertici(ob) for ob in mobili]
+    for ob in parti:
+        senza_metallo(ob)
+    staccate = [cuoci_vertici(ob) for ob in parti]
     massimo = salva_luce(pulisci(grezza, uscita / "pulita.exr"), uscita / "luce.png")
-    for ob, valori in ((minuti, sparsa), *zip(mobili, mosse)):
+    for ob, valori in ((minuti, sparsa), *zip(mobili, mosse), *zip(parti, staccate)):
         strato = ob.data.attributes.new("_LUCE", "FLOAT_VECTOR", "POINT")
         strato.data.foreach_set("vector", curva(valori, massimo).ravel())
 
@@ -837,12 +868,16 @@ def cuoci_stanza(grande, minuti, larghi, accese, uscita, lato, campioni, mobili=
         ob.name = ob.data.name = f"vertici-mobile-{ob.name}-colori"
         spoglia(ob, "Color", "_SURFACE", "_LUCE")
         pezzi.append(ob)
+    for ob in parti:
+        ob.name = ob.data.name = f"vertici-{ob.name}-colori"
+        spoglia(ob, "Color", "_SURFACE", "_LUCE")
+        pezzi.append(ob)
     spoglia(accese, "Color")
     for ob in (*pezzi, accese):
         if "Color" in ob.data.color_attributes:
             ob.data.color_attributes.active_color_name = "Color"
             ob.data.color_attributes.render_color_index = ob.data.color_attributes.active_color_index
-    attiva(*pezzi, accese)
+    attiva(*pezzi, accese, *(lastre_di_vetro(nome, quadri) for nome, quadri in vetri.items()))
     esporta(uscita / "stanza.glb")
     (uscita / "luce.json").write_text(json.dumps({"scala": round(massimo * math.pi, 3)}))
     print("## fatto")
