@@ -40,6 +40,8 @@ export default {
   colliders: [
     box(NET_BENCH.x, NET_BENCH.z, NET_BENCH.w, NET_BENCH.d),
     circle(PEDESTAL.x, PEDESTAL.z, PEDESTAL.radius),
+    // La piastrella alzata del pavimento, col vano aperto.
+    circle(-3.6, -2.1, 0.55),
     box(0.4, -1.95, 1.6, 0.9),
     box(-0.95, -1.72, 1.25, 1.2),
     box(1.75, -1.72, 1.25, 1.2),
