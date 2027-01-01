@@ -94,11 +94,11 @@ const createCampus: AreaFactory = async ({ game }) => {
     },
     update(delta) {
       followQuality();
-      hunts.update(time);
+      hunts.update(time, delta);
       if (game.reducedMotion) return;
       time += delta;
       globe(time);
-      fountain(time);
+      fountain(time, hunts.jets);
       banners(time);
       garage.update(time);
       ambient(time, delta);

@@ -7,10 +7,10 @@ import {
   CylinderGeometry,
   DoubleSide,
   Float32BufferAttribute,
-  Group,
   LatheGeometry,
   Mesh,
   MeshStandardMaterial,
+  Object3D,
   QuadraticBezierCurve3,
   ShaderMaterial,
   TorusGeometry,
@@ -138,7 +138,7 @@ void main() {
 
 const HEAD = /* glsl */ `
 #include <fog_pars_fragment>
-uniform float uTime;
+uniform float uTime, uReach;
 varying vec2 vUv;
 varying vec3 vLocal, vWorld;
 varying float vKind;
@@ -199,6 +199,8 @@ vec4 flowInk() {
     color = mix(vec3(0.16, 0.56, 0.78), vec3(0.9, 0.98, 1.0), run * 0.35 + bead * 0.55);
     color += CYAN * (1.0 - smoothstep(0.0, 0.3, vUv.x)) * 0.8;
     alpha = (0.34 + 0.22 * run + 0.42 * bead) * (1.0 - smoothstep(0.82, 1.0, vUv.x) * 0.55);
+    // Quando i getti «chiedono» si allungano solo fin dove arriva uReach.
+    alpha *= 1.0 - smoothstep(uReach - 0.08, uReach, vUv.x);
   } else {
     float a = vUv.y * TAU;
     float strand = pow(0.5 + 0.5 * sin(a * 150.0 + sin(a * 41.0) * 2.5), 3.0);
@@ -243,7 +245,16 @@ function flowing(geometry: BufferGeometry, kind: number, swap = false): BufferGe
   return geometry;
 }
 
-function waterGeometry(): BufferGeometry {
+/** Un getto d'acqua lungo la curva data; uv.x va dall'ugello alla caduta. */
+export function jetGeometry(curve: QuadraticBezierCurve3, segments = 24): BufferGeometry {
+  return flowing(new TubeGeometry(curve, segments, 0.022, 5, false), 0);
+}
+
+/** La bocca dell'ugello numero `j` dei `JETS`, o di un angolo qualsiasi. */
+export const nozzleAt = (angle: number, r = 2.4, y = 0.69): Vector3 =>
+  new Vector3(Math.sin(angle) * r, y, Math.cos(angle) * r);
+
+function waterGeometry(jets: boolean): BufferGeometry {
   // Lo specchio per primo: velo e getti si disegnano sopra.
   const parts = [
     flowing(new CircleGeometry(2.76, 72).rotateX(-Math.PI / 2).translate(0, LEVEL, 0), 2),
@@ -264,16 +275,38 @@ function waterGeometry(): BufferGeometry {
       true,
     ),
   ];
-  for (let j = 0; j < JETS; j++) {
+  for (let j = 0; jets && j < JETS; j++) {
     const a = (j / JETS) * TAU;
-    const at = (r: number, y: number) => new Vector3(Math.sin(a) * r, y, Math.cos(a) * r);
-    const curve = new QuadraticBezierCurve3(at(2.4, 0.69), at(1.62, 2.62), at(LAND, LEVEL));
-    parts.push(flowing(new TubeGeometry(curve, 24, 0.022, 5, false), 0));
+    const curve = new QuadraticBezierCurve3(nozzleAt(a), nozzleAt(a, 1.62, 2.62), nozzleAt(a, LAND, LEVEL));
+    parts.push(jetGeometry(curve));
   }
   return merge(parts);
 }
 
-export function buildFountain(world: Group, solid: Batch, glass: Batch, glow: Batch): (time: number) => void {
+/** L'acqua della fontana: lo stesso programma per la piazza e per il gioco dei getti. */
+export function waterMaterial(): ShaderMaterial {
+  const material = new ShaderMaterial({
+    vertexShader: WORLD_VERTEX,
+    fragmentShader: WATER_FRAGMENT,
+    uniforms: UniformsUtils.merge([UniformsLib.fog, { uTime: { value: 0 }, uReach: { value: 2 } }]),
+    transparent: true,
+    depthWrite: false,
+    premultipliedAlpha: true,
+    side: DoubleSide,
+    forceSinglePass: true,
+    fog: true,
+  });
+  return material;
+}
+
+/** `jets: false` toglie i getti fissi: il gioco ci mette i suoi. */
+export function buildFountain(
+  world: Object3D,
+  solid: Batch,
+  glass: Batch,
+  glow: Batch,
+  jets = true,
+): (time: number, reach?: number) => void {
   const [x, z] = layout.fountain;
   const stone = new Mesh(
     basin(),
@@ -308,29 +341,16 @@ export function buildFountain(world: Group, solid: Batch, glass: Batch, glow: Ba
     glow.add(eye.rotateY(a), '#17a6d8', x, 0, z);
   }
 
-  const time: IUniform<number> = { value: 0 };
-  const water = new Mesh(
-    waterGeometry(),
-    new ShaderMaterial({
-      vertexShader: WORLD_VERTEX,
-      fragmentShader: WATER_FRAGMENT,
-      uniforms: UniformsUtils.merge([UniformsLib.fog, {}]),
-      transparent: true,
-      depthWrite: false,
-      premultipliedAlpha: true,
-      side: DoubleSide,
-      forceSinglePass: true,
-      fog: true,
-    }),
-  );
-  water.material.uniforms.uTime = time;
+  const water = new Mesh(waterGeometry(jets), waterMaterial());
+  const { uTime, uReach } = water.material.uniforms as Record<'uTime' | 'uReach', IUniform<number>>;
 
   stone.receiveShadow = true;
   for (const mesh of [stone, water]) {
     mesh.position.set(x, 0, z);
     world.add(mesh);
   }
-  return (t) => {
-    time.value = t;
+  return (t, reach = 2) => {
+    uTime.value = t;
+    uReach.value = reach;
   };
 }

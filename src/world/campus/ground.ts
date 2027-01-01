@@ -94,6 +94,18 @@ export function buildGround(world: Group, _solid: Batch, near?: Group): void {
   world.add(new Mesh(merge(led), new MeshBasicMaterial({ color: light, toneMapped: false })));
 }
 
+/** Un quadrato di piazza con le stesse lastre, per chi la mostra fuori dal campus (il gioco dei getti). */
+export function plazaFloor(size: number, x: number, z: number, tone: string): Mesh {
+  const maps = textures();
+  const geometry = strip(size, size, x, Y.plaza, z);
+  const p = geometry.getAttribute('position');
+  const uv = geometry.getAttribute('uv');
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / PLAZA_M, -p.getZ(i) / PLAZA_M);
+  const mesh = new Mesh(tinted(geometry, tone), pavingMaterial(maps.plaza, maps.wear));
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
 /* ---------------------------------------------------------------- geometrie */
 
 const slab = (w: number, h: number, d: number, x: number, y: number, z: number, turn = 0) =>
