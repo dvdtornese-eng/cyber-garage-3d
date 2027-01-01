@@ -7,6 +7,8 @@ type Handle = { cyberGarage: GameContext };
 test.use({ viewport: { width: 640, height: 360 } });
 
 test('il filo di PIXEL: il primo disegno si finisce, anche alzando la matita', async ({ page }, info) => {
+  // Un disegno intero, al passo della mano da tastiera.
+  test.slow();
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
   page.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
