@@ -1,7 +1,7 @@
 // Il quadro elettrico aperto, da vicino: metallo forato, prese con ghiera, cavi veri e spinotti.
 
 import * as THREE from 'three';
-import type { MinigameContext } from '../shell/types';
+import type { ShellContext } from '../shell/types';
 import { BOARD, type Cable, type Point } from './logic';
 
 const CABLE = 0.012;
@@ -51,7 +51,7 @@ const label = (text: string) =>
   });
 
 export function createBoardScene(
-  context: Pick<MinigameContext, 'environment' | 'quality'>,
+  context: Pick<ShellContext, 'environment' | 'quality'>,
   sockets: readonly Point[],
   cables: readonly Cable[],
   plugCount: number,

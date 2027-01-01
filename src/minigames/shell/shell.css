@@ -157,3 +157,7 @@
 .mg-3d .mg-hint:empty {
   visibility: hidden;
 }
+.mg-clue {
+  margin: 0;
+  max-width: 30rem;
+}

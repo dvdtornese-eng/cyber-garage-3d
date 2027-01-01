@@ -1,25 +1,22 @@
 // L'esperienza «minigioco»: trova i giochi dalle cartelle e li monta nel guscio comune.
 
 import type { ExperienceFactory } from '../contracts';
-import { newProgress, type MinigameProgress } from './shell/progress';
 import { createShell } from './shell/shell';
-import type { Minigame } from './shell/types';
+import type { ShellFactory } from './shell/types';
 
-const games = import.meta.glob<Minigame>('./*/index.ts', { eager: true, import: 'default' });
+const games = import.meta.glob<ShellFactory>('./*/index.ts', { eager: true, import: 'default' });
 
-/** In attesa del salvataggio comune: i risultati restano finché la pagina è aperta. */
-const results = new Map<string, MinigameProgress>();
-
-const minigames: ExperienceFactory = async ({ game, targetId, panel, models }) => {
-  const minigame = games[`./${targetId}/index.ts`];
-  if (!minigame) throw new Error(`Manca il minigioco «${targetId}»`);
-  panel.setTitle(game.text(minigame.titleKey));
+const minigames: ExperienceFactory = async ({ game, targetId, target, panel, models }) => {
+  const definition = game.content.minigames.get(targetId);
+  const create = games[`./${targetId}/index.ts`];
+  if (!definition || !create) throw new Error(`Manca il minigioco «${targetId}»`);
+  panel.setTitle(game.text(definition.titleKey));
   return createShell(panel.body, {
     game,
     models,
-    minigame,
-    progress: results.get(targetId) ?? newProgress(),
-    onProgress: (progress) => void results.set(targetId, progress),
+    definition,
+    create,
+    level: target.kind === 'play' ? target.level : undefined,
     onExit: () => panel.close(),
   });
 };

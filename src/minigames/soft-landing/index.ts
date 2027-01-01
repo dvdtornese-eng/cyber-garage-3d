@@ -1,7 +1,7 @@
 // «Tieni premuto per salire, lascia per scendere, e posati piano sulla piazzola.» Tre atterraggi per livello.
 
 import { make } from '../shell/dom';
-import type { Minigame, MinigameFactory } from '../shell/types';
+import type { ShellFactory } from '../shell/types';
 import { createAttempts, LANDINGS, LEVELS, step, STEP, takeoff, type Outcome } from './logic';
 import { createScreen } from './view';
 
@@ -9,7 +9,7 @@ import { createScreen } from './view';
 const CALM = 0.5;
 const REST = 1.4;
 
-const create: MinigameFactory = ({
+const create: ShellFactory = ({
   level,
   calm,
   reducedMotion,
@@ -144,13 +144,4 @@ const create: MinigameFactory = ({
   };
 };
 
-const game: Minigame = {
-  titleKey: 'mg-land.title',
-  ruleKey: 'mg-land.rule',
-  placeKey: 'mg-land.place',
-  recordKey: 'mg-land.record',
-  better: 'low',
-  create,
-};
-
-export default game;
+export default create;

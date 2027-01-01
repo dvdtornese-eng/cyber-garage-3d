@@ -2,26 +2,40 @@
 // Il gioco vive nel riquadro (o nella sua scena); tutto ciò che sta intorno è uguale per tutti.
 
 import './shell.css';
-import type { ExperienceInstance, GameContext, ModelScope, TextKey } from '../../contracts';
+import {
+  meetsAll,
+  newMinigame,
+  recordPlay,
+  type ExperienceInstance,
+  type GameContext,
+  type MinigameDefinition,
+  type MinigameInstance,
+  type MinigameResult,
+  type ModelScope,
+  type TextKey,
+} from '../../contracts';
 import { key, make } from './dom';
-import { afterPlay, LEVELS, reached, type MinigameProgress } from './progress';
 import { createTones } from './tone';
-import type { Minigame, MinigameInstance } from './types';
+import type { ShellFactory } from './types';
 
 export interface ShellOptions {
   game: GameContext;
   models: ModelScope;
-  minigame: Minigame;
-  progress: MinigameProgress;
-  onProgress(progress: MinigameProgress): void;
+  definition: MinigameDefinition;
+  create: ShellFactory;
+  /** Il livello chiesto (da 0); assente: il primo non ancora vinto. */
+  level?: number | undefined;
   onExit(): void;
 }
 
 export function createShell(host: HTMLElement, options: ShellOptions) {
-  const { game, models, minigame, onProgress, onExit } = options;
-  const t = (textKey: TextKey, values?: Record<string, string | number>) => game.text(textKey, values);
-  let progress = options.progress;
-  let level = reached(progress);
+  const { game, models, definition, create, onExit } = options;
+  const { id, levels } = definition;
+  const t = (textKey: TextKey, values?: Readonly<Record<string, string | number>>) =>
+    game.text(textKey, values);
+  const progress = () => game.save.state.minigames[id] ?? newMinigame();
+  const reached = () => Math.min(progress().reached, levels - 1);
+  let level = Math.max(0, Math.min(options.level ?? reached(), reached()));
   let run: MinigameInstance | null = null;
 
   const tones = createTones(() => {
@@ -42,15 +56,15 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
   root.append(cabinet);
   host.append(root);
 
-  function header(): void {
-    levelName.textContent = t('mg.level', { n: level + 1, total: LEVELS });
-    const best = progress.best[level];
-    record.textContent = best === undefined ? '' : t(minigame.recordKey, { score: best });
-  }
+  /** Il record del livello in parole; vuoto se non c'è (0 = nessun record). */
+  const recordText = (at: number) => {
+    const best = progress().best[at];
+    return best ? t(definition.recordKey, { n: best }) : '';
+  };
 
-  function save(next: MinigameProgress): void {
-    progress = next;
-    onProgress(progress);
+  function header(): void {
+    levelName.textContent = t('mg.level', { n: level + 1, total: levels });
+    record.textContent = recordText(level);
   }
 
   function stop(): void {
@@ -64,7 +78,7 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
     const list = make('div', 'mg-row');
     list.setAttribute('role', 'group');
     list.setAttribute('aria-label', t('mg.levels'));
-    for (let i = 0; i < LEVELS; i++) {
+    for (let i = 0; i < levels; i++) {
       const node = key(
         String(i + 1),
         `level-${i + 1}`,
@@ -74,9 +88,9 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
         },
         'cg-btn mg-chip',
       );
-      node.disabled = i > progress.level;
+      node.disabled = i > progress().reached;
       node.setAttribute('aria-pressed', String(i === level));
-      node.setAttribute('aria-label', t('mg.level', { n: i + 1, total: LEVELS }));
+      node.setAttribute('aria-label', t('mg.level', { n: i + 1, total: levels }));
       list.append(node);
     }
     return list;
@@ -86,9 +100,14 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
     const label = make('label', 'mg-calm');
     const box = make('input');
     box.type = 'checkbox';
-    box.checked = progress.calm;
+    box.checked = game.save.state.settings.calm;
     box.dataset.key = 'calm';
-    box.addEventListener('change', () => save({ ...progress, calm: box.checked }));
+    // Resta scelta, per tutti i giochi.
+    box.addEventListener('change', () =>
+      game.save.update((draft) => {
+        draft.settings.calm = box.checked;
+      }),
+    );
     label.append(box, make('span', '', t('mg.calm')));
     return label;
   }
@@ -98,15 +117,30 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
     header();
     status.textContent = '';
     const card = make('div', 'mg-card');
-    if (progress.times === 0) card.append(make('p', 'mg-found', t('mg.found')));
+    if (!meetsAll(definition.requires, game.save.state, game.content)) return closed(card);
+    if (progress().plays === 0) card.append(make('p', 'mg-found', t('mg.found')));
     card.append(
-      make('p', 'mg-rule', t(minigame.ruleKey)),
+      make('p', 'mg-rule', t(definition.ruleKey)),
       choices(),
       calmBox(),
       key(t('mg.start'), 'play', play, 'cg-btn cg-btn-primary'),
     );
     view.replaceChildren(card);
     card.querySelector<HTMLElement>(`[data-key="${focus}"]`)?.focus();
+  }
+
+  /** Manca ancora qualcosa: si dice che cosa, con l'indizio quando è un oggetto da trovare. */
+  function closed(card: HTMLElement): void {
+    card.append(make('p', 'mg-rule', t('mg.closed')));
+    for (const condition of definition.requires ?? []) {
+      if (condition.kind !== 'discovered') continue;
+      const discovery = game.content.discoveries.get(condition.discoveryId);
+      if (discovery) card.append(make('p', 'mg-clue', t(discovery.clueKey)));
+    }
+    const exit = key(t('mg.exit'), 'exit', onExit, 'cg-btn cg-btn-primary');
+    card.append(exit);
+    view.replaceChildren(card);
+    exit.focus();
   }
 
   function play(): void {
@@ -116,14 +150,14 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
     const surface = make('div', 'mg-surface');
     surface.tabIndex = 0;
     surface.setAttribute('role', 'group');
-    surface.setAttribute('aria-label', t(minigame.ruleKey));
+    surface.setAttribute('aria-label', t(definition.ruleKey));
     view.replaceChildren(surface);
     surface.focus();
     let over = false;
     const playing = level;
-    run = minigame.create({
+    run = create({
       level: playing,
-      calm: progress.calm,
+      calm: game.save.state.settings.calm,
       reducedMotion: game.reducedMotion,
       seed: Math.floor(Math.random() * 0x7fffffff),
       host: surface,
@@ -149,19 +183,26 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
   }
 
   /** Il gioco resta in vista, fermo, sotto l'esito. */
-  function finished(
-    played: number,
-    result: { won: boolean; score: number; line: string },
-    surface: HTMLElement,
-  ): void {
+  function finished(played: number, result: MinigameResult, surface: HTMLElement): void {
     surface.inert = true;
     tones.noise(0);
-    save(afterPlay(progress, played, result, minigame.better));
+    const outcome = recordPlay(progress(), definition, played, result);
+    game.save.update((draft) => {
+      draft.minigames[id] = outcome.progress;
+    });
+    const { won, score } = result;
+    game.events.emit('minigame:finished', {
+      minigameId: id,
+      level: played,
+      won,
+      score,
+      record: outcome.record,
+    });
     header();
     status.textContent = '';
     game.events.emit('sound', { cue: result.won ? 'success' : 'try-again' });
 
-    const last = result.won && played === LEVELS - 1;
+    const last = result.won && played === levels - 1;
     const card = make('div', 'mg-result');
     card.setAttribute('role', 'group');
     const words = make('div');
@@ -192,8 +233,11 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
     view.append(card);
     // Il testo entra dopo il riquadro, così i lettori di schermo lo annunciano.
     words.append(make('p', 'mg-line-result', result.line));
-    const best = progress.best[played];
-    if (best !== undefined) words.append(make('p', '', t(minigame.recordKey, { score: best })));
+    const best = recordText(played);
+    if (best)
+      words.append(
+        make('p', '', outcome.record && progress().plays > 1 ? `${t('mg.new-record')} ${best}` : best),
+      );
     if (last) words.append(make('p', '', t('mg.all-done')));
     primary.focus();
   }

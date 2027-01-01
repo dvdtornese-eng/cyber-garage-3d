@@ -8,5 +8,7 @@ export default {
   'mg.again': 'Ancora',
   'mg.retry': 'Riprova',
   'mg.exit': 'Esci',
-  'mg.all-done': 'Li hai fatti tutti e sei.',
+  'mg.all-done': 'Li hai fatti tutti.',
+  'mg.new-record': 'Nuovo!',
+  'mg.closed': 'Qui manca ancora qualcosa.',
 };

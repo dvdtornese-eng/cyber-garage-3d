@@ -34,3 +34,12 @@ describe('La sequenza di BYTE', () => {
     for (const level of LEVELS) expect(CALM_BEAT).toBeGreaterThan(level.beat);
   });
 });
+
+it('ogni minigioco con i dati ha il suo gioco, e viceversa, con tanti livelli quanti ne dichiara', async () => {
+  const { content } = await import('../../src/content');
+  const { LEVELS: cables } = await import('../../src/minigames/untangle/logic');
+  const { LEVELS: landing } = await import('../../src/minigames/soft-landing/logic');
+  const levels = { 'byte-sequence': LEVELS, untangle: cables, 'soft-landing': landing };
+  for (const [id, list] of Object.entries(levels))
+    expect(content.minigames.get(id)?.levels).toBe(list.length);
+});

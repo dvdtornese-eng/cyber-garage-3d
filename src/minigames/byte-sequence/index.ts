@@ -1,6 +1,6 @@
 // «Guarda le luci di BYTE e ripetile»: clic sul segnale, oppure le quattro frecce.
 
-import type { Minigame, MinigameFactory } from '../shell/types';
+import type { ShellFactory } from '../shell/types';
 import { key } from '../shell/dom';
 import { CALM_BEAT, createRound, judge, LEVELS, SIGNALS } from './logic';
 import { createVisor } from './view';
@@ -8,7 +8,7 @@ import { createVisor } from './view';
 const NOTES = [392, 494, 587, 330];
 const ARROWS: Readonly<Record<string, number>> = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3 };
 
-const create: MinigameFactory = ({ level, calm, seed, host, t, sound, hint, finish, tone }) => {
+const create: ShellFactory = ({ level, calm, seed, host, t, sound, hint, finish, tone }) => {
   const rules = LEVELS[level]!;
   const round = createRound(level, seed);
   const beat = calm ? CALM_BEAT : rules.beat;
@@ -118,13 +118,4 @@ const create: MinigameFactory = ({ level, calm, seed, host, t, sound, hint, fini
   };
 };
 
-const game: Minigame = {
-  titleKey: 'mg-byte.title',
-  ruleKey: 'mg-byte.rule',
-  placeKey: 'mg-byte.place',
-  recordKey: 'mg-byte.record',
-  better: 'high',
-  create,
-};
-
-export default game;
+export default create;

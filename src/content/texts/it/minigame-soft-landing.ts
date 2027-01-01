@@ -2,7 +2,7 @@ export default {
   'mg-land.title': 'Atterra sul punto',
   'mg-land.rule': 'Tieni premuto per salire, lascia per scendere, e posati piano sulla piazzola.',
   'mg-land.place': 'Il portatile sulla pedana, in piazza',
-  'mg-land.record': 'Atterraggio più morbido: discesa a {score}',
+  'mg-land.record': 'Atterraggio più morbido: discesa a {n}',
   'mg-land.sky': 'Il drone, la piazzola e le barre di quota e velocità di discesa',
   'mg-land.height': 'quota',
   'mg-land.speed': 'discesa',

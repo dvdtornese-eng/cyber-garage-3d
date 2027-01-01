@@ -1,7 +1,7 @@
 // «Sposta gli spinotti finché nessun cavo si incrocia»: si trascinano, oppure frecce e Invio.
 
 import * as THREE from 'three';
-import type { Minigame, MinigameFactory } from '../shell/types';
+import type { ShellFactory } from '../shell/types';
 import { createPuzzle, crossingsOf, move, neighbour, total } from './logic';
 import { createBoardScene } from './view';
 
@@ -14,7 +14,7 @@ const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
 /** Secondi senza spostamenti prima dell'aiuto. */
 const PATIENCE = 40;
 
-const create: MinigameFactory = (context) => {
+const create: ShellFactory = (context) => {
   const { level, calm, seed, host, canvas, t, sound, hint, finish, tone } = context;
   const puzzle = createPuzzle(level, seed);
   const { sockets, cables } = puzzle;
@@ -231,13 +231,4 @@ const create: MinigameFactory = (context) => {
   };
 };
 
-const game: Minigame = {
-  titleKey: 'mg-cables.title',
-  ruleKey: 'mg-cables.rule',
-  placeKey: 'mg-cables.place',
-  recordKey: 'mg-cables.record',
-  better: 'low',
-  create,
-};
-
-export default game;
+export default create;
