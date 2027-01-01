@@ -14,7 +14,9 @@ soft-landing	gioco	Atterra sul punto	Piazza
 untangle	gioco	Sbroglia i cavi	Elettronica
 il-drone-in-ronda	scoperta	Il drone in ronda	Piazza
 il-globo-ti-conosce	scoperta	Il globo ti conosce	Piazza
+il-pulsante-rosso	scoperta	Il pulsante rosso	Robotica
 il-quaderno-di-pixel	scoperta	Il quaderno di PIXEL	Piazza
+il-robottino-carico	scoperta	Il robottino carico	Robotica
 electronics-board	oggetto	La scheda, pezzo per pezzo	Elettronica
 dal-disegno-al-pezzo	corso	Dal disegno al pezzo	Stampa 3D
 dall-appunto-al-codice	corso	Dall'appunto al codice	Idee
@@ -22,8 +24,12 @@ il-braccio-obbedisce	corso	Il braccio obbedisce	Robotica
 la-rete-in-ordine	corso	La rete in ordine	Reti
 monta-e-fai-volare	corso	Monta e fai volare	Droni
 una-luce-che-funziona	corso	Una luce che funziona	Elettronica
+diciotto-disegni	favore	Diciotto disegni, ne serve uno	Amal
 il-basilico-ha-sete	favore	Il basilico ha sete?	Nives
+il-divano-occupato	favore	Il divano occupato	Lina
+il-porta-niente	favore	Il porta-niente	Miro
 l-elica-di-gino	favore	L'elica di Gino	Rocco
+lo-zaino-dimenticato	favore	Lo zaino dimenticato	Teo
 un-cassetto-di-led	favore	Un cassetto di LED	Ada
 una-voce-nel-fruscio	favore	Una voce nel fruscio	Tullio
 l-oscilloscopio-saluta	scoperta	L'oscilloscopio saluta	Elettronica
@@ -33,3 +39,5 @@ la-pallina-sparita	scoperta	La pallina sparita	Area pausa
 table-football	gioco	Calcio balilla	Area pausa
 getti-a-tempo	gioco	Getti a tempo	Piazza
 la-fontana-chiede	scoperta	La fontana chiede	Piazza
+le-cuffie-dello-studio	scoperta	Le cuffie dello Studio	Idee
+le-luci-dei-server	scoperta	Le luci dei server	Reti

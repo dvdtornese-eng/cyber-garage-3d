@@ -119,9 +119,9 @@ export function createDecideScene(detail: Detail, look: string): DecideScene {
   still.box([2.05, 1.18, 0.04], 0x11160c, [1.4, 0.84, 0.34], 'matte', 0.02);
   still.cylinder(0.08, 0.06, 0x221e19, [0.6, 0.15, 0.34], 'gloss', 20);
   group.add(still.build('banco'));
-  const lines = [0, 1].map((i) => {
+  const lines = [0, 1, 2].map(() => {
     const line = createLabel(1.9, 0.34, '#b8ff3a', '#11160c');
-    line.mesh.position.set(1.4, 1.08 - i * 0.46, 0.37);
+    line.mesh.position.set(1.4, 0.84, 0.37);
     group.add(line.mesh);
     return line;
   });
@@ -141,7 +141,14 @@ export function createDecideScene(detail: Detail, look: string): DecideScene {
       soilMaterial.color.set(shown.soil);
       if (water) water.visible = shown.water;
       for (const leaf of leaves) leaf.rotation.z = -shown.droop;
-      lines.forEach((line, i) => line.write(screen[i] ?? ''));
+      // Le letture stanno al centro dello schermo: due larghe, tre più vicine.
+      const gap = screen.length > 2 ? 0.36 : 0.46;
+      lines.forEach((line, i) => {
+        line.mesh.visible = i < screen.length;
+        if (!line.mesh.visible) return;
+        line.mesh.position.y = 0.85 + ((screen.length - 1) / 2 - i) * gap;
+        line.write(screen[i]!);
+      });
     },
     focus: () => ({
       center: new THREE.Vector3(0.1, 1, 0),

@@ -21,6 +21,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import lightUrl from '../../../../assets/rooms/break-light.webp?url';
 import light from '../../../../assets/rooms/break-light.json';
 import {
+  BAG,
   BALL,
   BASKET,
   FOOSBALL,
@@ -32,6 +33,7 @@ import { bakedRoom } from '../../baked-room';
 import { Batch, canvasTexture, type RoomFactory, type Triple } from '../../kit';
 import { neonTubes } from './neon';
 import { sign } from './sign';
+import { createRemovable } from './removable';
 
 const PI = Math.PI;
 const CYAN = '#4fd8f0';
@@ -214,6 +216,11 @@ const createBreak: RoomFactory = async (tools) => {
   binShadow.position.x = BASKET[0];
   binShadow.position.z = BASKET[1];
 
+  // Lo zaino a terra è nella stanza di Blender: quando torna a casa si toglie dai suoi triangoli.
+  const bag = createRemovable(objects, BAG);
+  const taken = () => game.save.state.activities['forgotten-bag']?.completed === true;
+  bag.set(taken());
+
   return {
     objects: [
       ...objects,
@@ -229,6 +236,7 @@ const createBreak: RoomFactory = async (tools) => {
       binShadow,
     ],
     animate: () => {
+      bag.set(taken());
       paper.visible = dropped();
       ball.visible = lost();
       halo.visible = waiting();

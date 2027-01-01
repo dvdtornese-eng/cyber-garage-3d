@@ -16,6 +16,10 @@ const circle = (x: number, z: number, radius: number): Collider => ({
 export const CELL = { x: 0.2, z: -1.6, w: 4.2, d: 3 };
 /** Banco di prova con il braccio piccolo. */
 export const TEST_BENCH = { x: -3.45, z: -3.4, w: 2.4, d: 1 };
+/** Il pulsante rosso di arresto sul banco di prova. */
+export const STOP_BUTTON = [TEST_BENCH.x + 0.78, TEST_BENCH.z + 0.3] as const;
+/** Le due piazzole dove i robottini si ricaricano, contro la parete sud. */
+export const CHARGERS = { x: [2.35, 3.4], z: 3.4 } as const;
 
 export default {
   id: 'robotics',
@@ -49,6 +53,16 @@ export default {
       highlightNode: 'robotics-bench',
       availability: 'ready',
       actions: [{ labelKey: 'robot.open', kind: 'activity', activityId: 'robot-arm' }],
+    },
+    {
+      id: 'emergency-stop',
+      labelKey: 'station.emergency-stop',
+      position: [STOP_BUTTON[0], 0, STOP_BUTTON[1] + 0.3],
+      radius: 0.8,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'not', condition: { kind: 'discovered', discoveryId: 'il-pulsante-rosso' } }],
+      actions: [{ labelKey: 'action.press-stop', kind: 'discover', discoveryId: 'il-pulsante-rosso' }],
     },
   ],
   npcIds: [],

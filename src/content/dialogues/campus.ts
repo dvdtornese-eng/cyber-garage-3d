@@ -179,9 +179,14 @@ const tullio: DialogueDefinition = {
   ],
 };
 
+const miroHolder = favourTalk('miro', 'holder', 'il-porta-niente', {
+  kind: 'activity-completed',
+  activityId: 'nothing-holder',
+});
+
 const miro: DialogueDefinition = {
   id: 'miro',
-  entries: [{ nodeId: 'again', when: [flag('met-miro')] }, { nodeId: 'hello' }],
+  entries: [miroHolder.entry, { nodeId: 'again', when: [flag('met-miro')] }, { nodeId: 'hello' }],
   nodes: [
     ...(['hello', 'again'] as const).map((id) => ({
       id,
@@ -191,6 +196,7 @@ const miro: DialogueDefinition = {
       ...(id === 'hello' ? { effects: [met('miro')] } : {}),
       choices: [
         { textKey: 'dlg.miro.ask-use', next: 'use' },
+        ...miroHolder.ask,
         ...miroProject.ask,
         { textKey: 'dlg.common.later', next: null },
       ],
@@ -207,12 +213,19 @@ const miro: DialogueDefinition = {
     },
     { id: 'laugh', speaker: 'miro', animation: 'wave', textKey: 'dlg.miro.laugh-back' },
     ...miroProject.nodes,
+    ...miroHolder.nodes,
   ],
 };
+
+const amalLamp = favourTalk('amal', 'lamp', 'diciotto-disegni', {
+  kind: 'activity-completed',
+  activityId: 'lamp-choice',
+});
 
 const amal: DialogueDefinition = {
   id: 'amal',
   entries: [
+    amalLamp.entry,
     { nodeId: 'board', when: [boardSeen, flag('met-amal')] },
     { nodeId: 'again', when: [flag('met-amal')] },
     { nodeId: 'hello' },
@@ -227,11 +240,13 @@ const amal: DialogueDefinition = {
       choices: [
         { textKey: 'dlg.amal.ask-print', next: 'print' },
         { textKey: 'dlg.amal.ask-miro', next: 'miro' },
+        ...amalLamp.ask,
         { textKey: 'dlg.common.later', next: null },
       ],
     })),
     { id: 'print', speaker: 'amal', animation: 'talk', textKey: 'dlg.amal.print' },
     { id: 'miro', speaker: 'amal', animation: 'talk', textKey: 'dlg.amal.miro' },
+    ...amalLamp.nodes,
   ],
 };
 

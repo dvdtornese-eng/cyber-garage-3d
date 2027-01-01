@@ -23,4 +23,18 @@ export default [
     summaryKey: 'favour.basil.summary',
     target: { kind: 'activity', activityId: 'basil-water' },
   },
+  {
+    id: 'lo-zaino-dimenticato',
+    npcId: 'teo',
+    titleKey: 'favour.bag.title',
+    summaryKey: 'favour.bag.summary',
+    target: { kind: 'activity', activityId: 'forgotten-bag' },
+  },
+  {
+    id: 'il-divano-occupato',
+    npcId: 'lina',
+    titleKey: 'favour.turns.title',
+    summaryKey: 'favour.turns.summary',
+    target: { kind: 'activity', activityId: 'break-turns' },
+  },
 ] satisfies FavourDefinition[];
