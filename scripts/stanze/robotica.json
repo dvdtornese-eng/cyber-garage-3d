@@ -6,8 +6,7 @@
     "metal_tool_chest": { "triangoli": 2000, "foto": 512 },
     "classic_laptop": { "triangoli": 2600, "foto": 512 },
     "screwdrivers_02": { "triangoli": 400, "foto": 256 },
-    "pliers": { "triangoli": 400, "foto": 256 },
-    "potted_plant_02": { "triangoli": 2200, "foto": 512 }
+    "pliers": { "triangoli": 400, "foto": 256 }
   },
   "cieli": []
 }
