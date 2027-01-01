@@ -316,13 +316,19 @@ function createHud(game: GameContext) {
     promptTarget.id = station ? station.id : npc!.id;
     prompt.classList.toggle('cg-off', !open);
     promptName.textContent = t(station ? station.labelKey : npc!.nameKey);
+    // Ciò che si è già scoperto non si presenta più come nuovo.
+    const seen = station?.actions.every(
+      (action) => action.kind === 'discover' && action.discoveryId in game.save.state.discoveries,
+    );
     promptHint.textContent = t(
       !station
         ? 'ui.prompt.talk'
         : open
           ? station.actions.every(({ kind }) => kind === 'play')
             ? 'ui.prompt.play'
-            : 'ui.prompt.hint'
+            : seen
+              ? 'ui.prompt.again'
+              : 'ui.prompt.hint'
           : station.availability === 'soon'
             ? 'common.soon'
             : 'ui.prompt.locked',
@@ -449,7 +455,11 @@ function createHud(game: GameContext) {
   game.events.on('discovery:found', ({ discoveryId, first }) => {
     const discovery = game.content.discoveries.get(discoveryId);
     if (!first || !discovery) return;
-    const notice: Notice = { text: t('ui.toast.found', { name: t(discovery.titleKey) }), tone: 'success' };
+    if (prompted && promptTarget.kind === 'interactable') focus(promptTarget.id, null);
+    const notice: Notice = {
+      text: t('ui.toast.discovered', { name: t(discovery.titleKey) }),
+      tone: 'success',
+    };
     if (game.mode === 'experience') finished.push(notice);
     else notify(notice);
   });
