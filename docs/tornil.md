@@ -21,7 +21,7 @@ con un `sandbox` che comprende `allow-same-origin`. Salvataggio e audio quindi f
 ## Due uscite
 
 `npm run build` produce `dist/`, la cartella per il sito, e `dist-portable/index.html`, un solo file con tutto dentro che si apre
-con un doppio clic e senza internet. In quel file modelli, immagini e suoni sono scritti in modo denso (`scripts/denso.mjs`): sta sotto i 25 MB. Sul sito va la cartella: le sue regole vietano gli script scritti nella pagina.
+con un doppio clic e senza internet. In quel file modelli, immagini e suoni sono scritti in modo denso e il codice è compresso (`scripts/denso.mjs`): sta sotto i 25 MB. Sul sito va la cartella: le sue regole vietano gli script scritti nella pagina.
 
 ## Regole del sito rispettate dalla build
 

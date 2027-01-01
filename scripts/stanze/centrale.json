@@ -14,7 +14,7 @@
     "drill_press_01": { "triangoli": 3500, "foto": 512 },
     "bench_vice_01": { "triangoli": 1500, "foto": 256 },
     "power_box_01": { "triangoli": 1000, "foto": 256 },
-    "prop-monitor": { "da": "src/assets/models/prop-monitor.glb", "foto": 512 }
+    "prop-monitor": { "da": "scripts/stanze/strumenti/prop-monitor.glb", "foto": 512 }
   },
   "cieli": []
 }
