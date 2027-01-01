@@ -5,8 +5,8 @@ import { Color } from 'three';
 import { SIGNS, type Tile } from './surroundings-atlas';
 import { cladding, LOBBY, pick, varied, warmth, type Shell, type Turn } from './surroundings-facade';
 
-/** `main`: la faccia con l'ingresso; `side`: solo vetrine; `back`: nascosta dal garage. */
-export type Role = 'main' | 'side' | 'back';
+/** `main`: la faccia con l'ingresso; `side`: solo vetrine. */
+export type Role = 'main' | 'side';
 
 export interface Front {
   width: number;
@@ -160,7 +160,7 @@ export function base(
     }
     // Zoccolo, vetrina con l'imbotte scura e traversa.
     shell.box(u0, u1, 0, 0.45, 0, 0.6, PLINTH, { top: true, sides: false, stone });
-    const shut = role === 'back' || (i !== beside && rand() < 0.12);
+    const shut = i !== beside && rand() < 0.12;
     if (shut) shell.art(u0 + 0.3, u1 - 0.3, 0.45, HEAD, 0.03, varied(atlas.darks, rand));
     else
       shell.art(
@@ -205,8 +205,6 @@ export function base(
     top: true,
     bottom: true,
   });
-
-  if (role === 'back') return;
 
   // Marciapiede lastricato con la luce calda ai piedi delle vetrine, e cordolo.
   const deep = role === 'main' ? WALK : 2.6;
