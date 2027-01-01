@@ -52,6 +52,8 @@ import {
   MEET_SECONDS,
   UNSEEN_INTERVAL,
   WAVE_SECONDS,
+  REACT_DISTANCE,
+  cheerFor,
   canGreet,
   greeted,
   lineFor,
@@ -76,8 +78,8 @@ interface Memory {
   manners: Manners;
   greetings: number;
   chats: number;
-  /** Deve ancora complimentarsi per un'attività finita. */
-  cheer: boolean;
+  /** L'attività finita per cui deve ancora complimentarsi. */
+  cheer: Id | null;
 }
 
 interface Character {
@@ -119,6 +121,8 @@ export default ((game) => {
   let nextChat = CHAT_EVERY;
   let heartbeat = 0;
   let talkingTo: Id | null = null;
+  /** Attività appena finita, ancora da commentare. */
+  let justDone: Id | null = null;
   let lineAnimation: CharacterAnimation = 'talk';
   let player: Vec3 | null = null;
   let area: AreaDefinition | null = null;
@@ -134,7 +138,7 @@ export default ((game) => {
 
   function memoryOf(id: Id): Memory {
     let memory = memories.get(id);
-    if (!memory) memories.set(id, (memory = { manners: newManners(), greetings: 0, chats: 0, cheer: false }));
+    if (!memory) memories.set(id, (memory = { manners: newManners(), greetings: 0, chats: 0, cheer: null }));
     return memory;
   }
 
@@ -244,11 +248,12 @@ export default ((game) => {
     showSpeaker(npcId);
   });
   game.events.on('dialogue:ended', () => (talkingTo = null));
-  game.events.on('activity:completed', () => {
+  game.events.on('activity:completed', ({ activityId }) => {
     updateGates();
+    justDone = activityId;
     for (const id of game.content.npcs.keys()) {
       const memory = memoryOf(id);
-      memory.cheer = true;
+      memory.cheer = activityId;
       memory.manners = newManners();
     }
   });
@@ -272,14 +277,23 @@ export default ((game) => {
 
   function greet(c: Character): void {
     const { memory } = c;
-    const cheer = `npc.${c.definition.id}.cheer`;
+    const cheer = memory.cheer ? cheerFor(has, c.definition.id, memory.cheer) : null;
     const locked = `npc.${c.definition.id}.locked`;
-    if (memory.cheer && has(cheer)) bark(c, cheer);
+    if (cheer) bark(c, cheer);
     else if (c.locked && has(locked)) bark(c, locked);
     else bark(c, lineFor(has, `npc.${c.definition.id}.hello`, memory.greetings++));
-    memory.cheer = false;
+    memory.cheer = null;
     greeted(memory.manners, clock);
     c.waveLeft = WAVE_SECONDS;
+  }
+
+  /** Appena si torna nel Garage, chi è più vicino dice la sua, senza aspettare di essere raggiunto. */
+  function react(): void {
+    let nearest: Character | null = null;
+    for (const c of characters.values())
+      if (distanceTo(c) <= (nearest ? distanceTo(nearest) : REACT_DISTANCE)) nearest = c;
+    if (nearest) greet(nearest);
+    justDone = null;
   }
 
   /** Chi sta parlando lì accanto, se c'è. */
@@ -517,6 +531,7 @@ export default ((game) => {
         projection.multiplyMatrices(game.camera.projectionMatrix, game.camera.matrixWorldInverse);
         frustum.setFromProjectionMatrix(projection);
       }
+      if (justDone && game.mode === 'world') react();
       for (const c of characters.values()) step(c, delta);
       chatter();
     },

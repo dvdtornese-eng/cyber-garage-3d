@@ -211,7 +211,22 @@ describe('il sistema dei personaggi', () => {
     const [x, , z] = t.at('pixel')!;
     t.game.player = [x + 1.5, 0, z];
     t.run(2);
-    expect(t.barks().map((b) => b.textKey)).toContain('npc.pixel.cheer');
+    expect(t.barks().map((b) => b.textKey)).toContain('npc.pixel.cheer.led-circuit');
+  });
+
+  it('appena si torna nel Garage, il più vicino commenta quell’attività senza farsi raggiungere', async () => {
+    const t = fakeGame();
+    await t.enter();
+    const [x, , z] = t.at('pixel')!;
+    // Troppo lontano per un saluto, abbastanza vicino per un commento.
+    t.game.player = [x - 5, 0, z];
+    t.game.mode = 'experience';
+    t.game.events.emit('activity:completed', { activityId: 'led-circuit' });
+    t.run(1);
+    expect(t.barks()).toEqual([]);
+    t.game.mode = 'world';
+    t.run(1);
+    expect(t.barks().map((b) => b.textKey)).toEqual(['npc.pixel.cheer.led-circuit']);
   });
 
   it('segna le novità solo a una nuova visita', async () => {
