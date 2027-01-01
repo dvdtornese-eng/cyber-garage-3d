@@ -1,7 +1,8 @@
 // Il retro del Garage: strada di servizio, tettoia di carico, biciclette, alberi e un drone che rientra.
 // Lo si vede dalle finestre a nord e girando dietro il palazzo.
 
-import { CylinderGeometry, Group, InstancedMesh, TorusGeometry } from 'three';
+import { Color, CylinderGeometry, Group, InstancedMesh, MeshBasicMaterial, TorusGeometry } from 'three';
+import { layout } from '../../content/areas/campus';
 import { droneParts } from './life';
 import { C, type Batch } from './kit';
 import { lightPlants } from './vegetation';
@@ -12,6 +13,7 @@ const STEEL = '#3b4652';
 const RUBBER = '#24262a';
 const WARM = '#ffd9a0';
 const CYAN = '#38c6e8';
+const LIME = '#8fd31c';
 
 /** Il tetto della tettoia di carico: dove il drone si posa. */
 const PAD = { x: -8.5, y: 3.52, z: -40.4 };
@@ -73,7 +75,8 @@ export function bikes(solid: Batch, from: number, z: number, count: number): voi
 }
 
 function lamps(solid: Batch, glow: Batch): void {
-  for (const x of [-15, -2.5, 11]) {
+  // Il lampione di mezzo sta di lato al circuito, che si deve vedere intero.
+  for (const x of [-15, 3.6, 11]) {
     solid.cylinder(0.06, 0.08, 3.8, STEEL, x, 1.9, -33, 6);
     solid.box(0.12, 0.1, 0.7, STEEL, x, 3.8, -33.3);
     glow.box(0.16, 0.06, 0.3, WARM, x, 3.73, -33.55);
@@ -122,6 +125,33 @@ export function buildCourt(solid: Batch, glow: Batch): [number, number, number, 
   return shrubs;
 }
 
+/** La pista al neon: una canaletta di metallo con il filo di luce e un nodo a ogni svolta. */
+function neonTrack(solid: Batch, glow: Batch): void {
+  const path = layout.secrets.neon;
+  path.forEach(([x, z], i) => {
+    solid.cylinder(0.2, 0.22, 0.035, STEEL, x, 0.018, z, 16);
+    glow.cylinder(0.07, 0.07, 0.012, i === path.length - 1 ? LIME : CYAN, x, 0.04, z, 12);
+    const next = path[i + 1];
+    if (!next) return;
+    const [dx, dz] = [next[0] - x, next[1] - z];
+    const length = Math.hypot(dx, dz) - 0.36;
+    const turn = Math.atan2(-dz, dx);
+    const [mx, mz] = [x + dx / 2, z + dz / 2];
+    solid.box(length, 0.022, 0.13, STEEL, mx, 0.011, mz, turn);
+    glow.box(length, 0.006, 0.035, CYAN, mx, 0.025, mz, turn);
+  });
+}
+
+/** Il cuore del circuito lampeggia, sopra l'ultimo nodo: a copia unica, come il drone. */
+function beacon(): InstancedMesh {
+  const [x] = layout.secrets.neon[layout.secrets.neon.length - 1]!;
+  return new InstancedMesh(
+    new TorusGeometry(0.31, 0.028, 6, 4).rotateZ(Math.PI / 4).translate(x, 2.2, -29.2),
+    new MeshBasicMaterial({ color: new Color(LIME).multiplyScalar(2) }),
+    1,
+  );
+}
+
 /** Aggiunge il retro e restituisce il giro del drone che rientra. */
 export function buildBackyard(
   world: Group,
@@ -133,6 +163,7 @@ export function buildBackyard(
   loading(solid, glow);
   bikes(solid, 1.4, -40.3, 4);
   lamps(solid, glow);
+  neonTrack(solid, glow);
   lightPlants(
     world,
     [
@@ -148,13 +179,15 @@ export function buildBackyard(
   // A copia unica: le finestre tolgono i triangoli di ciò che sta fermo, non di ciò che vola.
   for (const { geometry, material } of Object.values(droneParts()))
     drone.add(new InstancedMesh(geometry, material, 1));
-  world.add(drone);
+  const node = beacon();
+  world.add(drone, node);
   /** Esce, fa un giro sul prato e torna sulla tettoia, dove resta un poco. */
   const fly = (time: number) => {
     const t = (time % 24) / 24;
     const out = t < 0.65 ? Math.sin((t / 0.65) * Math.PI) : 0;
     drone.position.set(PAD.x + out * 11, PAD.y + Math.sqrt(out) * 2.4, PAD.z + out * 6);
     drone.rotation.y = t * Math.PI * 2;
+    node.visible = time % 1 < 0.6;
   };
   fly(0);
   return fly;

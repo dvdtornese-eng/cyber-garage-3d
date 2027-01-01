@@ -62,6 +62,12 @@ export const layout = {
     laptop: { x: 24.14, z: 10.66, turn: 2.2 },
     /** Accanto alla sedia che guarda la fila di lampadine, sotto la pergola. */
     pergola: [-13.3, 7.9] as Point,
+    /** La pista al neon: parte sul fianco est del Garage e finisce sotto il circuito, sul retro. */
+    neon: [
+      [13.8, -23],
+      [13.8, -30],
+      [-2.9, -30],
+    ] as const satisfies readonly Point[],
     /** Segno per terra sotto la ronda del drone. */
     droneMark: [9, -5] as Point,
     notebook: [5.9, 10.4] as Point,
@@ -145,7 +151,8 @@ export const roverSpot: [number, number, number] = [8.5, 0, -15.6];
 export default {
   id: 'campus',
   nameKey: 'area.campus',
-  bounds: { min: [-30, -30], max: [30, 30] },
+  // Dietro il Garage si arriva fino al cordolo della strada di servizio: lì corre la pista al neon.
+  bounds: { min: [-30, -31], max: [30, 30] },
   spawns: {
     default: { position: [0, 0, 14], heading: Math.PI },
     'from-garage': { position: [0, 0, -14], heading: 0 },
@@ -234,6 +241,18 @@ export default {
         { labelKey: 'action.play', kind: 'play', minigameId: 'la-lampadina-colpevole' },
         { labelKey: 'action.sit', kind: 'discover', discoveryId: 'la-fila-spenta' },
       ],
+    },
+    {
+      // L'ultimo nodo della pista: il circuito sul retro aspetta la luce.
+      id: 'neon-node',
+      labelKey: 'station.neon-node',
+      position: at(layout.secrets.neon[2]),
+      radius: 1.5,
+      labelHeight: 1.1,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'discovered', discoveryId: 'la-pista-al-neon' }],
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'il-labirinto-di-luce' }],
     },
     {
       id: 'lawn-laptop',

@@ -25,13 +25,13 @@ export interface Zone {
 /** Zone delle aree all'aperto: coprono tutto il terreno. Le aree con stanze usano le stanze. */
 export const ZONES: Readonly<Record<Id, readonly Zone[]>> = {
   campus: [
-    { id: 'ingresso', nameKey: 'ui.zone.ingresso', min: [-13, -30], max: [18, -14] },
-    { id: 'prato', nameKey: 'ui.zone.prato', min: [-30, -30], max: [-13, -14] },
+    { id: 'ingresso', nameKey: 'ui.zone.ingresso', min: [-13, -31], max: [18, -14] },
+    { id: 'prato', nameKey: 'ui.zone.prato', min: [-30, -31], max: [-13, -14] },
     { id: 'globo', nameKey: 'ui.zone.globo', min: [-30, -14], max: [-5, 3] },
     { id: 'relax', nameKey: 'ui.zone.relax', min: [-30, 3], max: [-5, 30] },
     { id: 'viale', nameKey: 'ui.zone.viale', min: [-5, -14], max: [5, 30] },
     { id: 'fontana', nameKey: 'ui.zone.fontana', min: [5, -14], max: [18, 30] },
-    { id: 'boschetto', nameKey: 'ui.zone.boschetto', min: [18, -30], max: [30, 30] },
+    { id: 'boschetto', nameKey: 'ui.zone.boschetto', min: [18, -31], max: [30, 30] },
   ],
 };
 
