@@ -2,7 +2,7 @@
 
 import { make } from '../shell/dom';
 import type { ShellFactory } from '../shell/types';
-import { createJudge, HOLD, LEVELS, solidOf, TILT_MAX, worstAxis, wrap } from './logic';
+import { createJudge, HOLD, LEVELS, settle, solidOf, TILT_MAX, worstAxis, wrap, type Pose } from './logic';
 import { buildShape } from './objects';
 import { createShadowScene } from './scene';
 import './view.css';
@@ -31,6 +31,8 @@ const create: ShellFactory = (context) => {
   let idle = 0;
   let over = false;
   let grab: { id: number; x: number; y: number } | null = null;
+  /** A livello vinto, la posa esatta verso cui l'oggetto scivola. */
+  let goal: Pose | null = null;
 
   const words = () =>
     t(off <= judge.limit ? 'mg-shadow.in' : off <= judge.limit * 1.5 ? 'mg-shadow.near' : 'mg-shadow.far');
@@ -98,6 +100,14 @@ const create: ShellFactory = (context) => {
   host.addEventListener('pointercancel', onUp);
   host.addEventListener('keydown', onKeyDown);
 
+  /** Avvicina l'oggetto alla posa esatta: `part` è la parte di strada da fare. */
+  function glide(part: number): void {
+    if (!goal) return;
+    pose.yaw = wrap(pose.yaw + wrap(goal.yaw - pose.yaw) * part);
+    pose.tilt += (goal.tilt - pose.tilt) * part;
+    view.pose(pose, true);
+  }
+
   show();
   say();
 
@@ -114,6 +124,8 @@ const create: ShellFactory = (context) => {
       if (held < HOLD) return;
       over = true;
       view.suggest(null);
+      goal = settle(rule, pose, judge.off);
+      if (context.reducedMotion) glide(1);
       sound('ui-select');
       const seconds = Math.max(1, Math.round(time));
       const line = t(rule.shape === 'bike' ? 'mg-shadow.line.bike' : 'mg-shadow.line', { n: seconds });
@@ -122,6 +134,9 @@ const create: ShellFactory = (context) => {
         score: seconds,
         line: level === 2 ? `${line} ${t('mg-shadow.lesson')}` : line,
       });
+    },
+    after(delta) {
+      glide(Math.min(1, delta * 7));
     },
     dispose() {
       host.removeEventListener('pointerdown', onDown);
