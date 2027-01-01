@@ -42,6 +42,14 @@ export default [
     opens: { kind: 'play', minigameId: 'canestro-di-carta' },
   },
   {
+    id: 'la-moneta-incastrata',
+    titleKey: 'discovery.coin.title',
+    clueKey: 'discovery.coin.clue',
+    storyKey: 'discovery.coin.story',
+    trigger: { kind: 'found' },
+    opens: { kind: 'play', minigameId: 'la-moneta' },
+  },
+  {
     id: 'il-robottino-carico',
     titleKey: 'discovery.charger.title',
     clueKey: 'discovery.charger.clue',

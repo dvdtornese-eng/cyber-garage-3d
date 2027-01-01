@@ -3,12 +3,9 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import lightUrl from '../../assets/rooms/break-light.webp?url';
-import light from '../../assets/rooms/break-light.json';
 import { BASKET } from '../../content/rooms/garage-break';
-import { withBakedLight } from '../../rendering/baked';
 import { disposeTree } from '../../rendering/dispose';
-import { withSurfaces } from '../../rendering/surfaces';
+import { addBreakRoom } from '../break-room';
 import type { ShellContext } from '../shell/types';
 import { BALL_RADIUS, RIM, THROW_HEIGHT, basketAt, type Game } from './logic';
 
@@ -22,7 +19,6 @@ const COLOR = {
   ribbon: '#ff9a3c',
   aim: '#ff9a3c',
   trail: '#fff4e0',
-  glass: '#2b3350',
 } as const;
 /** Il cestino è disegnato con questo raggio; i livelli lo stringono. */
 const RADIUS = 0.17;
@@ -102,8 +98,6 @@ export function createScene({
 }: ShellContext): Scene {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(COLOR.night);
-  let gone = false;
-  let sheet: THREE.Texture | undefined;
 
   const sun = new THREE.DirectionalLight('#ffe2bd', 1.7);
   sun.position.set(BASKET[0] - 1.5, 3, BASKET[1] + 1.6);
@@ -115,42 +109,7 @@ export function createScene({
   Object.assign(sun.shadow.camera, { left: -2.6, right: 2.6, top: 1.4, bottom: -1.4, near: 1, far: 6 });
   scene.add(sun, sun.target, new THREE.HemisphereLight('#fff1dd', '#40302a', 0.9));
 
-  // La stanza arriva dalla memoria del gioco; le forme si copiano perché la vista dall'alto ne mostra solo una parte.
-  void Promise.all([models.load('room-break'), new THREE.TextureLoader().loadAsync(lightUrl)]).then(
-    ([{ root }, loaded]) => {
-      if (gone) return loaded.dispose();
-      sheet = loaded;
-      sheet.flipY = false;
-      sheet.channel = 1;
-      sheet.anisotropy = 4;
-      sheet.colorSpace = THREE.SRGBColorSpace;
-      const lamps = new THREE.MeshBasicMaterial({ vertexColors: true });
-      lamps.color.setScalar(1.7);
-      const glass = new THREE.MeshBasicMaterial({ color: COLOR.glass });
-      root.traverse((node) => {
-        if (!(node instanceof THREE.Mesh)) return;
-        node.visible = true;
-        node.geometry = (node.geometry as THREE.BufferGeometry).clone();
-        node.geometry.setDrawRange(0, Infinity);
-        if (node.name.startsWith('vetro')) node.material = glass;
-        else if (node.name === 'luci') node.material = lamps;
-        else {
-          const painted = node.name.endsWith('colori');
-          const material = painted
-            ? withSurfaces(new THREE.MeshStandardMaterial({ vertexColors: true }))
-            : ((node.material as THREE.Material).clone() as THREE.MeshStandardMaterial);
-          if (painted) node.geometry.setAttribute('surface', node.geometry.getAttribute('_surface'));
-          node.material = withBakedLight(
-            material,
-            light.scala,
-            node.name.startsWith('foglio') ? sheet : undefined,
-          );
-          node.receiveShadow = true;
-        }
-      });
-      scene.add(root);
-    },
-  );
+  const leaveRoom = addBreakRoom(scene, models);
 
   const add = (geometry: THREE.BufferGeometry, material: THREE.Material, parent: THREE.Object3D = scene) => {
     const mesh = new THREE.Mesh(geometry, material);
@@ -317,13 +276,12 @@ export function createScene({
       guide.instanceMatrix.needsUpdate = true;
     },
     dispose() {
-      gone = true;
       // Gli ambienti sono del gioco: si staccano, non si liberano.
       metal.envMap = gunmetal.envMap = null;
       trail.dispose();
       guide.dispose();
       disposeTree(scene);
-      sheet?.dispose();
+      leaveRoom();
     },
   };
 }

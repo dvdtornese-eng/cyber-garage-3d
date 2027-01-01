@@ -9,6 +9,7 @@ second-brain	guidata	Il tuo secondo cervello	Idee
 vibe-coding	guidata	Il cartello dell'area pausa	Idee
 byte-sequence	gioco	La sequenza di BYTE	Officina
 canestro-di-carta	gioco	Canestro di carta	Area pausa
+la-moneta	gioco	La moneta	Area pausa
 radio-tuner	gioco	La radio di Tullio	Piazza
 soft-landing	gioco	Atterra sul punto	Piazza
 untangle	gioco	Sbroglia i cavi	Elettronica
@@ -34,6 +35,7 @@ un-cassetto-di-led	favore	Un cassetto di LED	Ada
 una-voce-nel-fruscio	favore	Una voce nel fruscio	Tullio
 l-oscilloscopio-saluta	scoperta	L'oscilloscopio saluta	Elettronica
 la-firma-nascosta	scoperta	La firma nascosta	Officina
+la-moneta-incastrata	scoperta	La moneta incastrata	Area pausa
 la-palla-di-carta	scoperta	La palla di carta	Area pausa
 la-pallina-sparita	scoperta	La pallina sparita	Area pausa
 table-football	gioco	Calcio balilla	Area pausa
@@ -48,3 +50,5 @@ una-linea-sola	gioco	Una linea sola	Piazza
 il-giro-del-robot	scoperta	Il giro del robot	Piazza
 le-cuffie-dello-studio	scoperta	Le cuffie dello Studio	Idee
 le-luci-dei-server	scoperta	Le luci dei server	Reti
+la-lampadina-colpevole	gioco	La lampadina colpevole	Piazza
+la-fila-spenta	scoperta	La fila spenta	Piazza

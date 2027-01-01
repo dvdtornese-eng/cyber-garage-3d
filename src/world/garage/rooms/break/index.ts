@@ -24,6 +24,7 @@ import {
   BAG,
   BALL,
   BASKET,
+  COIN,
   FOOSBALL,
   GAMES_CABINET,
   MACHINES,
@@ -211,6 +212,16 @@ const createBreak: RoomFactory = async (tools) => {
   const dropped = () => !game.save.state.discoveries['la-palla-di-carta'];
   paper.visible = dropped();
 
+  // La moneta incastrata dietro il vetro: luccica finché non la si è vinta.
+  const coin = new Mesh(
+    new CylinderGeometry(0.055, 0.055, 0.012, 24).rotateX(PI / 2),
+    new MeshStandardMaterial({ color: '#ffc247', roughness: 0.3, metalness: 0.5, emissive: '#8a5a00' }),
+  );
+  coin.position.set(COIN[0], COIN[1], COIN[2] + 0.004);
+  coin.rotation.set(0.35, -0.3, 0);
+  const stuck = () => !(game.save.state.minigames['la-moneta']?.reached ?? 0);
+  coin.visible = stuck();
+
   const bin = basket();
   const binShadow = contactShadow(0.36, 0.36);
   binShadow.position.x = BASKET[0];
@@ -232,11 +243,13 @@ const createBreak: RoomFactory = async (tools) => {
       ball,
       halo,
       paper,
+      coin,
       bin,
       binShadow,
     ],
     animate: () => {
       bag.set(taken());
+      coin.visible = stuck();
       paper.visible = dropped();
       ball.visible = lost();
       halo.visible = waiting();

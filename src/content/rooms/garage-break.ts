@@ -30,6 +30,9 @@ export const BALL = [COFFEE_TABLE.x + 0.17, COFFEE_TABLE.z - 0.24] as const;
 export const BASKET = [3.6, -4.1] as const;
 /** La palla di carta che lo ha mancato, per terra dall'altra testata. */
 export const PAPER = [3.4, -0.5] as const;
+/** La moneta incastrata dietro il vetro delle bevande, e dove ci si mette per guardarla. */
+export const COIN = [MACHINES[0].x + 0.12, 1.3, MACHINES[0].z + MACHINES[0].d / 2] as const;
+const VENDING = [MACHINES[0].x - 0.16, MACHINES[0].z + MACHINES[0].d / 2 + 0.4] as const;
 /** Lo zaino lasciato a terra, accanto al primo tavolino: è nella stanza di Blender. */
 export const BAG = [TABLES[0][0] - 1.55, TABLES[0][1] + 0.32] as const;
 /** Il mobile dei giochi, contro la parete est: fronte a ovest. */
@@ -146,6 +149,26 @@ export default {
       secret: true,
       requires: [{ kind: 'discovered', discoveryId: 'la-palla-di-carta' }],
       actions: [{ labelKey: 'action.play-basket', kind: 'play', minigameId: 'canestro-di-carta' }],
+    },
+    {
+      id: 'stuck-coin',
+      labelKey: 'station.stuck-coin',
+      position: [VENDING[0], 0, VENDING[1]],
+      radius: 1,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'not', condition: { kind: 'discovered', discoveryId: 'la-moneta-incastrata' } }],
+      actions: [{ labelKey: 'action.look-coin', kind: 'discover', discoveryId: 'la-moneta-incastrata' }],
+    },
+    {
+      id: 'vending-game',
+      labelKey: 'station.vending-game',
+      position: [VENDING[0], 0, VENDING[1]],
+      radius: 1,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'discovered', discoveryId: 'la-moneta-incastrata' }],
+      actions: [{ labelKey: 'action.play-coin', kind: 'play', minigameId: 'la-moneta' }],
     },
     {
       // Compare quando Teo ha chiesto di chi è.

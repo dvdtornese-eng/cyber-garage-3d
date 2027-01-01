@@ -9,6 +9,7 @@ import { buildLawns } from './lawns';
 import { Batch } from './kit';
 import { buildPark } from './park';
 import { buildDrainByte } from './drain-byte';
+import { buildFila } from './fila';
 import { watchHunts } from './hunts';
 import { buildSecrets } from './secrets';
 import { buildAmbient } from './life';
@@ -60,6 +61,8 @@ const createCampus: AreaFactory = async ({ game, models }) => {
 
   const hunts = watchHunts(game);
   const drainByte = buildDrainByte(world, game, models);
+  const fila = buildFila(game);
+  world.add(fila.group);
   setLivePiazza({ scene, fountain });
 
   let time = 0;
@@ -68,6 +71,7 @@ const createCampus: AreaFactory = async ({ game, models }) => {
     dispose() {
       hunts.dispose();
       drainByte.dispose();
+      fila.dispose();
       setLivePiazza(null);
       probe.dispose();
     },
