@@ -12,6 +12,8 @@ Metodo generale: `level-design`, `game-feel`, `camera-systems`, `game-ux-ui-desi
 Ogni oggetto che si può usare dichiara: nome, verbo, distanza, punto dove fermarsi, posa del personaggio, che cosa succede, suono, come si esce.
 
 - Si riconosce **prima** di avvicinarsi: forma, luce, posizione. L'etichetta conferma, non spiega.
+- Sopra ha il **segno comune**, uguale dentro e fuori: si vede da lontano, non attraversa i muri, si fa piccolo da vicino, sparisce nei giochi e nei
+  dialoghi. Una forma diversa per chi parla, per un'attività e per un gioco: mai solo il colore.
 - Risponde entro 0,1 s, con un segno visivo e uno sonoro.
 - Si usa con `E` camminando e con un clic dalla vista dall'alto: stesso risultato.
 - Chi non è utilizzabile non deve sembrarlo.
