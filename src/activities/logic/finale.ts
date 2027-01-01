@@ -50,8 +50,6 @@ export function following(
 export interface FinaleOptions {
   game: GameContext;
   activityId: Id;
-  /** Prefisso dei testi dell'attività: `<prefisso>.did`. */
-  prefix: string;
   opened: readonly string[];
   /** La prima volta che si finisce: solo allora si annuncia il corso. */
   first: boolean;
@@ -61,15 +59,18 @@ export interface FinaleOptions {
 }
 
 export function createFinale(options: FinaleOptions): { element: HTMLElement; main: HTMLButtonElement } {
-  const { game, activityId, prefix, opened } = options;
+  const { game, activityId, opened } = options;
   const t = (key: string, values?: Record<string, string>) => game.text(key, values);
   const activity = game.content.activities.get(activityId)!;
 
   const words = make('div', 'cg-finale-words cg-display');
   words.append(make('h4', '', t(activity.titleKey)));
-  const did = make('p', '', ` ${t(`${prefix}.did`)}`);
-  did.prepend(make('strong', '', t('finale.did')));
-  words.append(did);
+  // «Hai fatto» c'è se l'attività ha il suo testo `<id>.did`.
+  if (game.content.texts.has(`${activityId}.did`)) {
+    const did = make('p', '', ` ${t(`${activityId}.did`)}`);
+    did.prepend(make('strong', '', t('finale.did')));
+    words.append(did);
+  }
   if (activity.learnedKeys?.length) {
     const list = make('ul');
     list.append(...activity.learnedKeys.map((key) => make('li', '', t(key))));

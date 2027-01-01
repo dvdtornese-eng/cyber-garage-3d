@@ -201,7 +201,6 @@ export function createGuide(host: HTMLElement, { game, activityId }: GuideOption
     const card = createFinale({
       game,
       activityId,
-      prefix: parts.prefix,
       opened: ending!.opened,
       first: ending!.first,
       exit: () => void leave(),
