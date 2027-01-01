@@ -1,6 +1,7 @@
 // Il piatto della stampante vera visto da vicino: strati di plastica che crescono, l'ugello che li porta.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import lightUrl from '../../assets/rooms/printing-light.webp?url';
 import light from '../../assets/rooms/printing-light.json';
@@ -60,6 +61,23 @@ export function createLayerScene(
     hide: ({ x, y, z }) =>
       y > PRINTER.bed + 0.006 && y < PRINTER.bed + 1 && Math.hypot(x - PRINTER.x, z - PRINTER.z) < 0.64,
   });
+
+  // Il piatto del gioco, sopra quello della stanza: lì la luce cotta ha stampata l'ombra del vaso.
+  const plate = mesh(
+    new THREE.BoxGeometry(1.55, 0.004, 1.55),
+    standard('#171a1f', 0.45, 0.5),
+    [0, -0.0005, 0],
+  );
+  plate.castShadow = false;
+  const lines: THREE.BufferGeometry[] = [];
+  for (let i = 1; i < 8; i++) {
+    const d = -0.775 + (i * 1.55) / 8;
+    lines.push(new THREE.BoxGeometry(0.006, 0.001, 1.5).translate(d, 0, 0));
+    lines.push(new THREE.BoxGeometry(1.5, 0.001, 0.006).translate(0, 0, d));
+  }
+  const grid = mesh(mergeGeometries(lines), standard('#46505c', 0.5, 0.4), [0, 0.0018, 0]);
+  grid.castShadow = false;
+  for (const line of lines) line.dispose();
 
   const shape = SHAPES[at]!;
   const round = shape.sides > 12;
