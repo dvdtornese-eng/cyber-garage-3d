@@ -265,6 +265,18 @@ export default {
       actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'soft-landing' }],
     },
     {
+      // La stampa che il drone lascia cadere sul segno: da lì si cerca il punto dello scatto.
+      id: 'dropped-print',
+      labelKey: 'station.dropped-print',
+      position: at(layout.secrets.droneMark),
+      radius: 1.3,
+      labelHeight: 0.6,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'discovered', discoveryId: 'il-drone-in-ronda' }],
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'la-foto-giusta' }],
+    },
+    {
       id: 'pixel-notebook',
       labelKey: 'station.pixel-notebook',
       position: at(layout.secrets.notebook),

@@ -133,6 +133,20 @@ function signals(world: Group, viewer: Vector3): (time: number) => void {
   };
 }
 
+/** La stampa che il drone lascia cadere sul segno: la piazza la mostra solo dopo la scoperta. */
+export function droppedPrint(world: Group): Group {
+  const [x, z] = layout.secrets.droneMark;
+  const print = new Group();
+  print.position.set(x + 0.08, 0.022, z + 0.06);
+  print.rotation.y = 0.5;
+  const paper = new Mesh(new BoxGeometry(0.34, 0.006, 0.26), new MeshBasicMaterial({ color: '#f1ece0' }));
+  const view = new Mesh(new BoxGeometry(0.29, 0.006, 0.18), new MeshBasicMaterial({ color: '#4f6f8c' }));
+  view.position.set(0, 0.002, -0.022);
+  print.add(paper, view);
+  world.add(print);
+  return print;
+}
+
 export function buildSecrets(
   world: Group,
   solid: Batch,

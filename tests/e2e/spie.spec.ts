@@ -33,6 +33,8 @@ test('spegni le spie: seguendo il consiglio si arriva al buio con la sola tastie
   const hint = page.locator('.mg-hint');
   let row = 1;
   let col = 1;
+  // Senza aver toccato i tasti la riga dice come si gioca, non dove si è.
+  await expect(hint).toContainText('Clicca un tasto, oppure frecce e Spazio.');
   for (let move = 0; move < 2; move++) {
     await expect(hint).toContainText('Prova la riga');
     const [, toRow, toCol] = /Prova la riga (\d), colonna (\d)/

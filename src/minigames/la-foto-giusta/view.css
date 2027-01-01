@@ -1,0 +1,45 @@
+/* La stampa caduta dal drone: cornice di carta, appena storta. */
+.fg {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+}
+.fg-print {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.4rem 0.4rem 1.1rem;
+  border-radius: 3px;
+  background: #f1ece0;
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.5);
+  rotate: -1.2deg;
+}
+.fg-print canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* .cg-btn ha un suo display: senza questa riga il tasto nascosto resterebbe. */
+.fg [hidden] {
+  display: none;
+}
+
+.fg > .fg-print {
+  cursor: zoom-in;
+}
+/* Ingrandita: mezzo schermo, in mezzo. Un clic, F o un passo la richiudono. */
+.fg-print.fg-big {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  width: min(50vw, 105vh);
+  height: fit-content;
+  margin: auto;
+  padding: 0.7rem 0.7rem 1.6rem;
+  cursor: zoom-out;
+}
+/* Con la mappa aperta il riquadro si fa da parte, e torna com'era. */
+body:has(.cg-bigmap:not([hidden])) :is(.walk, .fg-big) {
+  visibility: hidden;
+}

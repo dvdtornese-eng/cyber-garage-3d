@@ -9,6 +9,7 @@ export default {
   'room.garage.printing': 'Stampa 3D',
   'room.garage.drones': 'Droni',
   'station.garage-door': 'Cyber Garage',
+  'station.dropped-print': 'La stampa caduta dal drone',
   'station.campus-door': 'Uscita verso la piazza',
   'station.rover': 'Rover',
   'station.power-box': 'Quadro elettrico',

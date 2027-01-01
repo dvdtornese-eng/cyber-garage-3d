@@ -11,7 +11,7 @@ import { buildPark } from './park';
 import { buildDrainByte } from './drain-byte';
 import { buildFila } from './fila';
 import { watchHunts } from './hunts';
-import { buildSecrets } from './secrets';
+import { buildSecrets, droppedPrint } from './secrets';
 import { buildAmbient } from './life';
 import { buildSky } from './sky';
 import { buildSurroundings } from './surroundings';
@@ -44,6 +44,7 @@ const createCampus: AreaFactory = async ({ game, models }) => {
   const yard = buildBackyard(world, solid, glow);
   buildLawns(solid, glow);
   const secrets = buildSecrets(world, solid, glow, game.camera.position);
+  const print = droppedPrint(world);
   const fountain = buildFountain(world, solid, glass, glow);
   const globe = buildGlobe(world);
   const banners = buildBanners(world);
@@ -78,6 +79,7 @@ const createCampus: AreaFactory = async ({ game, models }) => {
     update(delta) {
       followQuality();
       hunts.update(time, delta);
+      print.visible = 'il-drone-in-ronda' in game.save.state.discoveries;
       drainByte.update(delta);
       if (game.reducedMotion) return;
       time += delta;

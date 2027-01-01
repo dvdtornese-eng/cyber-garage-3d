@@ -5,6 +5,7 @@ export default {
   'mg-lights.record': 'Record: {n} mosse',
 
   'mg-lights.count': 'Accese: {lit} · mosse: {moves}',
+  'mg-lights.how': 'Clicca un tasto, oppure frecce e Spazio.',
   'mg-lights.at': 'Riga {row}, colonna {col}: {state}.',
   'mg-lights.on': 'accesa',
   'mg-lights.off': 'spenta',
