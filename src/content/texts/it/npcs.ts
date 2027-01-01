@@ -5,7 +5,7 @@ export default {
   'npc.byte.hello.2': 'Ciao! Ho contato le viti: ci sono tutte.',
   'npc.byte.hello.3': 'Eccoti. Il saldatore oggi resta spento, giochiamo coi fili.',
   // Indizio per un gioco nascosto.
-  'npc.byte.hello.4': 'Il rover in pedana lampeggia quando passi. Secondo me vuole giocare.',
+  'npc.byte.hello.4': 'Il rover in pedana fa tre lampi verdi, poi aspetta. Secondo me vuole giocare.',
   'npc.byte.cheer': 'Finito! Registro: molto bene.',
   'npc.byte.cheer.byte-sequence': 'Hai tenuto il mio ritmo. Lo registro sotto «notevole».',
   'npc.byte.cheer.led-circuit': 'Luce accesa! Registro: bellissima.',
@@ -64,7 +64,7 @@ export default {
   'npc.ada.hello.1': 'Ciao! Se ti serve una mano, sono qui al banco.',
   'npc.ada.hello.2': 'Ehi. Ho un cassetto intero di LED e nessuna pazienza per ordinarli.',
   // Indizio per un gioco nascosto.
-  'npc.ada.hello.3': 'Il quadro sul muro ha i cavi annodati. Io non guardo.',
+  'npc.ada.hello.3': 'Dal quadro sul muro esce una luce calda. Dentro i cavi sono annodati, lo so.',
   'npc.ada.cheer': 'Ottimo lavoro. Rimetti gli attrezzi a posto, poi festeggia.',
   'npc.ada.cheer.untangle': 'Il quadro senza nodi. Lasciami godere il momento.',
   'npc.ada.cheer.led-circuit': 'Circuito chiuso e luce accesa. Ottimo lavoro!',

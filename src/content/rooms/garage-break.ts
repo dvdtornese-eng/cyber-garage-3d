@@ -24,8 +24,8 @@ export const CHAIR_RADIUS = 0.25;
 export const SOFA = { x: 2.6, z: 5.35, w: 2.8, d: 0.9 };
 export const COFFEE_TABLE = { x: 2.6, z: 3.95, radius: 0.45 };
 export const FOOSBALL = { x: 2.9, z: 0.95, w: 1.3, d: 0.9 };
-/** La pallina persa: sotto il tavolino, dalla parte di chi arriva. */
-export const BALL = [COFFEE_TABLE.x, COFFEE_TABLE.z - 0.3] as const;
+/** La pallina persa: sotto il tavolino, dalla parte di chi arriva, fra una gamba e l'altra. */
+export const BALL = [COFFEE_TABLE.x + 0.17, COFFEE_TABLE.z - 0.24] as const;
 export const PLANTS = [
   [-4.5, -5.5],
   [4.5, -5.5],

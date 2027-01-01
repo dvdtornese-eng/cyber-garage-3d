@@ -54,6 +54,8 @@ export interface DroneView {
   /** La rotta in programma: il drone aspetta sulla piazzola di partenza. */
   programming: boolean;
   highlights: readonly string[];
+  /** L'elica sbagliata va trovata: niente cerchio rosso. */
+  blind?: boolean;
 }
 
 export interface DroneScene {
@@ -413,7 +415,8 @@ export function createDroneScene(
           blades[corner][spin].visible = state.props[corner] === spin;
       for (const { corner, mark, wrong } of arrows) {
         mark.visible = next.arrows && !flying;
-        wrong.visible = !flying && state.props[corner] !== '' && state.props[corner] !== NEEDS[corner];
+        wrong.visible =
+          !next.blind && !flying && state.props[corner] !== '' && state.props[corner] !== NEEDS[corner];
       }
       power.visible = state.battery;
       if (state.field) {

@@ -66,8 +66,8 @@ function tinted(geometry: THREE.BufferGeometry, color: string, y: number, z: num
   return flat.translate(0, y, z);
 }
 
-/** Gli omini di una stecca: piede, gambe, maglia con le spalle, testa e capelli. Origine sull'asta. */
-function players(shirt: string, men: readonly number[]): THREE.BufferGeometry {
+/** Gli omini di una stecca (piede, gambe, maglia con le spalle, testa e capelli) e la manopola. Origine sull'asta. */
+function players(shirt: string, men: readonly number[], handle: THREE.BufferGeometry): THREE.BufferGeometry {
   const parts = men.flatMap((z) => [
     tinted(new RoundedBoxGeometry(0.026, 0.018, 0.036, 2, 0.006), COLOR.black, -0.064, z),
     tinted(new RoundedBoxGeometry(0.018, 0.032, 0.028, 2, 0.006), COLOR.legs, -0.042, z),
@@ -76,6 +76,7 @@ function players(shirt: string, men: readonly number[]): THREE.BufferGeometry {
     tinted(new THREE.SphereGeometry(0.0115, 16, 12), COLOR.skin, 0.029, z),
     tinted(new THREE.SphereGeometry(0.0125, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), COLOR.hair, 0.0315, z),
   ]);
+  parts.push(handle);
   const merged = mergeGeometries(parts);
   for (const part of parts) part.dispose();
   return merged;
@@ -150,29 +151,40 @@ export function createTable({ quality, environment, canvas, reducedMotion }: She
   add(mergeGeometries(plain), line, 0, 0.001, 0);
   for (const mark of [...marks, ...plain]) mark.dispose();
 
+  // Le parti ferme dello stesso materiale fanno un disegno solo.
+  const fused = (material: THREE.Material, pieces: THREE.BufferGeometry[]) => {
+    const flat = pieces.map((piece) => (piece.index ? piece.toNonIndexed() : piece));
+    add(mergeGeometries(flat), material, 0, 0, 0);
+    for (const piece of [...pieces, ...flat]) piece.dispose();
+  };
+  const timber: THREE.BufferGeometry[] = [];
+  const iron: THREE.BufferGeometry[] = [];
+
   // Sponde, testate con la porta, mobile e gambe.
   const half = { x: length / 2 + WALL.thick / 2, z: width / 2 + WALL.thick / 2 };
   for (const side of [-1, 1])
-    add(
-      new RoundedBoxGeometry(length + 2 * WALL.thick, WALL.height, WALL.thick, 3, 0.012),
-      wood,
-      0,
-      WALL.height / 2 - 0.02,
-      side * half.z,
+    timber.push(
+      new RoundedBoxGeometry(length + 2 * WALL.thick, WALL.height, WALL.thick, 3, 0.012).translate(
+        0,
+        WALL.height / 2 - 0.02,
+        side * half.z,
+      ),
     );
   const post = width / 2 - GOAL_HALF;
   for (const end of [-1, 1]) {
     for (const side of [-1, 1])
-      add(
-        new RoundedBoxGeometry(WALL.thick, WALL.height, post, 3, 0.012),
-        wood,
-        end * half.x,
-        WALL.height / 2 - 0.02,
-        side * (GOAL_HALF + post / 2),
+      timber.push(
+        new RoundedBoxGeometry(WALL.thick, WALL.height, post, 3, 0.012).translate(
+          end * half.x,
+          WALL.height / 2 - 0.02,
+          side * (GOAL_HALF + post / 2),
+        ),
       );
     // La bocca della porta e la traversa.
-    add(new THREE.BoxGeometry(WALL.thick, 0.05, GOAL_HALF * 2), black, end * half.x, -0.045, 0);
-    add(new RoundedBoxGeometry(0.02, 0.018, GOAL_HALF * 2, 2, 0.006), wood, end * half.x, 0.07, 0);
+    iron.push(new THREE.BoxGeometry(WALL.thick, 0.05, GOAL_HALF * 2).translate(end * half.x, -0.045, 0));
+    timber.push(
+      new RoundedBoxGeometry(0.02, 0.018, GOAL_HALF * 2, 2, 0.006).translate(end * half.x, 0.07, 0),
+    );
   }
   add(
     new RoundedBoxGeometry(length + 2 * WALL.thick, 0.13, width + 2 * WALL.thick, 3, 0.02),
@@ -183,7 +195,9 @@ export function createTable({ quality, environment, canvas, reducedMotion }: She
   );
   for (const x of [-1, 1])
     for (const z of [-1, 1])
-      add(new THREE.CylinderGeometry(0.032, 0.026, 0.6, 14), black, x * 0.56, -0.46, z * 0.32);
+      iron.push(new THREE.CylinderGeometry(0.032, 0.026, 0.6, 14).translate(x * 0.56, -0.46, z * 0.32));
+  fused(wood, timber);
+  fused(black, iron);
   add(
     new THREE.CircleGeometry(2.4, 48).rotateX(-Math.PI / 2),
     standard('#6b4a33', 0.9, 0, darkMap),
@@ -199,15 +213,13 @@ export function createTable({ quality, environment, canvas, reducedMotion }: She
     const end = rod.side === 0 ? 1 : -1;
     const reach = width + 0.34;
     add(new THREE.CylinderGeometry(0.0065, 0.0065, reach, 12).rotateX(Math.PI / 2), chrome, 0, 0, 0, group);
-    add(
+    const handle = tinted(
       new THREE.CylinderGeometry(0.016, 0.018, 0.1, 16).rotateX((Math.PI / 2) * end),
-      black,
-      0,
+      COLOR.black,
       0,
       end * (reach / 2 + 0.03),
-      group,
     );
-    const row = add(players(COLOR.team[rod.side], rod.men), paint, 0, 0, 0, group);
+    const row = add(players(COLOR.team[rod.side], rod.men, handle), paint, 0, 0, 0, group);
     row.castShadow = true;
     scene.add(group);
     return group;

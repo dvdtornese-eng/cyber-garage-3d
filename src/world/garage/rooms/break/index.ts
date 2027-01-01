@@ -81,7 +81,8 @@ const createBreak: RoomFactory = async (tools) => {
     new SphereGeometry(0.024, 20, 14),
     new MeshStandardMaterial({ color: '#f2efe6', roughness: 0.35, emissive: '#3a372e' }),
   );
-  ball.position.set(BALL[0], 0.024, BALL[1]);
+  // Sopra il tappeto, che è spesso.
+  ball.position.set(BALL[0], 0.05, BALL[1]);
   const lost = () => !game.save.state.discoveries['la-pallina-sparita'];
   ball.visible = lost();
 
