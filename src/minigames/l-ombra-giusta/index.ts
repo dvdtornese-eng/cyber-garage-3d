@@ -113,6 +113,7 @@ const create: ShellFactory = (context) => {
 
   return {
     view: { scene: view.scene, camera: view.camera },
+    spot: (gesture) => (gesture === 'watch' ? view.silhouette : view.object),
     update(delta) {
       if (over) return;
       time += delta;

@@ -126,6 +126,9 @@ const create: ShellFactory = (context) => {
 
   return {
     view: { scene: stage.scene, camera: stage.camera },
+    // Nella prova: il tasto da premere adesso, quando tocca a chi gioca.
+    spot: (gesture) =>
+      gesture === 'click' && listening === null ? visor.pads[round.expected[position]!]! : null,
     // A partita vinta BYTE finisce di esultare.
     after: fade,
     update(delta) {
@@ -136,7 +139,7 @@ const create: ShellFactory = (context) => {
       if (shown < round.shown.length) {
         const light = round.shown[shown++]!;
         // Ai lettori di schermo la luce si dice a parole.
-        hint(`${name(light.signal)}${light.double ? ' ×2' : ''}`);
+        hint(`${t('mg-byte.watch')} ${name(light.signal)}${light.double ? ' ×2' : ''}`);
         flash(light.signal, beat * 0.7, light.double);
       } else if (round.swap && !swapped) {
         swapped = true;

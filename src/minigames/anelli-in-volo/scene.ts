@@ -202,6 +202,7 @@ export function createRingScene(
   }
 
   let spin = 0;
+  const target = new THREE.Vector3();
 
   return {
     scene,
@@ -209,6 +210,11 @@ export function createRingScene(
     /** La profondità a cui si trova il drone: lì si indica il punto. */
     get reach(): number {
       return depth(flight.s);
+    },
+    /** Il centro dell'anello da passare; null quando non ce ne sono più. */
+    get ring(): THREE.Vector3 | null {
+      const next = flight.rings[flight.next];
+      return next && !flight.over ? target.set(next.x, heightAt(next, flight.t), next.z) : null;
     },
     update(delta: number): void {
       const x = depth(flight.s);

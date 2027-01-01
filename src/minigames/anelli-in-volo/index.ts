@@ -84,6 +84,8 @@ const create: ShellFactory = (context) => {
 
   return {
     view: { scene: view.scene, camera: view.camera },
+    // Nella prova: l'anello da passare.
+    spot: () => view.ring,
     update(delta) {
       for (const key of held) {
         const [z, y] = ARROWS[key] ?? [0, 0];
