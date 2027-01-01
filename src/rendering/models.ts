@@ -12,6 +12,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { GameContent, ModelInstance, ModelScope } from '../contracts';
 import picturesUrl from '../assets/models/foto-comuni.bin?url';
 import { disposeTree, resourcesOf, shared } from './dispose';
+import { sharePictures } from './pictures';
 import { unpack } from './unpack';
 
 interface Loaded {
@@ -25,7 +26,7 @@ interface Entry {
 
 export type LoadGlb = (url: string) => Promise<Loaded>;
 
-const loader = new GLTFLoader();
+const loader = new GLTFLoader().register(sharePictures);
 const download = async (url: string) => {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${response.status} ${url}`);
