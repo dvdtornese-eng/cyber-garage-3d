@@ -75,18 +75,14 @@ for lato, (t, meta) in LATI.items():
         if sotto == 0:
             pezzo(lato, (a + b) / 2, 0.06, 0.012, (b - a, 0.12, 0.024), NERO, "paint", r=0.004)
             pezzo(lato, (a + b) / 2, 0.128, 0.018, (b - a, 0.01, 0.012), AMBRA, dove=luci, r=0)
+vetri = []
 for u, w, sotto, sopra in VANI["sud"]:
-    t, alto, fondo = LATI["sud"][0], sopra - sotto, 0.3
-    for s in (-1, 1):
-        a = u + s * w / 2
-        q = [t(a, sotto), t(a, sotto, -fondo), t(a, sopra, -fondo), t(a, sopra)]
-        k.lastra(q if s < 0 else q[::-1], CALCE, "plaster")
-    k.lastra([t(u - w / 2, sopra), t(u - w / 2, sopra, -fondo), t(u + w / 2, sopra, -fondo), t(u + w / 2, sopra)], CALCE, "plaster")
-    pezzo("sud", u, sotto, -0.08, (w + 0.1, 0.05, 0.42), QUERCIA, "wood", r=0.008)
-    for y in (sotto + 0.05, sotto + alto * 0.68, sopra - 0.03):
-        pezzo("sud", u, y, -0.22, (w, 0.055, 0.06), NERO, r=0.006)
-    for i in range(5):
-        pezzo("sud", u - w / 2 + 0.035 + (w - 0.07) * i / 4, sotto + alto / 2, -0.22, (0.07 if i % 2 == 0 else 0.032, alto, 0.055), NERO, r=0.006)
+    t = LATI["sud"][0]
+    sguancio(k, t, u, w, sotto, sopra, CALCE)
+    serramento(lambda *q, **c: pezzo("sud", *q, **c), u, w, sotto, sopra, 5, NERO, (QUERCIA, "wood"))
+    # Il vetro, dietro al telaio: oltre, il vano è aperto fino a fuori.
+    a, b, giu, su = u - w / 2 + 0.06, u + w / 2 - 0.06, sotto + 0.08, sopra - 0.06
+    vetri.append([t(a, giu, -0.255), t(b, giu, -0.255), t(b, su, -0.255), t(a, su, -0.255)])
 
 Stanza(k, luci, X, Z, ALTO, VANI).portale("nord", -4.0, 1.7, PORTA_ALTA)
 
@@ -426,4 +422,4 @@ if MODO == "prova":
     ))
     sys.exit()
 
-cuoci_stanza(*pezzi, USCITA, LATO, CAMPIONI)
+cuoci_stanza(*pezzi, USCITA, LATO, CAMPIONI, vetri={"vetro": vetri})

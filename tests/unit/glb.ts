@@ -86,7 +86,9 @@ export function checkGlb(file: Buffer, model: ModelDefinition): string[] {
  * (per leggerle il caricatore di three.js vuole un browser).
  */
 export function loadModel(name: string) {
-  const { json, binary } = readGlb(readFileSync(`src/assets/models/${name}.glb`));
+  const stored = readFileSync(`src/assets/models/${name}.glb`);
+  // Le stanze stanno compresse.
+  const { json, binary } = readGlb(stored[0] === 0x1f ? gunzipSync(stored) : stored);
   const bare = json as Record<string, unknown> & Gltf;
   delete bare.images;
   delete bare.textures;
