@@ -9,6 +9,6 @@ export default {
   'mg.retry': 'Riprova',
   'mg.exit': 'Esci',
   'mg.all-done': 'Li hai fatti tutti.',
-  'mg.new-record': 'Nuovo!',
+  'mg.new-record': 'Nuovo record!',
   'mg.closed': 'Qui manca ancora qualcosa.',
 };

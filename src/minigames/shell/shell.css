@@ -93,17 +93,21 @@
 /* L'esito sta in basso: ciò che si è fatto resta in vista. */
 .mg-result {
   position: absolute;
-  inset: auto 0.8rem 0.8rem;
-  gap: 0.5rem;
+  inset: auto 0 0.5rem;
+  width: fit-content;
+  max-width: min(34rem, 92%);
+  margin: 0 auto;
+  padding: 0.5rem 1rem;
+  gap: 0.35rem;
   border: 2px solid var(--on-display);
   border-radius: var(--radius-key);
   background: var(--scanlines), var(--display);
 }
 .mg-result p {
-  margin: 0.2rem 0;
+  margin: 0;
 }
 .mg-line-result {
-  font-size: 1.3rem;
+  font-size: 1.15rem;
 }
 .mg-rule {
   margin: 0;

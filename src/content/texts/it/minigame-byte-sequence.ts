@@ -2,7 +2,7 @@ export default {
   'mg-byte.title': 'La sequenza di BYTE',
   'mg-byte.rule': 'Guarda le luci di BYTE e ripetile.',
   'mg-byte.place': 'Il rover in Officina',
-  'mg-byte.record': 'Record al primo colpo: {n} passi',
+  'mg-byte.record': 'Record al primo colpo, passi: {n}',
   'mg-byte.signal.sole': 'sole',
   'mg-byte.signal.goccia': 'goccia',
   'mg-byte.signal.foglia': 'foglia',
