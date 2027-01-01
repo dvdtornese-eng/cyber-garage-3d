@@ -5,13 +5,16 @@ import {
   BoxGeometry,
   CircleGeometry,
   CylinderGeometry,
+  Group,
   IcosahedronGeometry,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
+  Quaternion,
   SphereGeometry,
   TorusGeometry,
+  Vector3,
   type BufferGeometry,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -73,30 +76,46 @@ function footlight(width: number, depth: number): Mesh<BufferGeometry, MeshBasic
   );
 }
 
-/** Il cestino di rete: bordo, fondo e sbarre in un pezzo solo, come quello del gioco. */
-function basket(): Mesh {
-  const parts = Array.from({ length: 16 }, (_, i) => {
-    const angle = (i / 16) * PI * 2;
-    return new CylinderGeometry(0.005, 0.005, 0.33, 3, 1, true).translate(
-      Math.cos(angle) * 0.17,
-      0.175,
-      Math.sin(angle) * 0.17,
-    );
-  }) as BufferGeometry[];
-  for (const [y, thick] of [
-    [0.35, 0.012],
-    [0.015, 0.01],
-  ] as const)
-    parts.push(new TorusGeometry(0.17, thick, 4, 24).rotateX(PI / 2).translate(0, y, 0));
-  parts.push(new CircleGeometry(0.17, 24).rotateX(-PI / 2).translate(0, 0.012, 0));
+/** Il cestino di rete metallica con due fogli dentro, come quello del gioco. */
+function basket(): Group {
+  const radius = 0.17;
+  const up = new Vector3(0, 1, 0);
+  const at = (angle: number, y: number) => new Vector3(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+  const ring = (thick: number, y: number) =>
+    new TorusGeometry(radius, thick, 4, 20).rotateX(PI / 2).translate(0, y, 0);
+  const parts: BufferGeometry[] = Array.from({ length: 12 }, (_, i) => (i / 12) * PI * 2).flatMap((angle) =>
+    [-0.7, 0.7].map((twist) => {
+      const from = at(angle, 0.015);
+      const way = at(angle + twist, 0.35).sub(from);
+      const wire = new CylinderGeometry(0.004, 0.004, way.length(), 3, 1, true);
+      wire.applyQuaternion(new Quaternion().setFromUnitVectors(up, way.clone().normalize()));
+      const middle = from.addScaledVector(way, 0.5);
+      return wire.translate(middle.x, middle.y, middle.z);
+    }),
+  );
+  parts.push(ring(0.009, 0.015), new CircleGeometry(radius, 20).rotateX(-PI / 2).translate(0, 0.012, 0));
   const geometry = mergeGeometries(parts);
   for (const part of parts) part.dispose();
-  const mesh = new Mesh(
-    geometry,
-    new MeshStandardMaterial({ color: '#aab2bf', roughness: 0.35, metalness: 0.6, emissive: '#2a2e36' }),
+
+  const metal = (color: string, emissive: string) =>
+    new MeshStandardMaterial({ color, roughness: 0.4, metalness: 0.6, emissive });
+  const sheet = new IcosahedronGeometry(0.045, 0);
+  const paper = new MeshStandardMaterial({ color: '#f2efe6', roughness: 0.9, flatShading: true });
+  const group = new Group();
+  group.add(
+    new Mesh(geometry, metal('#5a6272', '#1c2028')),
+    new Mesh(ring(0.012, 0.35), metal('#aab2bf', '#2a2e36')),
   );
-  mesh.position.set(BASKET[0], 0, BASKET[1]);
-  return mesh;
+  for (const [x, z] of [
+    [0.05, 0.03],
+    [-0.06, -0.02],
+  ] as const) {
+    const crumpled = new Mesh(sheet, paper);
+    crumpled.position.set(x, 0.055, z);
+    group.add(crumpled);
+  }
+  group.position.set(BASKET[0], 0, BASKET[1]);
+  return group;
 }
 
 /** Una scritta accesa su un pannello trasparente: le testate dei distributori. */

@@ -52,6 +52,9 @@ export interface Game {
   made: number;
   streak: number;
   best: number;
+  /** Quanti lanci fuori sono finiti oltre il cestino e quanti prima. */
+  long: number;
+  short: number;
   /** La pallina in volo, o appena arrivata. */
   flight: Flight | null;
   /** Il tempo del carrello e il resto non ancora simulato. */
@@ -65,6 +68,8 @@ export const createGame = (level: number): Game => ({
   made: 0,
   streak: 0,
   best: 0,
+  long: 0,
+  short: 0,
   flight: null,
   clock: 0,
   rest: 0,
@@ -152,9 +157,19 @@ export function advance(game: Game, delta: number, still = false): Flight | null
     if (flight.result === 'in') {
       game.made++;
       game.best = Math.max(game.best, ++game.streak);
-    } else game.streak = 0;
+    } else {
+      game.streak = 0;
+      if ((flight.miss ?? 0) > 0) game.long++;
+      else game.short++;
+    }
   }
   return landed;
 }
 
 export const isOver = (game: Game): boolean => game.thrown >= BALLS && game.flight?.result != null;
+
+/** Che cosa provare dopo, guardando dove sono finiti i lanci sbagliati: quasi tutti vuol dire tre su quattro. */
+export function advice({ long, short }: Game): 'less' | 'more' | 'angle' {
+  if (long >= (long + short) * 0.75 && long > 0) return 'less';
+  return short >= (long + short) * 0.75 && short > 0 ? 'more' : 'angle';
+}

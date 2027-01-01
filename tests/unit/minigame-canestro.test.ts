@@ -4,6 +4,7 @@ import {
   BALLS,
   LEVELS,
   advance,
+  advice,
   createGame,
   isOver,
   launch,
@@ -87,6 +88,16 @@ describe('canestro di carta', () => {
     expect(isOver(game)).toBe(true);
     expect(game.thrown).toBe(BALLS);
     expect(launch(game, angle, force)).toBe(false);
+  });
+
+  it('dopo una sconfitta consiglia secondo dove sono finiti i lanci', () => {
+    const miss = (force: number, times: number, game = createGame(0)) => {
+      for (let i = 0; i < times; i++) play(game, 45, force);
+      return game;
+    };
+    expect(advice(miss(1, 6))).toBe('less');
+    expect(advice(miss(0, 6))).toBe('more');
+    expect(advice(miss(0, 3, miss(1, 3)))).toBe('angle');
   });
 
   it('non parte una seconda pallina mentre la prima è in volo', () => {
