@@ -1,0 +1,153 @@
+// Che segno ha ogni postazione e ogni persona, e quando si vede. Nessuna grafica: si prova senza Three.js.
+
+import {
+  activitiesAt,
+  isDone,
+  meetsAll,
+  type AreaDefinition,
+  type Catalogue,
+  type Id,
+  type InteractableDefinition,
+  type InteractionAction,
+  type SaveState,
+} from '../contracts';
+
+/** Il tipo decide la forma: si vede da lontano, senza leggere il testo. */
+export type SignKind = 'activity' | 'play' | 'discover' | 'talk' | 'go';
+
+/**
+ * open: da fare (una persona che ha un favore da chiedere, o una postazione aperta); done: già fatto; soon: non
+ * ancora aperto; locked: ancora chiuso; idle: una persona con cui si può solo parlare.
+ */
+export type SignState = 'open' | 'done' | 'soon' | 'locked' | 'idle';
+
+/** Metri entro cui un segno compare. I giochi nascosti si trovano girando: compaiono solo da vicino. */
+export const FAR_REACH = 30;
+export const SECRET_REACH = 9;
+/** Sopra il punto dell'etichetta (o della testa della persona), in metri. */
+const LIFT = 0.45;
+const NPC_LIFT = 0.4;
+/** Altezza di partenza per i punti senza `labelHeight`: la stessa del motore. */
+const DEFAULT_LABEL = 1.5;
+
+/** Distanza planare, sul pavimento: come in src/interaction. */
+export const planar = (x: number, z: number, [px, , pz]: readonly number[]): number =>
+  Math.hypot(x - px!, z - pz!);
+
+/** Il tipo si sceglie dall'azione più impegnativa: un gioco batte un'attività, un'attività una scoperta. */
+export function kindOf(actions: readonly InteractionAction[]): SignKind {
+  if (actions.some((action) => action.kind === 'play')) return 'play';
+  if (actions.some((action) => action.kind === 'activity' || action.kind === 'explore')) return 'activity';
+  if (actions.some((action) => action.kind === 'discover')) return 'discover';
+  if (actions.some((action) => action.kind === 'travel')) return 'go';
+  if (actions.some((action) => action.kind === 'talk')) return 'talk';
+  return 'activity';
+}
+
+/** Un favore da chiedere: non ancora accettato e non ancora fatto. Come in src/npc, dove compare il suo rombo. */
+export function askingNpc(npcId: Id, save: SaveState, content: Catalogue): boolean {
+  for (const favour of content.favours.values())
+    if (favour.npcId === npcId && !save.favours.includes(favour.id) && !isDone(favour.target, save))
+      return true;
+  return false;
+}
+
+/** Fatto quando tutto ciò che la postazione offre è fatto e non ci sono attività nuove da proporre. */
+export function stateOf(item: InteractableDefinition, save: SaveState, content: Catalogue): SignState {
+  if (item.availability === 'soon') return 'soon';
+  if (!meetsAll(item.requires, save, content)) return 'locked';
+  const doable = item.actions.filter((action) => action.kind !== 'talk' && action.kind !== 'travel');
+  if (doable.length === 0) return 'open';
+  if (activitiesAt(item.id, save, content).length > 0) return 'open';
+  return doable.every((action) => isDone(action, save)) ? 'done' : 'open';
+}
+
+export interface SignVisibility {
+  state: SignState;
+  secret: boolean;
+  distance: number;
+  /** Impostazione «Segni sugli oggetti». */
+  on: boolean;
+}
+
+/** Un segno compare da lontano; un gioco nascosto solo da vicino; uno chiuso e nascosto non compare. */
+export function shows({ state, secret, distance, on }: SignVisibility): boolean {
+  if (!on) return false;
+  if (state === 'locked' && secret) return false;
+  return distance <= (secret ? SECRET_REACH : FAR_REACH);
+}
+
+/**
+ * Grandezza del segno: cresce con la distanza, così da lontano resta leggibile e da vicino non copre la scena.
+ * In metri, prima di `emphasis`.
+ */
+export function sizeAt(distance: number): number {
+  return Math.min(0.6, Math.max(0.12, distance * 0.04));
+}
+
+/**
+ * Due postazioni sullo stesso punto (per esempio un gioco e una scoperta che lo precede) non si sovrappongono:
+ * la seconda sale di un passo. Restituisce l'altezza aggiuntiva per ogni punto, nello stesso ordine.
+ */
+export function stackOffsets(points: readonly (readonly [x: number, z: number])[], step = 0.42): number[] {
+  const seen = new Map<string, number>();
+  return points.map(([x, z]) => {
+    const key = `${Math.round(x * 5)}:${Math.round(z * 5)}`;
+    const count = seen.get(key) ?? 0;
+    seen.set(key, count + 1);
+    return count * step;
+  });
+}
+
+/** Un segno da disegnare, prima che il gioco ne calcoli lo stato e la posizione. */
+export interface PlannedSign {
+  key: string;
+  kind: SignKind;
+  secret: boolean;
+  /** Postazione; assente per una persona, che si misura dove sta. */
+  station?: InteractableDefinition;
+  npcId?: Id;
+  /** Punto a terra della postazione, in metri. */
+  base: [x: number, z: number];
+  /** Altezza del segno sopra il punto a terra. */
+  height: number;
+  /** Sfasamento dell'ondeggiamento, perché non battano tutti insieme. */
+  phase: number;
+}
+
+/** Tutto ciò che in un'area ha un segno: ogni postazione, e ogni persona che ha una conversazione. */
+export function planSigns(
+  definition: Pick<AreaDefinition, 'interactables' | 'npcIds'>,
+  hasDialogue: (npcId: Id) => boolean,
+  /** Quota della superficie più alta sotto il punto (un palo, uno scaffale): il segno la supera sempre. */
+  topAt: (x: number, z: number) => number = () => 0,
+): PlannedSign[] {
+  const stations = definition.interactables;
+  const offsets = stackOffsets(stations.map(({ position }) => [position[0], position[2]] as const));
+  const list: PlannedSign[] = stations.map((item, index) => {
+    const [x, , z] = item.position;
+    const top = topAt(x, z) + LIFT;
+    return {
+      key: `i:${item.id}`,
+      kind: kindOf(item.actions),
+      secret: item.secret === true,
+      station: item,
+      base: [x, z],
+      height: Math.max((item.labelHeight ?? DEFAULT_LABEL) + LIFT, top) + offsets[index]!,
+      phase: index * 1.7,
+    };
+  });
+  for (const id of definition.npcIds) {
+    if (!hasDialogue(id)) continue;
+    list.push({
+      key: `n:${id}`,
+      kind: 'talk',
+      secret: false,
+      npcId: id,
+      base: [0, 0],
+      height: NPC_LIFT,
+      phase: list.length * 1.7,
+    });
+  }
+  return list;
+}
