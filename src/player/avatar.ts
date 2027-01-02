@@ -27,7 +27,8 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createBend } from '../animation/bend';
-import { gaitLead, gaitScale, gaitSpeed } from '../animation/gait';
+import { createFeet } from '../animation/feet';
+import { gaitFloors, gaitLead, gaitScale, gaitSpeed, gaitTrack } from '../animation/gait';
 import { allowForPoses } from '../animation/pose-bounds';
 import {
   AVATAR_MATERIALS,
@@ -280,7 +281,7 @@ async function load(look: AvatarAppearance, models: ModelScope): Promise<Avatar 
     const clip = animations.find((candidate) => candidate.name === name);
     return clip ? gaitSpeed(root, clip) : 0;
   };
-  const pace = { walk: natural('walk'), run: natural('run') };
+  const pace = { walk: natural('walk') };
   const leadOf = (name: string) => {
     const clip = animations.find((candidate) => candidate.name === name);
     return clip ? gaitLead(root, clip) : 0;
@@ -342,6 +343,12 @@ async function load(look: AvatarAppearance, models: ModelScope): Promise<Avatar 
     : walking
       ? gaitSpeed(root, walking, { apply: squat, restore: bend.restore })
       : 0;
+  const trackOf = (name: string) => {
+    const clip = animations.find((candidate) => candidate.name === name);
+    return clip ? gaitTrack(root, clip) : null;
+  };
+  const tracks = { walk: trackOf('walk'), run: trackOf('run'), sneak: trackOf('crouch-walk') };
+  const feet = createFeet(root, gaitFloors(root, animations, ['idle', 'walk']));
   let seat = 0;
   // Da seduti lo zaino entrerebbe nello schienale.
   const backpack = root.getObjectByName('backpack');
@@ -365,29 +372,37 @@ async function load(look: AvatarAppearance, models: ModelScope): Promise<Avatar 
       idle?.setEffectiveWeight(tall * (1 - blend));
       const jog = run ? Math.min(1, Math.max(0, (speed - JOG.from) / (JOG.to - JOG.from))) : 0;
       walk?.setEffectiveWeight(tall * blend * (1 - jog));
-      const walkScale = gaitScale(speed, pace.walk + (slow - pace.walk) * low);
-      walk?.setEffectiveTimeScale(walkScale);
       run?.setEffectiveWeight(tall * blend * jog);
-      if (walk && run) {
-        // Passo e corsa fanno lo stesso giro, con lo stesso piede avanti: mentre si accelera le gambe non si
-        // incrociano.
-        const stepping = walk.getClip().duration;
-        const running = run.getClip().duration;
-        const turns = (walkScale / stepping) * (1 - jog) + (gaitScale(speed, pace.run) / running) * jog;
-        walk.setEffectiveTimeScale(turns * stepping);
-        run.setEffectiveTimeScale(turns * running);
-        align(run, walk, leads.run - leads.walk);
+      if (walk) {
+        // Il giro delle gambe va con la strada fatta, non col tempo: passo, corsa e passo basso avanzano insieme,
+        // allineati sullo stesso piede, così mentre si accelera o ci si abbassa le gambe non si incrociano.
+        const metres = speed * delta;
+        const at = walk.time / walk.getClip().duration;
+        const usual = metres / (pace.walk * walk.getClip().duration || 1);
+        const advance = (track: typeof tracks.walk, offset: number) => {
+          if (!track) return usual;
+          const from = (at + offset + 1) % 1;
+          return (track(from, metres) - from + 1) % 1;
+        };
+        let turn = advance(tracks.walk, 0);
+        if (run && jog > 0) turn += (advance(tracks.run, leads.run - leads.walk) - turn) * jog;
+        if (sneak && low > 0) turn += (advance(tracks.sneak, leads.sneak - leads.walk) - turn) * low;
+        walk.setEffectiveTimeScale(0);
+        walk.time = ((at + turn) % 1) * walk.getClip().duration;
+        if (run) align(run.setEffectiveTimeScale(0), walk, leads.run - leads.walk);
+        if (sneak) align(sneak.setEffectiveTimeScale(0), walk, leads.sneak - leads.walk);
       }
-      if (walk && sneak) align(sneak, walk, leads.sneak - leads.walk);
       mixer.update(delta);
-      if (!stance) return;
-      const folded = crouch && sneak ? 0 : low;
-      const tuck = air ? 0 : stance.air;
-      // Il colpo dell'atterraggio lo fa il movimento del modello, se c'è.
-      const dip = passages.land ? 0 : stance.dip;
-      const feet = legs(folded, dip);
-      const all = feet + tuck * BEND.air;
-      bend.apply(all, all > 0 ? feet / all : 0, folded * LEAN + dip * 0.15, folded * 0.2 + tuck * 0.7);
+      if (stance) {
+        const folded = crouch && sneak ? 0 : low;
+        const tuck = air ? 0 : stance.air;
+        // Il colpo dell'atterraggio lo fa il movimento del modello, se c'è.
+        const dip = passages.land ? 0 : stance.dip;
+        const bent = legs(folded, dip);
+        const all = bent + tuck * BEND.air;
+        bend.apply(all, all > 0 ? bent / all : 0, folded * LEAN + dip * 0.15, folded * 0.2 + tuck * 0.7);
+      }
+      feet?.update(delta, blend > 0.05 && speed > 0.15, seat === 0 && (stance?.air ?? 0) < 0.3);
     },
     dispose() {
       mixer.stopAllAction();
