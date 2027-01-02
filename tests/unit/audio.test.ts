@@ -29,8 +29,8 @@ describe('file audio', () => {
       expect(sound).toMatchObject({ channel: 'music', loop: true });
       expect(statSync(file(sound)).size).toBeLessThan(1.2 * 1024 * 1024);
       const { start, length } = LOOPS[id]!;
-      // 128 kbit/s: il file contiene il giro più i due margini.
-      expect(statSync(file(sound)).size / 16_000).toBeGreaterThan(start + length);
+      // 96 kbit/s: il file contiene il giro più i due margini.
+      expect(statSync(file(sound)).size / 12_000).toBeGreaterThan(start + length);
     }
   });
 
