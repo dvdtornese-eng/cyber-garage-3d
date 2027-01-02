@@ -4940,8 +4940,29 @@ def chiudi_labbra(o, base, zona, sotto):
             o.data.vertices[i].co[2] = base[i, 2]
 
 
+def sopracciglia_forme(F, v, muove):
+    """Sopracciglia alzate (sorpresa, domanda) e aggrottate: si muovono con la pelle che hanno intorno."""
+    su, giu, somma = np.zeros_like(v), np.zeros_like(v), np.zeros(len(v))
+    for arcata, s in zip(F.arcate, (1, -1)):  # i punti vanno dal naso alla tempia
+        passi = np.linspace(0, len(arcata) - 1, 60)
+        linea = np.stack([np.interp(passi, np.arange(len(arcata)), arcata[:, i]) for i in range(3)], axis=1)
+        d = np.linalg.norm(v[:, None, :] - linea[None, :, :], axis=2)
+        t = passi[d.argmin(1)] / (len(arcata) - 1)
+        # sfumatura larga: la maglia del viso ha lati di un centimetro, uno stacco netto fa un'aletta
+        peso = np.clip((0.032 - d.min(1)) / 0.024, 0, 1) ** 1.2 * muove
+        occhio, r = F.corpo.occhi["l" if s > 0 else "r"]
+        peso *= np.clip((v[:, 2] - occhio[2] - r * 0.6) / 0.012, 0, 1)  # la palpebra resta dov'è
+        somma += peso
+        su[:, 2] += 0.0062 * (1 - 0.25 * t) * peso
+        giu[:, 0] -= s * 0.0014 * (1 - t) * peso
+        giu[:, 1] -= 0.0007 * (1 - t) * peso
+        giu[:, 2] += (-0.0056 * (1 - t) ** 1.5 + 0.0015 * t ** 2) * peso
+    quanti = np.maximum(somma, 1)[:, None]  # in mezzo alla fronte le due parti non si sommano
+    return su / quanti, giu / quanti
+
+
 def forme_viso(F, o, v, muove):
-    """Due forme leggere sul viso: la bocca che si apre («mouth-open») e un accenno di sorriso («smile»)."""
+    """Forme leggere sul viso: la bocca che parla (aperta, tonda, stretta, premuta), sorriso, broncio e sopracciglia."""
     fx, fz = F.fessura
     largo_bocca = float(fx.max())
     x, y, z = v.T
@@ -4989,11 +5010,47 @@ def forme_viso(F, o, v, muove):
         sorriso[:, 1] += 0.0010 * angolo - 0.0007 * gota
         sorriso[:, 2] += 0.0036 * angolo + 0.0013 * gota
 
+    # Forme in più per il parlato: «mouth-open» fa la A, qui la O/U (labbra raccolte in avanti), la E/I (tirate) e la M.
+    labbro = np.exp(-((z - zs) / 0.010) ** 2) * np.clip(1 - (x / (largo_bocca * 1.5)) ** 2, 0, 1) * davanti
+    tonda = np.zeros_like(v)
+    tonda[:, 0] = -0.36 * x * labbro
+    tonda[:, 1] = -0.0038 * labbro * np.clip(1 - (x / largo_bocca) ** 2, 0, 1) + 0.0006 * mascella
+    tonda[:, 2] = -0.0048 * mascella + 0.0012 * sopra
+
+    stretta = np.zeros_like(v)
+    stretta[:, 2] = -0.0026 * mascella + 0.0017 * sopra
+    for s in (1, -1):
+        angolo = np.exp(-((x - s * largo_bocca) ** 2 + (z - np.interp(largo_bocca, fx, fz)) ** 2)
+                        / (2 * 0.0085 ** 2)) * davanti
+        stretta[:, 0] += s * 0.0030 * angolo
+        stretta[:, 1] += 0.0012 * angolo
+
+    # «bocca-m»: labbra premute (M, B, P), assottigliate e un poco in dentro.
+    orli = np.exp(-((z - zs) / 0.006) ** 2) * np.clip(1 - (x / largo_bocca) ** 2, 0, 1) ** 0.5 * davanti
+    premuta = np.zeros_like(v)
+    premuta[:, 1] = 0.0022 * orli
+    premuta[:, 2] = np.where(sotto, 0.0015, -0.0012) * orli
+
+    # «bocca-giu»: angoli in giù e mento che sale, per il fastidio e il dispiacere.
+    imbronciata = np.zeros_like(v)
+    for s in (1, -1):
+        angolo = np.exp(-((x - s * largo_bocca) ** 2 + (z - np.interp(largo_bocca, fx, fz)) ** 2)
+                        / (2 * 0.0090 ** 2)) * davanti
+        imbronciata[:, 0] += s * 0.0004 * angolo
+        imbronciata[:, 2] -= 0.0042 * angolo
+    imbronciata[:, 2] += 0.0011 * np.exp(-(x ** 2 + (z - zs + 0.013) ** 2) / (2 * 0.008 ** 2)) * davanti
+
+    su, corrucciate = sopracciglia_forme(F, v, muove)
+
     base = np.array([p.co[:] for p in o.data.vertices])
     chiudi_labbra(o, base, orlo & (davanti > 0), sotto)
     o.shape_key_add(name="Basis", from_mix=False)
-    for nome, spinta, riposo in (("mouth-open", aperta, 0.0), ("smile", sorriso, 0.3)):
+    for nome, spinta, riposo in (("mouth-open", aperta, 0.0), ("smile", sorriso, 0.3),
+                                 ("bocca-tonda", tonda, 0.0), ("bocca-stretta", stretta, 0.0),
+                                 ("bocca-m", premuta, 0.0), ("bocca-giu", imbronciata, 0.0),
+                                 ("sopracciglia-su", su, 0.0), ("sopracciglia-giu", corrucciate, 0.0)):
         forma = o.shape_key_add(name=nome, from_mix=False)
+        spinta[np.linalg.norm(spinta, axis=1) < 0.00025] = 0  # le code sotto il quarto di millimetro pesano e non si vedono
         forma.data.foreach_set("co", (base + spinta).astype(np.float32).ravel())
         forma.value = riposo
 
@@ -5012,7 +5069,7 @@ def unico(F, nodi, colore, normale, cartella, uscita):
     di_nodo = [n for n, lista in nodi.items() for p in lista if p[1] != "lente"]
     gruppi_ = {}
     for n, (m, mat, uv) in zip(di_nodo, pezzi):
-        m.viso = n in ("skin-head", "mustache")  # le sole parti che la bocca e il sorriso muovono
+        m.viso = n in ("skin-head", "mustache") or (n == "face" and mat in ("brows", "hair"))  # le sole parti che le espressioni muovono
         if not avatar:
             chiave = (c["id"], "persona-capelli" if mat == "hair-cards" else "persona")
         elif n == "backpack":  # nodo a parte: il gioco lo può nascondere quando si sta seduti
