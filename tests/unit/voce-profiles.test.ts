@@ -15,12 +15,12 @@ describe('profili delle voci', () => {
     for (const id of content.npcs.keys()) expect(PROFILES, id).toHaveProperty(id);
   });
 
-  it('tono e velocità restano vicini a 1', () => {
+  it('tono e velocità restano in una fascia che il browser accetta, senza deformare la voce', () => {
     for (const { pitch, rate } of Object.values(PROFILES)) {
-      expect(pitch).toBeGreaterThanOrEqual(0.85);
-      expect(pitch).toBeLessThanOrEqual(1.25);
-      expect(rate).toBeGreaterThanOrEqual(0.9);
-      expect(rate).toBeLessThanOrEqual(1.1);
+      expect(pitch).toBeGreaterThanOrEqual(0.8);
+      expect(pitch).toBeLessThanOrEqual(1.35);
+      expect(rate).toBeGreaterThanOrEqual(0.85);
+      expect(rate).toBeLessThanOrEqual(1.2);
     }
   });
 

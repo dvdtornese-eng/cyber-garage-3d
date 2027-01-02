@@ -15,7 +15,7 @@ export const NEUTRAL: VoiceProfile = { pitch: 1, rate: 1 };
  */
 export const VOICE_CHOICES: Readonly<Record<string, readonly string[]>> = {
   // Campus
-  pixel: ['Federica'],
+  pixel: ['Alice'],
   nives: ['Grandma'],
   tullio: ['Grandpa'],
   miro: ['Reed'],
@@ -27,26 +27,26 @@ export const VOICE_CHOICES: Readonly<Record<string, readonly string[]>> = {
   'amal-studio': ['Sandy'],
   'miro-rete': ['Reed'],
   lina: ['Flo'],
-  teo: ['Luca'],
+  teo: ['Reed'],
   'tullio-droni': ['Grandpa'],
 };
 
 export const PROFILES: Readonly<Record<string, VoiceProfile>> = {
   // Campus
-  pixel: { pitch: 1.25, rate: 1.08 },
-  nives: { pitch: 1.1, rate: 0.93 },
-  tullio: { pitch: 0.9, rate: 0.96 },
-  miro: { pitch: 0.95, rate: 1.04 },
-  amal: { pitch: 1.15, rate: 1 },
+  pixel: { pitch: 1.32, rate: 1.1 },
+  nives: { pitch: 1.1, rate: 0.88 },
+  tullio: { pitch: 0.8, rate: 0.95 },
+  miro: { pitch: 0.9, rate: 1.18 },
+  amal: { pitch: 1.2, rate: 0.98 },
   // Garage
-  byte: { pitch: 1.22, rate: 1.1 },
-  ada: { pitch: 1.12, rate: 0.98 },
-  rocco: { pitch: 0.85, rate: 0.94 },
-  'amal-studio': { pitch: 1.15, rate: 1 },
-  'miro-rete': { pitch: 0.95, rate: 1.04 },
-  lina: { pitch: 1.2, rate: 1.03 },
-  teo: { pitch: 1.02, rate: 1.07 },
-  'tullio-droni': { pitch: 0.9, rate: 0.96 },
+  byte: { pitch: 1.28, rate: 1.16 },
+  ada: { pitch: 1, rate: 1 },
+  rocco: { pitch: 1.12, rate: 0.9 },
+  'amal-studio': { pitch: 1.2, rate: 0.98 },
+  'miro-rete': { pitch: 0.9, rate: 1.18 },
+  lina: { pitch: 0.98, rate: 1.08 },
+  teo: { pitch: 1.18, rate: 0.92 },
+  'tullio-droni': { pitch: 0.8, rate: 0.95 },
 };
 
 export const profileFor = (npcId: string): VoiceProfile =>
@@ -71,19 +71,20 @@ export function pickItalianVoice<V extends VoiceLike>(voices: readonly V[]): V |
 const shortName = (name: string): string => name.split(/[\s(]/)[0]!.toLowerCase();
 
 /**
- * La voce e il tono di una persona. Con la sua voce preferita il tono è quello naturale;
- * senza, si ripiega sulla voce di base con il tono di `PROFILES`.
+ * La voce di una persona: la sua preferita se il computer ce l'ha, altrimenti quella di base.
+ * Il tono è sempre quello della persona: così chi condivide la voce (Safari ha solo Alice) si distingue.
  */
 export function chooseVoice<V extends VoiceLike>(
   npcId: string,
   pool: readonly V[],
 ): { voice: V; tone: VoiceProfile } | null {
+  const tone = profileFor(npcId);
   for (const name of VOICE_CHOICES[npcId] ?? []) {
     const own = pool.find((voice) => shortName(voice.name) === name.toLowerCase());
-    if (own) return { voice: own, tone: NEUTRAL };
+    if (own) return { voice: own, tone };
   }
   const base = pool.find((voice) => voice.default) ?? pool[0];
-  return base ? { voice: base, tone: profileFor(npcId) } : null;
+  return base ? { voice: base, tone } : null;
 }
 
 /** Copia di BUBBLE_RANGE (src/ui/place.ts): oltre, chi parla non si sente. */

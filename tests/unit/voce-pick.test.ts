@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { newSave, type GameContext, type GameEvents, type Vec3 } from '../../src/contracts';
 import { content } from '../../src/content';
 import { createVoiceSystem } from '../../src/voce';
-import { chooseVoice, NEUTRAL, pickItalianVoice, PROFILES, VOICE_CHOICES } from '../../src/voce/profiles';
+import { chooseVoice, pickItalianVoice, PROFILES, VOICE_CHOICES } from '../../src/voce/profiles';
+import campus from '../../src/content/conversations/campus';
+import garage from '../../src/content/conversations/garage';
+import { ANYONE } from '../../src/npc/logic/conversation';
 
 const voice = (lang: string, localService: boolean, name = lang) =>
   ({ lang, localService, name, default: false }) as SpeechSynthesisVoice;
@@ -30,13 +33,30 @@ describe('voce di ogni persona', () => {
     'Flo',
     'Luca',
   ].map((name) => voice('it-IT', true, name));
-  // Le persone diverse, senza gli alias che condividono la voce di chi già c'è.
-  const people = ['pixel', 'nives', 'tullio', 'miro', 'amal', 'byte', 'ada', 'rocco', 'lina', 'teo'];
+  // Le coppie che parlano insieme: con i soli nomi veri del computer (senza Federica e Luca) e con la sola Alice.
+  const pairs = [...campus, ...garage]
+    .map((conversation) => conversation.members)
+    .filter((members) => !members.some((id) => ANYONE.includes(id)));
 
-  it('ogni persona ha la sua voce, e con la sua voce il tono è quello naturale', () => {
-    const names = people.map((id) => chooseVoice(id, pool)!.voice.name);
-    expect(new Set(names).size).toBe(people.length);
-    expect(chooseVoice('pixel', pool)).toEqual({ voice: pool[1], tone: NEUTRAL });
+  it('ogni persona prende la sua voce, con il suo tono', () => {
+    expect(pairs.length).toBeGreaterThan(10);
+    expect(chooseVoice('pixel', pool)).toEqual({ voice: pool[0], tone: PROFILES.pixel });
+    expect(chooseVoice('teo', pool)?.voice.name).toBe('Reed');
+  });
+
+  it('chi chiacchiera insieme ha voci diverse, se il computer ne ha', () => {
+    for (const [a, b] of pairs)
+      expect(chooseVoice(a, pool)?.voice.name, `${a}/${b}`).not.toBe(chooseVoice(b, pool)?.voice.name);
+  });
+
+  it('con la sola voce di base (Safari) chi chiacchiera insieme si distingue dal tono', () => {
+    const base = [voice('it-IT', true, 'Alice')];
+    for (const [a, b] of pairs) {
+      const [ta, tb] = [chooseVoice(a, base)!.tone, chooseVoice(b, base)!.tone];
+      expect(Math.abs(ta.pitch - tb.pitch) + Math.abs(ta.rate - tb.rate), `${a}/${b}`).toBeGreaterThanOrEqual(
+        0.2,
+      );
+    }
   });
 
   it('senza la sua voce ripiega sulla voce di base, con il suo tono', () => {
