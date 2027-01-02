@@ -4,7 +4,6 @@
 
 import type { PerspectiveCamera, Scene } from 'three';
 import { isTouch } from '../../explorer/touch';
-import './fit.css';
 
 /**
  * `changed`: dopo che le proporzioni della camera sono diventate quelle del riquadro. Torna come si smette.
