@@ -69,15 +69,25 @@ export default {
 
   'print.step.angoli.task': 'Tocca il punto venuto male.',
   'print.step.angoli.look': 'Guarda la base: tocca tutto il piatto?',
-  'print.step.angoli.why':
+  'print.step.angoli.why': 'Gli angoli si sono staccati dal piatto.',
+  'print.step.angoli.done': 'Sì: gli angoli si sono staccati dal piatto e piegati in su.',
+
+  'print.step.angoli-fix.task': 'Che cosa cambi per tenere giù gli angoli?',
+  'print.step.angoli-fix.look': 'Che cosa tiene la base attaccata al piatto?',
+  'print.step.angoli-fix.why':
     'La plastica raffreddandosi si ritira e tira su gli angoli: un piatto pulito e caldo li tiene giù.',
-  'print.step.angoli.done': 'Angoli piatti: la base aderisce tutta.',
+  'print.step.angoli-fix.done': 'Angoli piatti: la base aderisce tutta.',
 
   'print.step.fili.task': 'Tocca il punto venuto male.',
   'print.step.fili.look': 'Guarda fra il braccio e il sostegno: che cosa resta appeso?',
-  'print.step.fili.why':
+  'print.step.fili.why': 'La testa, spostandosi, ha tirato dei fili.',
+  'print.step.fili.done': 'Sì: fili sottili tirati dalla testa mentre si spostava.',
+
+  'print.step.fili-fix.task': 'Che cosa cambi per non avere fili?',
+  'print.step.fili-fix.look': 'Perché la plastica cola mentre la testa si sposta?',
+  'print.step.fili-fix.why':
     'Plastica troppo calda cola mentre la testa si sposta: abbassando un poco la temperatura i fili spariscono.',
-  'print.step.fili.done': 'Pezzo pulito, senza fili.',
+  'print.step.fili-fix.done': 'Pezzo pulito, senza fili.',
 
   'print.height.fine': '0,1 millimetri: liscissimo, ma ci vogliono 5 ore. Stasera non è pronto.',
   'print.height.medium': '0,2 millimetri: gradini appena visibili, 2 ore e mezza.',
@@ -144,5 +154,6 @@ export default {
   'print.act.clean.how': 'Usa i comandi qui sotto.',
   'print.act.start.how': 'Premi Avvia la stampa.',
   'print.act.cool.how': 'Prima lascia raffreddare, poi togli il pezzo.',
-  'print.act.spot.how': 'Scegli il punto, poi la correzione.',
+  'print.act.spot.how': 'Tocca il punto sul pezzo, oppure il suo nome qui sotto.',
+  'print.act.fix.how': 'Scegli una correzione qui sotto.',
 } as const;

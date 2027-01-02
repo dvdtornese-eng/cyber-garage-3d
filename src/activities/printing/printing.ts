@@ -69,7 +69,7 @@ function lookOf(state: PrintState, step: string, types: readonly string[]): Piec
       inside: step === 'riempimento' ? state.infill || 'none' : null,
     };
   }
-  if (types.includes('spot')) {
+  if (types.includes('spot') || types.includes('fix')) {
     const strings = current(state) === 'strings';
     return {
       ...look,
@@ -167,24 +167,25 @@ export async function createPrinting(
         if (type === 'load') pressed(node, state.loaded);
         parts.push(node);
       }
-    if (types.includes('spot')) {
-      const defect = current(state);
+    // Una domanda per volta: prima dov'è il difetto, poi come correggerlo.
+    if (types.includes('spot'))
       parts.push(
         row(
           t('print.spot'),
           ...SPOTS.map((where) =>
-            pressed(
-              command(t(`print.spot.${where}`), `spot-${where}`, { type: 'spot', where }),
-              state.spotted === defect && where === (defect === 'warp' ? 'corners' : 'gap'),
-            ),
+            command(t(`print.spot.${where}`), `spot-${where}`, { type: 'spot', where }),
           ),
         ),
+      );
+    if (types.includes('fix'))
+      parts.push(
         row(
           t('print.fix'),
-          ...FIXES[defect].map((how) => command(t(`print.fix.${how}`), `fix-${how}`, { type: 'fix', how })),
+          ...FIXES[current(state)].map((how) =>
+            command(t(`print.fix.${how}`), `fix-${how}`, { type: 'fix', how }),
+          ),
         ),
       );
-    }
     bench.show(...parts);
     bench.controls.hidden = parts.length === 0;
     bench.view.dataset.mode = mode;

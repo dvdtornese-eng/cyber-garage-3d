@@ -125,6 +125,9 @@
   grid-template-columns: repeat(2, auto);
   gap: 0.5rem 1.4rem;
 }
+.net-router:has(> :only-child) {
+  grid-template-columns: auto;
+}
 .net-card {
   display: flex;
   flex-direction: column;
