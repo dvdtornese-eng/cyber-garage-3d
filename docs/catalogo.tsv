@@ -62,6 +62,7 @@ il-giro-del-tavolo	scoperta	Il giro del tavolo	Idee
 anelli-in-volo	gioco	Anelli in volo	Droni
 i-conti-non-tornano	gioco	I conti non tornano	Idee
 l-anello-acceso	scoperta	L’anello acceso	Droni
+l-antenna-che-gracchia	scoperta	L’antenna che gracchia	Piazza
 la-spinta-giusta	gioco	La spinta giusta	Energia
 sole-e-vento	gioco	Sole e vento	Energia
 il-ponte-storto	gioco	Il ponte storto	Realtà virtuale
@@ -82,3 +83,9 @@ niente-sparisce	corso	Niente sparisce	Indagini
 un-guasto-solo	gioco	Un guasto solo	Elettronica
 la-combinazione	gioco	La combinazione	Reti
 senza-farti-vedere	gioco	Senza farti vedere	Reti
+chi-passa	gioco	Chi passa?	Sicurezza
+la-linea-del-tempo	gioco	La linea del tempo	Indagini
+il-foglio-strappato	gioco	Il foglio strappato	Indagini
+l-eco	gioco	L’eco	Radio
+punto-e-linea	gioco	Punto e linea	Radio
+caccia-al-segnale	gioco	Caccia al segnale	Piazza

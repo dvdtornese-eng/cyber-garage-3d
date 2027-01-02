@@ -71,6 +71,8 @@ export const layout = {
     /** Segno per terra sotto la ronda del drone. */
     droneMark: [9, -5] as Point,
     notebook: [5.9, 10.4] as Point,
+    /** L'antenna appoggiata dietro la panchina di Tullio: da lì comincia la caccia al segnale. */
+    antenna: [7.25, -9.15] as Point,
   },
   /** Rastrelliere con le biciclette: centro, per tre posti lungo X. */
   bikes: [
@@ -133,6 +135,7 @@ const colliders: Collider[] = [
   circle(layout.globe, 3),
   circle(layout.fountain, 3.2),
   circle(layout.secrets.radio, 0.25),
+  circle([layout.secrets.antenna[0] - 0.4, layout.secrets.antenna[1]], 0.2),
   ...layout.bikes.map(([x, z]) => box(x, z, 2.5, 1.3)),
   ...layout.benches.map(([x, z]) => box(x, z, 0.8, 2.2)),
   ...layout.posts.map((p) => circle(p, 0.25)),
@@ -179,6 +182,18 @@ export default {
       availability: 'ready',
       secret: true,
       actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'radio-tuner' }],
+    },
+    {
+      // L'antenna appoggiata alla panchina di Tullio: si cerca chi trasmette in piazza.
+      id: 'signal-antenna',
+      labelKey: 'station.signal-antenna',
+      position: at(layout.secrets.antenna),
+      radius: 1.4,
+      labelHeight: 1.2,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'minigame-done', minigameId: 'radio-tuner' }],
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'caccia-al-segnale' }],
     },
     {
       // La fontana: il gioco si apre solo dopo che i getti hanno fatto la loro domanda.

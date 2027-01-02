@@ -361,6 +361,7 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
       t,
       sound: (cue) => game.events.emit('sound', { cue }),
       tone: tones.play,
+      feedback: (kind, strength, at) => game.events.emit(`feedback:${kind}`, { strength, ...(at && { at }) }),
       noise: tones.noise,
       musicVolume: () => {
         const { muted, volumes } = game.save.state.settings;
