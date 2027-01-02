@@ -181,4 +181,34 @@ export const HOWTO: Readonly<Record<Id, HowTo>> = {
   'missing-sign': { steps: ['click', 'click'], keys: [['clic'], ['Tab', 'Invio']] },
   'il-lucchetto-di-nessuno': { steps: ['click', 'click'], keys: [['clic'], ['Tab', 'Invio']] },
   'il-cassetto-sbagliato': { steps: ['click', 'click'], keys: [['clic'], ['Tab', 'Invio']] },
+  'chi-passa': {
+    steps: ['watch', 'watch', 'drag'],
+    keys: [['→'], ['←'], ['trascina']],
+    news: [2, 3, 4, 5, 6],
+  },
+  'la-linea-del-tempo': {
+    steps: ['watch', 'drag', 'click'],
+    keys: [['trascina'], ['←', '→'], ['Spazio'], ['Invio']],
+    news: [2, 3, 4, 5, 6],
+  },
+  'il-foglio-strappato': {
+    steps: ['watch', 'drag'],
+    keys: [['trascina'], ['Tab', '←', '↑', '→', '↓'], ['R', 'F', 'Invio']],
+    news: [2, 3, 4, 5, 6],
+  },
+  'l-eco': {
+    steps: ['click', 'click', 'click'],
+    keys: [['←', '→'], ['Spazio'], ['↑']],
+    news: [2, 3, 4, 5, 6],
+  },
+  'punto-e-linea': {
+    steps: ['watch', 'click', 'hold'],
+    keys: [['Spazio', 'clic'], ['R'], ['Invio']],
+    news: [2, 3, 4, 5, 6],
+  },
+  'caccia-al-segnale': {
+    steps: ['walk', 'walk', 'key-e'],
+    keys: [['W', 'A', 'S', 'D'], ['mouse'], ['E']],
+    news: [3, 4, 5],
+  },
 };

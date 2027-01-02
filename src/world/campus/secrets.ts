@@ -57,6 +57,26 @@ function radio(solid: Batch, glow: Batch): void {
   glow.box(0.028, 0.028, 0.028, ORANGE, x - 0.15, 0.42, z - 0.22);
 }
 
+/** L'antenna a pettine appoggiata allo schienale della panchina di Tullio. */
+function leaningAntenna(solid: Batch, glow: Batch): void {
+  const [x, z] = layout.secrets.antenna;
+  /** Il piede per terra e di quanto pende verso lo schienale. */
+  const foot = x - 0.25;
+  const lean = 0.52;
+  const length = 1.1;
+  const at = (along: number): [number, number] => [foot - Math.sin(lean) * along, Math.cos(lean) * along];
+  const [mx, my] = at(length / 2);
+  solid.add(new CylinderGeometry(0.018, 0.018, length, 6).rotateZ(lean), METAL, mx, my, z);
+  for (const [i, width] of [0.44, 0.36, 0.29, 0.22].entries()) {
+    const [px, py] = at(length - 0.06 - i * 0.14);
+    solid.add(new CylinderGeometry(0.011, 0.011, width, 5).rotateX(Math.PI / 2), METAL, px, py, z);
+    for (const side of [-1, 1]) solid.box(0.04, 0.04, 0.04, ORANGE, px, py, z + (side * width) / 2);
+  }
+  const [gx, gy] = at(0.22);
+  solid.add(new CylinderGeometry(0.035, 0.035, 0.24, 6).rotateZ(lean), NIGHT, gx, gy, z);
+  glow.box(0.03, 0.03, 0.03, '#8fdc14', gx + 0.04, gy + 0.05, z);
+}
+
 /** Indizi delle scoperte: segnalibro sul quaderno, frecce attorno al globo, fotocamera sotto il drone. */
 function clues(solid: Batch, glow: Batch): void {
   solid.box(0.03, 0.006, 0.12, ORANGE, 5.9, 0.527, 10.44, 0.32);
@@ -154,6 +174,7 @@ export function buildSecrets(
   viewer: Vector3,
 ): (time: number) => void {
   radio(solid, glow);
+  leaningAntenna(solid, glow);
   clues(solid, glow);
   return signals(world, viewer);
 }

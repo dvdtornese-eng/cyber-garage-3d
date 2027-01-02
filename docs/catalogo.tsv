@@ -72,6 +72,7 @@ anelli-in-volo	gioco	Anelli in volo	Droni
 dentro-il-robottino	gioco	Dentro il robottino	Robotica
 i-conti-non-tornano	gioco	I conti non tornano	Idee
 l-anello-acceso	scoperta	L’anello acceso	Droni
+l-antenna-che-gracchia	scoperta	L’antenna che gracchia	Piazza
 la-spinta-giusta	gioco	La spinta giusta	Energia
 sole-e-vento	gioco	Sole e vento	Energia
 il-ponte-storto	gioco	Il ponte storto	Realtà virtuale
@@ -94,3 +95,9 @@ la-combinazione	gioco	La combinazione	Reti
 senza-farti-vedere	gioco	Senza farti vedere	Reti
 tieni-acceso-il-garage	gioco	Tieni acceso il Garage	Officina
 la-strada-libera	gioco	La strada libera	Reti
+chi-passa	gioco	Chi passa?	Sicurezza
+la-linea-del-tempo	gioco	La linea del tempo	Indagini
+il-foglio-strappato	gioco	Il foglio strappato	Indagini
+l-eco	gioco	L’eco	Radio
+punto-e-linea	gioco	Punto e linea	Radio
+caccia-al-segnale	gioco	Caccia al segnale	Piazza

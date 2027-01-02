@@ -1,0 +1,39 @@
+/* Punto e linea: R, il conto e «Fatto» in basso. */
+.pl-hud {
+  position: absolute;
+  inset: auto 0 0.4rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.6rem;
+}
+.pl-hud .cg-btn {
+  min-height: 44px;
+  white-space: nowrap;
+}
+.pl-count {
+  margin: 0;
+  padding: 0.25rem 0.8rem;
+  border-radius: var(--radius-key);
+  background: var(--display);
+  white-space: nowrap;
+}
+.pl-hud[hidden],
+.pl-hud [hidden] {
+  display: none;
+}
+/* Telefono in orizzontale: la scena vuole tutta l'altezza, i comandi vanno di lato. */
+@media (max-height: 450px) {
+  .pl-hud {
+    inset: auto auto 0.2rem 0.2rem;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+    font-size: 0.85rem;
+  }
+  .pl-count {
+    padding: 0.1rem 0.6rem;
+    white-space: normal;
+    max-width: 9rem;
+  }
+}
