@@ -1,6 +1,7 @@
 // Mappa concettuale: la parete con la domanda, i concetti e i fili scritti. Le regole stanno in src/simulation/concept-map.
 
 import type { ExperienceInstance, GameContext, Id, SimAction, TextKey } from '../../contracts';
+import { touchKey } from '../../explorer/touch';
 import { createWorkspace } from '../../explorer/workspace';
 import {
   EXTRA,
@@ -13,7 +14,7 @@ import {
 } from '../../simulation/concept-map';
 import { group, make } from '../logic/dom';
 import { createGuide, type Guide } from '../logic/guide';
-import { createBoard, type Card, type Spot } from './board';
+import { compact, createBoard, type Card, type Spot } from './board';
 import { createMirror } from './mirror';
 
 const SPOTS: Record<string, Spot> = {
@@ -23,6 +24,16 @@ const SPOTS: Record<string, Spot> = {
   liberi: { x: 84, y: 48 },
   [EXTRA]: { x: 50, y: 82 },
   cartello: { x: 84, y: 82 },
+};
+
+/** Sul telefono: colonne più larghe, perché fra due carte stia il cartellino con le forbici. */
+export const COMPACT_SPOTS: Record<string, Spot> = {
+  [QUESTION]: { x: 50, y: 11 },
+  posti: { x: 15, y: 46 },
+  occupati: { x: 50, y: 46 },
+  liberi: { x: 85, y: 46 },
+  [EXTRA]: { x: 35, y: 86 },
+  cartello: { x: 85, y: 86 },
 };
 
 export function actionTargets(action: SimAction): string[] {
@@ -100,7 +111,7 @@ export function createMap(body: HTMLElement, game: GameContext, activityId: Id):
       id,
       text: t(`cmap.card.${id}`),
       place,
-      spot: SPOTS[id] ?? { x: 50, y: 50 },
+      spot: (compact() ? COMPACT_SPOTS : SPOTS)[id] ?? { x: 50, y: 50 },
       title: id === QUESTION && place === 'board',
     });
     return [...onBoard(state).map((id) => card(id, 'board')), ...inTray(state).map((id) => card(id, 'tray'))];
@@ -139,7 +150,7 @@ export function createMap(body: HTMLElement, game: GameContext, activityId: Id):
           words.setAttribute('aria-label', t('cmap.act.word'));
           parts.push(words);
         }
-        parts.push(make('p', 'cg-activity-touch', t(`cmap.act.${step.actionTypes[0]}.how`)));
+        parts.push(make('p', 'cg-activity-touch', t(touchKey(game, `cmap.act.${step.actionTypes[0]}.how`))));
         return group('cg-activity-self', ...parts);
       },
       react(action, outcome) {
@@ -176,6 +187,7 @@ export function createMap(body: HTMLElement, game: GameContext, activityId: Id):
           linking: step?.actionTypes.includes('relate') ?? false,
           highlights: [...highlights, ...touchable],
           marked: picked ? [picked] : [],
+          spare: !step?.actionTypes.some((type) => type === 'choose' || type === 'collect'),
         });
       },
     },

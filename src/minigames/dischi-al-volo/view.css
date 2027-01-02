@@ -1,0 +1,15 @@
+.mg-surface:has(.dv-board) {
+  touch-action: none;
+}
+.dv-board {
+  position: absolute;
+  bottom: 0.6rem;
+  left: 0.6rem;
+  margin: 0;
+  padding: 0.3rem 0.8rem;
+  border-radius: 6px;
+  background: rgb(12 16 6 / 0.85);
+  color: #b8ff3a;
+  font-family: var(--font-mono);
+  pointer-events: none;
+}

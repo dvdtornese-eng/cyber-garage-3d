@@ -2,6 +2,7 @@
 // La luce è già dentro i colori (sole caldo, ombra fredda), così basta un materiale semplice.
 
 import { BufferAttribute, BufferGeometry, Color } from 'three';
+import { isPhone } from '../../rendering/device';
 import { SUN } from './sky';
 import type { Atlas, Tile } from './surroundings-atlas';
 
@@ -219,7 +220,9 @@ export class Shell {
     color: string,
     also: Sides = {},
   ): void {
-    const { top = false, bottom = false, back = false, sides = true, stone } = also;
+    const { top = false, bottom = false, back = false, stone } = also;
+    // Sul telefono i fianchi profondi pochi centimetri non si distinguono.
+    const sides = (also.sides ?? true) && !(isPhone() && n1 - n0 < 0.13);
     if (stone) this.masonry(u0, u1, y0, y1, n1, color, stone);
     else this.wall(u0, u1, y0, y1, n1, color);
     if (sides) {

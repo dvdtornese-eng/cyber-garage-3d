@@ -23,6 +23,10 @@ Ogni cartella porta in cima a `SKILL.md` la riga «Cyber Garage» con ciò che c
 | `threejs-shaders`, `threejs-postprocessing`, `threejs-performance` | [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills) | `9dd1234` | MIT | Note sui passaggi che in 0.188 non ci sono più |
 | `audio-design`, `game-ai`, `game-ui-ux`, `threejs-materials-lighting` | [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) | `07bce98` | Apache-2.0 | Solo la nota in cima |
 | `environment-artist`, `set-dressing`, `character-artist` | [arjun988/blender-skills](https://github.com/arjun988/blender-skills) | `7867ac6` | MIT | Solo i testi; tolti i collegamenti a server esterni |
+| `first-session`, `game-input`, `skill-progression` | [jdconley/game-craft-skills](https://github.com/jdconley/game-craft-skills) | `7392094` | MIT | Solo la nota in cima |
+| `puzzle` | [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) | `1963ef1` | Apache-2.0 | Solo la nota in cima |
+| `evaluating-gameplay-balance` | [abagames/agentic-gamedev-skills](https://github.com/abagames/agentic-gamedev-skills) | `2c1ea34` | MIT | Tolte le note per Godot |
+| `mobile-native` | [emilkowalski/skills](https://github.com/emilkowalski/skills) | `82d613b` | MIT | Solo la nota in cima |
 | `impeccable` | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | `e5dff61` | Apache-2.0 | Solo i testi: niente motore, script, programmi da scaricare |
 | `game-ux-ui-design` | [SillyToolValley/game-ux-ui-skill](https://github.com/SillyToolValley/game-ux-ui-skill) | `b13b9cb` | MIT | Tolti lo strumento a riga di comando e i modelli in coreano |
 
@@ -42,3 +46,18 @@ Ogni cartella porta in cima a `SKILL.md` la riga «Cyber Garage» con ciò che c
 
 Solo se nessuna copre già il caso. Leggere ogni script, controllare licenza e commit, togliere ciò che scarica o invia dati,
 aggiungere la riga qui, provarla.
+
+## Codice nel gioco
+
+| Pezzo | Origine | Commit | Licenza | Che cosa è cambiato |
+| --- | --- | --- | --- | --- |
+| `src/voce/babble/engine.js` (voci inventate) | [wrongfloor-dev/babble-engine](https://github.com/wrongfloor-dev/babble-engine), versione 1.5.1 | `4a1458d` | MIT (`src/voce/babble/LICENSE`) | Codice invariato; si aggiungono l'intestazione con origine e commit, il blocco per ESLint e la formattazione di Prettier (solo layout). Si usano gli stili `sim`, `droid` e `bark`. |
+
+## Codice e materiali letti, non copiati qui
+
+- Piede fermo e passaggi senza scatti: [orangeduck/Motion-Matching](https://github.com/orangeduck/Motion-Matching) `57b7250`, MIT
+  (`controller.cpp`: `contact_update`, `ik_two_bone`, `ik_look_at`; `spring.h`). Si riscrive in TypeScript in `src/animation`, citandolo
+  in testa al file. I suoi dati di movimento no: hanno un'altra licenza.
+- Movimenti CC0: [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) `d639e78`, `static/assets/human/animations/`.
+- Voci: [Kokoro-82M](https://github.com/hexgrad/kokoro), pesi e codice Apache-2.0. Si usa solo per creare i file audio: nel gioco
+  arrivano gli mp3, mai il modello.

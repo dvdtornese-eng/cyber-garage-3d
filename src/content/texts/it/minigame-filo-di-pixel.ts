@@ -5,6 +5,7 @@ export default {
   'mg-filo.rule': 'Ripassa la linea senza uscire dal bordo.',
   'mg-filo.place': 'Nel quaderno di PIXEL, sulla panchina all’arrivo',
   'mg-filo.record': '{n} cm senza sbavature',
+  'mg-filo.touch': 'Tieni il dito sulla punta e segui la linea.',
   'mg-filo.help':
     'Tieni premuto dalla punta e segui. Da tastiera: Spazio posa la matita, frecce per correggere.',
   'mg-filo.restart': 'Riparti dalla punta: è il cerchio arancione.',

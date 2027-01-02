@@ -13,6 +13,7 @@ import type {
   TextKey,
 } from '../../contracts';
 import { briefing, howtoOf } from '../../explorer/briefing';
+import { touchKey } from '../../explorer/touch';
 import { actionTargets, beatMs, demoView } from './demo';
 import { button, group, make } from './dom';
 import { createFinale, openedSince, openThings } from './finale';
@@ -83,7 +84,7 @@ const CHEER_MS = 2000;
 export function createGuide(host: HTMLElement, { game, activityId }: GuideOptions, parts: GuideParts) {
   const activity = game.content.activities.get(activityId)!;
   const simulation = game.content.simulations.get(activity.simulationId)!;
-  const t = (key: TextKey) => game.text(key);
+  const t = (key: TextKey) => game.text(touchKey(game, key));
 
   let session = startSession(activity, simulation, game.save.state.activities[activityId]);
   let demo: { beat: number; paused: boolean; slow: boolean } | null = null;
@@ -157,7 +158,7 @@ export function createGuide(host: HTMLElement, { game, activityId }: GuideOption
     card = make('div', game.reducedMotion ? 'cg-howto mg-still' : 'cg-howto');
     card.setAttribute('role', 'dialog');
     card.setAttribute('aria-label', t('how.help'));
-    const words = briefing(activityId, howto, (key, values) => game.text(key, values));
+    const words = briefing(activityId, howto, (key, values) => game.text(touchKey(game, key), values));
     card.append(group('cg-howto-sheet', words, begin));
     if (surface) surface.inert = true;
     workspace.append(card);

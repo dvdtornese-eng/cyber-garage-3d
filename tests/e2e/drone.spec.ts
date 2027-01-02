@@ -16,7 +16,7 @@ test('il drone: pezzi, eliche, controlli al banco, volo e rotta programmata', as
   await page.evaluate(() =>
     (window as unknown as Handle).cyberGarage.open({ kind: 'activity', activityId: 'drone-build' }),
   );
-  await page.getByRole('button', { name: 'Comincia' }).click();
+  await page.getByRole('button', { name: 'Comincia', exact: true }).click();
 
   const key = (id: string) => page.locator(`.bench [data-key="${id}"]`);
   const scene = page.getByRole('application', { name: 'Banco del drone' });
@@ -44,31 +44,46 @@ test('il drone: pezzi, eliche, controlli al banco, volo e rotta programmata', as
   await done('Quattro eliche al posto giusto');
   await shot('eliche');
 
-  await press('check-frame', 'check-cell', 'unmount');
-  await done('Banco sicuro');
+  await press('unmount');
+  await done('il banco è sicuro');
+  await press('check-frame');
+  await done('Struttura a posto');
+  await press('check-cell');
+  await done('Batteria a posto');
+  // Una cosa per volta: la batteria non è ancora offerta.
+  await expect(key('battery')).toHaveCount(0);
+  await press('radio');
+  await done('Radiocomando acceso');
   await press('battery');
-  await done('Prima si accende il radiocomando');
-  await press('radio', 'battery', 'motors');
+  await done('Il drone ha corrente');
+  await press('motors');
   await done('nel verso giusto');
   await shot('motori');
-  await press('spin-cw', 'corner-fl');
-  await done('prima scollegala');
-  await press('battery', 'corner-fl', 'corner-rr', 'spin-ccw', 'corner-fr', 'corner-rl');
+  await press('battery');
+  await done('Corrente staccata');
+  await press('spin-cw', 'corner-fl', 'corner-rr', 'spin-ccw', 'corner-fr', 'corner-rl');
   await done('pronto per il campo');
 
-  await press('battery');
-  await done('controlla che il campo sia libero');
+  await expect(key('battery')).toHaveCount(0);
   await shot('campo-occupato');
-  await press('field', 'battery', 'fly-up');
+  await press('field');
+  await done('Campo libero');
+  await press('battery');
+  await done('Drone acceso');
+  await press('fly-up');
   await done('Il drone è in volo');
   await scene.press('ArrowLeft');
+  await done('Girato');
   await scene.press('ArrowUp');
+  await done('Un riquadro più in là');
   await shot('volo');
   await scene.press('a');
   await done('Atterraggio riuscito');
 
-  // La via diritta urta il pilone.
-  await press('command-up', 'command-forward', 'command-forward', 'run');
+  // La prima riga c'è già; la via diritta urta il pilone.
+  await expect(page.locator('.bench-program li')).toHaveText(['Sali']);
+  await shot('rotta-inizio');
+  await press('command-forward', 'command-forward', 'run');
   await done('Lì c’è il pilone');
   await expect(page.locator('.bench-stopped')).toContainText('Avanti');
   await shot('rotta-urto');

@@ -58,6 +58,13 @@ describe('braccio robotico', () => {
       }
   });
 
+  test('la velocità ha il suo passo, che la nomina', () => {
+    const [tool, speed] = activity.modules[0]!.steps;
+    expect([tool!.actionTypes, speed!.actionTypes]).toEqual([['clear'], ['speed']]);
+    expect(content.texts.get(tool!.instructionKey)).not.toMatch(/velocità/i);
+    expect(content.texts.get(speed!.instructionKey)).toMatch(/velocità lenta/i);
+  });
+
   test('senza area libera e velocità lenta il braccio non si muove', () => {
     const move = { type: 'joint', joint: 'elbow', by: -STEP };
     const initial = simulation.initial();

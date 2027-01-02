@@ -87,6 +87,9 @@ describe('qualità di partenza', () => {
       expect(startingLevel(`ANGLE (${gpu} Direct3D11)`, 8)).toBe('medium');
     expect(startingLevel('ANGLE (Intel(R) UHD Graphics 620 Direct3D11)', 8)).toBe('low');
     expect(startingLevel('ANGLE (Google, Vulkan (SwiftShader Device))', 8)).toBe('low');
+    // Sul telefono si parte dal basso anche con una scheda grafica buona.
+    expect(startingLevel('Apple GPU', 6, true)).toBe('low');
+    expect(startingLevel('Apple GPU', 6, false)).toBe('high');
   });
 
   it('su uno schermo grande non disegna più punti del dovuto', () => {

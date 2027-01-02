@@ -2,6 +2,7 @@
 
 import './jets.css';
 import { make } from '../shell/dom';
+import { keepInView } from '../../world/campus/stage';
 import type { ShellContext, ShellFactory } from '../shell/types';
 import { chart, pressJets, startJets, tickJets } from './logic';
 import { createJetsView } from './view';
@@ -25,7 +26,10 @@ const create: ShellFactory = (context: ShellContext) => {
   const hud = make('div', 'jt-hud');
   hud.append(count);
   host.append(hud);
-  context.hint(t('mg-jets.help'));
+  /** Col dito le istruzioni non parlano di tasti. */
+  const finger = matchMedia('(pointer: coarse)').matches;
+  const how = finger ? 'mg-jets.touch' : 'mg-jets.help';
+  context.hint(t(how));
 
   let over = false;
   let departed = 0;
@@ -69,7 +73,9 @@ const create: ShellFactory = (context: ShellContext) => {
 
   return {
     view,
+    spot: (gesture) => (gesture === 'watch' || gesture === 'click' ? view.spot(gesture === 'watch') : null),
     update(delta: number) {
+      keepInView(view.camera, context.canvas, host, view.subject, hud);
       if (over) return;
       tickJets(play, state, delta);
       // Il giro è ricominciato: anche il ticchettio riparte da capo.
@@ -79,7 +85,7 @@ const create: ShellFactory = (context: ShellContext) => {
         context.tone(departed % 4 === 0 ? 262 : 196, 0.06);
         departed += 1;
       }
-      if (quiet > 0 && (quiet -= delta) <= 0) context.hint(t('mg-jets.help'));
+      if (quiet > 0 && (quiet -= delta) <= 0) context.hint(t(how));
       show();
       // Dove non si perde, bastano le prese che servono: un attimo per l'ultima corona, e fine.
       if (play.retry && state.hits >= play.need) rest += delta;

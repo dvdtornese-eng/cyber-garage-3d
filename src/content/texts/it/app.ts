@@ -33,6 +33,7 @@ export default {
   'settings.volume.music': 'Volume musica',
   'settings.volume.effects': 'Volume effetti',
   'settings.volume.ambience': 'Volume ambiente',
+  'settings.volume.voices': 'Volume voci',
   'settings.reset': 'Azzera progressi',
   'settings.confirm-reset':
     'Vuoi cancellare i progressi salvati su questo computer? Non si possono recuperare.',

@@ -39,7 +39,11 @@ export interface LineView {
   /** Vero mentre il robot è ancora per strada. */
   readonly riding: boolean;
   /** Dove finisce sullo schermo un incrocio, in frazioni del riquadro (0..1). */
+  /** Ciò che non deve mai uscire dallo schermo. */
+  readonly subject: readonly Vector3[];
   onScreen(junction: number): readonly [number, number];
+  /** Dove sta nella scena un incrocio: per la prova guidata. */
+  at(junction: number): Vector3;
   draw(state: LineState, marks: Marks, delta: number): void;
   dispose(): void;
 }
@@ -180,6 +184,7 @@ export function createLineView(
   rover.visible = false;
   stage.add(rover);
 
+  const pointer = new Vector3();
   const point = new Vector3();
   /** Incroci già raggiunti dal robot, e da quale sta partendo. */
   let reached: number[] = [];
@@ -188,6 +193,8 @@ export function createLineView(
 
   /** Stringe il campo finché tutti gli incroci stanno fra il cartellino in alto e i tasti in basso. */
   function frame(): void {
+    // L'inquadratura si calcola sullo schermo intero; poi la si stringe, se serve.
+    camera.clearViewOffset();
     framed = camera.aspect;
     let narrow = 24;
     let wide = 70;
@@ -214,8 +221,13 @@ export function createLineView(
     scene,
     camera,
     contact: 0.3,
+    subject: map.junctions.map(([x, z]) => new Vector3(x, UP, z)),
     get riding() {
       return ride < 1;
+    },
+    at(junction) {
+      const [x, z] = map.junctions[junction]!;
+      return pointer.set(x, UP, z);
     },
     onScreen(junction) {
       const [x, z] = map.junctions[junction]!;

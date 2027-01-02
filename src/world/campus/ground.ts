@@ -23,8 +23,10 @@ import {
   type Texture,
 } from 'three';
 import { layout } from '../../content/areas/campus';
+import { isPhone } from '../../rendering/device';
 import { withSurfaces, type SurfaceKind } from '../../rendering/surfaces';
 import { Batch, merge, paint, random } from './kit';
+import { onPhone } from './phone';
 
 /** Quote: ogni strato ha la sua, almeno 4 mm di distanza, così niente sfarfallii. */
 const Y = {
@@ -166,6 +168,8 @@ function arcStone(
   length: number,
   top: number,
 ): BufferGeometry[] {
+  // Sul telefono la sola faccia di sopra: gli smussi non si distinguono.
+  if (isPhone()) return [band(cx, cz, [r0, top], [r1, top], from, length, 2)];
   const c = 0.022;
   const low = top - 0.016;
   return [
@@ -177,6 +181,8 @@ function arcStone(
 
 /** Blocco diritto con spigoli smussati, senza faccia di sotto (né fianchi, se è alto quanto lo smusso). */
 export function block(w: number, d: number, bottom: number, top: number, c = 0.015): BufferGeometry {
+  // Sul telefono lo smusso sparisce: restano la cima e i fianchi.
+  if (isPhone()) c = 0;
   const ring = (dx: number, dz: number, y: number): Quad => [
     [-dx, y, dz],
     [dx, y, dz],
@@ -190,7 +196,7 @@ export function block(w: number, d: number, bottom: number, top: number, c = 0.0
   for (let i = 0; i < 4; i++) {
     const j = (i + 1) % 4;
     if (top - c - bottom > 1e-6) quads.push([base[i]!, base[j]!, edge[j]!, edge[i]!]);
-    quads.push([edge[i]!, edge[j]!, cap[j]!, cap[i]!]);
+    if (c > 0) quads.push([edge[i]!, edge[j]!, cap[j]!, cap[i]!]);
   }
   return faces(quads);
 }
@@ -411,13 +417,18 @@ function tufts(world: Group): void {
     const z = side === 2 ? 25 + rand() * 5 : -24 + rand() * 52;
     for (let k = 0; k < 4; k++) add(x + rand() * 0.5 - 0.25, z + rand() * 0.5 - 0.25);
   }
-  const mesh = new InstancedMesh(geometry, material, spots.length);
+  // Sul telefono un ciuffo su tre, un poco più largo.
+  const kept = onPhone(
+    spots,
+    spots.filter((_, i) => i % 3 === 0),
+  );
+  const mesh = new InstancedMesh(geometry, material, kept.length);
   const dummy = new Object3D();
-  spots.forEach(([x, z], i) => {
+  kept.forEach(([x, z], i) => {
     dummy.position.set(x, Y.grass, z);
     dummy.rotation.y = rand() * 6.3;
     const s = 0.7 + rand() * 0.7;
-    dummy.scale.set(s * 1.3, 0.075 * s, s * 1.3);
+    dummy.scale.set(s * onPhone(1.3, 1.8), 0.075 * s, s * onPhone(1.3, 1.8));
     dummy.updateMatrix();
     mesh.setMatrixAt(i, dummy.matrix);
   });
@@ -484,9 +495,9 @@ function pathEdges(piece: Piece): void {
     for (const edge of [r - PATH_HALF - 0.02, r + PATH_HALF + 0.02]) {
       const [a, b] = [edge - 0.022, edge + 0.022];
       for (const part of [
-        band(cx, cz, [a, Y.stone], [b, Y.stone], from, length, 24),
-        band(cx, cz, [b, Y.stone], [b, Y.grass], from, length, 24),
-        band(cx, cz, [a, Y.grass], [a, Y.stone], from, length, 24),
+        band(cx, cz, [a, Y.stone], [b, Y.stone], from, length, onPhone(24, 16)),
+        band(cx, cz, [b, Y.stone], [b, Y.grass], from, length, onPhone(24, 16)),
+        band(cx, cz, [a, Y.grass], [a, Y.stone], from, length, onPhone(24, 16)),
       ])
         piece(part, '#7a4a32', 'stone');
     }
@@ -527,11 +538,15 @@ function drain(piece: Piece): void {
   piece(strip(long, 0.22, mid, Y.iron, z), '#0c0b0a', 'paint');
   for (const side of [-1, 1])
     piece(slab(long, 0.022, 0.035, mid, Y.iron + 0.001, z + side * 0.125), '#a29a8e', 'metal');
-  const count = Math.floor(long / 0.055);
+  const count = Math.floor(long / onPhone(0.055, 0.11));
   for (let i = 0; i < count; i++) {
     // Ogni metro un elemento si stacca dal vicino.
-    const tone = i % 18 === 0 ? '#554e45' : '#a29a8e';
-    piece(strip(0.026, 0.215, from + (i + 0.5) * (long / count), Y.iron + 0.008, z), tone, 'metal');
+    const tone = i % onPhone(18, 9) === 0 ? '#554e45' : '#a29a8e';
+    piece(
+      strip(onPhone(0.026, 0.05), 0.215, from + (i + 0.5) * (long / count), Y.iron + 0.008, z),
+      tone,
+      'metal',
+    );
   }
 }
 
@@ -548,7 +563,8 @@ function manholeRound(piece: Piece, x: number, z: number, ground: number): void 
     [0.17, 14],
     [0.23, 20],
   ] as const)
-    for (let i = 0; i < count; i++) {
+    // Le bugne, alte un centimetro, sul telefono non si fanno.
+    for (let i = 0; i < onPhone(count, 0); i++) {
       const a = (i / count) * Math.PI * 2;
       const stud = new ConeGeometry(0.022, 0.012, 4, 1, true);
       piece(stud.translate(x + Math.cos(a) * r, ground + 0.012, z + Math.sin(a) * r), '#81766a', 'paint');
@@ -563,6 +579,7 @@ function manholeSquare(piece: Piece, x: number, z: number, ground: number): void
   for (let i = -3; i <= 3; i++)
     for (let k = -3; k <= 3; k++) {
       if (Math.abs(i) === 3 && Math.abs(k) < 2) continue;
+      if (isPhone() && (i + k) % 2) continue;
       const turn = (i + k) % 2 === 0 ? Math.PI / 4 : -Math.PI / 4;
       const rib = strip(0.055, 0.012, 0, 0, 0)
         .rotateY(turn)
@@ -621,13 +638,28 @@ let cache: Maps | null = null;
 const textures = (): Maps =>
   (cache ??= { plaza: plazaSlabs(), avenue: avenueSlabs(), grass: grassBlades(), wear: wearMap() });
 
+/** Dimezza un disegno mediando quattro punti alla volta. */
+function halve(data: Uint8Array, w: number, h: number): Uint8Array {
+  const out = new Uint8Array((w / 2) * (h / 2) * 4);
+  for (let y = 0; y < h / 2; y++)
+    for (let x = 0; x < w / 2; x++)
+      for (let k = 0; k < 4; k++) {
+        const from = (y * 2 * w + x * 2) * 4 + k;
+        out[(y * (w / 2) + x) * 4 + k] =
+          (data[from]! + data[from + 4]! + data[from + w * 4]! + data[from + w * 4 + 4]! + 2) >> 2;
+      }
+  return out;
+}
+
 function texture(data: Uint8Array, w: number, h: number, color = false): DataTexture {
+  // Sul telefono i disegni del terreno vanno in memoria grafica a metà lato, un quarto del peso.
+  if (isPhone()) [data, w, h] = [halve(data, w, h), w / 2, h / 2];
   const out = new DataTexture(data, w, h);
   out.wrapS = out.wrapT = RepeatWrapping;
   out.magFilter = LinearFilter;
   out.minFilter = LinearMipmapLinearFilter;
   out.generateMipmaps = true;
-  out.anisotropy = 8;
+  out.anisotropy = onPhone(8, 4);
   if (color) out.colorSpace = SRGBColorSpace;
   out.needsUpdate = true;
   return out;

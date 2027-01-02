@@ -1,10 +1,11 @@
 // Il labirinto di luce: clic su uno specchio per girarlo di un quarto. Con la tastiera: frecce e Spazio.
 // Non si perde.
 
+import { keepInView } from '../../world/campus/stage';
 import type { ShellContext, ShellFactory } from '../shell/types';
 import './maze.css';
 import { make } from '../shell/dom';
-import { clean, nextMirror, startRun, turn } from './logic';
+import { clean, nextFlip, nextMirror, startRun, turn } from './logic';
 import { createMazeView } from './view';
 
 /** Secondi per guardare il nodo che si riempie prima del risultato. */
@@ -27,7 +28,9 @@ const create: ShellFactory = (context: ShellContext) => {
   );
   const show = { cursor: 0, calm };
 
-  context.hint(t('mg-maze.help'));
+  /** Col dito le istruzioni non parlano di tasti. */
+  const finger = matchMedia('(pointer: coarse)').matches;
+  context.hint(t(finger ? 'mg-maze.touch' : 'mg-maze.help'));
 
   // La scritta sul nodo d'arrivo: resta finché il raggio non lo tocca.
   const goal = make('p', 'lm-goal', t('mg-maze.goal'));
@@ -91,10 +94,23 @@ const create: ShellFactory = (context: ShellContext) => {
 
   let rest = 0;
   let over = false;
+  /** Il suggerimento della prova si ricalcola solo quando il raggio cambia. */
+  let hinted: typeof run.beam | null = null;
+  let next = -1;
 
   return {
     view,
+    spot(gesture) {
+      if (gesture === 'watch') return view.at(run.beam.points.at(-1)!);
+      if (gesture !== 'click') return null;
+      if (hinted !== run.beam) {
+        hinted = run.beam;
+        next = nextFlip(run);
+      }
+      return view.at(next < 0 ? run.puzzle.target : run.puzzle.mirrors[next]!);
+    },
     update(delta: number) {
+      keepInView(view.camera, context.canvas, host, view.subject);
       view.draw(run, show, delta);
       label();
       if (over || !run.done) return;

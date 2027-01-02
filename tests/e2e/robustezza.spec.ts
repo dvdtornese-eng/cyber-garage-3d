@@ -9,6 +9,7 @@ const start = async (page: Page) => {
   await page.goto('/apps/cyber-garage-3d/?debug');
   await page.getByRole('button', { name: 'Nuova partita' }).click();
   await expect(page.locator('.cg-minimap')).toBeVisible({ timeout: 90_000 });
+  await page.locator('.cg-welcome button').click();
 };
 
 test('al primo avvio Esc non fa sparire il menu, nemmeno premuto più volte', async ({ page }) => {

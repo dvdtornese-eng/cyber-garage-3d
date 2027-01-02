@@ -45,6 +45,26 @@ export interface Screen {
   width: number;
   height: number;
   wide: number;
+  /** Quanto il riquadro copre a destra, se si è misurato. */
+  panel?: number | undefined;
+  /** Quanto copre in basso: sul telefono il riquadro può stare sotto. */
+  below?: number | undefined;
+}
+
+/**
+ * Lo spazio che il riquadro lascia a chi parla. Senza misure: a destra sul largo, sotto su uno schermo in piedi.
+ * `share`: quanto ci si sposta a sinistra del centro; `eyes`: altezza degli occhi (-1..1); `seen`: metri in altezza.
+ */
+function room({ width, height, panel, below }: Screen) {
+  const low = below ?? (width < height ? height * 0.52 : 0);
+  const free = Math.max(0.25, 1 - low / height);
+  return {
+    low,
+    share: low ? 0 : Math.min(panel ? 0.7 : 0.5, (panel ?? PANEL) / width),
+    // Col riquadro sotto il viso sta a metà di ciò che resta, visto un po' più da lontano.
+    eyes: low ? 1 - 1.1 * free : EYE_LINE,
+    seen: low ? Math.max(SEEN, 0.85 / free) : SEEN,
+  };
 }
 
 /** Scrive in `out` dove mettere la camera. `heading`: dove guarda chi parla. */
@@ -53,14 +73,16 @@ export function frameSpeaker(
   head: Vec3,
   heading: number,
   { turn, distance }: Shot,
-  { width, height, wide }: Screen,
+  screen: Screen,
 ): Framing {
+  const { width, height, wide } = screen;
+  const { share, eyes, seen } = room(screen);
   // Se si è vicini si allarga l'obiettivo, così l'inquadratura resta la stessa.
-  const fov = Math.min(wide, (Math.atan(SEEN / 2 / distance) * 360) / Math.PI);
+  const fov = Math.min(wide, (Math.atan(seen / 2 / distance) * 360) / Math.PI);
   const halfHeight = distance * Math.tan((fov * Math.PI) / 360);
   const halfWidth = (halfHeight * width) / height;
   // Il centro della parte libera, da -1 (sinistra) a 1 (destra).
-  const across = -Math.min(0.5, PANEL / width);
+  const across = -share;
   const angle = heading + turn;
   const sin = Math.sin(angle);
   const cos = Math.cos(angle);
@@ -69,7 +91,7 @@ export function frameSpeaker(
   const rise = Math.sin(pitch);
   // La camera guarda accanto e sotto gli occhi, così che finiscano al loro posto sullo schermo.
   const aside = across * halfWidth;
-  const below = EYE_LINE * halfHeight;
+  const below = eyes * halfHeight;
   const x = head[0] - cos * aside + sin * rise * below;
   const y = head[1] + EYES - flat * below;
   const z = head[2] + sin * aside + cos * rise * below;
@@ -91,8 +113,9 @@ export function clutter(
   points: ArrayLike<number>,
   { position, target, fov }: Framing,
   head: Vec3,
-  { width, height }: Screen,
+  screen: Screen,
 ): number {
+  const { width, height } = screen;
   const [px, py, pz] = position;
   let [fx, fy, fz] = [target[0] - px, target[1] - py, target[2] - pz];
   const long = Math.hypot(fx, fy, fz);
@@ -103,7 +126,9 @@ export function clutter(
   const [ux, uy, uz] = [-rz * fy, rz * fx - rx * fz, rx * fy];
   const front = Math.hypot(head[0] - px, head[1] - py, head[2] - pz) - AROUND;
   const half = Math.tan((fov * Math.PI) / 360);
-  const right = 1 - 2 * Math.min(0.5, PANEL / width);
+  const { share, low } = room(screen);
+  const right = 1 - 2 * share;
+  const bottom = -1 + (2 * low) / height;
   const covered = new Set<number>();
   for (let i = 0; i + 2 < points.length; i += 3) {
     const [x, y, z] = [points[i]! - px, points[i + 1]! - py, points[i + 2]! - pz];
@@ -111,9 +136,9 @@ export function clutter(
     if (depth < 0.1 || depth > front) continue;
     const across = (x * rx + z * rz) / (depth * half * (width / height));
     const up = (x * ux + y * uy + z * uz) / (depth * half);
-    if (across < -1 || across >= right || up < -1 || up >= 1) continue;
+    if (across < -1 || across >= right || up < bottom || up >= 1) continue;
     const column = Math.floor(((across + 1) / (right + 1)) * CELLS);
-    covered.add(column + CELLS * Math.floor(((up + 1) / 2) * CELLS));
+    covered.add(column + CELLS * Math.floor(((up - bottom) / (1 - bottom)) * CELLS));
   }
   return covered.size / (CELLS * CELLS);
 }

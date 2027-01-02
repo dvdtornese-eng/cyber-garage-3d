@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import type { GameContext, SimAction, TextKey } from '../contracts';
 import { createStage, type Stage } from '../explorer/stage';
 import { createWorkspace } from '../explorer/workspace';
+import { isTouch } from '../explorer/touch';
 import { button, make } from './logic/dom';
 
 export interface Bench {
@@ -23,7 +24,11 @@ export interface Bench {
   dispose(): void;
 }
 
-export function createBench(body: HTMLElement, game: GameContext, sceneKey: TextKey): Bench {
+/** Telefono di traverso, col dito: la scena è bassa e il soggetto si inquadra più da vicino. */
+export const compactScreen = (): boolean => isTouch() && window.matchMedia('(max-height: 560px)').matches;
+
+/** `closer`: sul telefono, quanto stringere l'inquadratura chiesta dalla scena. */
+export function createBench(body: HTMLElement, game: GameContext, sceneKey: TextKey, closer = 1): Bench {
   const space = createWorkspace(body, game.text(sceneKey));
   const root = make('div', 'bench');
   const view = make('div', 'bench-view');
@@ -37,6 +42,10 @@ export function createBench(body: HTMLElement, game: GameContext, sceneKey: Text
     quality: game.quality,
     reducedMotion: game.reducedMotion,
   });
+  if (compactScreen()) {
+    const frame = stage.frame;
+    stage.frame = (center, radius, direction) => frame(center, radius * closer, direction);
+  }
   const listeners = new AbortController();
   const { signal } = listeners;
 

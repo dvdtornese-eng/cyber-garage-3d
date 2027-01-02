@@ -14,6 +14,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surfaced, type SurfaceKind } from '../../rendering/surfaces';
+import { onPhone } from './phone';
 
 /** Colori della piazza: caldi, con accenti ciano e ambra. */
 export const C = {
@@ -108,7 +109,10 @@ export class Batch {
     z: number,
     segments = 12,
   ): void {
-    this.add(new CylinderGeometry(top, bottom, h, segments), color, x, y, z);
+    // Sul telefono i pali sottili hanno sei facce, i tamburi medi dieci.
+    const wide = Math.max(top, bottom);
+    const most = onPhone(segments, wide < 0.12 ? 6 : wide < 0.6 ? 10 : 20);
+    this.add(new CylinderGeometry(top, bottom, h, Math.min(segments, most)), color, x, y, z);
   }
 
   /** Lastra con pianta a rettangolo arrotondato, dalla quota `y` alta `h`. */
@@ -116,7 +120,7 @@ export class Batch {
     const geometry = new ExtrudeGeometry(roundedRect(w, d, r), {
       depth: h,
       bevelEnabled: false,
-      curveSegments: 5,
+      curveSegments: onPhone(5, 3),
     });
     this.add(geometry.rotateX(-Math.PI / 2), color, x, y, z);
   }

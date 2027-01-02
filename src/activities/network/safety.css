@@ -125,6 +125,9 @@
   grid-template-columns: repeat(2, auto);
   gap: 0.5rem 1.4rem;
 }
+.net-router:has(> :only-child) {
+  grid-template-columns: auto;
+}
 .net-card {
   display: flex;
   flex-direction: column;
@@ -291,4 +294,162 @@
 :root[data-contrast='high'] .net-part.net-flagged {
   background: var(--accent-hi);
   color: #000;
+}
+
+/* Telefono di traverso: il cassetto resta basso, posta e password stanno intere sullo schermo. */
+@media (pointer: coarse) and (max-height: 560px) {
+  .net {
+    inset: 0.25rem 0 0.25rem 0.25rem;
+    gap: 0.3rem;
+  }
+  .net button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .net .cg-btn {
+    padding: 0.2rem 0.5rem;
+    font-size: 0.8rem;
+    line-height: 1.15;
+  }
+  .net .net-hint {
+    outline-offset: 1px;
+    animation: none;
+  }
+  .net-tag {
+    padding: 0.15rem 0.45rem;
+    font-size: 0.8rem;
+  }
+  /* Le tappe e i tratti stanno in quattro posti per fila: i nomi lunghi vanno a capo. */
+  .net-node,
+  .net-link {
+    width: max-content;
+    max-width: 6.3rem;
+    line-height: 1.1;
+    white-space: normal;
+  }
+  .net-device small {
+    font-size: 0.75rem;
+  }
+  .net-tray {
+    flex-direction: row;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.35rem;
+  }
+  .net-lens {
+    flex: 1;
+    gap: 0.2rem;
+    min-width: 0;
+    min-height: 0;
+    padding: 0.35rem 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1.25;
+  }
+  .net-seal {
+    width: 8rem;
+  }
+  .net-router {
+    gap: 0.35rem 0.8rem;
+  }
+  .net-setting {
+    justify-content: center;
+    gap: 0.35rem;
+  }
+  .net-setting > span {
+    text-align: center;
+    font-size: 0.75rem;
+  }
+  .net-replies {
+    flex: 1;
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+  }
+  .net-tray:has(.net-replies) {
+    padding: 0.2rem;
+  }
+  .net-replies .cg-btn {
+    flex: 1 1 0;
+  }
+  .net-screen > * {
+    box-sizing: border-box;
+    max-width: 100%;
+    border-width: 3px;
+    border-radius: 10px 10px 4px 4px;
+  }
+  .net h4 {
+    font-size: 0.8rem;
+    line-height: 1;
+  }
+
+  .net-access {
+    width: min(30rem, 100%);
+    gap: 0.3rem;
+    padding: 0.4rem;
+  }
+  .net-access h4 {
+    display: none;
+  }
+  .net-passwords {
+    gap: 0.35rem;
+  }
+  .net-password {
+    padding: 0.25rem 0.4rem;
+    font-size: 0.85rem;
+  }
+  .net-meter span {
+    height: 0.5rem;
+  }
+  .net-strength {
+    font-size: 0.8rem;
+    line-height: 1.2;
+  }
+
+  /* La posta: il messaggio su due colonne, gli indizi di fianco. */
+  .net-screen .net-post {
+    width: 100%;
+  }
+  .net-mail {
+    display: grid;
+    flex: 1 1 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 0.1rem 0.25rem;
+    width: auto;
+    min-width: 0;
+    padding: 0.1rem 0.3rem;
+  }
+  .net-mail-head,
+  .net-mail h4 {
+    grid-column: 1 / -1;
+  }
+  .net-mail-head .net-part {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .net-mail-head > span {
+    font-size: 0.75rem;
+  }
+  .net-part {
+    padding: 0.1rem 0.25rem;
+    border-color: color-mix(in srgb, var(--on-plate-soft) 45%, transparent);
+    font-size: 0.78rem;
+    line-height: 1.2;
+  }
+  .net-mail-link small {
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+  }
+  .net-clues {
+    flex: 0 0 34%;
+    gap: 0.25rem;
+    width: auto;
+    padding: 0.3rem 0.3rem 0.3rem 0;
+    font-size: 0.75rem;
+    line-height: 1.2;
+  }
+  .net-clues p {
+    padding: 0.15rem 0.35rem;
+    font-family: var(--font-ui);
+  }
 }

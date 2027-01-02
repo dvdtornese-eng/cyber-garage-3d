@@ -1,4 +1,4 @@
-import type { GameContext, Settings } from '../contracts';
+import { AUDIO_CHANNELS, type GameContext, type Settings } from '../contracts';
 import { button, confirmDialog, el, openDialog } from './dom';
 
 export function openSettings(game: GameContext, onReset: () => void): void {
@@ -66,13 +66,15 @@ export function openSettings(game: GameContext, onReset: () => void): void {
       ...(['signs', 'voice'] as const)
         .filter((option) => game.content.texts.has(`settings.${option}`))
         .map((option) => check(`settings.${option}`, settings[option], (s, v) => (s[option] = v))),
-      ...(['music', 'effects', 'ambience'] as const).map((channel) =>
-        range(
-          `settings.volume.${channel}`,
-          [0, 1],
-          settings.volumes[channel],
-          (s, v) => (s.volumes[channel] = v),
-        ),
+      // Come sopra: il volume delle voci compare quando ci sono le voci.
+      ...AUDIO_CHANNELS.filter((channel) => game.content.texts.has(`settings.volume.${channel}`)).map(
+        (channel) =>
+          range(
+            `settings.volume.${channel}`,
+            [0, 1],
+            settings.volumes[channel],
+            (s, v) => (s.volumes[channel] = v),
+          ),
       ),
     ),
     el(

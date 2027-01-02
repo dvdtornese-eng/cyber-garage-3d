@@ -4,10 +4,23 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BASKET } from '../../content/rooms/garage-break';
+import { isTouch } from '../../explorer/touch';
 import { disposeTree } from '../../rendering/dispose';
 import { addBreakRoom } from '../break-room';
 import type { ShellContext } from '../shell/types';
-import { BALL_RADIUS, RIM, THROW_HEIGHT, basketAt, trace, type Game, type Level } from './logic';
+import { fitToHost } from '../strato-su-strato/fit';
+import { FOV, frameFor, place as pose, type Pose } from './frame';
+import {
+  BALL_RADIUS,
+  RIM,
+  THROW_HEIGHT,
+  basketAt,
+  reach,
+  trace,
+  type Game,
+  type Level,
+  type Reach,
+} from './logic';
 
 const COLOR = {
   night: '#16110e',
@@ -87,11 +100,13 @@ export interface Scene {
   sync(game: Game, delta: number): void;
   /** La mira, o null per toglierla. */
   aim(shot: { angle: number; force: number } | null): void;
+  /** Il lancio è partito: si misura tutta la sua strada, con il carrello dov'è. */
+  thrown(shot: { angle: number; force: number }): void;
   dispose(): void;
 }
 
 export function createScene(
-  { quality, environment, canvas, reducedMotion, calm, models }: ShellContext,
+  { quality, environment, canvas, host, reducedMotion, calm, models }: ShellContext,
   level: Level,
 ): Scene {
   const scene = new THREE.Scene();
@@ -200,22 +215,31 @@ export function createScene(
   const place = new THREE.Matrix4();
 
   // Di fianco, ad altezza occhi: chi tira a sinistra, il cestino a destra, bancone e distributori dietro.
-  const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.05, 30);
-  // Chi tira e il cestino stanno nel riquadro con poco margine: nei livelli corti si guarda da più vicino.
-  const look = new THREE.Vector3(BASKET[0] - level.distance / 2, 0.98, BASKET[1]);
-  const from = new THREE.Vector3(0, 0.2, 1).normalize();
+  const camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.05, 30);
+  // Col dito le proporzioni sono quelle del riquadro, senza scritte sopra: serve meno margine.
+  const touch = isTouch();
+  const calmHalf = touch ? 0.98 : 1.08;
+  const origin = BASKET[0] - level.distance;
+  /** Fin dove arriva il tiro che si sta mirando o che è in aria, e da dove lo si guarda. */
+  const span: Reach = { left: 0, right: 0, top: 0 };
+  const wanted: Pose = { x: 0, y: 0, fov: FOV };
+  const seen: Pose = { x: 0, y: 0, fov: FOV };
   let aspect = 0;
-  function frame(): void {
-    const ratio = canvas.clientHeight ? canvas.clientWidth / canvas.clientHeight : camera.aspect;
-    if (ratio === aspect) return;
+  /** Senza `delta` la camera è subito al suo posto. */
+  function frame(delta?: number): void {
+    const ratio = !touch && canvas.clientHeight ? canvas.clientWidth / canvas.clientHeight : camera.aspect;
+    frameFor(level, span, ratio, calmHalf, origin, BASKET[1], wanted);
+    // Si allarga in fretta, si stringe con calma: la pallina non arriva mai al bordo.
+    const rate = wanted.fov > seen.fov ? 18 : 3;
+    const step = delta === undefined || reducedMotion || !aspect ? 1 : 1 - Math.exp(-rate * delta);
+    seen.x += (wanted.x - seen.x) * step;
+    seen.y += (wanted.y - seen.y) * step;
+    seen.fov += (wanted.fov - seen.fov) * step;
     aspect = camera.aspect = ratio;
-    const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-    const distance = Math.max((level.distance / 2 + 0.7) / (tangent * ratio), 1.08 / tangent);
-    camera.position.copy(from).multiplyScalar(distance).add(look);
-    camera.lookAt(look);
-    camera.updateProjectionMatrix();
+    pose(camera, seen, origin, BASKET[1]);
   }
   frame();
+  const unfit = fitToHost(scene, camera, canvas, host, frame);
 
   /** Da dove parte la pallina, in questo livello. */
   let start = 0;
@@ -224,6 +248,7 @@ export function createScene(
   let clock = 0;
   /** L'ultima mira disegnata: i puntini si rifanno solo quando cambia. */
   const aimed = { angle: 0, force: 0 };
+  let now: Game | null = null;
 
   const dot = (x: number, y: number) => {
     if (guide.count < AIM) guide.setMatrixAt(guide.count++, place.makeTranslation(start + x, y, BASKET[1]));
@@ -232,7 +257,7 @@ export function createScene(
   return {
     view: { scene, camera, contact: 0.05 },
     sync(game, delta) {
-      frame();
+      now = game;
       clock += delta;
       const { flight } = game;
       start = BASKET[0] - level.distance;
@@ -270,6 +295,7 @@ export function createScene(
         }
       } else ball.position.set(start, THROW_HEIGHT, BASKET[1]);
       if (!reducedMotion) call.scale.setScalar(1 + Math.sin(clock * 4) * 0.12);
+      frame(delta);
     },
     aim(shot) {
       call.visible = shot !== null && shot.force === 0;
@@ -284,10 +310,15 @@ export function createScene(
       guide.count = 0;
       aimed.angle = shot.angle;
       aimed.force = shot.force;
+      if (now) reach(now, shot.angle, shot.force, span);
       trace(level, shot.angle, shot.force, AIM_GAP, calm ? 1 : level.aim, dot);
       guide.instanceMatrix.needsUpdate = true;
     },
+    thrown(shot) {
+      if (now) reach(now, shot.angle, shot.force, span);
+    },
     dispose() {
+      unfit();
       // Gli ambienti sono del gioco: si staccano, non si liberano.
       metal.envMap = gunmetal.envMap = null;
       trail.dispose();

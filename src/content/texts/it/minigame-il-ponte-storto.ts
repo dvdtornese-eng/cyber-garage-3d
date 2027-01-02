@@ -1,0 +1,21 @@
+export default {
+  'station.vr-ring': 'Pedana del visore',
+  'mg-bridge.title': 'Il ponte storto',
+  'mg-bridge.rule': 'Gira il mondo finché i due cerchi combaciano: sarà un ponte.',
+  'mg-bridge.place': 'La pedana ad anello, in Realtà virtuale',
+  'mg-bridge.record': 'Robottino arrivato in {n} secondi',
+  'mg-bridge.count': 'Ponti {n} di {of}',
+  'mg-bridge.lamp': 'Lanterna {n} s',
+  'mg-bridge.start': 'Trascina il mondo per girarlo.',
+  'mg-bridge.far': 'Porta un cerchio sopra l’altro.',
+  'mg-bridge.tilt': 'Gira e inclina: un cerchio sopra l’altro.',
+  'mg-bridge.near': 'Quasi! Piano, e lascia.',
+  'mg-bridge.joined': 'Uniti! Il robottino attraversa.',
+  'mg-bridge.next': 'Ora il prossimo ponte.',
+  'mg-bridge.fooled': 'Quello ha la ringhiera di ferro: non si aggancia.',
+  'mg-bridge.home': 'Arrivato! Guarda quanto erano lontani.',
+  'mg-bridge.line.won':
+    'Da un punto solo sembrava tutto attaccato. Con due occhi, come nel visore, la distanza si vede.',
+  'mg-bridge.line.late': 'La lanterna è finita. Gira prima di lato, poi inclina: si arriva più in fretta.',
+  'mg-bridge.line.iron': 'Inseguivi il ponte di ferro. Quello giusto ha la ringhiera di corda.',
+};

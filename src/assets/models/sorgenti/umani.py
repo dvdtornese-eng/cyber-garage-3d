@@ -2202,25 +2202,6 @@ def barba_piena(F):
     F.metti("mustache", m.osso("head"), "hair", "fisso")
 
 
-def capelli_ciuffo(F, nome="hair-short", seme=31):
-    """Ciuffo alto: un'onda piena che sale dalla fronte e ricade indietro, di lato."""
-    ch = Chioma(F, seme)
-    ch.calotta(0.0120, 800, tono=1.0, solchi=0.0025, giri=11)
-    m = ch.parti[-1]
-    davanti = lambda v: (v[:, 1] < F.CT[1]) & (v[:, 2] > F.CT[2] + 0.35 * F.RT[2])
-    m = infittisci(m, davanti, 0.020)  # dove si alza servono facce piccole
-    u = ch.unitarie(m.v)
-    su = gradino(u[:, 2] - attaccatura(u), 0.0, 0.26)  # l'attaccatura resta sulla pelle
-    onda = su * np.exp(-((u[:, 1] + 0.50) / 0.62) ** 2) * np.exp(-((u[:, 0] + 0.08) / 0.86) ** 6)
-    ciocche = np.sin(m.v[:, 0] * 210 + m.v[:, 1] * 45)
-    m.v += np.outer(onda * (1 + 0.055 * ciocche), (0.020, -0.026, 0.066))
-    giro_ = np.abs((m.v[:, 0] / 0.085 + m.v[:, 1] * 2.0) % 2 - 1)
-    m.uv = np.stack([0.502 + 0.246 * giro_, 0.752 + 0.246 * np.clip((m.v[:, 1] - F.CT[1]) / 0.25 + 0.5, 0, 1)], axis=1)
-    m.col = 0.98 + 0.10 * ciocche
-    ch.parti[-1] = m.osso("head")
-    return ch.fine(nome)
-
-
 def baffi(F, seme=7):
     """Baffi folti a manubrio spiovente: coprono il labbro e scendono oltre gli angoli della bocca."""
     ch = Chioma(F, seme)
@@ -2574,15 +2555,24 @@ def zaino(F, camicia):
     cy = dietro + 0.062
     kd_camicia = albero_punti(camicia.v)
 
+    # pesi presi dalla schiena su una griglia rada di altezze e lati: lo zaino la segue curvandosi,
+    # e sacco e tasca nello stesso punto si muovono insieme senza aprirsi (la profondità non conta)
+    quote, lati_ = np.linspace(zc - 0.165, zc + 0.085, 6), (-0.085, 0.0, 0.085)
+
+    def colpo(x, zz):
+        q = albero.ray_cast(Vector((x, 1, zz)), Vector((0, -1, 0)), 2)[0]
+        return np.array(q if q is not None else albero.find_nearest(Vector((x, dietro, zz)))[0])
+
+    schiena = [np.array([colpo(x, zz) for zz in quote]) for x in lati_]
+    griglia = [np.hstack([c, trasferisci(kd_camicia, camicia.w, c, 4)]) for c in schiena]
+
     def aggiungi(m, mat, perno=None):
-        # ogni punto prende i pesi della schiena che ha sotto: lo zaino si curva con lei invece di staccarsi
-        sotto = []
-        for p in (m.v if perno is None else np.tile((0.0, cy, perno), (len(m.v), 1))):  # perno: si muove tutto d'un pezzo
-            x, zz = float(np.clip(p[0], -0.085, 0.085)), float(np.clip(p[2], zc - 0.165, zc + 0.085))
-            q = albero.ray_cast(Vector((x, 1, zz)), Vector((0, -1, 0)), 2)[0]
-            sotto.append(np.array(q if q is not None else albero.find_nearest(Vector((x, dietro, zz)))[0]))
-        m.dove_pesa = np.array(sotto)
-        m.w = trasferisci(kd_camicia, camicia.w, m.dove_pesa, 4)
+        # perno: il cavo avvolto si muove tutto insieme a quel punto della tasca, così resta tondo
+        punti_ = m.v if perno is None else np.tile((0.0, cy, perno), (len(m.v), 1))
+        a, b, c = (np.stack([np.interp(punti_[:, 2], quote, col) for col in g.T], axis=1) for g in griglia)
+        t = np.clip(punti_[:, 0] / 0.085, -1, 1)[:, None]
+        tutto = b + np.where(t < 0, (a - b) * -t, (c - b) * t)
+        m.dove_pesa, m.w = tutto[:, :3], tutto[:, 3:]
         F.metti("backpack", m, mat, "varie")
 
     # sacco pieno, tasca gonfia e una fascia chiara: da dietro è la prima cosa che si vede
@@ -3551,6 +3541,11 @@ def vesti(F):
         g = rifinisci(F, "trousers", p, "trousers", [(lambda v: v[:, 2].mean() > F.z["anca"], 0.008, 0.002)],
                       spessore=0.008)
         striscia(F, g, "trousers", "rovescio_jeans", in_fondo(g, 0.075), 0.003)  # risvolti chiari
+        # sotto la vita la maglietta non serve: chinandosi bucava i calzoni; quel poco che resta si muove con loro
+        cam.taglia(lambda v: vita - 0.035 - v[:, 2])
+        dentro(cam, g, vita - 0.04, 0.008)
+        sotto_ = cam.v[:, 2] < vita + 0.005
+        cam.w[sotto_] = trasferisci(albero_punti(g.v), g.w, cam.v[sotto_])
         petto = toppa_su(F, cam, [(-0.118, vita - 0.02), (0.118, vita - 0.02), (0.088, z["petto"] + 0.062),
                                   (-0.088, z["petto"] + 0.062)], 7, 7, lambda u, v: 0.012 + 0.008 * (1 - v), "overalls", "trousers")
         tasca = toppa_su(F, petto, [(-0.052, z["petto"] - 0.058), (0.052, z["petto"] - 0.058), (0.052, z["petto"] + 0.022),
@@ -3684,13 +3679,15 @@ def vesti(F):
             for z0, z1 in ((z["petto"] - 0.018, z["petto"] + 0.060), (orlo + 0.035, orlo + 0.150)):
                 toppa_su(F, g, [(a, z0), (b, z0), (b, z1), (a, z1)], 4, 3, 0.022, "jacket", "jacket", spessore=0.016)
                 toppa_su(F, g, [(a - 0.005, z1 - 0.012), (b + 0.005, z1 - 0.012), (b + 0.005, z1 + 0.022),
-                                (a - 0.005, z1 + 0.022)], 4, 1, 0.034, "jacket", "hatband", spessore=0.009)
+                                (a - 0.005, z1 + 0.022)], 4, 1, 0.034, "jacket", "jacket", spessore=0.009)
         cern = []
         for zz in np.linspace(orlo + 0.012, z["petto"] + 0.045, 7):
             q, _ = raggio_davanti(al, 0.0, zz)
             if q is not None:
                 cern.append(np.array(q) + (0, -0.004, 0))
         pezzo(F, tubo_lungo(cern, 0.0065, lati=4), "jacket", "metal", pesi_da=g)
+        striscia(F, g, "jacket", "hatband", [lambda v: v[:, 2] - (z["petto"] - 0.036), lambda v: z["petto"] - 0.068 - v[:, 2],
+                                             lambda v: np.abs(v[:, 0]) - (xs - 0.020)], 0.003)
         mani(F, T(500), lunga)
         scarpe(F, "stivale")
         cuffie(F)
@@ -3698,9 +3695,10 @@ def vesti(F):
 
 
 # ====================================================================== chi è chi
-BASE = ["idle", "walk", "talk", "wave"]
+PASSAGGI = ["sit-down", "stand-up", "turn-left", "turn-right"]
+BASE = ["idle", "walk", "talk", "wave", "sit", *PASSAGGI]
 AVATAR = ["idle", "walk", "run", "talk", "wave", "work", "sit", "interact", "cheer",
-          "jump-start", "jump-air", "jump-land", "crouch-down", "crouch-idle", "crouch-walk", "crouch-up"]
+          "jump-start", "jump-air", "jump-land", "crouch-down", "crouch-idle", "crouch-walk", "crouch-up", "surprised", *PASSAGGI]
 AVATAR_COLORI = dict(skin="#C98F6B", hair="#3B2A20", shirt="#2F7FD6", trousers="#33405A", shoes="#E8E8EA")
 
 PERSONE = [
@@ -3810,7 +3808,13 @@ def acconciature(F):
     elif modo == "corti":
         capelli_corti(F, seme=31)
     elif modo == "ciuffo":
-        capelli_ciuffo(F)
+        capelli_corti(F, seme=47)
+        for m, *_ in F.nodi["hair-short"]:  # un'onda sopra la fronte, di altezza diversa da ciocca a ciocca
+            u = (m.v - F.CT) / F.RT
+            onda = (gradino(u[:, 2] - attaccatura(u), 0.0, 0.3) * np.exp(-((u[:, 1] + 0.50) / 0.60) ** 2)
+                    * np.exp(-((u[:, 0] + 0.08) / 0.80) ** 4))
+            onda *= 1 + 0.30 * np.sin(m.v[:, 0] * 130 + m.v[:, 1] * 60) + 0.16 * np.sin(m.v[:, 0] * 290 - m.v[:, 1] * 95)
+            m.v += np.outer(onda, (0.007, -0.010, 0.026))
     elif modo == "rasati":
         capelli_rasati(F)
         baffi(F)
@@ -4173,11 +4177,10 @@ def dipingi_tessuto(F, mat, P, N):
             punti(np.abs(zz - (z["anca"] - 0.175)), theta * 0.15, 0.8)
     elif mat == "jacket":
         ang = np.arctan2(zz - F.z_braccio, y)
-        if abito == "rocco":  # gilet blu notte con una fascia chiara larga attorno al busto
+        if abito == "rocco":  # gilet blu notte (la fascia chiara è ritagliata dal capo)
             base = np.array(lineare(tinta_di(F, "jacket")[0])[:3])
             blu = np.array(lineare("#263B68")[:3]) / base
-            fascia = bande(zz, z["petto"] - 0.052, 0.036) > 0.22
-            col = col * np.where(fascia[:, None], 1.0, blu[None, :])
+            col = col * blu[None, :]
         saia = np.sin((x * np.sign(x) + zz) * 900)
         col *= (1 + 0.010 * saia + 0.030 * rumore(P, 240, 52))[:, None]
         h = h + 0.00010 * saia
@@ -4938,8 +4941,29 @@ def chiudi_labbra(o, base, zona, sotto):
             o.data.vertices[i].co[2] = base[i, 2]
 
 
+def sopracciglia_forme(F, v, muove):
+    """Sopracciglia alzate (sorpresa, domanda) e aggrottate: si muovono con la pelle che hanno intorno."""
+    su, giu, somma = np.zeros_like(v), np.zeros_like(v), np.zeros(len(v))
+    for arcata, s in zip(F.arcate, (1, -1)):  # i punti vanno dal naso alla tempia
+        passi = np.linspace(0, len(arcata) - 1, 60)
+        linea = np.stack([np.interp(passi, np.arange(len(arcata)), arcata[:, i]) for i in range(3)], axis=1)
+        d = np.linalg.norm(v[:, None, :] - linea[None, :, :], axis=2)
+        t = passi[d.argmin(1)] / (len(arcata) - 1)
+        # sfumatura larga: la maglia del viso ha lati di un centimetro, uno stacco netto fa un'aletta
+        peso = np.clip((0.032 - d.min(1)) / 0.024, 0, 1) ** 1.2 * muove
+        occhio, r = F.corpo.occhi["l" if s > 0 else "r"]
+        peso *= np.clip((v[:, 2] - occhio[2] - r * 0.6) / 0.012, 0, 1)  # la palpebra resta dov'è
+        somma += peso
+        su[:, 2] += 0.0062 * (1 - 0.25 * t) * peso
+        giu[:, 0] -= s * 0.0014 * (1 - t) * peso
+        giu[:, 1] -= 0.0007 * (1 - t) * peso
+        giu[:, 2] += (-0.0056 * (1 - t) ** 1.5 + 0.0015 * t ** 2) * peso
+    quanti = np.maximum(somma, 1)[:, None]  # in mezzo alla fronte le due parti non si sommano
+    return su / quanti, giu / quanti
+
+
 def forme_viso(F, o, v, muove):
-    """Due forme leggere sul viso: la bocca che si apre («mouth-open») e un accenno di sorriso («smile»)."""
+    """Forme leggere sul viso: la bocca che parla (aperta, tonda, stretta, premuta), sorriso, broncio e sopracciglia."""
     fx, fz = F.fessura
     largo_bocca = float(fx.max())
     x, y, z = v.T
@@ -4987,11 +5011,47 @@ def forme_viso(F, o, v, muove):
         sorriso[:, 1] += 0.0010 * angolo - 0.0007 * gota
         sorriso[:, 2] += 0.0036 * angolo + 0.0013 * gota
 
+    # Forme in più per il parlato: «mouth-open» fa la A, qui la O/U (labbra raccolte in avanti), la E/I (tirate) e la M.
+    labbro = np.exp(-((z - zs) / 0.010) ** 2) * np.clip(1 - (x / (largo_bocca * 1.5)) ** 2, 0, 1) * davanti
+    tonda = np.zeros_like(v)
+    tonda[:, 0] = -0.36 * x * labbro
+    tonda[:, 1] = -0.0038 * labbro * np.clip(1 - (x / largo_bocca) ** 2, 0, 1) + 0.0006 * mascella
+    tonda[:, 2] = -0.0048 * mascella + 0.0012 * sopra
+
+    stretta = np.zeros_like(v)
+    stretta[:, 2] = -0.0026 * mascella + 0.0017 * sopra
+    for s in (1, -1):
+        angolo = np.exp(-((x - s * largo_bocca) ** 2 + (z - np.interp(largo_bocca, fx, fz)) ** 2)
+                        / (2 * 0.0085 ** 2)) * davanti
+        stretta[:, 0] += s * 0.0030 * angolo
+        stretta[:, 1] += 0.0012 * angolo
+
+    # «bocca-m»: labbra premute (M, B, P), assottigliate e un poco in dentro.
+    orli = np.exp(-((z - zs) / 0.006) ** 2) * np.clip(1 - (x / largo_bocca) ** 2, 0, 1) ** 0.5 * davanti
+    premuta = np.zeros_like(v)
+    premuta[:, 1] = 0.0022 * orli
+    premuta[:, 2] = np.where(sotto, 0.0015, -0.0012) * orli
+
+    # «bocca-giu»: angoli in giù e mento che sale, per il fastidio e il dispiacere.
+    imbronciata = np.zeros_like(v)
+    for s in (1, -1):
+        angolo = np.exp(-((x - s * largo_bocca) ** 2 + (z - np.interp(largo_bocca, fx, fz)) ** 2)
+                        / (2 * 0.0090 ** 2)) * davanti
+        imbronciata[:, 0] += s * 0.0004 * angolo
+        imbronciata[:, 2] -= 0.0042 * angolo
+    imbronciata[:, 2] += 0.0011 * np.exp(-(x ** 2 + (z - zs + 0.013) ** 2) / (2 * 0.008 ** 2)) * davanti
+
+    su, corrucciate = sopracciglia_forme(F, v, muove)
+
     base = np.array([p.co[:] for p in o.data.vertices])
     chiudi_labbra(o, base, orlo & (davanti > 0), sotto)
     o.shape_key_add(name="Basis", from_mix=False)
-    for nome, spinta, riposo in (("mouth-open", aperta, 0.0), ("smile", sorriso, 0.3)):
+    for nome, spinta, riposo in (("mouth-open", aperta, 0.0), ("smile", sorriso, 0.3),
+                                 ("bocca-tonda", tonda, 0.0), ("bocca-stretta", stretta, 0.0),
+                                 ("bocca-m", premuta, 0.0), ("bocca-giu", imbronciata, 0.0),
+                                 ("sopracciglia-su", su, 0.0), ("sopracciglia-giu", corrucciate, 0.0)):
         forma = o.shape_key_add(name=nome, from_mix=False)
+        spinta[np.linalg.norm(spinta, axis=1) < 0.00025] = 0  # le code sotto il quarto di millimetro pesano e non si vedono
         forma.data.foreach_set("co", (base + spinta).astype(np.float32).ravel())
         forma.value = riposo
 
@@ -5010,7 +5070,7 @@ def unico(F, nodi, colore, normale, cartella, uscita):
     di_nodo = [n for n, lista in nodi.items() for p in lista if p[1] != "lente"]
     gruppi_ = {}
     for n, (m, mat, uv) in zip(di_nodo, pezzi):
-        m.viso = n in ("skin-head", "mustache")  # le sole parti che la bocca e il sorriso muovono
+        m.viso = n in ("skin-head", "mustache") or (n == "face" and mat in ("brows", "hair"))  # le sole parti che le espressioni muovono
         if not avatar:
             chiave = (c["id"], "persona-capelli" if mat == "hair-cards" else "persona")
         elif n == "backpack":  # nodo a parte: il gioco lo può nascondere quando si sta seduti

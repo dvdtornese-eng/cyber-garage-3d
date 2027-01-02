@@ -5,7 +5,8 @@ description: Regole di gioco e di accessibilità di Cyber Garage. Oggetti intera
 
 # Gioco e accessibilità
 
-Metodo generale: `level-design`, `game-feel`, `camera-systems`, `game-ux-ui-design`, `audio-design`. Qui le scelte di Cyber Garage.
+Metodo generale: `level-design`, `first-session`, `skill-progression`, `puzzle`, `evaluating-gameplay-balance`, `game-feel`, `game-input`,
+`camera-systems`, `game-ux-ui-design`, `audio-design`. Qui le scelte di Cyber Garage.
 
 ## Oggetto utilizzabile
 
@@ -25,8 +26,17 @@ Ogni oggetto che si può usare dichiara: nome, verbo, distanza, punto dove ferma
 - Un pulsante si può premere in anticipo di poco (0,12 s) e vale lo stesso.
 - Al chiuso la camera si avvicina prima di toccare un muro e torna indietro piano. Il soggetto non resta mai coperto.
 - Nei dialoghi la camera inquadra chi parla dal petto in su, con il giocatore ai bordi.
-- Impostazioni: sensibilità, inversione verticale, campo visivo, tasto per rimettere la camera alle spalle. Nessuna scossa.
+- Impostazioni: sensibilità, inversione verticale, campo visivo, tasto per rimettere la camera alle spalle.
+- Nessuna scossa: solo la spinta piccola di `camera:impulse`, mai durante una lettura, spenta con il movimento ridotto.
 - Movimento ridotto: tagli netti al posto delle carrellate.
+
+## Tocco
+
+- Il computer viene prima e resta com'è; ogni attività e ogni gioco si finisce anche con le dita, in orizzontale.
+- Bersagli da almeno 44 px, lontani dai bordi da cui partono i gesti del telefono.
+- La levetta nasce dove si appoggia il pollice. Il dito non copre ciò che sposta: l'oggetto sta un poco sopra.
+- Ciò che al computer si fa passando sopra con il mouse, qui si fa toccando. Nessuna istruzione nomina tasti che non ci sono.
+- `pointercancel` vale come lasciare; cambiando scheda ogni comando si rilascia.
 
 ## Moduli e sfide
 

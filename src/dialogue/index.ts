@@ -45,7 +45,9 @@ const openDialogue: ExperienceFactory = async ({ game, targetId, panel }) => {
   const answers = el('div', 'cg-choices');
   answers.setAttribute('role', 'group');
   answers.setAttribute('aria-label', t('ui.dialogue.choices'));
-  const tip = el('p', 'cg-tip', t('ui.dialogue.keys'));
+  // Sul telefono si tocca la risposta: la scritta cambia, la finestra è la stessa.
+  const touch = window.matchMedia?.('(pointer: coarse)').matches === true;
+  const tip = el('p', 'cg-tip', t(touch ? 'telefono.dialogue.keys' : 'ui.dialogue.keys'));
   root.append(log, answers, tip);
   applySettings(game, root);
   panel.setTitle(t(npc.nameKey));

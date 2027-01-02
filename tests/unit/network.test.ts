@@ -57,9 +57,18 @@ describe('sicurezza e reti', () => {
     state = attempt(state, { type: 'router', setting: 'protection', value: 'none' }).state;
     expect(strangers(state as NetState)).toBe(3);
     state = attempt(state, { type: 'router', setting: 'protection', value: 'new' }).state;
+    expect(simulation.check(state as NetState, 'secured').reached).toBe(false);
     state = attempt(state, { type: 'router', setting: 'password', value: 'strong' }).state;
     expect(strangers(state as NetState)).toBe(0);
-    expect(simulation.check(state as NetState, 'secured').reached).toBe(false);
+    expect(simulation.check(state as NetState, 'secured').reached).toBe(true);
+  });
+
+  test('il router chiede due scelte in fila: la password, poi la protezione', () => {
+    const { steps } = activity.modules.find((module) => module.id === 'rete')!;
+    expect(steps.map((s) => demoActions(s.demo))).toEqual([
+      [{ type: 'router', setting: 'password', value: 'strong' }],
+      [{ type: 'router', setting: 'protection', value: 'new' }],
+    ]);
   });
 
   test('una password debole lo dice, e serve anche il secondo controllo', () => {

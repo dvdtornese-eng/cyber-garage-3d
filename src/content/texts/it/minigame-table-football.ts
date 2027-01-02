@@ -4,6 +4,8 @@ export default {
   'mg.football.place': 'Area pausa',
   'mg.football.record': 'Il tuo record: {n} gol di scarto',
   'mg.football.versus': 'Le tue stecche hanno le manopole arancioni. Muovi il mouse, clicca per calciare.',
+  'mg.football.versus.touch':
+    'Le tue stecche hanno le manopole arancioni. Trascina per muoverle, tocca per calciare.',
   'mg.football.you': 'Tu',
   'mg.football.goal-mine': 'Gol tuo! {mine} a {theirs}.',
   'mg.football.goal-theirs': 'Gol di {name}. {mine} a {theirs}.',
