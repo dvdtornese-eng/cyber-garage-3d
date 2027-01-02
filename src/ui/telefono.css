@@ -15,9 +15,19 @@
   font: 700 1.25rem / 1.35 var(--font-ui);
   color: var(--accent-hi, #d8ff3a);
 }
+/* Il disegno di un telefono steso: dice da sé come girarlo. Fermo, senza animazione. */
+.cg-turn::before {
+  content: '';
+  justify-self: center;
+  width: 4.6rem;
+  height: 2.7rem;
+  border: 3px solid #ffa322;
+  border-radius: 0.6rem;
+}
 @media (pointer: coarse) and (orientation: portrait) {
   .cg-turn {
     display: grid;
+    gap: 1.2em;
   }
 }
 /* Sul telefono il cartellino si tocca: è grande quanto un dito, e non ci sono i tasti da premere. */
