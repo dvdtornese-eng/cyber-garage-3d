@@ -224,3 +224,16 @@
   animation: none !important;
   transition: none !important;
 }
+
+/* Sul telefono in orizzontale (poca altezza, dito): le risposte in due colonne, tutte in vista, e la battuta
+   ha lo spazio per le sue righe. Sul computer resta la colonna unica di sopra. */
+@media (pointer: coarse) and (max-height: 600px) {
+  .cg-dialogue .cg-choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    max-height: calc(100vh - 10.5rem);
+  }
+  .cg-dialogue .cg-choices button {
+    min-height: 40px;
+  }
+}

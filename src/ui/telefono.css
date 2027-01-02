@@ -1,0 +1,37 @@
+/* Il telefono in verticale: il gioco chiede di girarlo. Solo sullo schermo al tocco. */
+.cg-turn {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  place-content: center;
+  padding: 2em;
+  text-align: center;
+  background: #0d0d0c;
+  color: #f4f1e8;
+  pointer-events: auto;
+}
+.cg-turn strong {
+  font: 700 1.25rem / 1.35 var(--font-ui);
+  color: var(--accent-hi, #d8ff3a);
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  .cg-turn {
+    display: grid;
+  }
+}
+/* Sul telefono il cartellino si tocca: è grande quanto un dito, e non ci sono i tasti da premere. */
+@media (pointer: coarse) {
+  .cg-keys {
+    display: none;
+  }
+  /* I tasti della tastiera (L, M) non servono con il dito. */
+  .cg-journal-button kbd {
+    display: none;
+  }
+  .cg-prompt {
+    min-height: 44px;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+}

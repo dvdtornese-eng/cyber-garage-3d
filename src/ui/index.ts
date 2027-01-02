@@ -2,15 +2,18 @@
 // Menu, impostazioni e cornici dei pannelli non stanno qui.
 
 import { type AreaDefinition, type GameContext, type Id, type Pose, type SystemFactory } from '../contracts';
+import type { TextKey } from '../contracts/common';
 import { isKnown, lockedPlaces, placeKey, zoneAt, ZONES } from './discovery';
 import { el, icon } from './dom';
 import { createJournal } from './journal/view';
 import { drawLegend, drawPlan, type Plan } from './minimap';
 import { avoid, placeAbove, showsBubble, type Box } from './place';
+import { isTouchScreen, touchKey, turnHint } from './telefono';
 import { createQueue, readingSeconds, type Notice } from './queue';
 import './tema.css';
 import './theme.css';
 import './ui.css';
+import './telefono.css';
 
 /** Fumetti visibili insieme. */
 const BUBBLES = 3;
@@ -38,6 +41,9 @@ function moveTo(element: HTMLElement, box: Box, last: { x: number; y: number }):
 
 function createHud(game: GameContext) {
   const t = game.text.bind(game);
+  const touch = isTouchScreen();
+  /** Le scritte per il dispositivo: sul telefono il tasto M è un tocco. */
+  const tt = (key: TextKey) => t(touchKey(key, touch));
   const layer = el('div', 'cg-hud');
   layer.setAttribute('aria-label', t('ui.hud.label'));
   layer.setAttribute('role', 'region');
@@ -52,14 +58,14 @@ function createHud(game: GameContext) {
   const mapButton = el('button', 'cg-minimap');
   mapButton.type = 'button';
   mapButton.hidden = true;
-  mapButton.title = t('ui.map.open');
-  mapButton.setAttribute('aria-label', t('ui.map.open'));
+  mapButton.title = tt('ui.map.open');
+  mapButton.setAttribute('aria-label', tt('ui.map.open'));
 
   const bigMap = el('div', 'cg-bigmap cg-frame');
   bigMap.setAttribute('role', 'dialog');
   bigMap.hidden = true;
   const bigTitle = el('h2');
-  const bigClose = el('button', 'cg-button', t('ui.map.close'));
+  const bigClose = el('button', 'cg-button', tt('ui.map.close'));
   bigClose.type = 'button';
   const bigHead = el('header');
   bigHead.append(bigTitle, bigClose);
@@ -78,6 +84,11 @@ function createHud(game: GameContext) {
   promptText.append(promptName, promptHint);
   prompt.append(promptIcon, promptText);
   prompt.hidden = true;
+  // Sul telefono si tocca il cartellino: la stessa strada del tasto E, così c'è un solo modo di agire.
+  prompt.addEventListener('click', () => {
+    if (!prompt.hidden && !prompt.classList.contains('cg-off'))
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' }));
+  });
   promptRegion.append(prompt);
 
   // Fumetti: un numero fisso di elementi, riusati.
@@ -117,9 +128,9 @@ function createHud(game: GameContext) {
   // Vista dall'alto: nomi delle stanze e istruzioni.
   const roomLayer = el('div', 'cg-rooms');
   const overviewBar = el('div', 'cg-overview');
-  const overviewBack = el('button', 'cg-btn cg-btn-primary', t('ui.overview.back'));
+  const overviewBack = el('button', 'cg-btn cg-btn-primary', tt('ui.overview.back'));
   overviewBack.type = 'button';
-  overviewBar.append(el('p', '', t('ui.overview.hint')), overviewBack);
+  overviewBar.append(el('p', '', tt('ui.overview.hint')), overviewBack);
   overviewBar.hidden = roomLayer.hidden = true;
 
   // Comandi del corpo, in basso a sinistra: solo mentre si cammina.
@@ -150,6 +161,7 @@ function createHud(game: GameContext) {
   });
 
   layer.append(
+    turnHint(t('telefono.turn')),
     bubbleLayer,
     roomLayer,
     promptRegion,
@@ -324,17 +336,20 @@ function createHud(game: GameContext) {
       (action) => action.kind === 'discover' && action.discoveryId in game.save.state.discoveries,
     );
     promptHint.textContent = t(
-      !station
-        ? 'ui.prompt.talk'
-        : open
-          ? station.actions.every(({ kind }) => kind === 'play')
-            ? 'ui.prompt.play'
-            : seen
-              ? 'ui.prompt.again'
-              : 'ui.prompt.hint'
-          : station.availability === 'soon'
-            ? 'common.soon'
-            : 'ui.prompt.locked',
+      touchKey(
+        !station
+          ? 'ui.prompt.talk'
+          : open
+            ? station.actions.every(({ kind }) => kind === 'play')
+              ? 'ui.prompt.play'
+              : seen
+                ? 'ui.prompt.again'
+                : 'ui.prompt.hint'
+            : station.availability === 'soon'
+              ? 'common.soon'
+              : 'ui.prompt.locked',
+        isTouchScreen(),
+      ),
     );
     promptBox.width = 0;
     promptAt.x = NaN;
@@ -398,7 +413,7 @@ function createHud(game: GameContext) {
     drawMini();
     locked = lockedPlaces(game.content.areas.values(), game.save.state, game.content);
     mapButton.hidden = false;
-    const label = t(definition.rooms ? 'ui.overview.open' : 'ui.map.open');
+    const label = tt(definition.rooms ? 'ui.overview.open' : 'ui.map.open');
     mapButton.title = label;
     mapButton.setAttribute('aria-label', label);
     roomTags = (definition.rooms ?? []).map((room) => ({
