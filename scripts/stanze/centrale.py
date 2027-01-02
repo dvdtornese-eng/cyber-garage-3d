@@ -12,13 +12,14 @@ import bpy
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
+import ascensore  # noqa: E402
 from officina import *  # noqa: E402,F403
 
 RIDOTTI, USCITA, MODO = sys.argv[sys.argv.index("--") + 1 :]
 USCITA = Path(USCITA)
 USCITA.mkdir(parents=True, exist_ok=True)
 ELENCO = json.loads((Path(__file__).parent / "centrale.json").read_text())["modelli"]
-LATO, CAMPIONI = {"conta": (0, 1), "prova": (0, 64), "bozza": (2048, 96), "finale": (2048, 512)}[MODO]
+LATO, CAMPIONI = {"conta": (0, 1), "prova": (0, 64), "bozza": (2048, 96), "finale": (2048, 512), "porta": (0, 512)}[MODO]
 random.seed(11)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 cicli(CAMPIONI)
@@ -131,6 +132,8 @@ def trave_h(a, b, y, h, b_ali, tinta):
 for z in (-5.6, -2.0, 1.6, 5.2):
     trave_h((-X, z), (X, z), 4.74, 0.42, 0.22, FERRO)
     for s in (-1, 1):
+        if s < 0 and z == 5.2:
+            continue  # lì c'è l'ascensore: la trave si appoggia al muro
         for dx, w, d in ((0.012, 0.024, 0.24), (0.11, 0.17, 0.022), (0.208, 0.024, 0.24)):
             k.scatola((s * (X - dx), 2.3, z), (w, 4.6, d), FERRO, "metal", r=0.004, peso=0.8)
         k.prisma([(-0.6, 0), (0, 0), (0, -0.75)], 0.03, FERRO, "metal", (s * (X - 0.22), 4.53, z), ry=-s * math.pi / 2, r=0.004)
@@ -335,8 +338,22 @@ def server(x, z, verso):
     luce((x + verso * 1.1, 2.6, z), (0.1, 2.8), 48, "#a9d4ff", (-verso, -0.9, 0))
 
 
-server(-9.5, 5.2, 1)
 server(9.5, -4.9, -1)
+
+
+# Con `porta` si cuoce solo la porta dentro la stanza intera, per innestarla nel modello già cotto.
+sua, sue_luci = (Cantiere("porta"), Cantiere("porta_luci")) if MODO == "porta" else (k, luci)
+
+
+def porta(u, y, d, misure, tinta, tipo="metal", dove=None, **come):
+    pezzo("ovest", u, y, d, misure, tinta, tipo, dove=dove or sua, **come)
+
+
+# L'ascensore per il piano di sotto, sulla parete ovest (u = -z).
+ascensore.telaio(porta, -5.2, sue_luci)
+for s in (-1, 1):
+    ascensore.anta(porta, -5.2, s, 0.055)
+luce(LATI["ovest"][0](-5.2, 2.22, 0.32), (1.3, 0.2), 3, ascensore.CALDA, (0.5, -1, 0))
 
 
 def vaschetta(x, y, z, tinta, ry):
@@ -759,10 +776,15 @@ for lato in ("nord", "ovest", "est"):
         pezzo(lato, u, -0.02, -0.65, (w + 1.2, 0.02, 0.6), "#807a70", "paint", dove=fuori, r=0)
 fuori.oggetto(materiale_luce("vicine", 0.5))
 
+if MODO == "porta":
+    cuoci_parte(sua.oggetto(materiale_colori("porta_colori")), sue_luci.oggetto(materiale_luce("porta_luci", 6)), USCITA, CAMPIONI)
+    sys.exit()
+
 if MODO == "prova":
     fotografa(USCITA, (
         ("ingresso", (0, 2.1, 7.6), (0, 1.0, 1), 18), ("banchi", (1.2, 1.9, -1.0), (2.2, 1.1, -4.4), 20),
         ("rover", (0.4, 1.7, 2.2), (-0.9, 0.4, 5.4), 18), ("ovest", (3.5, 2.2, 5.5), (-8, 1.2, -1), 19),
+        ("ascensore", (-7.0, 1.75, 6.4), (-10.0, 1.35, 5.0), 22),
     ))
     sys.exit()
 

@@ -8,7 +8,6 @@ export const ISLAND = { x: 0, z: 1, w: 3, d: 1.4 };
 /** Scaffali lungo le pareti: centro e lunghezza lungo Z. */
 export const SHELVES = [
   { x: -9.5, z: -4.9, length: 3 },
-  { x: -9.5, z: 5.2, length: 3 },
   { x: 9.5, z: -4.9, length: 3 },
   { x: 9.5, z: 0, length: 3 },
 ] as const;
@@ -38,8 +37,8 @@ export const CASES = { x: 2.35, z: 5.3, w: 1.25, d: 0.75 };
 
 /** L'ascensore compare solo se c'è il piano di sotto. */
 const below = Object.keys(import.meta.glob('../areas/garage-sotto.ts')).length > 0;
-/** Sulla parete ovest, dove stanno gli armadi dei server. */
-const LIFT = { x: -8.75, z: SHELVES[1].z };
+/** Sulla parete ovest. */
+const LIFT = { x: -8.75, z: 5.2 };
 
 const box = (x: number, z: number, w: number, d: number): Collider => ({
   kind: 'box',
