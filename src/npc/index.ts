@@ -1,6 +1,7 @@
 /** I personaggi dell'area: modelli, passeggiate, saluti, chiacchiere e conversazioni. */
 
 import {
+  LoopOnce,
   AnimationMixer,
   Box3,
   Color,
@@ -41,6 +42,7 @@ import { POSTS as CAMPUS_POSTS } from '../content/npcs/campus';
 import { POSTS as GARAGE_POSTS, STYLES } from '../content/npcs/garage';
 import { SEATS } from '../content/rooms/garage-break';
 import { CLEARANCE, createNavigator, type Navigator } from '../navigation';
+import { createFace, type Face } from './face';
 import { createGaze, type Gaze } from './gaze';
 import { preparePerson } from './skin';
 import {
@@ -191,6 +193,11 @@ interface Character {
   gaze: Gaze | null;
   /** Le mani al lavoro. */
   gesturer: Gesturer | null;
+  face: Face | null;
+  /** Se adesso sta seduto (null: appena arrivato), e il movimento per sedersi o alzarsi in corso. */
+  seated: boolean | null;
+  passage: string | null;
+  passageLeft: number;
   carriage: Carriage | null;
   /** Il passo legato alla strada fatta, e da quanto chi «cammina» non va avanti. */
   track: ReturnType<typeof gaitTrack>;
@@ -615,6 +622,7 @@ export default ((game) => {
   });
   // Con una voce vera la battuta dura quanto dura la bocca.
   game.events.on('npc:mouth', ({ npcId, mouth }) => {
+    characters.get(npcId)?.face?.say(mouth);
     if (npcId === talkingTo && mouth['mouth-open'] > 0) lineLeft = Math.max(lineLeft, 0.25);
   });
   game.events.on('dialogue:ended', () => (talkingTo = speaker = null));
@@ -928,8 +936,25 @@ export default ((game) => {
     if (c.waveLeft === 0) c.feltLeft = Math.max(0, c.feltLeft - elapsed);
     c.alertLeft = Math.max(0, c.alertLeft - elapsed);
 
+    // Sedersi e alzarsi hanno il loro movimento, dove il modello ce l'ha: senza, si passa in dissolvenza.
+    const seated = animation.startsWith('sit');
+    if (seated !== c.seated) {
+      const name = seated ? 'sit-down' : 'stand-up';
+      const move = c.seated === null || game.reducedMotion ? undefined : c.actions.get(name);
+      c.seated = seated;
+      c.passage = move ? name : null;
+      c.passageLeft = move ? move.reset().getClip().duration : 0;
+    }
+    if (c.passage) {
+      c.passageLeft -= elapsed;
+      if (c.passageLeft > 0) {
+        animation = c.passage;
+        mood = null;
+      } else c.passage = null;
+    }
+
     // Chi è in piedi e si sente stretto fa posto, anche mentre saluta o chiacchiera.
-    if (!talking && !sitting && (animation !== 'walk' || inTheWay)) {
+    if (!talking && !sitting && !c.passage && (animation !== 'walk' || inTheWay)) {
       const fromX = c.walker.x;
       const fromZ = c.walker.z;
       if (c.dodge > 0) {
@@ -964,7 +989,9 @@ export default ((game) => {
     c.gaze?.restore();
     c.gesturer?.restore();
     c.carriage?.restore();
-    if (to !== from) c.fade = to.startsWith('sit') || from.startsWith('sit') ? SIT_FADE : FADE;
+    // Il movimento per sedersi parte da in piedi: una dissolvenza lunga se ne mangerebbe la metà.
+    if (to !== from)
+      c.fade = to !== 'sit-down' && (to.startsWith('sit') || from.startsWith('sit')) ? SIT_FADE : FADE;
     if (c.playing) crossfade(c.actions, c.playing, elapsed, c.fade);
     const stride = c.actions.get('walk');
     if (c.track && stride?.isScheduled()) {
@@ -972,6 +999,7 @@ export default ((game) => {
       stride.time = c.track(stride.time / length, walked) * length;
     }
     c.mixer.update(elapsed);
+    c.face?.apply(elapsed);
     // Seduti si sta come la sedia comanda.
     if (stride && !sitting)
       c.carriage?.apply(stride.getEffectiveWeight(), stride.time / stride.getClip().duration);
@@ -1109,6 +1137,10 @@ export default ((game) => {
             playing: null,
             gaze: createGaze(root),
             gesturer: null,
+            face: createFace(root),
+            seated: null,
+            passage: null,
+            passageLeft: 0,
             carriage: null,
             track: null,
             stalled: 0,
@@ -1161,6 +1193,13 @@ export default ((game) => {
             character.actions.get('walk')!.setEffectiveTimeScale(pace);
           }
           character.carriage = manner ? createCarriage(root, manner) : null;
+          // Sedersi e alzarsi si fanno una volta e si resta dove si è arrivati.
+          for (const name of ['sit-down', 'stand-up']) {
+            const move = character.actions.get(name);
+            if (!move) continue;
+            move.setLoop(LoopOnce, 1);
+            move.clampWhenFinished = true;
+          }
           // Ognuno respira e parla a un tempo suo: fianco a fianco non si muovono in coro.
           const beat = 1 + PACE * (2 * chance(character.mind) - 1);
           for (const name of ['idle', 'talk', 'sit'])

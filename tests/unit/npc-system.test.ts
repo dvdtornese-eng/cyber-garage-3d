@@ -225,6 +225,33 @@ describe('il sistema dei personaggi', () => {
     expect(body.scale.x).toBeCloseTo(2);
   });
 
+  it('chi si alza dal divano lo fa col suo movimento, dall’inizio alla fine', async () => {
+    const t = fakeGame();
+    const clip = (name: string, size: number) =>
+      new AnimationClip(name, 1, [new VectorKeyframeTrack('body.scale', [0], [size, size, size])]);
+    await t.enterGarage({
+      ...models,
+      load: async (id) => {
+        const model = await models.load(id);
+        model.root.children[0]!.name = 'body';
+        const own = model.animations.filter((item) => item.name !== 'stand-up');
+        return { ...model, animations: [...own, clip('stand-up', 3)] };
+      },
+    });
+    const body = t.scene.getObjectByName('npc-teo')!.getObjectByName('body')!;
+    let most = 0;
+    let seconds = 0;
+    // Resta sul divano quaranta secondi: si guarda quando il movimento comincia e quanto dura.
+    for (let i = 0; i < 900; i++) {
+      t.run(0.1);
+      if (body.scale.x > 2.5) seconds += 0.1;
+      most = Math.max(most, body.scale.x);
+    }
+    expect(most).toBeCloseTo(3);
+    expect(seconds).toBeGreaterThan(0.5);
+    expect(seconds).toBeLessThan(2.5);
+  });
+
   it('chi prende in prestito un movimento non lo prende da una mascotte, che ha altre ossa', async () => {
     const t = fakeGame();
     const grow = (bone: string) =>

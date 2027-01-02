@@ -29,6 +29,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createBend } from '../animation/bend';
 import { createFeet } from '../animation/feet';
 import { gaitFloors, gaitLead, gaitScale, gaitSpeed, gaitTrack } from '../animation/gait';
+import { createGesturer } from '../animation/gesture';
 import { createKeeper } from '../animation/keeper';
 import { allowForPoses } from '../animation/pose-bounds';
 import { createUpper } from '../animation/upper';
@@ -43,6 +44,7 @@ import {
 } from '../contracts';
 import { createGestures } from './gestures';
 import { createHold } from './hold';
+import { createIdleLife } from './logic/idle';
 
 /** Un piede del giocatore ha toccato terra in `at`: lo legge subito, non lo tiene. */
 export type OnStep = (at: Vector3) => void;
@@ -378,6 +380,10 @@ async function load(look: AvatarAppearance, models: ModelScope, footfall?: OnSte
   const tracks = { walk: trackOf('walk'), run: trackOf('run'), sneak: trackOf('crouch-walk') };
   const feet = createFeet(root, gaitFloors(root, animations, ['idle', 'walk']));
   const gestures = createGestures(root, mixer, animations);
+  // Si crea adesso, col corpo ancora nella posa di partenza.
+  const fidget = createGesturer(root);
+  const idling = createIdleLife();
+  let holding = false;
   const upper = createUpper(root);
   /** Le ossa che piedi, mani e testa piegano sopra il movimento. */
   const posed = createKeeper(root, [
@@ -403,9 +409,14 @@ async function load(look: AvatarAppearance, models: ModelScope, footfall?: OnSte
     act: (request) => gestures.act(request),
     rest: () => gestures.rest(),
     riseSeconds: passages.standUp?.getClip().duration ?? 0,
-    hold: (item) => hold.set(item),
+    hold: (item) => {
+      holding = item !== null;
+      hold.set(item);
+    },
     look: (at) => (watched = at),
-    animate(delta, blend, speed, _still, sitting, stance) {
+    animate(delta, blend, speed, still, sitting, stance) {
+      // Si rimette a posto al contrario di come si è aggiunto.
+      fidget?.restore();
       posed.restore();
       bend.restore();
       if (!!sitting !== seated) {
@@ -484,6 +495,18 @@ async function load(look: AvatarAppearance, models: ModelScope, footfall?: OnSte
       carried.speed = speed;
       carried.heading = group.rotation.y;
       upper?.update(delta, gestures.eyes ?? watched, carried.pitch + gestures.lean, carried.roll);
+      // Fermo, in piedi e con le mani libere. Col movimento ridotto resta composto.
+      const calm =
+        !still &&
+        blend < 0.05 &&
+        speed < 0.1 &&
+        seat === 0 &&
+        !passage &&
+        gesture === 0 &&
+        !holding &&
+        low < 0.05 &&
+        up < 0.05;
+      fidget?.apply(delta, idling.next(delta, calm));
     },
     dispose() {
       gestures.rest();
