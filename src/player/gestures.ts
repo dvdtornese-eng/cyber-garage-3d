@@ -28,6 +28,8 @@ const HELD: readonly PlayerAct[] = ['inspect', 'type', 'talk'];
 const FADE = { in: 0.18, out: 0.28 };
 /** Secondi di un gesto senza movimento nel modello. */
 const PLAIN = 1.1;
+/** Il più a lungo che dura una mano che va a toccare: si aspetta lei per aprire. */
+const REACH = 1.1;
 /** A che punto di un gesto che si fa una volta la mano è arrivata. */
 const CONTACT = 0.45;
 /** Busto in avanti guardando da vicino, indietro per la sorpresa. */
@@ -130,7 +132,10 @@ export function createGestures(
         .setEffectiveWeight(0)
         .play();
       if (action) action.clampWhenFinished = !held;
-      const length = held ? Infinity : Math.min(2.6, action?.getClip().duration ?? PLAIN);
+      const natural = action?.getClip().duration ?? PLAIN;
+      const length = held ? Infinity : Math.min(request.act === 'reach' ? REACH : 2.6, natural);
+      // La mano si stringe nel tempo che ha: il movimento accelera, non si taglia.
+      action?.setEffectiveTimeScale(request.act === 'reach' ? natural / length : 1);
       running = { request, action, time: 0, ending: -1, length, called: false };
     },
     rest() {

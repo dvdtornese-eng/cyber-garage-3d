@@ -10,7 +10,9 @@ import {
   type SystemFactory,
   type Vec3,
 } from '../contracts';
+import type { Scene } from 'three';
 import { createHighlight, type Highlight } from './highlight';
+import { handTarget } from './hand';
 import { planar, select, type Candidate } from './logic/select';
 
 const NPC_RADIUS = 2.2;
@@ -45,6 +47,9 @@ const createInteraction: SystemFactory = (game) => {
   const { canvas } = game;
   let area: AreaDefinition | null = null;
   let highlight: Highlight | null = null;
+  let scene: Scene | null = null;
+  /** La mano è in viaggio verso ciò che si è scelto: un altro «Usa» aspetta. */
+  let reaching = false;
   let focused: string | null = null;
   let wait = 0;
   let down: { x: number; y: number } | null = null;
@@ -114,9 +119,26 @@ const createInteraction: SystemFactory = (game) => {
     wait = 0;
   });
 
-  const run = (target: InteractionTarget) => {
+  /** Si apre quando la mano è arrivata sull'oggetto; a una persona si parla subito, salutando. */
+  const run = (target: InteractionTarget, item?: InteractableDefinition) => {
+    if (reaching) return;
     game.events.emit('interaction:chosen', { target });
-    void game.open(target);
+    if (target.kind === 'talk' || !item || game.reducedMotion) {
+      void game.open(target);
+      return;
+    }
+    reaching = true;
+    const player = game.locate({ kind: 'player' });
+    const node = item.highlightNode ? scene?.getObjectByName(item.highlightNode) : undefined;
+    const at = player ? handTarget(player, item.position, node) : undefined;
+    game.events.emit('player:act', {
+      act: 'reach',
+      ...(at ? { at } : {}),
+      contact: () => {
+        reaching = false;
+        void game.open(target);
+      },
+    });
   };
 
   /** Le azioni fisse, precedute da ciò che i contenuti propongono a questa postazione. */
@@ -148,7 +170,7 @@ const createInteraction: SystemFactory = (game) => {
             game.text(action.labelKey),
             () => {
               dialog.close();
-              run(action);
+              run(action, item);
             },
             index === 0 ? 'button primary' : 'button',
           ),
@@ -173,7 +195,7 @@ const createInteraction: SystemFactory = (game) => {
       game.events.emit('notify', { textKey: 'interaction.soon', tone: 'status' });
     else {
       const actions = actionsOf(item);
-      if (actions.length === 1) run(actions[0]!);
+      if (actions.length === 1) run(actions[0]!, item);
       else chooser(item, actions);
     }
     return true;
@@ -235,6 +257,8 @@ const createInteraction: SystemFactory = (game) => {
   return {
     areaEntered(instance, definition) {
       area = definition;
+      scene = instance.scene;
+      reaching = false;
       highlight = createHighlight(instance.scene);
       stations = definition.interactables.map((item) => ({ key: `i:${item.id}`, item }));
       npcs = definition.npcIds
@@ -246,6 +270,7 @@ const createInteraction: SystemFactory = (game) => {
       focus(null);
       asked = null;
       highlight = null;
+      scene = null;
       area = null;
     },
     update(delta) {
