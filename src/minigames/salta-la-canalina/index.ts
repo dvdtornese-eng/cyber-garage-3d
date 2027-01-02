@@ -34,6 +34,12 @@ const create: ShellFactory = (context: ShellContext) => {
   const trips = make('p');
   const hud = make('div', 'sc-hud');
   if (!run.retry) hud.append(trips);
+  // Quanto manca all'arrivo.
+  const way = make('div', 'sc-way');
+  way.setAttribute('aria-hidden', 'true');
+  const covered = make('span');
+  way.append(covered);
+  hud.append(way);
   host.append(hud);
   /** Col dito le istruzioni non parlano di tasti. */
   const finger = matchMedia('(pointer: coarse)').matches;
@@ -47,6 +53,7 @@ const create: ShellFactory = (context: ShellContext) => {
   function show(delta: number): void {
     view.draw(state, delta);
     veil.style.opacity = String(view.veil);
+    covered.style.width = `${Math.min(100, (state.distance / run.length) * 100)}%`;
     // In fondo alla canalina: la frenata si sente.
     if (state.leg !== leg) {
       leg = state.leg;

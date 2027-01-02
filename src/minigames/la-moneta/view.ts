@@ -36,6 +36,8 @@ const TOP = 1.54;
 const BOTTOM = 0.78;
 const CUP = 0.62;
 const MOUTH = 1.62;
+/** Il fondo della bocchetta, sotto il pannello. */
+const TRAY = 0.37;
 /** Quanto pende una levetta, in radianti. */
 const TILT = 0.55;
 
@@ -112,6 +114,8 @@ export interface Scene {
   view: { scene: THREE.Scene; camera: THREE.PerspectiveCamera; contact: number };
   /** Le levette verso la loro pendenza, le monete in attesa, la fessura scelta e la strada (se si mostra). */
   sync(game: Game, leans: readonly (readonly number[])[], slot: number, path: boolean, delta: number): void;
+  /** La bibita che scende: 0 nel vano, 1 coricata nella bocchetta. */
+  serve(amount: number): void;
   /** La moneta che cade, o null per toglierla. */
   coin(at: { x: number; y: number; spin: number } | null): void;
   /** Quale fessura indica il puntatore, o -1. */
@@ -226,15 +230,21 @@ export function createScene(
   // La bibita: una lattina con il suo bordo, nel vano giusto, e il vano incorniciato di lime.
   const target = laneX(game.target, slots);
   const can = Math.min(0.036, lane * 0.28);
-  add(
-    new THREE.CylinderGeometry(can, can, 0.1, 18),
-    metal(COLOR.can, 0.35, 0.6),
-    target,
-    CUP - 0.018,
-    face + 0.026,
-  );
-  for (const y of [CUP + 0.035, CUP - 0.068])
-    add(new THREE.CylinderGeometry(can * 0.86, can * 0.86, 0.008, 18), steel, target, y, face + 0.026);
+  const drink = new THREE.Group();
+  drink.position.set(target, CUP - 0.018, face + 0.026);
+  drink.add(new THREE.Mesh(new THREE.CylinderGeometry(can, can, 0.1, 18), metal(COLOR.can, 0.35, 0.6)));
+  for (const y of [0.053, -0.05]) {
+    const end = new THREE.Mesh(new THREE.CylinderGeometry(can * 0.86, can * 0.86, 0.008, 18), steel);
+    end.position.y = y;
+    drink.add(end);
+  }
+  scene.add(drink);
+  // La bocchetta dove arriva la bibita: larga, perché la scritta in basso ne copre il centro.
+  const rest = BOARD.x + (target < BOARD.x ? -0.33 : 0.33);
+  add(box(0.78, 0.09, 0.02), dark, BOARD.x, TRAY + 0.045, face);
+  add(box(0.8, 0.014, 0.12), steel, BOARD.x, TRAY - 0.007, face + 0.055);
+  for (const side of [-1, 1])
+    add(box(0.014, 0.09, 0.12), steel, BOARD.x + side * 0.395, TRAY + 0.038, face + 0.055);
   const glow = new THREE.MeshBasicMaterial({ color: COLOR.lime, toneMapped: false });
   for (const side of [-1, 1])
     add(box(0.01, 0.14, 0.012), glow, target + side * (lane / 2 - 0.012), CUP - 0.012, face + 0.042);
@@ -320,6 +330,16 @@ export function createScene(
         }
         dots.instanceMatrix.needsUpdate = true;
       }
+    },
+    serve(amount) {
+      // Scende sempre più svelta, viene avanti per scavalcare il vano e si corica in un angolo.
+      const k = amount * amount;
+      drink.position.set(
+        target + (rest - target) * amount,
+        CUP - 0.018 + (TRAY + can - CUP + 0.018) * k,
+        face + 0.026 + 0.07 * Math.min(1, amount * 3),
+      );
+      drink.rotation.z = (Math.PI / 2) * k;
     },
     coin(at) {
       falling.visible = at !== null;

@@ -83,6 +83,8 @@ export interface JetsView {
   /** Ciò che non deve mai uscire dallo schermo. */
   readonly subject: readonly Vector3[];
   draw(state: JetsState): void;
+  /** Pressione a vuoto: l'anello si accende e, se `shake`, trema. */
+  nudge(now: number, shake: boolean): void;
   /** Per la prova guidata: la goccia in volo (`drop`), altrimenti l'anello dove arriva. */
   spot(drop: boolean): Vector3;
   dispose(): void;
@@ -243,6 +245,7 @@ export function createJetsView(
   const point = new Vector3();
   const pointer = new Vector3();
   let last = 0;
+  let trembling = -1;
 
   function burst(crown: (typeof crowns)[number], age: number, height: number): void {
     for (let i = 0; i < DROPS; i++) {
@@ -288,6 +291,13 @@ export function createJetsView(
       const head = heads[0]!.mesh;
       return pointer.copy(drop && head.visible ? head.position : rings[0]!.mesh.position).add(stage.position);
     },
+    nudge(now, shake) {
+      for (const ring of rings) {
+        ring.flashed = now;
+        ring.good = false;
+      }
+      trembling = shake ? now : -1;
+    },
     draw(state) {
       frame();
       const now = state.elapsed;
@@ -296,6 +306,7 @@ export function createJetsView(
         seen.fill(false);
         for (const ring of rings) ring.flashed = -1;
         for (const crown of crowns) crown.jet = -1;
+        trembling = -1;
       }
       last = now;
       for (const ring of rings) ring.closing.visible = false;
@@ -372,6 +383,8 @@ export function createJetsView(
         ring.aura.material.color.set(color);
         ring.aura.material.opacity = 0.3 + flash * 0.6;
         if (!reducedMotion) ring.mesh.scale.setScalar(1 + (ring.good ? flash * 0.18 : 0));
+        const shake = trembling < 0 ? 0 : Math.max(0, 1 - (now - trembling) / 0.35);
+        ring.mesh.position.x = shake * Math.sin((now - trembling) * 45) * 0.08;
         if (ring === rings[0]) {
           mirror.color.copy(ring.material.color);
           mirror.opacity = 0.5 + flash * 0.5;
