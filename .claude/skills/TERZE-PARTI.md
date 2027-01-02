@@ -51,7 +51,8 @@ aggiungere la riga qui, provarla.
 
 | Pezzo | Origine | Commit | Licenza | Che cosa è cambiato |
 | --- | --- | --- | --- | --- |
-| `src/voce/babble/engine.js` (voci inventate) | [wrongfloor-dev/babble-engine](https://github.com/wrongfloor-dev/babble-engine), versione 1.5.1 | `4a1458d` | MIT (`src/voce/babble/LICENSE`) | Copia integrale; si aggiunge solo l'intestazione con origine e commit. Si usano gli stili `sim`, `droid` e `bark`. |
+| `src/voce/babble/engine.js` (voci inventate) | [wrongfloor-dev/babble-engine](https://github.com/wrongfloor-dev/babble-engine), versione 1.5.1 | `4a1458d` | MIT (`src/voce/babble/LICENSE`) | Codice invariato; si aggiungono l'intestazione con origine e commit, il blocco per ESLint e la formattazione di Prettier (solo layout). Si usano gli stili `sim`, `droid` e `bark`. |
+
 ## Codice e materiali letti, non copiati qui
 
 - Piede fermo e passaggi senza scatti: [orangeduck/Motion-Matching](https://github.com/orangeduck/Motion-Matching) `57b7250`, MIT

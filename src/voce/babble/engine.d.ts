@@ -1,14 +1,38 @@
 // Types for the Babble Engine web module (engine.js, babble.mjs).
 
 export type StyleId =
-  | 'animal' | 'sim' | 'vemmo' | 'name' | 'bark' | 'grumble' | 'gizmo' | 'sprite'
-  | 'ghost' | 'echo' | 'radio' | 'baby' | 'blip' | 'droid' | 'tone' | 'instr';
+  | 'animal'
+  | 'sim'
+  | 'vemmo'
+  | 'name'
+  | 'bark'
+  | 'grumble'
+  | 'gizmo'
+  | 'sprite'
+  | 'ghost'
+  | 'echo'
+  | 'radio'
+  | 'baby'
+  | 'blip'
+  | 'droid'
+  | 'tone'
+  | 'instr';
 
 export type Mood = 'neutral' | 'happy' | 'angry' | 'sad' | 'flirty' | 'surprised';
 
 export type Intent =
-  | 'greet' | 'bye' | 'tell' | 'explain' | 'ask' | 'curious'
-  | 'joy' | 'cheer' | 'think' | 'letdown' | 'agree' | 'warn';
+  | 'greet'
+  | 'bye'
+  | 'tell'
+  | 'explain'
+  | 'ask'
+  | 'curious'
+  | 'joy'
+  | 'cheer'
+  | 'think'
+  | 'letdown'
+  | 'agree'
+  | 'warn';
 
 export interface RenderOptions {
   /** Style id, default 'animal'. See styles(). */
@@ -108,14 +132,17 @@ export function render(text: string, options?: RenderOptions): RenderResult;
 /** 16-bit mono WAV of a render, dry. */
 export function toWav(result: RenderResult | Float32Array, sampleRate?: number): ArrayBuffer;
 /** Browser only. Plays a render like the site does, with the style's room unless room is false. */
-export function play(result: RenderResult, options?: {
-  context?: AudioContext;
-  room?: boolean;
-  /** Called whenever more of the line should show: n is how many characters, from the start of the text. */
-  onReveal?: (n: number) => void;
-  /** Called whenever the mouth shape changes (res.mouth), and with X when the line ends or stops. */
-  onMouth?: (shape: MouthShape) => void;
-}): Playback;
+export function play(
+  result: RenderResult,
+  options?: {
+    context?: AudioContext;
+    room?: boolean;
+    /** Called whenever more of the line should show: n is how many characters, from the start of the text. */
+    onReveal?: (n: number) => void;
+    /** Called whenever the mouth shape changes (res.mouth), and with X when the line ends or stops. */
+    onMouth?: (shape: MouthShape) => void;
+  },
+): Playback;
 export function styles(): StyleInfo[];
 /** Load a .babble-voice.json file (exported from Voices & characters in the tool), as text or parsed JSON. */
 export function loadVoice(file: string | object): OwnVoice;
