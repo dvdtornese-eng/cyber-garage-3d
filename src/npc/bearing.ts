@@ -7,7 +7,7 @@ import type { GestureName } from '../animation/gesture';
 export interface Manner extends Bearing {
   /** Passo, in metri al secondo. */
   speed: number;
-  /** Ciò che fa ogni tanto quando sta fermo. */
+  /** Il vizio: quello che, da fermo, fa solo lui. */
   habit: GestureName;
 }
 
@@ -29,6 +29,3 @@ export const MANNERS: Readonly<Record<string, Manner>> = {
   // Gli anni: schiena curva, passo corto e largo.
   'npc-tullio': { speed: 0.9, lean: 0.18, chin: -0.14, tilt: 0, out: 0.12, sway: 0.08, habit: 'moustache' },
 };
-
-/** Ogni quanti secondi da fermo torna il vizio, e quanto dura. */
-export const HABIT = { every: 13, seconds: 3.6 };

@@ -25,6 +25,29 @@ export const GESTURES = [
   'hips',
   'measure',
   'moustache',
+  // Da fermi, per non ripetersi.
+  'glance',
+  'neck',
+  'straighten',
+  'watch',
+  'feet',
+  'perk',
+  // Parlando: si sommano al movimento di chi parla, con le mani già davanti.
+  'open',
+  'stress',
+  'point',
+  'shrug',
+  'weigh',
+  // Ascoltando.
+  'nod',
+  'tilt',
+  'agree',
+  'interest',
+  // Quando succede qualcosa.
+  'clap',
+  'cheer',
+  'thumbs',
+  'surprise',
 ] as const;
 export type GestureName = (typeof GESTURES)[number];
 
@@ -78,6 +101,14 @@ const wave = (t: number, speed: number, shift = 0): number => Math.sin(t * speed
 function lower({ left }: GesturePose): void {
   left.lift = -0.45;
   left.bend = -0.6;
+}
+
+/** Lo stesso per chi sta parlando: la sinistra parte più alta e più in dentro, quindi scende di più. */
+function hang({ left }: GesturePose, amount: number): void {
+  left.lift = -0.3 * amount;
+  left.bend = -1.05 * amount;
+  left.inward = -0.7 * amount;
+  left.out = 0.28 * amount;
 }
 
 const SCORES: Record<GestureName, (t: number, p: GesturePose) => void> = {
@@ -314,6 +345,162 @@ const SCORES: Record<GestureName, (t: number, p: GesturePose) => void> = {
     p.right.grip = 0.6 * up;
     p.nod = 0.08 * up;
   },
+  // Si guarda attorno: da una parte, poi dall'altra.
+  glance(t, p) {
+    p.look = 0.6 * (during(t, 4, 0.1, 1.4, 0.6) - during(t, 4, 1.9, 3.2, 0.6));
+    p.nod = -0.08 * during(t, 4, 1.9, 3.2, 0.6);
+  },
+  // Scioglie il collo.
+  neck(t, p) {
+    p.tilt = 0.26 * (during(t, 3.6, 0.1, 1.2, 0.6) - during(t, 3.6, 1.7, 2.9, 0.6));
+    p.nod = 0.1 * during(t, 3.6, 0.5, 2.7, 0.6);
+  },
+  // Raddrizza la schiena: petto in fuori, mento su.
+  straighten(t, p) {
+    const up = during(t, 3.6, 0.1, 2.6, 0.9);
+    p.lean = -0.16 * up;
+    p.nod = -0.2 * up;
+    p.left.out = p.right.out = 0.22 * up;
+  },
+  // Il polso davanti agli occhi, a guardare l'ora.
+  watch(t, p) {
+    const up = during(t, 3.6, 0.1, 2.5, 0.7);
+    p.left.lift = 0.5 * up;
+    p.left.bend = 1.25 * up;
+    p.left.inward = 0.7 * up;
+    p.left.wrist = -0.4 * up;
+    p.nod = 0.28 * up;
+    p.look = 0.2 * up;
+  },
+  // Un'occhiata alle scarpe.
+  feet(t, p) {
+    const down = during(t, 3.6, 0.1, 2.5, 0.8);
+    p.nod = 0.42 * down;
+    p.lean = 0.07 * down;
+    p.look = 0.22 * wave(t, 2.2) * down;
+  },
+  // Le mascotte: antenna che freme e testa su.
+  perk(t, p) {
+    const up = during(t, 3, 0.1, 2, 0.5);
+    p.antenna = 0.35 * wave(t, 16) * during(t, 3, 0.4, 1.6, 0.3);
+    p.nod = -0.2 * up;
+    p.tilt = 0.16 * up;
+  },
+  // Apre le mani verso chi ascolta.
+  open(t, p) {
+    const up = during(t, 3.4, 0.1, 2.5, 0.7);
+    // La sinistra di chi parla sta più al centro: per aprirsi alla pari fa più strada.
+    p.left.inward = -0.8 * up;
+    p.right.inward = -0.22 * up;
+    p.left.out = 0.14 * up;
+    p.tilt = 0.1 * up;
+    p.lean = -0.05 * up;
+  },
+  // Una mano sola batte sul punto che conta.
+  stress(t, p) {
+    const up = during(t, 3.4, 0.1, 2.6, 0.6);
+    const beat = Math.max(0, wave(t, 7)) * during(t, 3.4, 0.7, 2.4, 0.3);
+    hang(p, up);
+    p.right.bend = 0.24 * beat;
+    p.right.lift = 0.1 * beat;
+    p.nod = 0.09 * beat;
+    p.lean = 0.05 * up;
+  },
+  // Indica, col braccio teso a metà.
+  point(t, p) {
+    const up = during(t, 3.2, 0.1, 2.2, 0.6);
+    hang(p, up);
+    p.right.lift = 0.4 * up;
+    p.right.bend = -0.5 * up;
+    p.right.inward = -0.12 * up;
+    p.look = -0.12 * up;
+  },
+  // «Mah»: mani in fuori, testa di lato.
+  shrug(t, p) {
+    const up = during(t, 3, 0.1, 1.9, 0.6);
+    p.left.inward = -0.9 * up;
+    p.right.inward = -0.3 * up;
+    p.left.lift = p.right.lift = -0.14 * up;
+    p.left.out = 0.22 * up;
+    p.left.wrist = p.right.wrist = 0.4 * up;
+    p.tilt = 0.2 * up;
+    p.nod = -0.07 * up;
+  },
+  // Da una parte, dall'altra.
+  weigh(t, p) {
+    const one = during(t, 3.6, 0.1, 1.4, 0.7);
+    const other = during(t, 3.6, 1.6, 2.9, 0.7);
+    p.left.lift = 0.22 * one - 0.18 * other;
+    p.right.lift = 0.22 * other - 0.18 * one;
+    p.left.inward = -0.3 * one;
+    p.right.inward = -0.3 * other;
+    p.tilt = 0.16 * (one - other);
+  },
+  // Due cenni di sì.
+  nod(t, p) {
+    const down = during(t, 2.4, 0.3, 0.5, 0.25) + during(t, 2.4, 0.9, 1.1, 0.25);
+    p.nod = 0.22 * down - 0.1 * during(t, 2.4, 0.05, 0.25, 0.25);
+  },
+  // La testa di lato: «ah, ecco».
+  tilt(t, p) {
+    const on = during(t, 3, 0.1, 2.1, 0.6);
+    p.tilt = 0.25 * on - 0.08 * during(t, 3, 2.3, 2.5, 0.25);
+    p.nod = -0.05 * on;
+  },
+  // Un sì convinto, con la mano che accompagna.
+  agree(t, p) {
+    const hand = during(t, 2.8, 0.2, 1.7, 0.6);
+    p.right.bend = 0.55 * hand;
+    p.right.lift = 0.14 * hand;
+    p.right.inward = 0.2 * hand;
+    p.nod = 0.3 * during(t, 2.8, 0.5, 0.8, 0.35) - 0.07 * hand;
+  },
+  // Si sporge un poco: la cosa interessa.
+  interest(t, p) {
+    const on = during(t, 3, 0.1, 2.1, 0.7);
+    p.lean = 0.13 * on;
+    p.nod = -0.18 * on;
+    p.tilt = -0.1 * on;
+  },
+  // Batte le mani: si somma al movimento di chi parla, che le ha già davanti e alla pari.
+  clap(t, p) {
+    const up = during(t, 2.4, 0, 1.8, 0.5);
+    const apart = 0.5 - 0.5 * wave(t, 13, Math.PI / 2);
+    p.left.inward = p.right.inward = (0.48 - 0.4 * apart) * up;
+    p.left.bend = p.right.bend = 0.12 * up;
+    p.nod = 0.07 * up;
+  },
+  // Su le braccia.
+  cheer(t, p) {
+    const up = during(t, 2.4, 0, 1.8, 0.55);
+    const pump = wave(t, 9) * during(t, 2.4, 0.6, 1.6, 0.3);
+    p.left.lift = p.right.lift = (1.9 + 0.12 * pump) * up;
+    p.left.bend = p.right.bend = (0.5 - 0.2 * pump) * up;
+    p.left.out = p.right.out = 0.12 * up;
+    p.left.inward = p.right.inward = -0.5 * up;
+    p.left.grip = p.right.grip = up;
+    p.nod = -0.16 * up;
+    p.lean = -0.07 * up;
+  },
+  // Pollice in su: le altre dita si chiudono.
+  thumbs(t, p) {
+    const up = during(t, 2.4, 0.05, 1.7, 0.5);
+    p.right.lift = 0.65 * up;
+    p.right.bend = 1 * up;
+    p.right.inward = 0.12 * up;
+    p.right.grip = 1.7 * up;
+    p.nod = 0.12 * during(t, 2.4, 0.6, 0.9, 0.3);
+    p.tilt = -0.09 * up;
+  },
+  // Un piccolo sobbalzo: mani al petto, testa indietro.
+  surprise(t, p) {
+    const up = during(t, 2, 0, 1.3, 0.35);
+    p.left.lift = p.right.lift = 0.3 * up;
+    p.left.bend = p.right.bend = 1.35 * up;
+    p.left.out = p.right.out = 0.3 * up;
+    p.lean = -0.13 * up;
+    p.nod = -0.16 * up;
+  },
 };
 
 /** La posa del gesto dopo `t` secondi, scritta dentro `pose`. */
@@ -329,6 +516,8 @@ export function poseAt(name: GestureName, t: number, pose: GesturePose): Gesture
 export const GESTURE_EASE = 0.5;
 
 export interface Gesturer {
+  /** Di quanto il gesto sta muovendo la testa, in radianti: chi guarda qualcuno lo somma allo sguardo. */
+  readonly head: { nod: number; look: number };
   /** Prima di aggiornare il movimento. */
   restore(): void;
   /** Dopo il movimento. `name` null: lascia il gesto in corso un poco alla volta. */
@@ -385,6 +574,7 @@ export function createGesturer(root: Object3D, prop?: Object3D): Gesturer | null
   let weight = 0;
   let time = 0;
   let applied = false;
+  const headed = { nod: 0, look: 0 };
 
   /** Gira le ossa di `angle` attorno a un asse del corpo. */
   const rotate = (bones: Object3D[], around: Vector3, angle: number) => {
@@ -408,6 +598,7 @@ export function createGesturer(root: Object3D, prop?: Object3D): Gesturer | null
   };
 
   return {
+    head: headed,
     restore() {
       if (!applied) return;
       applied = false;
@@ -422,10 +613,13 @@ export function createGesturer(root: Object3D, prop?: Object3D): Gesturer | null
       const wanted = name !== null && name === current;
       weight = Math.min(1, Math.max(0, weight + (wanted ? delta : -delta) / GESTURE_EASE));
       if (prop) prop.visible = current === 'sip' && weight > 0.5;
+      headed.nod = headed.look = 0;
       if (weight === 0 || !current) return;
       time += delta;
       poseAt(current, time, pose);
       const amount = smooth(weight);
+      headed.nod = pose.nod * amount;
+      headed.look = pose.look * amount;
       touched.forEach((bone, i) => kept[i]!.copy(bone.quaternion));
       applied = true;
       root.updateWorldMatrix(true, false);

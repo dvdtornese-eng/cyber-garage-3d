@@ -36,7 +36,7 @@ import {
 import { gaitScale, gaitSpeed, gaitTrack } from '../animation/gait';
 import { createCarriage, type Carriage } from '../animation/carriage';
 import { createGesturer, type GestureName, type Gesturer, type Post } from '../animation/gesture';
-import { HABIT, MANNERS } from './bearing';
+import { MANNERS } from './bearing';
 import { crossfade, takeOver } from '../animation/crossfade';
 import { allowForPoses } from '../animation/pose-bounds';
 import { figureRanges, type Range } from '../rendering/coarse';
@@ -81,14 +81,33 @@ import {
   REACT_DISTANCE,
   LOOK_SECONDS,
   LOOK_HEIGHT,
+  LINGER,
+  RUSH,
   cheerFor,
   canGreet,
   greeted,
+  hasTurn,
   lineFor,
   newManners,
+  rushing,
+  speakingSeconds,
   updateInterval,
   type Manners,
 } from './logic/social';
+import {
+  GESTURE_SECONDS,
+  JOY,
+  MASCOT,
+  SEATED,
+  conduct,
+  chance,
+  newMind,
+  pick,
+  repertoireFor,
+  type Mind,
+  type Mood,
+  type Repertoire,
+} from './logic/repertoire';
 
 /** Più vicino di così, chi cammina si ferma e lascia passare; riparte solo quando c'è un po' di spazio. */
 const PERSONAL_SPACE = 0.9;
@@ -114,6 +133,14 @@ const TURN_MOST = 3.5;
 const PIVOT = { full: 0.6, stop: 1.8, least: 0.15 };
 /** Chi ha il giocatore davanti, entro questi metri, ogni tanto lo guarda passare. */
 const GLANCE = { within: 3.5, front: 1.2, seconds: 1.4, every: 9 };
+/** Due colleghi che si passano accanto si guardano un momento e si fanno un cenno. */
+const PASSING = { within: 2.4, seconds: 1.2, every: 25 };
+/** Chi si scansa da chi arriva di corsa: quanto in fretta e per quanto. */
+const DODGE = { speed: 1.4, seconds: 0.7 };
+/** Di quanto cambia il tempo del respiro e dei gesti di chi parla, da una persona all'altra. */
+const PACE = 0.08;
+/** Fin dove sta la testa sotto il punto del fumetto, in metri. */
+const EYES = 0.4;
 
 /** Più piano di così (m/s), per più di questi secondi, si sta fermi. */
 const STALL = { speed: 0.1, after: 0.3 };
@@ -172,9 +199,23 @@ interface Character {
   /** Il passo legato alla strada fatta, e da quanto chi «cammina» non va avanti. */
   track: ReturnType<typeof gaitTrack>;
   stalled: number;
-  /** Ciò che fa ogni tanto da fermo, e dove è arrivato il suo orologio. */
-  habit: GestureName | null;
-  idle: number;
+  mascot: boolean;
+  /** La regia dei suoi gesti, e quelli che sa fare. */
+  mind: Mind;
+  repertoire: Repertoire;
+  /** La reazione a qualcosa appena successo: il gesto (le mascotte hanno il loro movimento) e quanto ne resta. */
+  felt: GestureName | null;
+  feltClip: string;
+  feltLeft: number;
+  /** Quanto resta voltato verso chi gli è arrivato addosso, e quando potrà accorgersene di nuovo. */
+  alertLeft: number;
+  noticeAt: number;
+  lingered: number;
+  /** Quanto resta da scansarsi, e il punto da cui ci si allontana. */
+  dodge: number;
+  from: { x: number; z: number };
+  /** Il collega che si sta guardando; null: il giocatore. */
+  lookAt: Character | null;
   posts: readonly Post[];
   clips: readonly AnimationClip[];
   /** Quanto dura la dissolvenza in corso. */
@@ -185,8 +226,9 @@ interface Character {
   waveLeft: number;
   /** Secondi in cui guarda chi ha appena finito qualcosa. */
   lookLeft: number;
-  /** Quando potrà guardare di nuovo chi passa. */
+  /** Quando potrà guardare di nuovo chi passa, e quando salutare di nuovo un collega. */
   glanceAt: number;
+  nodAt: number;
   /** Tempo non ancora applicato, per chi è lontano o fuori vista. */
   pending: number;
   mark: Mesh;
@@ -238,7 +280,12 @@ export default ((game) => {
   /** Attività appena finita, ancora da commentare. */
   let justDone: Id | null = null;
   let lineAnimation: CharacterAnimation = 'talk';
+  /** Quanto dura ancora la battuta: poi chi parla ascolta, finché il giocatore non risponde. */
+  let lineLeft = 0;
   let player: Vec3 | null = null;
+  /** Dov'era il giocatore e a che velocità va, per accorgersi di chi corre. */
+  const was = { x: 0, z: 0, known: false };
+  const speed = { x: 0, z: 0 };
   let area: AreaDefinition | null = null;
   let place: AreaInstance | null = null;
   let navigator: Navigator | null = null;
@@ -560,7 +607,13 @@ export default ((game) => {
   game.events.on('experience:opened', ({ target }) => {
     if (target.kind !== 'talk') return;
     joinAtTable(target.npcId);
-    if (talkingTo !== target.npcId) lineAnimation = 'talk';
+    const host = characters.get(target.npcId);
+    // Chi viene interpellato lascia perdere il resto.
+    if (host) host.feltLeft = host.alertLeft = host.dodge = 0;
+    if (talkingTo !== target.npcId) {
+      lineAnimation = 'talk';
+      lineLeft = speakingSeconds('');
+    }
     talkingTo = target.npcId;
     // Chi si è appena parlato non ha bisogno di risalutarsi.
     greeted(memoryOf(target.npcId).manners, clock);
@@ -572,15 +625,23 @@ export default ((game) => {
     const node = game.content.dialogues.get(dialogueId)?.nodes.find((n) => n.id === nodeId);
     talkingTo = npcId;
     lineAnimation = !node || node.speaker === 'player' ? 'idle' : (node.animation ?? 'talk');
+    lineLeft = node ? speakingSeconds(game.text(node.textKey)) : 0;
     showSpeaker(npcId);
+  });
+  // Con una voce vera la battuta dura quanto dura la bocca.
+  game.events.on('npc:mouth', ({ npcId, mouth }) => {
+    if (npcId === talkingTo && mouth['mouth-open'] > 0) lineLeft = Math.max(lineLeft, 0.25);
   });
   game.events.on('dialogue:ended', () => (talkingTo = speaker = null));
   game.events.on('favour:offered', updateMarks);
   // Chi tiene a una scoperta fatta lì vicino la commenta.
-  game.events.on('discovery:found', ({ discoveryId }) => {
+  game.events.on('discovery:found', ({ discoveryId, first }) => {
     for (const c of characters.values()) {
+      if (distanceTo(c) > REACT_DISTANCE) continue;
       const line = `npc.${c.definition.id}.found.${discoveryId}`;
-      if (has(line) && distanceTo(c) <= REACT_DISTANCE) bark(c, line);
+      if (has(line)) bark(c, line);
+      // La prima volta è una sorpresa anche per chi guarda.
+      if (first && game.mode === 'world') feel(c, 'surprise');
     }
   });
   // Dopo una partita commenta solo chi ha qualcosa da dire proprio su quel gioco.
@@ -613,6 +674,25 @@ export default ((game) => {
     c.playing = action;
   }
 
+  /** Gioia o sorpresa per qualcosa appena successo: chi è seduto fa un cenno, le mascotte a modo loro. */
+  function feel(c: Character, kind: 'joy' | 'surprise'): void {
+    const sitting = c.walker.animation === 'sit';
+    const joyClip = kind === 'joy' && c.mascot && c.actions.has('cheer');
+    if (sitting) c.felt = 'nod';
+    else if (c.mascot) c.felt = joyClip ? null : 'perk';
+    else c.felt = kind === 'joy' ? pick(c.mind, JOY) : 'surprise';
+    // Le mani si incontrano solo partendo da chi le ha già davanti: il movimento di chi parla.
+    c.feltClip = joyClip && !sitting ? 'cheer' : c.felt === 'clap' ? 'talk' : 'idle';
+    // Con il movimento ridotto ci si volta soltanto.
+    if (game.reducedMotion) {
+      c.felt = null;
+      c.feltClip = 'idle';
+    }
+    c.feltLeft = c.felt ? GESTURE_SECONDS[c.felt] + 0.3 : 1.4;
+    c.lookLeft = Math.max(c.lookLeft, c.feltLeft);
+    c.lookAt = null;
+  }
+
   const canBark = () => clock - lastBark >= BARK_GAP;
 
   function bark(c: Character, textKey: string | null): void {
@@ -632,6 +712,9 @@ export default ((game) => {
     greeted(memory.manners, clock);
     c.waveLeft = WAVE_SECONDS;
     if (c.gaze) c.lookLeft = LOOK_SECONDS;
+    c.lookAt = null;
+    // Il saluto è un gesto come gli altri: subito dopo se ne fa un altro.
+    c.mind.mood = null;
   }
 
   /** Di sfuggita, senza fermarsi: chi passa davanti si guarda. */
@@ -640,7 +723,37 @@ export default ((game) => {
     const there = headingTo(player[0] - c.walker.x, player[2] - c.walker.z);
     if (Math.abs(angle(c.root.rotation.y, there)) > GLANCE.front) return;
     c.lookLeft = GLANCE.seconds;
+    c.lookAt = null;
     c.glanceAt = clock + GLANCE.every;
+  }
+
+  /** Chi arriva di corsa si guarda, e se punta addosso ci si scansa. Anche chi resta appiccicato si nota. */
+  function notice(c: Character, distance: number, elapsed: number): void {
+    if (!player || talkingTo === c.definition.id) return;
+    const x = c.walker.x - player[0];
+    const z = c.walker.z - player[2];
+    const still = c.walker.animation !== 'walk' && c.walker.animation !== 'sit';
+    const aside = rushing(x, z, speed.x, speed.z);
+    c.lingered = distance < LINGER.within && still ? c.lingered + elapsed : 0;
+    if (clock < c.noticeAt) return;
+    // Di là da un muro non lo si vede arrivare.
+    if (roomAt(area?.rooms, c.walker.x, c.walker.z) !== roomAt(area?.rooms, player[0], player[2])) return;
+    if (aside !== null) {
+      c.noticeAt = clock + RUSH.again;
+      c.alertLeft = c.lookLeft = RUSH.seconds;
+      c.lookAt = null;
+      if (Math.abs(aside) < RUSH.aside && still) {
+        const side = aside < 0 ? -1 : 1;
+        const pace = Math.hypot(speed.x, speed.z);
+        c.from.x = c.walker.x - (side * speed.z) / pace;
+        c.from.z = c.walker.z + (side * speed.x) / pace;
+        c.dodge = DODGE.seconds;
+      }
+    } else if (c.lingered >= LINGER.after) {
+      c.noticeAt = clock + LINGER.again;
+      c.alertLeft = c.lookLeft = LINGER.seconds;
+      c.lookAt = null;
+    }
   }
 
   /**
@@ -651,9 +764,11 @@ export default ((game) => {
     let nearest: Character | null = null;
     for (const c of characters.values()) {
       if (distanceTo(c) > REACT_DISTANCE) continue;
-      // Chi muove la testa continua quello che fa e guarda; gli altri salutano.
+      // Chi muove la testa guarda; gli altri salutano.
       if (c.gaze) c.lookLeft = LOOK_SECONDS;
       else c.waveLeft = WAVE_SECONDS;
+      c.lookAt = null;
+      if (justDone) feel(c, 'joy');
       if (c.memory.cheer && (!nearest || distanceTo(c) < distanceTo(nearest))) nearest = c;
     }
     if (nearest) greet(nearest);
@@ -664,6 +779,18 @@ export default ((game) => {
   function company(c: Character): Character | null {
     for (const other of characters.values()) {
       if (other === c || other.walker.animation !== 'talk' || talkingTo === other.definition.id) continue;
+      if (Math.hypot(c.walker.x - other.walker.x, c.walker.z - other.walker.z) <= COMPANY) return other;
+    }
+    return null;
+  }
+
+  /** Con chi si sta chiacchierando, camminando esclusi: la coppia vale nei due sensi. */
+  function friendOf(c: Character): Character | null {
+    const friend = company(c);
+    if (friend || c.walker.animation !== 'talk') return friend;
+    for (const other of characters.values()) {
+      const doing = other.walker.animation;
+      if (other === c || doing === 'walk' || doing === 'sit' || talkingTo === other.definition.id) continue;
       if (Math.hypot(c.walker.x - other.walker.x, c.walker.z - other.walker.z) <= COMPANY) return other;
     }
     return null;
@@ -683,6 +810,20 @@ export default ((game) => {
     if (!game.camera) return true;
     body.center.set(c.walker.x, 1, c.walker.z);
     return frustum.intersectsSphere(body);
+  }
+
+  /** Chi passa accanto a un collega lo guarda, e l'altro ricambia. */
+  function acknowledge(c: Character): void {
+    if (c.walker.animation !== 'walk' || c.lookLeft > 0 || clock < c.nodAt) return;
+    for (const other of characters.values()) {
+      if (other === c || talkingTo === other.definition.id || other.lookLeft > 0) continue;
+      if (Math.hypot(c.walker.x - other.walker.x, c.walker.z - other.walker.z) > PASSING.within) continue;
+      c.lookLeft = other.lookLeft = PASSING.seconds;
+      c.lookAt = other;
+      other.lookAt = c;
+      c.nodAt = other.nodAt = clock + PASSING.every;
+      return;
+    }
   }
 
   /** Chi si incrocia camminando si ferma un momento a parlare. */
@@ -737,51 +878,93 @@ export default ((game) => {
     c.pending = 0;
 
     const sitting = c.walker.animation === 'sit';
+    notice(c, distance, elapsed);
     // Ci si ferma per lasciar passare il giocatore; se resta lì in mezzo, gli si gira attorno.
     const close = c.walker.animation === 'walk' && distance < (c.waiting ? ROOM_AGAIN : PERSONAL_SPACE);
     if (distance >= ROOM_AGAIN) c.halted = 0;
     const inTheWay: boolean = close && c.halted < PATIENCE;
     c.waiting = inTheWay;
     if (inTheWay) c.halted += elapsed;
-    if (!talking) meet(c);
-    const partner = c.meetLeft > 0 ? characters.get(c.meetWith!) : undefined;
+    if (!talking) {
+      meet(c);
+      acknowledge(c);
+    }
+    const meeting = c.meetLeft > 0 ? characters.get(c.meetWith!) : undefined;
+    let partner: Character | null = null;
     let animation: string;
     let heading = c.walker.heading;
-    /** Il posto di lavoro, quando nessuno lo distrae. */
-    let post: Post | undefined;
+    /** Come si sta, per la regia dei gesti, e il lavoro del posto in cui si è. */
+    let mood: Mood | null = null;
+    let work: GestureName | null = null;
 
     if (talking || c.waveLeft > 0 || inTheWay) {
       // La routine aspetta. Chi è seduto resta seduto e non si gira.
-      if (sitting) animation = talking && lineAnimation !== 'idle' ? 'sit-talk' : 'sit';
-      else animation = talking ? lineAnimation : c.waveLeft > 0 ? 'wave' : 'idle';
+      const saying = talking && lineLeft > 0 && lineAnimation !== 'idle';
+      if (talking) {
+        lineLeft = Math.max(0, lineLeft - elapsed);
+        // Finita la battuta si aspetta la risposta ascoltando.
+        if (!saying) mood = 'listen';
+        else if (lineAnimation === 'talk') mood = 'speak';
+      }
+      if (sitting) animation = saying ? 'sit-talk' : 'sit';
+      else if (talking) animation = saying ? lineAnimation : 'idle';
+      else animation = c.waveLeft > 0 ? 'wave' : 'idle';
       if (!sitting && player) heading = headingTo(player[0] - c.walker.x, player[2] - c.walker.z);
       c.waveLeft = Math.max(0, c.waveLeft - elapsed);
-    } else if (partner) {
-      animation = 'talk';
-      heading = headingTo(partner.walker.x - c.walker.x, partner.walker.z - c.walker.z);
+    } else if (c.feltLeft > 0 || (c.alertLeft > 0 && !sitting && c.walker.animation !== 'walk')) {
+      animation = sitting ? 'sit' : c.feltLeft > 0 ? c.feltClip : 'idle';
+      if (!sitting && player) heading = headingTo(player[0] - c.walker.x, player[2] - c.walker.z);
+    } else if (meeting) {
+      partner = meeting;
+      animation = 'idle';
       c.meetLeft -= elapsed;
     } else {
       // Prima ci si gira, poi si parte: senza, il corpo scivola di lato.
       const off = c.walker.animation === 'walk' ? Math.abs(angle(c.root.rotation.y, c.walker.heading)) : 0;
       const pace = Math.min(1, Math.max(PIVOT.least, (PIVOT.stop - off) / (PIVOT.stop - PIVOT.full)));
       walkAmong(c.walker, c.steps, c.routine, elapsed * pace, peopleAround(c), ground);
-      if (c.walker.animation === 'walk') c.home = null;
+      if (c.walker.animation === 'walk') {
+        c.home = null;
+        c.dodge = 0;
+      }
       animation = c.walker.animation;
       heading = c.walker.heading;
-      const friend = animation === 'walk' || animation === 'sit' ? null : company(c);
-      if (friend) {
-        animation = 'talk';
-        heading = headingTo(friend.walker.x - c.walker.x, friend.walker.z - c.walker.z);
-      } else post = postOf(c);
-      if (post?.clip) animation = post.clip;
+      partner = animation === 'walk' || animation === 'sit' ? null : friendOf(c);
+      if (!partner) {
+        const post = postOf(c);
+        if (post?.clip) animation = post.clip;
+        if (post) {
+          mood = 'work';
+          work = post.gesture;
+        } else if (animation === 'talk') mood = 'speak';
+        else if (animation === 'idle' || animation === 'sit') mood = 'still';
+      }
     }
+    // Chi chiacchiera parla a turno: uno dice, l'altro ascolta.
+    if (partner) {
+      mood = hasTurn(c.definition.id, partner.definition.id, clock) ? 'speak' : 'listen';
+      animation = mood === 'speak' ? 'talk' : 'idle';
+      heading = headingTo(partner.walker.x - c.walker.x, partner.walker.z - c.walker.z);
+    }
+    // La gioia aspetta che il saluto sia finito.
+    if (c.waveLeft === 0) c.feltLeft = Math.max(0, c.feltLeft - elapsed);
+    c.alertLeft = Math.max(0, c.alertLeft - elapsed);
 
     // Chi è in piedi e si sente stretto fa posto, anche mentre saluta o chiacchiera.
     if (!talking && !sitting && (animation !== 'walk' || inTheWay)) {
       const fromX = c.walker.x;
       const fromZ = c.walker.z;
-      makeRoom(c, peopleAround(c), elapsed);
-      if (Math.hypot(c.walker.x - fromX, c.walker.z - fromZ) > 1e-4) animation = 'walk';
+      if (c.dodge > 0) {
+        c.dodge -= elapsed;
+        c.home ??= { x: fromX, z: fromZ };
+        // Ci si scansa guardando dove si mettono i piedi.
+        if (stepAway(c.walker, c.from, DODGE.speed * elapsed, peopleAround(c), ground))
+          heading = c.walker.heading;
+      } else makeRoom(c, peopleAround(c), elapsed);
+      if (Math.hypot(c.walker.x - fromX, c.walker.z - fromZ) > 1e-4) {
+        animation = 'walk';
+        mood = null;
+      }
     }
 
     const turn = angle(c.root.rotation.y, heading) * Math.min(1, elapsed * TURN_SPEED);
@@ -814,18 +997,37 @@ export default ((game) => {
     // Seduti si sta come la sedia comanda.
     if (stride && !sitting)
       c.carriage?.apply(stride.getEffectiveWeight(), stride.time / stride.getClip().duration);
-    // Il vizio: solo da fermi e liberi, ogni tanto.
-    c.idle = animation === 'idle' && !post && !talking ? c.idle + elapsed : 0;
-    const habit = c.idle % HABIT.every > HABIT.every - HABIT.seconds ? c.habit : null;
-    c.gesturer?.apply(elapsed, game.reducedMotion ? null : (post?.gesture ?? habit));
-    // Chi ascolta guarda da dove sta la camera del dialogo; dopo un'attività, chi è vicino guarda il giocatore.
+    let gesture: GestureName | null = null;
+    if (mood) {
+      const set = sitting ? SEATED : c.repertoire;
+      gesture = conduct(c.mind, mood, elapsed, set[mood], work);
+    } else c.mind.mood = null;
+    // La reazione a ciò che è appena successo viene prima di tutto.
+    if (c.feltLeft > 0 && !talking && c.waveLeft === 0 && animation !== 'walk') gesture = c.felt;
+    c.gesturer?.apply(elapsed, game.reducedMotion ? null : gesture);
+    // Chi parla guarda dalla parte della camera del dialogo, chi chiacchiera il compagno; se no il giocatore.
     let target = talking ? (game.camera?.position ?? null) : null;
-    if (!talking) glance(c, distance);
-    if (!talking && c.lookLeft > 0) {
+    if (!talking) {
+      glance(c, distance);
+      const other = partner ?? (c.lookLeft > 0 ? c.lookAt : null);
       c.lookLeft = Math.max(0, c.lookLeft - elapsed);
-      if (player) target = watched.set(player[0], LOOK_HEIGHT, player[2]);
+      if (other) target = watched.set(other.walker.x, other.height - EYES, other.walker.z);
+      else if (c.lookLeft > 0 && player) target = watched.set(player[0], LOOK_HEIGHT, player[2]);
     }
-    c.gaze?.apply(elapsed, target);
+    c.gaze?.apply(elapsed, target, c.gesturer?.head.nod, c.gesturer?.head.look);
+  }
+
+  /** A che velocità va il giocatore. Un salto da un punto all'altro non è una corsa. */
+  function track(at: Vec3, delta: number): void {
+    const x = was.known && delta > 0 ? (at[0] - was.x) / delta : 0;
+    const z = was.known && delta > 0 ? (at[2] - was.z) / delta : 0;
+    const moved = Math.hypot(x, z) < RUSH.teleport;
+    const blend = Math.min(1, delta * 8);
+    speed.x = moved ? speed.x + (x - speed.x) * blend : 0;
+    speed.z = moved ? speed.z + (z - speed.z) * blend : 0;
+    was.x = at[0];
+    was.z = at[2];
+    was.known = true;
   }
 
   /** Due che stanno insieme, a turno, si fanno sentire da chi passa. */
@@ -838,6 +1040,9 @@ export default ((game) => {
         if (a === b || b.walker.animation === 'walk' || talkingTo === b.definition.id) continue;
         if (Math.hypot(a.walker.x - b.walker.x, a.walker.z - b.walker.z) > COMPANY) continue;
         const speaker = a.memory.chats <= b.memory.chats ? a : b;
+        // La frase esce a chi tocca parlare.
+        const other = speaker === a ? b : a;
+        if (!hasTurn(speaker.definition.id, other.definition.id, clock)) return;
         const line = lineFor(has, `npc.${speaker.definition.id}.chat`, speaker.memory.chats++);
         if (line) {
           bark(speaker, line);
@@ -902,6 +1107,7 @@ export default ((game) => {
           mark.visible = false;
           root.add(mark);
           const mixer = new AnimationMixer(root);
+          const manner = MANNERS[npc.modelId];
           const character: Character = {
             definition: npc,
             walker,
@@ -916,9 +1122,19 @@ export default ((game) => {
             carriage: null,
             track: null,
             stalled: 0,
-            habit: MANNERS[npc.modelId]?.habit ?? null,
-            // Non tutti insieme: ognuno comincia il conto da un punto suo.
-            idle: (characters.size * 4.7) % HABIT.every,
+            mascot: !manner,
+            mind: newMind(npc.id),
+            repertoire: manner ? repertoireFor(manner.habit, definition.npcIds.indexOf(npc.id)) : MASCOT,
+            felt: null,
+            feltClip: 'idle',
+            feltLeft: 0,
+            alertLeft: 0,
+            noticeAt: 0,
+            lingered: 0,
+            dodge: 0,
+            from: { x: 0, z: 0 },
+            lookAt: null,
+            nodAt: 0,
             posts: POSTS.filter((item) => item.npc === npc.id),
             clips: model.animations,
             fade: FADE,
@@ -948,7 +1164,6 @@ export default ((game) => {
             fill,
             lit: 0,
           };
-          const manner = MANNERS[npc.modelId];
           if (manner) walker.speed = manner.speed;
           const stride = model.animations.find((clip) => clip.name === 'walk');
           if (stride) {
@@ -958,6 +1173,10 @@ export default ((game) => {
             character.actions.get('walk')!.setEffectiveTimeScale(pace);
           }
           character.carriage = manner ? createCarriage(root, manner) : null;
+          // Ognuno respira e parla a un tempo suo: fianco a fianco non si muovono in coro.
+          const beat = 1 + PACE * (2 * chance(character.mind) - 1);
+          for (const name of ['idle', 'talk', 'sit'])
+            character.actions.get(name)?.setEffectiveTimeScale(beat);
           character.gesturer = createGesturer(
             root,
             character.posts.some((item) => item.gesture === 'sip') ? can(root) : undefined,
@@ -967,6 +1186,7 @@ export default ((game) => {
         }),
       );
       if (current !== generation) return;
+      was.known = false;
       lend();
       for (const c of characters.values()) pose(c);
       updateMarks();
@@ -1001,6 +1221,7 @@ export default ((game) => {
         updateGates();
       }
       player = game.locate(PLAYER);
+      if (player) track(player, delta);
       if (game.camera) {
         game.camera.updateMatrixWorld();
         projection.multiplyMatrices(game.camera.projectionMatrix, game.camera.matrixWorldInverse);
