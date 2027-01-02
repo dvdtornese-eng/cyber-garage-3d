@@ -33,7 +33,7 @@ export const createCopy: ExperienceFactory = async ({ game, targetId: activityId
     const { state, highlights } = last;
     if (!scene) {
       const detail = game.quality.level === 'low' ? 'low' : 'high';
-      scene = createCopyScene(detail, state, t);
+      scene = createCopyScene(detail, state, t, game.reducedMotion);
       bench.stage.scene.add(scene.group);
       const { center, radius, direction } = scene.focus();
       bench.stage.frame(center, radius, direction);
@@ -109,12 +109,12 @@ export const createCopy: ExperienceFactory = async ({ game, targetId: activityId
   return {
     view: { scene: bench.stage.scene, camera: bench.stage.camera },
     update(delta) {
+      scene?.update(delta);
       bench.stage.update(delta);
     },
     dispose() {
       guide.dispose();
       bench.dispose();
-      scene?.dispose();
     },
   };
 };

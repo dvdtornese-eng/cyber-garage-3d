@@ -5,6 +5,7 @@ import type { SortState } from '../../simulation/sort';
 import { commands, createBench, row } from '../bench';
 import { button, group, make } from '../logic/dom';
 import { createGuide, type Guide } from '../logic/guide';
+import { createCardScene } from './cards';
 import { createSortScene, type SortScene } from './scene';
 
 export const actionTargets = (action: SimAction): string[] =>
@@ -19,7 +20,8 @@ export function createSort(body: HTMLElement, game: GameContext, activityId: Id)
   const act = (action: SimAction) => guide.act(action);
 
   function choose(id: string): void {
-    selected = id;
+    // Toccare di nuovo il pezzo lo rimette giù.
+    selected = selected === id ? '' : id;
     draw();
   }
 
@@ -32,8 +34,12 @@ export function createSort(body: HTMLElement, game: GameContext, activityId: Id)
   function draw(): void {
     if (!last) return;
     const { state, highlights } = last;
+    const cards = state.items.every((item) => item.look === 'card');
     if (!scene) {
-      scene = createSortScene(game.quality.level === 'low' ? 'low' : 'high', state, (key) => t(key));
+      const detail = game.quality.level === 'low' ? 'low' : 'high';
+      scene = cards
+        ? createCardScene(detail, state, (key) => t(key), game.reducedMotion)
+        : createSortScene(detail, state, (key) => t(key));
       bench.stage.scene.add(scene.group);
       const { center, radius, direction } = scene.focus();
       bench.stage.frame(center, radius, direction);
@@ -61,13 +67,14 @@ export function createSort(body: HTMLElement, game: GameContext, activityId: Id)
       node.classList.toggle('sort-done', placed);
       return { node, placed };
     });
-    const parts: HTMLElement[] = [
-      row(
-        t('sort.items'),
-        ...items.filter(({ placed }) => !placed || types.includes('turn')).map(({ node }) => node),
-      ),
-    ];
-    if (types.includes('put') && Object.keys(state.placed).length < state.items.length)
+    // Con i biglietti si mostra una cosa alla volta, così la scena resta grande: i pezzi, poi dove metterlo.
+    const held = cards && !shown ? state.items.findIndex((item) => item.id === selected) : -1;
+    const offered = items.filter(({ placed }, i) =>
+      held >= 0 ? i === held : !placed || types.includes('turn'),
+    );
+    const parts: HTMLElement[] = [row(t('sort.items'), ...offered.map(({ node }) => node))];
+    const choosing = cards && held < 0 && !shown;
+    if (types.includes('put') && !choosing && Object.keys(state.placed).length < state.items.length)
       parts.push(
         row(
           t('sort.bins'),
@@ -129,6 +136,7 @@ export function createSort(body: HTMLElement, game: GameContext, activityId: Id)
   return {
     view: { scene: bench.stage.scene, camera: bench.stage.camera },
     update(delta) {
+      scene?.update?.(delta);
       bench.stage.update(delta);
     },
     dispose() {

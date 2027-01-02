@@ -13,7 +13,7 @@ export default {
   requires: [{ kind: 'favour-offered', favourId: 'il-cassetto-sbagliato' }],
   stationId: 'card-drawers',
   setup: {
-    look: 'plan',
+    look: 'drawer',
     readings: [
       {
         id: 'ombra',
