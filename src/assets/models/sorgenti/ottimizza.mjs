@@ -78,6 +78,33 @@ function voce(durata, seme) {
   };
 }
 
+// La mano rilassata diventa la posa di partenza delle dita, e nei movimenti che non le usano le tracce si tolgono:
+// senza traccia l'osso resta com'è nel file. Dimezza quasi il peso di ogni movimento in più.
+const DITA = /^(thumb|index|middle|ring|pinky)_/;
+const DITA_VIVE = new Set(['talk', 'wave', 'sit-work', 'drink', 'sit-talk']);
+function maniRilassate(doc) {
+  const animazioni = doc.getRoot().listAnimations();
+  const fermo = animazioni.find((a) => a.getName() === 'idle');
+  if (!fermo) return;
+  for (const c of fermo.listChannels()) {
+    const nodo = c.getTargetNode();
+    if (DITA.test(nodo.getName()) && c.getTargetPath() === 'rotation')
+      nodo.setRotation(c.getSampler().getOutput().getElement(0, []));
+  }
+  for (const a of animazioni) {
+    if (DITA_VIVE.has(a.getName())) continue;
+    for (const c of a.listChannels()) {
+      if (!DITA.test(c.getTargetNode().getName()) || c.getTargetPath() !== 'rotation') continue;
+      const riposo = c.getTargetNode().getRotation();
+      const out = c.getSampler().getOutput();
+      const vicina = Array.from({ length: out.getCount() }, (_, i) => out.getElement(i, [])).every(
+        (q) => Math.abs(q.reduce((t, x, k) => t + x * riposo[k], 0)) > Math.cos((8 * Math.PI) / 180),
+      );
+      if (vicina) c.dispose();
+    }
+  }
+}
+
 // Chi sta seduto e risponde resta seduto: «sit-talk» è «sit» con la bocca che parla (gli stessi dati, senza peso in più).
 function parlaDaSeduto(doc) {
   const animazioni = doc.getRoot().listAnimations();
@@ -156,6 +183,7 @@ for (const f of readdirSync(entrata)
     weld(),
     quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeColor: 8, quantizeWeight: 8 }),
   );
+  maniRilassate(doc);
   asciugaAnimazioni(doc);
   await doc.transform(dedup(), prune({ keepLeaves: true, keepAttributes: true }));
   animaViso(doc, f);

@@ -36,6 +36,11 @@ export const CARTS = [{ x: 8.12, z: -7.55, w: 2.1, d: 0.7 }] as const;
 export const ROVER = { x: -2.35, z: 5.15, radius: 1 };
 export const CASES = { x: 2.35, z: 5.3, w: 1.25, d: 0.75 };
 
+/** L'ascensore compare solo se c'è il piano di sotto. */
+const below = Object.keys(import.meta.glob('../areas/garage-sotto.ts')).length > 0;
+/** Sulla parete ovest, dove stanno gli armadi dei server. */
+const LIFT = { x: -8.75, z: SHELVES[1].z };
+
 const box = (x: number, z: number, w: number, d: number): Collider => ({
   kind: 'box',
   center: [x, z],
@@ -68,6 +73,27 @@ export default {
     ...CARTS.map(({ x, z, w, d }) => box(x, z, w, d)),
   ],
   interactables: [
+    ...(below
+      ? [
+          {
+            id: 'ascensore-giu',
+            labelKey: 'station.ascensore',
+            position: [LIFT.x, 0, LIFT.z] as const,
+            radius: 1.2,
+            labelHeight: 2.4,
+            highlightNode: 'ascensore',
+            availability: 'ready' as const,
+            actions: [
+              {
+                labelKey: 'action.down',
+                kind: 'travel' as const,
+                areaId: 'garage-sotto',
+                spawnId: 'default',
+              },
+            ],
+          },
+        ]
+      : []),
     {
       id: 'campus-door',
       labelKey: 'station.campus-door',

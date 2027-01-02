@@ -11,5 +11,5 @@ export default {
     source: 'https://github.com/Mesh2Motion/mesh2motion-app',
   },
   budget: { triangles: 14000, kilobytes: 750, textureSize: 1024 },
-  animations: ['idle', 'walk', 'talk', 'wave', 'sit'],
+  animations: ['idle', 'walk', 'talk', 'wave', 'sit', 'sit-down', 'stand-up', 'turn-left', 'turn-right'],
 } satisfies ModelDefinition;

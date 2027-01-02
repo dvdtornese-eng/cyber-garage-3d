@@ -3695,9 +3695,10 @@ def vesti(F):
 
 
 # ====================================================================== chi è chi
-BASE = ["idle", "walk", "talk", "wave"]
+PASSAGGI = ["sit-down", "stand-up", "turn-left", "turn-right"]
+BASE = ["idle", "walk", "talk", "wave", "sit", *PASSAGGI]
 AVATAR = ["idle", "walk", "run", "talk", "wave", "work", "sit", "interact", "cheer",
-          "jump-start", "jump-air", "jump-land", "crouch-down", "crouch-idle", "crouch-walk", "crouch-up"]
+          "jump-start", "jump-air", "jump-land", "crouch-down", "crouch-idle", "crouch-walk", "crouch-up", "surprised", *PASSAGGI]
 AVATAR_COLORI = dict(skin="#C98F6B", hair="#3B2A20", shirt="#2F7FD6", trousers="#33405A", shoes="#E8E8EA")
 
 PERSONE = [

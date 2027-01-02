@@ -47,6 +47,7 @@ import { createFinish, type Finish } from '../rendering/finish';
 import { seeThrough } from '../rendering/see-through';
 import { loadSurfaces } from '../rendering/surfaces';
 import { button, el, openDialog } from './dom';
+import { createLift, isRide, type Lift } from '../world/garage/lift';
 import { standingBy } from './places';
 
 const areaFiles = import.meta.glob<AreaFactory>('../world/*/index.ts', { import: 'default' });
@@ -249,7 +250,22 @@ export class Game implements GameContext {
     const left = this.leaveWalk !== null;
     this.leaveWalk?.();
     this.travelling = true;
-    this.loading.hidden = false;
+    // Fra un piano e l'altro si va in ascensore: si aspetta lì dentro, e il piano di partenza si libera subito,
+    // perché i due non stiano in memoria insieme.
+    const from = this.area?.definition;
+    let lift: Lift | null = null;
+    const back = this.save.state.location;
+    if (from && isRide(from.id, definition.id)) {
+      lift = createLift(this.overlay, {
+        to: definition.id,
+        name: this.text(definition.nameKey),
+        still: this.reducedMotion,
+        settings: this.save.state.settings,
+      });
+      await lift.ride();
+      this.leaveArea();
+    }
+    this.loading.hidden = lift !== null;
     const models = this.models.scope();
     let instance: AreaInstance | null = null;
     try {
@@ -267,6 +283,9 @@ export class Game implements GameContext {
       models.dispose();
       this.travelling = false;
       this.loading.hidden = true;
+      // Il piano di partenza non c'è più: lo si ricarica, con le porte ancora chiuse.
+      if (lift && from) await this.enter(from, back ?? from.spawns.default);
+      await lift?.arrive();
       this.events.emit('notify', { textKey: 'error.area', tone: 'alert' });
       return;
     }
@@ -292,11 +311,17 @@ export class Game implements GameContext {
     this.canvas.focus({ preventScroll: true });
     this.visit(definition.id);
     this.events.emit('area:entered', { areaId: definition.id });
+    await lift?.arrive();
     // Detto a viaggio finito, quando si può leggere.
     if (left) this.events.emit('notify', { textKey: 'walk.left', tone: 'status' });
     // Dalla piazza si va al Garage: le sue stanze si scaricano intanto.
-    if (definition.id === 'campus')
-      for (const id of this.content.models.keys()) if (id.startsWith('room-')) this.models.prefetch(id);
+    if (definition.id === 'campus') this.prefetch('room-');
+    // Le stanze di sotto si scaricano entrando nel Garage, non dalla piazza.
+    if (definition.id === 'garage') this.prefetch('sotto-');
+  }
+
+  private prefetch(prefix: string): void {
+    for (const id of this.content.models.keys()) if (id.startsWith(prefix)) this.models.prefetch(id);
   }
 
   private visit(place: string): void {

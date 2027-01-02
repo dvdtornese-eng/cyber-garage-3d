@@ -1,0 +1,56 @@
+/* Le targhette delle macchine, in fila sotto il plastico: si accendono da qui o toccando la macchina. */
+.mg-surface:has(.sv-row) {
+  justify-content: flex-end;
+  touch-action: none;
+}
+.sv-row {
+  position: relative;
+  align-self: stretch;
+  height: 52px;
+  margin-bottom: 0.5rem;
+}
+.sv-key {
+  position: absolute;
+  display: grid;
+  gap: 0.3rem;
+  width: 6.6rem;
+  translate: -50%;
+  min-height: 44px;
+  padding: 0.35rem 0.7rem 0.45rem;
+  border: 2px solid #7a5236;
+  border-radius: 8px;
+  background: #1f1a15;
+  color: #f4e9cd;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sv-key[data-state='on'] {
+  border-color: #b8ff3a;
+  color: #b8ff3a;
+}
+.sv-key[data-state='done'] {
+  color: #a9a08c;
+  cursor: default;
+}
+.sv-key:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.sv-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #b8ff3a var(--part, 0%), #4a4034 var(--part, 0%));
+}
+.sv-clock {
+  position: absolute;
+  bottom: 0.6rem;
+  left: 0.6rem;
+  margin: 0;
+  padding: 0.3rem 0.8rem;
+  border-radius: 6px;
+  background: rgb(12 16 6 / 0.85);
+  color: #b8ff3a;
+  font-family: var(--font-mono);
+  white-space: pre-line;
+}
