@@ -56,10 +56,3 @@
 body:has(.cg-bigmap:not([hidden])) :is(.walk, .fg-big) {
   visibility: hidden;
 }
-/* Il riquadro è stretto: la scheda della prova sta in fila, o coprirebbe la foto. */
-.mg-view:has(.fg) .bf-trial {
-  position: static;
-  width: auto;
-  max-width: 100%;
-  margin-bottom: 0.6rem;
-}
