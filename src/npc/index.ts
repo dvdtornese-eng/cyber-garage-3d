@@ -44,6 +44,7 @@ import { POSTS as CAMPUS_POSTS } from '../content/npcs/campus';
 import { POSTS as GARAGE_POSTS, STYLES } from '../content/npcs/garage';
 import { SEATS } from '../content/rooms/garage-break';
 import { CLEARANCE, createNavigator, type Navigator } from '../navigation';
+import { createBlink, type Blink } from '../animation/blink';
 import { createFace, type Face } from './face';
 import { createGaze, type Gaze } from './gaze';
 import { preparePerson } from './skin';
@@ -198,6 +199,7 @@ interface Character {
   /** Le mani al lavoro. */
   gesturer: Gesturer | null;
   face: Face | null;
+  blink: Blink | null;
   /** I piedi restano dove si posano, anche girandosi; `legs` rimette le gambe come il movimento le voleva. */
   feet: Feet | null;
   legs: Keeper;
@@ -1009,6 +1011,7 @@ export default ((game) => {
     }
     c.mixer.update(elapsed);
     c.face?.apply(elapsed);
+    c.blink?.apply(elapsed);
     // Seduti si sta come la sedia comanda.
     if (stride && !sitting)
       c.carriage?.apply(stride.getEffectiveWeight(), stride.time / stride.getClip().duration);
@@ -1152,6 +1155,7 @@ export default ((game) => {
             gaze: createGaze(root),
             gesturer: null,
             face: createFace(root),
+            blink: createBlink(root),
             // Le altezze delle suole si misurano adesso, col corpo nella posa di partenza.
             feet: createFeet(root, gaitFloors(root, model.animations, ['idle', 'walk'])),
             legs: createKeeper(

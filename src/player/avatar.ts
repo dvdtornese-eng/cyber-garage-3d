@@ -27,6 +27,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createBend } from '../animation/bend';
+import { createBlink } from '../animation/blink';
 import { createFeet } from '../animation/feet';
 import { gaitFloors, gaitLead, gaitScale, gaitSpeed, gaitTrack } from '../animation/gait';
 import { createGesturer } from '../animation/gesture';
@@ -297,6 +298,8 @@ async function load(look: AvatarAppearance, models: ModelScope, footfall?: OnSte
   });
   allowForPoses(root);
   const mixer = new AnimationMixer(root);
+  // Prima di ogni movimento: le ossa delle palpebre sono ancora al loro posto.
+  const blink = createBlink(root);
   const play = (name: string) => {
     const clip = animations.find((candidate) => candidate.name === name);
     return clip && mixer.clipAction(clip).setLoop(LoopRepeat, Infinity).play();
@@ -466,6 +469,7 @@ async function load(look: AvatarAppearance, models: ModelScope, footfall?: OnSte
         if (sneak) align(sneak.setEffectiveTimeScale(0), walk, leads.sneak - leads.walk);
       }
       mixer.update(delta);
+      blink?.apply(delta);
       if (stance) {
         const folded = crouch && sneak ? 0 : low;
         const tuck = air ? 0 : stance.air;
