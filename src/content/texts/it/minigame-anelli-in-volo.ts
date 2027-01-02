@@ -6,6 +6,8 @@ export default {
 
   'mg-rings.how': 'Indica il punto col mouse, oppure frecce. Fermati un po’ prima: il drone scivola.',
   'mg-rings.how.calm': 'Il drone va più piano. Indica il punto col mouse, oppure frecce.',
+  'mg-rings.how.touch': 'Tocca dove vuoi che vada. Fermati un po’ prima: il drone scivola.',
+  'mg-rings.how.calm.touch': 'Il drone va più piano. Tocca o trascina dove vuoi che vada.',
   'mg-rings.count': 'Anello {ring} di {rings} · mancati {misses} su {allowed}',
 
   'mg-rings.line': '{n} anelli su {rings}. Gino prende appunti.',

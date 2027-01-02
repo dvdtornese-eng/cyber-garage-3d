@@ -18,10 +18,12 @@ import {
   type DroneState,
   type Spin,
 } from '../../simulation/drone-build';
-import { commands, createBench, program, row } from '../bench';
+import { isTouch, touchKey } from '../../explorer/touch';
+import { commands, compactScreen, createBench, program, row } from '../bench';
 import { button, group, make } from '../logic/dom';
 import { createGuide, type Guide } from '../logic/guide';
 import { createDroneScene, type Mode } from './scene';
+import './drone.css';
 
 export function actionTargets(action: SimAction): string[] {
   switch (action.type) {
@@ -56,8 +58,11 @@ export async function createDrone(
   models: ModelScope,
 ): Promise<ExperienceInstance> {
   const [drone, person] = await Promise.all([models.load('object-drone'), models.load('npc-tullio')]);
-  const t = (key: TextKey) => game.text(key);
+  const t = (key: TextKey) => game.text(touchKey(game, key));
   const bench = createBench(body, game, 'drone.scene');
+  bench.view.parentElement!.classList.add('bench-drone');
+  /** Sul telefono di traverso la scena è bassa: si guarda più da vicino. */
+  const low = compactScreen();
   const scene = createDroneScene(
     game.quality.level === 'low' ? 'low' : 'high',
     drone,
@@ -176,7 +181,8 @@ export async function createDrone(
       );
     }
     bench.show(...parts);
-    help.hidden = !types.includes('fly');
+    // Col dito i tasti non ci sono.
+    help.hidden = isTouch() || !types.includes('fly');
     bench.view.dataset.mode = mode;
     bench.view.setAttribute(
       'aria-label',
@@ -194,7 +200,9 @@ export async function createDrone(
     if (key !== framed) {
       framed = key;
       const { center, radius, direction } = scene.focus(mode, open);
-      bench.stage.frame(center, radius, direction);
+      // Più lontano con i pezzi separati e sul campo, che toccano i bordi.
+      const near = mode === 'field' ? 0.85 : open ? 0.9 : 0.75;
+      bench.stage.frame(center, low ? radius * near : radius, direction);
     }
   }
 

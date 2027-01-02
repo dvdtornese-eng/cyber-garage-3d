@@ -337,45 +337,6 @@
   max-height: 55vh;
   align-self: flex-start;
 }
-/* La pianta di un piano: grande, con l'elenco a fianco che scorre per conto suo. */
-.cg-bigmap.cg-bigmap-rooms {
-  width: min(76em, calc(100% - 12em));
-  height: calc(100% - 32px);
-}
-.cg-bigmap-rooms .cg-bigmap-body {
-  flex: 1;
-  flex-wrap: nowrap;
-  overflow: hidden;
-}
-.cg-bigmap-rooms .cg-plan {
-  position: static;
-  flex: 1 1 0;
-  height: 100%;
-  max-height: none;
-  align-self: stretch;
-}
-.cg-bigmap-rooms .cg-legend {
-  flex: 0 0 13em;
-  overflow: auto;
-}
-/* Sugli schermi bassi il riquadro si prende tutta la larghezza: sopra il «Menu», che lì sta sotto. */
-@media (max-height: 500px) {
-  .cg-bigmap.cg-bigmap-rooms {
-    width: calc(100% - 16px);
-    height: calc(100% - 16px);
-    z-index: 5;
-  }
-  .cg-bigmap-rooms .cg-legend {
-    flex-basis: 11em;
-  }
-}
-.cg-plan-rooms .cg-map-name {
-  font-size: 3px;
-}
-.cg-plan-touch .cg-map-name,
-.cg-plan-touch .cg-map-room-name {
-  font-size: 4px;
-}
 .cg-legend {
   flex: 1 1 14em;
   display: flex;

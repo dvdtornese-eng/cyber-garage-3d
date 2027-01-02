@@ -36,6 +36,15 @@ export default {
   size: [9.4, 7],
   doors: [{ to: 'nodo', side: 'south', at: 2.3, width: 2.2 }],
   colliders: [...[ROW_WEST, ROW_EAST, CABLES, GRANNY, DESK].map(box)],
-  interactables: [],
+  interactables: [
+    {
+      id: 'dischi-armadio',
+      labelKey: 'station.server-aisle',
+      position: STATIONS['server-aisle'],
+      radius: 0.9,
+      availability: 'ready',
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'dischi-al-volo' }],
+    },
+  ],
   npcIds: [],
 } satisfies RoomDefinition;

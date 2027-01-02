@@ -232,3 +232,54 @@ test('una foto scattata verso un altro lato mostra la stanza oltre la porta e la
   });
   expect(result).toEqual({ before: false, inPhoto: true, after: false, still: true, size: [60, 40] });
 });
+
+// Le viste a piedi con più stanze dietro le porte: sono le più vicine al tetto dei triangoli.
+test('le viste più cariche stanno nel tetto a qualità media', async ({ page }) => {
+  await page.goto('/apps/cyber-garage-3d/?debug');
+  await page.getByRole('button', { name: 'Nuova partita' }).click();
+  await expect(page.getByText('Preparo l’ambiente…')).toBeHidden();
+  await page.evaluate(async () => {
+    const { cyberGarage } = window as unknown as Handle;
+    cyberGarage.save.update((draft) => {
+      Object.assign(draft.settings, { quality: 'medium', reducedMotion: 'on' });
+      const done = {
+        activityVersion: 1,
+        simulationVersion: 1,
+        completed: true,
+        completedModules: [],
+        completionMode: {},
+        current: null,
+        checkpoint: null,
+      };
+      Object.assign(draft.activities, {
+        'led-circuit': done,
+        'robot-arm': done,
+        'network-safety': done,
+        'print-3d': done,
+        'drone-build': done,
+      });
+    });
+    cyberGarage.events.emit('settings:changed', {});
+    await cyberGarage.travel('garage');
+  });
+
+  const views: [number, number, number][] = [
+    [8.5, -10, 270],
+    [2.5, -10, 135],
+    [-6, 0, 90],
+    [-15.4, 3.6, 90],
+  ];
+  for (const [x, z, degrees] of views) {
+    const triangles = await page.evaluate(
+      async ([x, z, degrees]) => {
+        const { cyberGarage } = window as unknown as Handle;
+        const area = cyberGarage.content.areas.get('garage')!;
+        await cyberGarage.enter(area, { position: [x!, 0, z!], heading: (degrees! * Math.PI) / 180 });
+        for (let frame = 0; frame < 5; frame++) await new Promise(requestAnimationFrame);
+        return cyberGarage.stats().triangles;
+      },
+      [x, z, degrees],
+    );
+    expect(triangles, `vista ${x} ${z} ${degrees}°`).toBeLessThanOrEqual(300_000);
+  }
+});

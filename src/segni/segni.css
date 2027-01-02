@@ -16,3 +16,77 @@
   white-space: nowrap;
   pointer-events: none;
 }
+
+/* La scheda di accoglienza: di lato, il centro dello schermo resta libero. Su schermi stretti sta in basso. */
+.cg-welcome {
+  position: absolute;
+  top: 50%;
+  left: 1rem;
+  transform: translateY(-50%);
+  width: min(22rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  overflow: auto;
+  padding: 1rem 1.2rem;
+  border: 3px solid var(--case);
+  border-radius: var(--radius-panel);
+  background: var(--slab);
+  color: var(--on-slab);
+  cursor: pointer;
+  z-index: 2;
+}
+.cg-welcome[hidden] {
+  display: none;
+}
+.cg-welcome h2,
+.cg-welcome p,
+.cg-welcome ul {
+  margin: 0 0 0.6em;
+}
+.cg-welcome h2 {
+  font-family: var(--font-title);
+  line-height: 1.15;
+}
+.cg-welcome ul {
+  padding-left: 1.1em;
+}
+.cg-welcome-goal {
+  padding: 0.5em 0.7em;
+  border-left: 4px solid var(--case);
+}
+.cg-welcome-goal strong {
+  display: block;
+}
+.cg-welcome button {
+  width: 100%;
+  padding: 0.6em;
+  border: 0;
+  border-radius: 0.6em;
+  background: var(--case);
+  color: var(--on-case);
+  font-weight: 700;
+  cursor: pointer;
+}
+@media (max-width: 40rem) {
+  .cg-welcome {
+    top: auto;
+    bottom: 1rem;
+    transform: none;
+  }
+}
+/* Sul telefono steso sta tutta nello schermo, in mezzo: i comandi sotto le dita restano ai lati. */
+@media (pointer: coarse) and (max-height: 560px) {
+  .cg-welcome {
+    top: 50%;
+    bottom: auto;
+    left: 50%;
+    width: min(34rem, calc(100% - 2rem));
+    padding: 0.7rem 1rem;
+    transform: translate(-50%, -50%);
+    font-size: 0.85em;
+  }
+  .cg-welcome h2,
+  .cg-welcome p,
+  .cg-welcome ul {
+    margin-bottom: 0.35em;
+  }
+}

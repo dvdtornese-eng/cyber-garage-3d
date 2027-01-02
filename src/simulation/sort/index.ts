@@ -11,10 +11,12 @@ export type SortItem = {
   look: 'led' | 'card';
   /** Colore del pezzo, come `#rrggbb`. */
   color: string;
+  /** Il disegno sul biglietto: un nome di `src/activities/icons.ts`, con il colore se serve. */
+  picture?: string;
   /** Detto quando lo si mette nel cassetto sbagliato. */
   whyKey: TextKey;
 };
-export type SortBin = { id: Id; nameKey: TextKey };
+export type SortBin = { id: Id; nameKey: TextKey; picture?: string };
 
 export type SortState = {
   items: SortItem[];

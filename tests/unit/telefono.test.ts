@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TextKey } from '../../src/contracts/common';
 import { content } from '../../src/content';
-import { liftPrompt } from '../../src/ui/floor';
 import { touchKey, touchRoom } from '../../src/ui/telefono';
 
 describe('il telefono', () => {
@@ -45,22 +44,5 @@ describe('il telefono', () => {
       expect(touchRoom(key, false), key).toBe(key);
     }
     expect(touchRoom('area.garage', true)).toBe('area.garage');
-  });
-
-  it('ogni stanza scritta, anche quelle che aspettano il modello, ha il suo nome corto', () => {
-    const files = import.meta.glob<{ default: { nameKey: string } }>('../../src/content/rooms/*.ts', {
-      eager: true,
-    });
-    for (const { default: room } of Object.values(files))
-      expect(content.texts.get(touchRoom(room.nameKey, true)), room.nameKey).toBeTruthy();
-    expect(Object.keys(files).length).toBeGreaterThanOrEqual(15);
-  });
-
-  it('l’ascensore dice se si scende o si sale', () => {
-    const travel = (labelKey: string) =>
-      liftPrompt({ actions: [{ labelKey, kind: 'travel', areaId: 'garage', spawnId: 'default' }] });
-    expect(content.texts.get(travel('action.down')!)).toBe('Premi E per scendere');
-    expect(content.texts.get(travel('action.up')!)).toBe('Premi E per salire');
-    expect(travel('action.leave')).toBeNull();
   });
 });

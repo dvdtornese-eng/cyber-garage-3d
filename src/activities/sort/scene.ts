@@ -29,6 +29,7 @@ export interface SortScene {
   group: THREE.Group;
   set(view: SortView): void;
   pick(ray: THREE.Raycaster): { item: string } | { bin: string } | null;
+  update?(delta: number): void;
   focus(): { center: THREE.Vector3; radius: number; direction: THREE.Vector3 };
 }
 

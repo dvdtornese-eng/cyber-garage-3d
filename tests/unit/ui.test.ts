@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import texts from '../../src/content/texts/it/ui';
 import campus from '../../src/content/areas/campus';
 import worldTexts from '../../src/content/texts/it/world';
-import { arrowDegrees, createProjection, footprint, placeNames, wrapName } from '../../src/ui/map';
+import { arrowDegrees, createProjection, footprint, placeNames } from '../../src/ui/map';
 import { avoid, BUBBLE_RANGE, placeAbove, showsBubble, type Box } from '../../src/ui/place';
 import { createQueue, readingSeconds, type Notice } from '../../src/ui/queue';
 
@@ -154,15 +154,6 @@ describe('mappa', () => {
     expect(a!.y).toBeLessThan(40);
     expect(b!.y).toBeGreaterThan(40);
     expect(c).toBeNull();
-  });
-
-  it('sulle piante delle stanze i nomi si spostano ai fianchi e vanno a capo', () => {
-    const spot = { x: 50, y: 40, text: 'Banco' };
-    const placed = placeNames([spot, spot, spot, spot], { width: 100 }, 4, [], true);
-    expect(placed).not.toContain(null);
-    expect(new Set(placed.map((at) => `${at!.x} ${at!.y}`)).size).toBe(4);
-    expect(wrapName('Laboratorio di elettronica', 30, 3)).toEqual(['Laboratorio di', 'elettronica']);
-    expect(wrapName('Robotica', 5, 3)).toEqual(['Robotica']);
   });
 
   it('la freccia segue la direzione del gioco', () => {

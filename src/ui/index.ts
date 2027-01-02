@@ -2,12 +2,11 @@
 // Menu, impostazioni e cornici dei pannelli non stanno qui.
 
 import { type AreaDefinition, type GameContext, type Id, type Pose, type SystemFactory } from '../contracts';
-import { otherFloor } from '../world/garage/floors';
 import type { TextKey } from '../contracts/common';
+import { otherFloor } from '../world/garage/floors';
 import { isKnown, lockedPlaces, placeKey, zoneAt, ZONES } from './discovery';
 import { el, icon } from './dom';
 import { createJournal } from './journal/view';
-import { liftPrompt } from './floor';
 import { drawLegend, drawPlan, type Plan } from './minimap';
 import { avoid, placeAbove, showsBubble, type Box } from './place';
 import { isTouchScreen, touchKey, touchRoom, turnHint } from './telefono';
@@ -132,11 +131,11 @@ function createHud(game: GameContext) {
   const overviewBar = el('div', 'cg-overview');
   const overviewBack = el('button', 'cg-btn cg-btn-primary', tt('ui.overview.back'));
   overviewBack.type = 'button';
+  const overviewHint = el('p', '', tt('ui.overview.hint'));
   // L'altro piano si guarda sulla pianta: non è in memoria, e non si può vedere dall'alto.
   const floorButton = el('button', 'cg-btn cg-floor');
   floorButton.type = 'button';
   floorButton.hidden = true;
-  const overviewHint = el('p', '', tt('ui.overview.hint'));
   overviewBar.append(overviewHint, floorButton, overviewBack);
   overviewBar.hidden = roomLayer.hidden = true;
 
@@ -221,7 +220,6 @@ function createHud(game: GameContext) {
     at: { x: number; y: number };
   }[] = [];
   const player = { x: 0, z: 0, heading: 0 };
-  const tagBoxes: Box[] = [];
 
   let mode: GameContext['mode'] | null = null;
   let still = false;
@@ -378,16 +376,14 @@ function createHud(game: GameContext) {
     const seen = station?.actions.every(
       (action) => action.kind === 'discover' && action.discoveryId in game.save.state.discoveries,
     );
-    const lift = station && liftPrompt(station);
     const hint = !station
       ? 'ui.prompt.talk'
       : open
-        ? (lift ??
-          (station.actions.every(({ kind }) => kind === 'play')
-            ? 'ui.prompt.play'
-            : seen
-              ? 'ui.prompt.again'
-              : 'ui.prompt.hint'))
+        ? station.actions.every(({ kind }) => kind === 'play')
+          ? 'ui.prompt.play'
+          : seen
+            ? 'ui.prompt.again'
+            : 'ui.prompt.hint'
         : station.availability === 'soon'
           ? 'common.soon'
           : 'ui.prompt.locked';
@@ -425,8 +421,6 @@ function createHud(game: GameContext) {
     const shown = elsewhere && other ? other : area;
     const plan = drawPlan(game, shown, false);
     const legend = drawLegend(game, shown);
-    // Con le stanze la pianta ha molto da dire: riquadro largo, pianta grande e l'elenco a fianco.
-    bigMap.classList.toggle('cg-bigmap-rooms', !!shown.rooms);
     if (shown === area) {
       big = plan;
       plan.player(player.x, player.z, player.heading);
@@ -622,7 +616,6 @@ function createHud(game: GameContext) {
 
   function updateRooms(): void {
     if (!above) return;
-    let done = 0;
     for (const tag of roomTags) {
       if (tag.box.width === 0) {
         tag.box.width = tag.element.offsetWidth;
@@ -631,9 +624,6 @@ function createHud(game: GameContext) {
       const anchor = game.anchor(tag.target);
       if (!anchor) continue;
       placeAbove(tag.box, anchor.x, anchor.y, viewWidth, viewHeight, 6);
-      // Con la scena stretta i nomi si scostano invece di coprirsi.
-      avoid(tag.box, tagBoxes, done, 4, 4);
-      tagBoxes[done++] = tag.box;
       moveTo(tag.element, tag.box, tag.at);
     }
   }

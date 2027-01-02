@@ -5,16 +5,7 @@ import { nextStep } from '../contracts/progress';
 import { otherFloor } from '../world/garage/floors';
 import { isKnown, missing, requirementText, zoneAt, ZONES, type Zone } from './discovery';
 import { el, svg } from './dom';
-import {
-  arrowDegrees,
-  createProjection,
-  footprint,
-  nameWidth,
-  placeNames,
-  wrapName,
-  type Projection,
-} from './map';
-import { isTouchScreen, touchRoom } from './telefono';
+import { arrowDegrees, createProjection, footprint, nameWidth, placeNames, type Projection } from './map';
 
 export interface Plan {
   element: SVGElement;
@@ -81,7 +72,6 @@ function drawZone(game: GameContext, area: AreaDefinition, view: Projection, zon
 const NAME_SIZE = 4.2;
 /** Come .cg-map-room-name: più piccolo, le stanze sono strette. */
 const ROOM_SIZE = 3;
-const ROOM_SIZE_TOUCH = 4;
 
 /** Forme diverse per cose diverse: non si distinguono solo dal colore. */
 function marker(game: GameContext, station: InteractableDefinition, size: number): SVGElement {
@@ -186,48 +176,24 @@ export function drawPlan(game: GameContext, area: AreaDefinition, round: boolean
         zoneNames.push({ node: name, x, half, top: y, bottom });
         return { left: x - half, right: x + half, y };
       });
-    // Dove ci sono stanze, i loro nomi, su più righe se serve: col dito quelli corti, in grande.
-    const touch = isTouchScreen();
-    const size = touch ? ROOM_SIZE_TOUCH : ROOM_SIZE;
-    // I segni numerati: nessun nome ci va sopra.
-    const marks = area.rooms
-      ? stations.map(({ position }) => ({ x: view.x(position[0]), y: view.y(position[2]) }))
-      : [];
+    // Dove ci sono stanze, i loro nomi: sulla pianta dell'altro piano non c'è altro per riconoscerle.
     for (const room of area.rooms ?? []) {
+      const text = game.text(room.nameKey);
       const x = (view.x(room.min[0]) + view.x(room.max[0])) / 2;
-      const [top, bottom] = [view.y(room.min[1]), view.y(room.max[1])];
-      const lines = wrapName(
-        game.text(touchRoom(room.nameKey, touch)),
-        view.x(room.max[0]) - view.x(room.min[0]) - 2,
-        size,
-      );
-      const half = Math.max(...lines.map((text) => nameWidth(text, size))) / 2;
-      const tall = (lines.length - 1) * size * 1.1;
-      // In alto nella stanza; se lì c'è un segno, in basso o in mezzo.
-      const starts = [top + size * 1.5, bottom - tall - size * 0.8, (top + bottom - tall) / 2];
-      const free = (first: number) =>
-        marks.every((m) => Math.abs(m.x - x) > half + 3 || m.y < first - size - 3 || m.y > first + tall + 3);
-      const first = starts.find(free) ?? starts[0]!;
-      lines.forEach((text, line) => {
-        const y = first + size * line * 1.1;
-        const name = svg('text', { x, y, class: 'cg-map-room-name', 'text-anchor': 'middle' });
-        name.textContent = text;
-        element.append(name);
-        const wide = nameWidth(text, size) / 2;
-        reserved.push({ left: x - wide, right: x + wide, y });
-      });
+      const y = view.y(room.min[1]) + ROOM_SIZE * 1.6;
+      const name = svg('text', { x, y, class: 'cg-map-room-name', 'text-anchor': 'middle' });
+      name.textContent = text;
+      element.append(name);
+      const half = nameWidth(text, ROOM_SIZE) / 2;
+      reserved.push({ left: x - half, right: x + half, y });
     }
-    // Nessun nome di passaggio sopra un segno numerato.
-    for (const { x, y } of marks) reserved.push({ left: x - 4, right: x + 4, y: y + 1.5 });
-    if (area.rooms) element.classList.add('cg-plan-rooms');
-    if (area.rooms && touch) element.classList.add('cg-plan-touch');
     // Con le stanze bastano i loro nomi e quelli dei passaggi: i posti sono già nell'elenco, con il numero.
     const spots = (area.rooms ? stations.filter(isExit) : stations).map(({ position, labelKey }) => ({
       x: view.x(position[0]),
       y: view.y(position[2]),
       text: game.text(labelKey),
     }));
-    placeNames(spots, view, area.rooms ? size : NAME_SIZE, reserved, !!area.rooms).forEach((at, index) => {
+    placeNames(spots, view, NAME_SIZE, reserved).forEach((at, index) => {
       if (!at) return;
       const name = svg('text', { ...at, class: 'cg-map-name', 'text-anchor': 'middle' });
       name.textContent = spots[index]!.text;

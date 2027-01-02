@@ -37,6 +37,54 @@ export default {
   size: [9, 7],
   doors: [{ to: 'nodo', side: 'east', at: 0, width: 2.2 }],
   colliders: [LIGHT_TABLE, BOARD, COPY_BENCH, PAPER_DESK, DRAWERS].map(box),
-  interactables: [],
-  npcIds: [],
+  interactables: [
+    {
+      // I cassetti delle foto: il favore di Elio, che compare quando lo chiede.
+      id: 'card-drawers',
+      labelKey: 'station.card-drawers',
+      position: [-1.4, 0, 2.55],
+      radius: 2,
+      availability: 'ready',
+      requires: [
+        { kind: 'favour-offered', favourId: 'il-cassetto-sbagliato' },
+        { kind: 'not', condition: { kind: 'activity-completed', activityId: 'il-cassetto-sbagliato' } },
+      ],
+      actions: [
+        { labelKey: 'station.card-drawers.open', kind: 'activity', activityId: 'il-cassetto-sbagliato' },
+      ],
+    },
+    {
+      id: 'copy-bench',
+      labelKey: 'station.copy-bench',
+      position: [-1.5, 0, -2.2],
+      radius: 2,
+      availability: 'ready',
+      actions: [{ labelKey: 'station.copy-bench.open', kind: 'activity', activityId: 'untouched-original' }],
+    },
+    {
+      id: 'paper-desk',
+      labelKey: 'station.paper-desk',
+      position: [3.2, 0, -2.2],
+      radius: 2,
+      availability: 'ready',
+      actions: [{ labelKey: 'station.paper-desk.open', kind: 'activity', activityId: 'what-vanishes-first' }],
+    },
+    {
+      id: 'light-table',
+      labelKey: 'station.light-table',
+      position: [-0.6, 0, 1.25],
+      radius: 2,
+      availability: 'ready',
+      actions: [{ labelKey: 'station.light-table.open', kind: 'activity', activityId: 'photo-clues' }],
+    },
+    {
+      id: 'evidence-board',
+      labelKey: 'station.evidence-board',
+      position: [-3.75, 0, 0],
+      radius: 2,
+      availability: 'ready',
+      actions: [{ labelKey: 'station.evidence-board.open', kind: 'activity', activityId: 'missing-sign' }],
+    },
+  ],
+  npcIds: ['elio'],
 } satisfies RoomDefinition;

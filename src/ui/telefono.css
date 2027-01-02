@@ -69,13 +69,3 @@
     padding: 0.2rem 0.7rem;
   }
 }
-
-/* Col dito non c'è il tasto P: sul pulsante dell'altro piano resta il nome. */
-@media (pointer: coarse) {
-  .cg-floor kbd {
-    display: none;
-  }
-}
-:root[data-input='touch'] .cg-floor kbd {
-  display: none;
-}

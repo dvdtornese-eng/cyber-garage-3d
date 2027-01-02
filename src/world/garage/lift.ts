@@ -19,10 +19,6 @@ export interface Lift {
   arrive(): Promise<void>;
 }
 
-/** Il numero sulla targa: 0 il Garage, −1 il piano di sotto. */
-export const floorNumber = (areaId: string): string =>
-  (FLOORS as readonly string[]).indexOf(areaId) > 0 ? '−1' : '0';
-
 /** true se fra le due aree si va in ascensore. */
 export const isRide = (from: string, to: string): boolean =>
   from !== to && [from, to].every((id) => (FLOORS as readonly string[]).includes(id));
@@ -70,11 +66,7 @@ export function createLift(
   const arrow = document.createElement('span');
   arrow.setAttribute('aria-hidden', 'true');
   arrow.textContent = down ? '▼' : '▲';
-  // Parte dal piano che si lascia e cambia a metà corsa.
-  const floor = document.createElement('strong');
-  floor.className = 'lift-floor';
-  floor.textContent = floorNumber(down ? FLOORS[0] : FLOORS[1]);
-  sign.append(arrow, floor, name);
+  sign.append(arrow, name);
   element.append(...doors, sign);
   let arrival = Promise.resolve<unknown>(undefined);
 
@@ -86,7 +78,6 @@ export function createLift(
       element.classList.add('lift-closed');
       motor(settings, down, RIDE / 1000);
       arrival = wait(RIDE);
-      setTimeout(() => (floor.textContent = floorNumber(to)), RIDE / 2);
       await wait(still ? 0 : SLIDE);
     },
     async arrive() {

@@ -5,6 +5,8 @@ import './arm.css';
 import * as THREE from 'three';
 import type { ExperienceInstance, GameContext, Id, SimAction, TextKey } from '../../contracts';
 import { createWorkspace } from '../../explorer/workspace';
+import { touchKey } from '../../explorer/touch';
+import { compactScreen } from '../bench';
 import {
   COMMANDS,
   LIMITS,
@@ -70,7 +72,7 @@ const FREE: readonly string[] = ['add'];
 const MARKS: Record<string, keyof typeof POSES> = { over: 'sopra', holding: 'pezzo', placed: 'supporto' };
 
 export function createArm(body: HTMLElement, game: GameContext, activityId: Id): ExperienceInstance {
-  const t = (key: TextKey) => game.text(key);
+  const t = (key: TextKey) => game.text(touchKey(game, key));
   const space = createWorkspace(body, t('robot.scene'));
   const act = (action: SimAction) => guide.act(action);
   /** Finita l'attività resta il programma; i giunti si riprovano riaprendo un modulo. */
@@ -406,7 +408,12 @@ export function createArm(body: HTMLElement, game: GameContext, activityId: Id):
   );
   guide.start();
   // Si inquadra l'area di lavoro, un poco di lato e dall'alto.
-  stage.frame(new THREE.Vector3(2.7 * SCALE, 2.95 * SCALE, 0), 4 * SCALE, new THREE.Vector3(0.22, 0.3, 1));
+  const reach = compactScreen() ? 3.3 : 4;
+  stage.frame(
+    new THREE.Vector3(2.7 * SCALE, 2.95 * SCALE, 0),
+    reach * SCALE,
+    new THREE.Vector3(0.22, 0.3, 1),
+  );
 
   return {
     view: { scene: stage.scene, camera: stage.camera },

@@ -115,6 +115,7 @@ describe('il passo', () => {
     expect(natural).toBeLessThan(1.35);
     expect(slide(scene, clip, WALK_SPEED, gaitScale(WALK_SPEED, natural))).toBeLessThan(0.15);
   });
+
   it.each(Object.entries(MANNERS))(
     '%s: seguendo la strada il piede a terra resta fermo',
     async (name, manner) => {

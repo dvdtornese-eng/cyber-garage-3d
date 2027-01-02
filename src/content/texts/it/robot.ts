@@ -62,6 +62,7 @@ export default {
   'robot.act.clear.how': 'Tocca il cacciavite, sul banco o qui sotto.',
   'robot.act.speed.how': 'Usa i comandi qui sotto.',
   'robot.act.joint.how': 'Usa i tasti qui sotto, oppure le frecce della tastiera.',
+  'robot.act.joint.how.touch': 'Tocca i comandi qui sotto.',
   'robot.act.add.how': 'Tocca un comando per aggiungerlo in fondo al programma.',
   'robot.keys': 'Frecce su e giù: su e giù. Frecce destra e sinistra: avanti e indietro. Spazio: pinza.',
 

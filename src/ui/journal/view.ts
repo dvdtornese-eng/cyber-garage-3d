@@ -3,6 +3,7 @@
 import './journal.css';
 import mapUrl from '../../assets/ui/libretto-mappa.webp?url';
 import type { GameContext, Id, InteractionTarget, TextKey } from '../../contracts';
+import { OPEN_ALL_CONTENT } from '../../content/unlock';
 import { restarted, skillState } from '../../contracts/progress';
 import { el, svg } from '../dom';
 import { LOTS, MAP_SIZE, type Point } from './layout';
@@ -13,6 +14,7 @@ import {
   districts,
   openFavours,
   opensAfter,
+  opensHere,
   type Building,
   type District,
   type Item,
@@ -53,7 +55,7 @@ export function createJournal(game: GameContext): Journal {
       if (open) await game.open(target);
       return;
     }
-    if (target.kind === 'play') return void game.open(target);
+    if (opensHere(target, game.content)) return void game.open(target);
     show();
     const status = dialog?.querySelector<HTMLElement>('.cg-journal-status');
     status?.replaceChildren(t('journal.locked'));
@@ -79,7 +81,8 @@ export function createJournal(game: GameContext): Journal {
       );
     }
     const done = item.state === 'done';
-    const label = t(done && item.target.kind === 'activity' ? 'journal.redo' : 'journal.go');
+    const here = opensHere(item.target, game.content) ? 'activity.begin' : 'journal.go';
+    const label = t(done && item.target.kind === 'activity' ? 'journal.redo' : here);
     const node = button(label, () => {
       if (done && item.target.kind === 'activity') redo(item.target.activityId);
       void go(item.target, done, node);
@@ -306,9 +309,10 @@ export function createJournal(game: GameContext): Journal {
   function albumPage(): Node[] {
     const save = game.save.state;
     const nodes: Node[] = [];
-    const games = Object.entries(save.minigames).flatMap(([id, progress]) => {
-      const definition = game.content.minigames.get(id);
-      return definition ? [{ definition, progress }] : [];
+    // Finché è tutto sbloccato si vedono tutti i giochi; poi soltanto quelli trovati.
+    const games = [...game.content.minigames.values()].flatMap((definition) => {
+      const progress = save.minigames[definition.id];
+      return progress || OPEN_ALL_CONTENT ? [{ definition, progress }] : [];
     });
     if (games.length) {
       const list = el('div', 'cg-journal-stickers');
@@ -320,17 +324,22 @@ export function createJournal(game: GameContext): Journal {
           el(
             'span',
             '',
-            progress.reached ? t('journal.games.level', { n: progress.reached }) : t('journal.games.found'),
+            progress?.reached
+              ? t('journal.games.level', { n: progress.reached })
+              : t(progress ? 'journal.games.found' : 'journal.games.new'),
           ),
         );
         const again = button(
-          t('journal.replay'),
+          t(progress ? 'journal.replay' : 'journal.play'),
           () => void go({ kind: 'play', minigameId: definition.id }, true, again),
         );
         card.append(again);
         list.append(card);
       }
-      nodes.push(el('h3', '', t('journal.games')), list);
+      nodes.push(
+        el('h3', '', t(OPEN_ALL_CONTENT ? 'journal.games.all' : 'journal.games', { n: games.length })),
+        list,
+      );
     }
     const secrets = [...game.content.discoveries.values()];
     if (secrets.length) {
