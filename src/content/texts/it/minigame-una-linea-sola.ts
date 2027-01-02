@@ -6,6 +6,7 @@ export default {
   'mg-line.record': 'Giri finiti al primo colpo: {n}',
   'mg-line.pick': 'Scegli l’incrocio da cui partire.',
   'mg-line.lit': 'Passa su ogni strada una volta sola. Parti da un cerchio doppio.',
+  'mg-line.touch': 'Ora tocca quello vicino.',
   'mg-line.help': 'Ora clicca quello vicino.',
   'mg-line.rule-known': 'Parti da un incrocio con un numero dispari di strade.',
   'mg-line.stuck': 'Strada chiusa: torna indietro o ricomincia.',

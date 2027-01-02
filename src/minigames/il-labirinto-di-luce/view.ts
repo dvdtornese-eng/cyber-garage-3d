@@ -64,6 +64,8 @@ export interface MazeView {
   readonly camera: PerspectiveCamera;
   readonly contact: number;
   /** Lo specchio sotto il punto dello schermo (da -1 a 1), o -1. */
+  /** Ciò che non deve mai uscire dallo schermo. */
+  readonly subject: readonly Vector3[];
   pick(x: number, y: number): number;
   /** Dove sta sullo schermo il bordo basso del nodo d'arrivo, in frazioni del riquadro (0..1). */
   goal(): readonly [number, number];
@@ -318,6 +320,10 @@ export function createMazeView(
     scene,
     camera,
     contact: 0.3,
+    // La tavola intera, con il beccuccio e il bersaglio fuori griglia.
+    subject: [top - 0.5, bottom + 0.5].flatMap((r) =>
+      [-1.5, right + 0.5].map((c) => place([r, c], new Vector3())),
+    ),
     at: (where) => place(where, pointer, AT.z - 0.05),
     goal() {
       camera.updateMatrixWorld();

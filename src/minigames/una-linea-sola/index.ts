@@ -3,6 +3,7 @@
 
 import './line.css';
 import { key as button, make } from '../shell/dom';
+import { keepInView } from '../../world/campus/stage';
 import type { ShellContext, ShellFactory } from '../shell/types';
 import { choices, go, nextMove, puzzle, restart, startLine, undo } from './logic';
 import { createLineView, type Marks } from './view';
@@ -17,6 +18,8 @@ let firstTries = 0;
 
 const create: ShellFactory = (context: ShellContext) => {
   const { host, t, level, calm } = context;
+  /** Col dito le istruzioni non parlano di tasti. */
+  const finger = matchMedia('(pointer: coarse)').matches;
   const map = puzzle(level, context.seed);
   const state = startLine(map);
   const view = createLineView(
@@ -53,7 +56,7 @@ const create: ShellFactory = (context: ShellContext) => {
 
   function say(): void {
     if (!state.path.length) context.hint(t(marks.hints.length ? 'mg-line.lit' : 'mg-line.pick'));
-    else context.hint(t(level > 2 ? 'mg-line.rule-known' : 'mg-line.help'));
+    else context.hint(t(level > 2 ? 'mg-line.rule-known' : finger ? 'mg-line.touch' : 'mg-line.help'));
   }
 
   function move(to: number): void {
@@ -103,7 +106,8 @@ const create: ShellFactory = (context: ShellContext) => {
     if (event.button !== 0 || (event.target instanceof Element && event.target.closest('button'))) return;
     event.preventDefault();
     host.focus();
-    const box = host.getBoundingClientRect();
+    // Gli incroci sono in frazioni della scena, che riempie lo schermo: si misura su quella.
+    const box = context.canvas.getBoundingClientRect();
     const x = (event.clientX - box.left) / box.width;
     const y = (event.clientY - box.top) / box.height;
     let best = -1;
@@ -145,6 +149,7 @@ const create: ShellFactory = (context: ShellContext) => {
       return next >= 0 ? view.at(next) : again;
     },
     update(delta: number) {
+      keepInView(view.camera, context.canvas, host, view.subject, hud);
       view.draw(state, marks, delta);
       if (!finished || over || view.riding) return;
       rest += delta;

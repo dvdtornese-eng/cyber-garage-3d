@@ -47,6 +47,8 @@ export interface LineView {
   readonly camera: PerspectiveCamera;
   readonly contact: number;
   /** Il punto del foglio sotto lo schermo (da -1 a 1), in centimetri. */
+  /** Ciò che non deve mai uscire dallo schermo. */
+  readonly subject: readonly Vector3[];
   pick(x: number, y: number): Point;
   /** Dove sta nella scena un punto del foglio: per la prova guidata. */
   at(point: Point): Vector3;
@@ -239,6 +241,9 @@ export function createLineView(
     scene,
     camera,
     contact: 0.2,
+    subject: [-1, 1].flatMap((i) =>
+      [-1, 1].map((j) => new Vector3(AT.x + (i * PAGE.w) / 200, AT.y, AT.z + (j * PAGE.h) / 200)),
+    ),
     at: ([x, y]) => pointer.set(AT.x + x / 100, AT.y + 0.002, AT.z + y / 100),
     pick(x, y) {
       ray.set(x, y, 0.5).unproject(camera).sub(camera.position);

@@ -17,6 +17,7 @@ import {
 import { layout } from '../../content/areas/campus';
 import { withSurfaces } from '../../rendering/surfaces';
 import { Batch, C, canvasTexture, merge } from './kit';
+import { onPhone } from './phone';
 
 type Point = readonly [x: number, z: number];
 
@@ -220,9 +221,9 @@ function uplights(kit: Kit): void {
 /** Pedana tonda di legno con la lanterna, il plaid, i cuscini e un portatile lasciato acceso. */
 function deck(kit: Kit, x: number, z: number, turn: number, plaid: string): void {
   const R = DECK_R;
-  kit.solid.cylinder(R, R + 0.05, 0.07, C.wood, x, 0.015, z, 28);
+  kit.solid.cylinder(R, R + 0.05, 0.07, C.wood, x, 0.015, z, onPhone(28, 20));
   const ring = (inner: number, outer: number, color: string, batch: Batch, y: number) =>
-    batch.add(new RingGeometry(inner, outer, 32).rotateX(-Math.PI / 2), color, x, y, z);
+    batch.add(new RingGeometry(inner, outer, onPhone(32, 22)).rotateX(-Math.PI / 2), color, x, y, z);
   ring(R - 0.09, R + 0.02, STEEL, kit.solid, 0.053);
   ring(R - 0.2, R - 0.16, '#2792b5', kit.glow, 0.054);
   const place = (u: number, v: number): [number, number] => [
