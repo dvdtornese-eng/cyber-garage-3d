@@ -18,6 +18,7 @@ import type {
   SoundDefinition,
 } from '../contracts';
 import { joinRooms } from './join-rooms';
+import { isReady } from './ready-rooms';
 import { OPEN_ALL_CONTENT, unlockedContent } from './unlock';
 
 type Files<T> = Record<string, T | readonly T[]>;
@@ -90,7 +91,7 @@ export function mergeTexts(source: Record<string, Record<string, string>>): Read
 export function buildContent(open: boolean): GameContent {
   const files = unlockedContent(found, open);
   // Ordinate per nome del file: la pianta è la stessa a ogni avvio.
-  const rooms = Object.values(files.rooms).flat() as RoomDefinition[];
+  const rooms = (Object.values(files.rooms).flat() as RoomDefinition[]).filter(isReady);
   return {
     areas: new Map(
       [...byId(files.areas)].map(([id, area]) => [
