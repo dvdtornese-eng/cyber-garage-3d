@@ -15,6 +15,7 @@ test('la foto giusta: si cammina, da lontano dice che cosa non torna, dal punto 
   await page.goto('/apps/cyber-garage-3d/?debug');
   await page.getByRole('button', { name: 'Nuova partita' }).click();
   await expect(page.getByText('Preparo l’ambiente…')).toBeHidden();
+  await page.locator('.cg-welcome button').click();
   const open = async () => {
     await page.evaluate(() =>
       (window as unknown as Handle).cyberGarage.open({ kind: 'play', minigameId: 'la-foto-giusta' }),

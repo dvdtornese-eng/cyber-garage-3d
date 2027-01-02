@@ -4,6 +4,8 @@
 
 import {
   Box3,
+  Color,
+  Matrix4,
   Mesh,
   Object3D,
   Raycaster,
@@ -12,7 +14,7 @@ import {
   type PerspectiveCamera,
   type Scene,
 } from 'three';
-import type { AreaDefinition, AreaInstance, SystemFactory, TextKey } from '../contracts';
+import type { AreaDefinition, AreaInstance, SystemFactory, TextKey, Vec3 } from '../contracts';
 import { createBadges, type Badges } from './badge';
 import {
   askingNpc,
@@ -29,6 +31,8 @@ import {
   type SignVisibility,
 } from './logic';
 import './segni.css';
+import { createTouch, hitSign, type HitBox } from './touch';
+import { createWelcome } from './welcome';
 
 /** Ogni quanti secondi si ricalcola lo stato (fatto, chiuso): non serve farlo a ogni fotogramma. */
 const REFRESH = 0.25;
@@ -78,6 +82,14 @@ function surfacesOf(scene: Scene): (x: number, z: number, top: number) => number
     return highest;
   };
 }
+
+/** Lato minimo di ciò che si può premere, in pixel. */
+const FINGER = 44;
+/** Mezza larghezza, in pixel, della cosa sotto il segno: anche premendo lì il segno risponde. */
+const THING = 32;
+/** Il colore di un segno premuto con il movimento ridotto: vira al lime. */
+const PRESSED = new Color(0.6, 1.5, 0.6);
+const PLAIN = new Color(1, 1, 1);
 
 /** Quanto è alta la spilla rispetto alla misura delle regole: il disegno dentro si deve leggere. */
 const BADGE = 1.5;
@@ -199,8 +211,78 @@ const createSigns: SystemFactory = (game) => {
   let wording: TextKey | null = null;
   let prompt: HTMLElement | null = null;
 
+  const welcome = createWelcome(game);
+
+  const touch = createTouch((type, feedback) => game.events.emit(type, feedback));
+  /** Il posto colorato al fotogramma prima, da rimettere com'era. */
+  let tintedSlot = -1;
+
   game.events.on('interaction:focus', ({ interactableId, npcId }) => {
-    focused = interactableId ? `i:${interactableId}` : npcId ? `n:${npcId}` : null;
+    const next = interactableId ? `i:${interactableId}` : npcId ? `n:${npcId}` : null;
+    if (next && next !== focused) touch.poke(next);
+    focused = next;
+  });
+
+  /** I riquadri sullo schermo dei segni visibili e delle loro cose: si calcolano solo quando si preme. */
+  const hitBoxes = (width: number, height: number): HitBox[] => {
+    const boxes: HitBox[] = [];
+    if (!badges) return boxes;
+    const matrix = new Matrix4();
+    const size = new Vector3();
+    const tip = new Vector3();
+    const up = new Vector3();
+    /** Porta un punto del mondo in pixel, sul posto; falso se sta dietro la camera. */
+    const onScreen = (point: Vector3): boolean => {
+      point.project(game.camera);
+      const ahead = point.z <= 1;
+      point.set(((point.x + 1) / 2) * width, ((1 - point.y) / 2) * height, 0);
+      return ahead;
+    };
+    for (let slot = 0; slot <= signs.length; slot++) {
+      badges.mesh.getMatrixAt(slot, matrix);
+      const tall = size.setFromMatrixScale(matrix).y;
+      // L'ultimo posto è di chi si guarda: il suo segno sta lì.
+      const sign = slot < signs.length ? signs[slot] : signs.find((item) => item.key === focused);
+      if (!sign || tall === 0) continue;
+      tip.setFromMatrixPosition(matrix);
+      const at: Vec3 = [tip.x, tip.y, tip.z];
+      up.setFromMatrixColumn(game.camera.matrixWorld, 1).multiplyScalar(tall).add(tip);
+      if (!onScreen(tip) || !onScreen(up)) continue;
+      const half = Math.max(FINGER, (tip.y - up.y) * SHAPE) / 2;
+      const middle = (tip.y + up.y) / 2;
+      boxes.push({
+        key: sign.key,
+        left: tip.x - half,
+        right: tip.x + half,
+        top: Math.min(up.y, middle - FINGER / 2),
+        bottom: Math.max(tip.y, middle + FINGER / 2),
+        at,
+      });
+      const where = sign.target ? game.locate(sign.target) : null;
+      const x = where ? where[0] : sign.base[0];
+      const z = where ? where[2] : sign.base[1];
+      // Di una persona si conosce la testa, di una postazione l'altezza del segno: la cosa va da lì a terra.
+      tip.set(x, 0, z);
+      up.set(x, where ? where[1] : Math.max(sign.height, 1), z);
+      if (!onScreen(tip) || !onScreen(up)) continue;
+      boxes.push({
+        key: sign.key,
+        left: tip.x - THING,
+        right: tip.x + THING,
+        top: up.y,
+        bottom: tip.y,
+        at,
+      });
+    }
+    return boxes;
+  };
+
+  // Premendo, non rilasciando: la risposta arriva subito, anche se poi si apre un gioco o si gira la visuale.
+  game.canvas.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || game.mode !== 'world') return;
+    const view = game.canvas.getBoundingClientRect();
+    const boxes = hitBoxes(view.width, view.height);
+    touch.press(event.pointerType, hitSign(event.clientX - view.left, event.clientY - view.top, boxes));
   });
   // Nella vista dall'alto (M) i segni sono piccoli e si confondono con le etichette: stanno spenti.
   let overviewOpen = false;
@@ -213,6 +295,7 @@ const createSigns: SystemFactory = (game) => {
     badges = null;
     signs = [];
     surfaceAt = null;
+    tintedSlot = -1;
     word.hidden = true;
   };
 
@@ -233,6 +316,8 @@ const createSigns: SystemFactory = (game) => {
       // Le posizioni cambiano mentre si gira: una sfera calcolata una volta sola potrebbe tagliare tutti i segni.
       badges = createBadges(list.length + 1);
       badges.mesh.frustumCulled = false;
+      // Il colore per segno esiste da subito: aggiungerlo dopo farebbe ricompilare il materiale.
+      for (let slot = 0; slot <= list.length; slot++) badges.mesh.setColorAt(slot, PLAIN);
       scene.add(badges.mesh);
     }
     signs = list;
@@ -276,6 +361,7 @@ const createSigns: SystemFactory = (game) => {
   return {
     areaEntered(area, definition) {
       build(area, definition);
+      welcome.entered(definition);
     },
     areaLeaving() {
       remove();
@@ -283,6 +369,7 @@ const createSigns: SystemFactory = (game) => {
       instance = null;
     },
     update(delta) {
+      welcome.update(overviewOpen);
       if (!badges) return;
       time += delta;
       timer -= delta;
@@ -303,6 +390,7 @@ const createSigns: SystemFactory = (game) => {
       dummy.quaternion.copy(game.camera.quaternion);
       let worded = false;
       const front = signs.length;
+      let tint = -1;
 
       for (let slot = 0; slot < signs.length; slot++) {
         const sign = signs[slot]!;
@@ -363,6 +451,8 @@ const createSigns: SystemFactory = (game) => {
         } else {
           dummy.scale.setScalar(0);
         }
+        dummy.scale.multiplyScalar(touch.scale(sign.key, still));
+        if (visible && touch.tinted(sign.key, still)) tint = isFocus ? front : slot;
         dummy.updateMatrix();
         if (isFocus) {
           badges.show(front, sign.kind, sign.state);
@@ -379,6 +469,13 @@ const createSigns: SystemFactory = (game) => {
         mesh.setMatrixAt(front, dummy.matrix);
       }
       mesh.instanceMatrix.needsUpdate = true;
+      if (tint !== tintedSlot) {
+        if (tintedSlot >= 0) mesh.setColorAt(tintedSlot, PLAIN);
+        if (tint >= 0) mesh.setColorAt(tint, PRESSED);
+        tintedSlot = tint;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      }
+      touch.step(delta);
     },
   };
 };

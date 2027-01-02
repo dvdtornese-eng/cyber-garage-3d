@@ -2,8 +2,10 @@
 
 import {
   activitiesAt,
+  followedCourse,
   isDone,
   meetsAll,
+  nextStep,
   type AreaDefinition,
   type Catalogue,
   type Id,
@@ -80,6 +82,26 @@ export function verbOf(kind: SignKind, state: SignState): TextKey {
   if (state === 'busy') return 'sign.verb.resume';
   if (state === 'done') return kind === 'play' ? 'sign.verb.replay' : 'sign.verb.review';
   return VERB[kind];
+}
+
+/** L'obiettivo della scheda di accoglienza: uno solo. `title` è il testo da mettere al posto di `{title}`. */
+export interface Goal {
+  key: TextKey;
+  title?: TextKey;
+}
+
+/**
+ * Il prossimo passo del corso seguito. Senza un corso (la prima volta): in piazza si va al Garage, altrove ci si
+ * avvicina a un segno.
+ */
+export function goalOf(areaId: Id, save: SaveState, content: Catalogue): Goal {
+  const course = followedCourse(save, content);
+  const step = course && nextStep(course, save, content);
+  if (course && step) {
+    const activity = step.kind === 'activity' ? content.activities.get(step.activityId) : undefined;
+    return { key: 'welcome.goal.step', title: activity?.titleKey ?? course.titleKey };
+  }
+  return { key: areaId === 'campus' ? 'welcome.goal.enter' : 'welcome.goal.sign' };
 }
 
 /** Un riquadro sullo schermo, in pixel. */
