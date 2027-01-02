@@ -1,0 +1,35 @@
+.pz-surface {
+  touch-action: none;
+}
+.pz-count {
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  margin: 0;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: rgb(16 15 13 / 88%);
+  color: #b8ff3a;
+  font: 600 16px/1.2 var(--font-readout);
+  pointer-events: none;
+}
+.pz-keys {
+  position: absolute;
+  right: 14px;
+  bottom: 70px;
+  left: 14px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.pz-keys > * {
+  pointer-events: auto;
+}
+.pz-keys[hidden] {
+  display: none;
+}
+@media (height <= 480px) {
+  .pz-keys {
+    bottom: 54px;
+  }
+}
