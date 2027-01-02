@@ -18,6 +18,7 @@ import {
   type Steady,
 } from './logic';
 import { createSwayScene } from './scene';
+import '../anelli-in-volo/sides.css';
 import './view.css';
 
 /** Secondi per calare il pezzo prima della cassa dopo. */
@@ -28,7 +29,8 @@ const create: ShellFactory = (context) => {
   const rules = LEVELS[level]!;
   const rig = rigAt(rules);
   const view = createSwayScene(context, rules);
-  const count = make('p', 'sw-count');
+  const count = make('p', 'sw-count mg-aside');
+  host.classList.add('mg-sides');
   host.append(count);
 
   let drive: Drive = { to: rig.x };
@@ -60,6 +62,10 @@ const create: ShellFactory = (context) => {
     started = true;
     resume(rig);
   };
+  // Col dito basta toccare il punto: non serve trascinare.
+  const onDown = (event: PointerEvent) => {
+    if (event.pointerType === 'touch') onMove(event);
+  };
   const held = new Set<number>();
   const direction = (event: KeyboardEvent) =>
     event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
@@ -87,6 +93,7 @@ const create: ShellFactory = (context) => {
     held.clear();
     push();
   };
+  host.addEventListener('pointerdown', onDown);
   host.addEventListener('pointermove', onMove);
   host.addEventListener('keydown', onKeyDown);
   host.addEventListener('keyup', onKeyUp);
@@ -171,6 +178,7 @@ const create: ShellFactory = (context) => {
       }
     },
     dispose() {
+      host.removeEventListener('pointerdown', onDown);
       host.removeEventListener('pointermove', onMove);
       host.removeEventListener('keydown', onKeyDown);
       host.removeEventListener('keyup', onKeyUp);

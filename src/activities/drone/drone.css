@@ -1,0 +1,83 @@
+/* Telefono di traverso: i comandi stanno in poche righe basse e il banco resta grande. */
+@media (pointer: coarse) and (max-height: 560px) {
+  .bench-drone {
+    inset: 0.25rem 0 0.25rem 0.25rem;
+    gap: 0.3rem;
+  }
+  .bench-drone .bench-controls {
+    align-items: stretch;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0.35rem;
+  }
+  .bench-drone .bench-controls .cg-btn {
+    padding: 0.2rem 0.3rem;
+    font-size: 0.8rem;
+    line-height: 1.15;
+  }
+  /* L'anello che indica non esce dal riquadro. */
+  .bench-drone button.bench-hint {
+    outline-offset: 1px;
+    animation: none;
+  }
+  .bench-drone .bench-row {
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+    min-width: 0;
+  }
+  .bench-drone .bench-controls > .bench-row {
+    flex: 1 1 100%;
+  }
+  .bench-drone .bench-row > .cg-btn {
+    flex: 1 1 0;
+  }
+  /* Il compito dice già che cosa si tocca: il nome del gruppo resta per chi non vede. */
+  .bench-drone .bench-label {
+    display: none;
+  }
+  /* Gli otto pezzi in due file. */
+  .bench-drone .bench-row:has([data-key^='part-']) {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  /* Le eliche accanto al comando che le toglie, i quattro motori sotto. */
+  .bench-drone .bench-controls > .bench-row:has([data-key^='spin-']) {
+    flex: 2 1 0;
+  }
+  .bench-drone .bench-controls > [data-key='unmount'] {
+    flex: 1 1 0;
+  }
+  .bench-drone .bench-controls > .bench-row:has([data-key^='corner-']) {
+    order: 1;
+  }
+  /* La rotta: i comandi in una fila, sotto le righe scritte con Togli ed Esegui. */
+  .bench-drone .bench-editor {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.35rem;
+  }
+  .bench-drone .bench-side {
+    display: contents;
+  }
+  .bench-drone .bench-choices {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.35rem;
+  }
+  .bench-drone .bench-program {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 0 0.6rem;
+    height: 3rem;
+    padding: 0.15rem 0.4rem;
+    font-size: 0.75rem;
+    line-height: 1.15;
+  }
+  .bench-drone .bench-program li {
+    list-style-position: inside;
+  }
+  .bench-drone .bench-program .bench-empty {
+    list-style: none;
+  }
+}

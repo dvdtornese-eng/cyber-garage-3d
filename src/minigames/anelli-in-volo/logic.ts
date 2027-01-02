@@ -39,14 +39,14 @@ export const CALM_PACE = 0.6;
 const GAP = 1.4;
 const FIRST = 2.1;
 /** La corsa lungo la gabbia, dalla rete al fondo. */
-export const NEAR = 1.7;
+export const NEAR = 2.2;
 export const FAR = 6.2;
 /** Metà ingombro del drone: il suo centro deve passare almeno a tanto dal bordo. */
 const BODY = 0.12;
 /** Dove si può indicare. */
-export const AIM = { z: [-2.1, 2.1], y: [0.55, 3.3] } as const;
-/** La rete: contro questa si rimbalza piano. */
-const NET = { z: [-3.3, 3.3], y: [0.35, 3.9] } as const;
+export const AIM = { z: [-1.8, 1.8], y: [0.65, 3.15] } as const;
+/** La rete: contro questa si rimbalza piano. Sta dove il drone si vede ancora da chi pilota. */
+export const NET = { z: [-2.1, 2.1], y: [0.55, 3.25] } as const;
 
 export interface Ring {
   /** Metri percorsi a cui lo si incontra. */

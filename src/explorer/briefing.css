@@ -253,3 +253,44 @@
     animation: none;
   }
 }
+
+/* Col dito i tasti non ci sono. */
+@media (pointer: coarse) {
+  .bf-keys {
+    display: none;
+  }
+}
+/* Telefono di traverso: il disegno sta di fianco alle parole. */
+@media (pointer: coarse) and (max-height: 560px) {
+  .bf {
+    gap: 0.4rem;
+  }
+  .bf-goal {
+    font-size: 1.05rem;
+  }
+  .bf-steps {
+    gap: 0.4rem;
+  }
+  .bf-step {
+    flex-direction: row;
+    gap: 0.4rem;
+    min-width: 0;
+    max-width: 18rem;
+    padding: 0.3rem 0.45rem;
+    font-size: 0.85rem;
+    text-align: left;
+  }
+  .bf-number {
+    display: none;
+  }
+  .bf-step .bf-pic,
+  .bf-trial .bf-pic {
+    width: 2.5rem;
+    height: 1.9rem;
+  }
+  .bf-trial {
+    gap: 0.5rem;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.85rem;
+  }
+}

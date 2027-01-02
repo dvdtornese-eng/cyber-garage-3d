@@ -353,9 +353,19 @@ export function createBoardScene(
     pulse(size: number): void {
       for (const ring of rings) ring.scale.setScalar(size);
     },
-    /** Inquadra tutto il quadro con le proporzioni dello schermo. */
-    frame(): void {
+    /** Inquadra tutto il quadro con le proporzioni dello schermo. `close`: col dito, senza margini per le scritte. */
+    frame(close = false): void {
       const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      if (close) {
+        // Le prese devono restare larghe quanto un dito.
+        const near = Math.max(
+          (BOARD.height + 0.04) / 2 / half,
+          (BOARD.width + 0.2) / 2 / (half * camera.aspect),
+        );
+        camera.position.set(0, -near * 0.08, near);
+        camera.lookAt(0, 0, 0.05);
+        return;
+      }
       const distance = Math.max(
         (BOARD.height + 0.72) / 2 / half,
         (BOARD.width + 0.42) / 2 / (half * camera.aspect),
