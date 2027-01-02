@@ -3,6 +3,7 @@ import { perform, startSession } from '../../src/activities/logic/session';
 import { standingBy } from '../../src/app/places';
 // Le prove degli sblocchi usano le regole vere, anche con lo sblocco acceso.
 import { lockedContent as content } from '../../src/content';
+import { isReady } from '../../src/content/ready-rooms';
 import { validateContent } from '../../src/content/validate';
 import {
   activitiesAt,
@@ -20,8 +21,10 @@ import {
   type ActivityDefinition,
   type ActivityProgress,
   type HelpMode,
+  type RoomDefinition,
   type SaveState,
 } from '../../src/contracts';
+import { opensHere } from '../../src/ui/journal/model';
 import { example } from '../fixtures/example';
 
 const course = example.courses.get('lamps-course')!;
@@ -210,7 +213,28 @@ describe('situazioni di partenza', () => {
 
 describe('«Portami lì»', () => {
   const activities = [...content.activities.keys()];
-  it.each(activities)('a stanze aperte si arriva davanti a %s', (activityId) => {
+  const here = (activityId: string) => opensHere({ kind: 'activity', activityId }, content);
+  const stations = new Set(
+    Object.values(
+      import.meta.glob<RoomDefinition>('../../src/content/rooms/*.ts', { eager: true, import: 'default' }),
+    )
+      .filter((room) => !isReady(room))
+      .flatMap((room) => room.interactables.map((item) => item.id)),
+  );
+
+  it('si apre dal Libretto solo ciò che aspetta la sua stanza', () => {
+    for (const id of activities.filter(here))
+      expect(stations, id).toContain(content.activities.get(id)!.stationId);
+    const [first] = content.activities.values();
+    const waiting = {
+      ...content,
+      activities: new Map([['x', { ...first!, id: 'x', stationId: 'altrove' }]]),
+    };
+    expect(opensHere({ kind: 'activity', activityId: 'x' }, waiting)).toBe(true);
+    expect(here('led-circuit')).toBe(false);
+  });
+
+  it.each(activities.filter((id) => !here(id)))('a stanze aperte si arriva davanti a %s', (activityId) => {
     const place = standingBy({ kind: 'activity', activityId }, content, () => true);
     expect(place, 'dentro una stanza aperta').not.toBeNull();
     // Le stanze del piano sotto stanno nell'area garage-sotto, sempre raggiunta dal Garage.

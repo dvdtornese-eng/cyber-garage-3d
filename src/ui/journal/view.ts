@@ -14,6 +14,7 @@ import {
   districts,
   openFavours,
   opensAfter,
+  opensHere,
   type Building,
   type District,
   type Item,
@@ -54,7 +55,7 @@ export function createJournal(game: GameContext): Journal {
       if (open) await game.open(target);
       return;
     }
-    if (target.kind === 'play') return void game.open(target);
+    if (opensHere(target, game.content)) return void game.open(target);
     show();
     const status = dialog?.querySelector<HTMLElement>('.cg-journal-status');
     status?.replaceChildren(t('journal.locked'));
@@ -80,7 +81,8 @@ export function createJournal(game: GameContext): Journal {
       );
     }
     const done = item.state === 'done';
-    const label = t(done && item.target.kind === 'activity' ? 'journal.redo' : 'journal.go');
+    const here = opensHere(item.target, game.content) ? 'activity.begin' : 'journal.go';
+    const label = t(done && item.target.kind === 'activity' ? 'journal.redo' : here);
     const node = button(label, () => {
       if (done && item.target.kind === 'activity') redo(item.target.activityId);
       void go(item.target, done, node);
