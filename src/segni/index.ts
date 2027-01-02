@@ -2,8 +2,17 @@
 // parla. Il disegno dice che cosa si fa (badge.ts); tutti i segni di un'area costano una chiamata sola.
 // Il muro copre il segno (profondità vera): niente sagome che attraversano le pareti.
 
-import { Box3, Mesh, Object3D, Raycaster, Vector3, type Camera, type Scene } from 'three';
-import type { AreaDefinition, AreaInstance, SystemFactory } from '../contracts';
+import {
+  Box3,
+  Mesh,
+  Object3D,
+  Raycaster,
+  Vector3,
+  type Camera,
+  type PerspectiveCamera,
+  type Scene,
+} from 'three';
+import type { AreaDefinition, AreaInstance, SystemFactory, TextKey } from '../contracts';
 import { createBadges, type Badges } from './badge';
 import {
   askingNpc,
@@ -13,10 +22,13 @@ import {
   sizeAt,
   stateOf,
   surfaceTop,
+  tipBeside,
+  verbOf,
   type PlannedSign,
   type SignState,
   type SignVisibility,
 } from './logic';
+import './segni.css';
 
 /** Ogni quanti secondi si ricalcola lo stato (fatto, chiuso): non serve farlo a ogni fotogramma. */
 const REFRESH = 0.25;
@@ -93,6 +105,68 @@ const probe = new Vector3();
 const playerTarget = { kind: 'player' } as const;
 const visibility: SignVisibility = { state: 'open', secret: false, distance: 0, on: false, seen: true };
 
+/** Larghezza della spilla rispetto all'altezza, come le caselle dell'atlante. */
+const SHAPE = 0.8;
+/** Altezza massima sullo schermo, in pixel, della spilla che si guarda. */
+const TALLEST = 64;
+const tip = { x: 0, y: 0 };
+
+/**
+ * La spilla che si guarda sta accanto all'etichetta della postazione (src/ui), che altrimenti la coprirebbe, e
+ * accanto a lei la parola dell'azione. L'etichetta si legge dal DOM: si sposta da sola per non coprire il resto.
+ * Da vicino la spilla non supera `TALLEST` sullo schermo. Restituisce la sua grandezza, in metri.
+ */
+function besidePrompt(
+  overlay: HTMLElement,
+  prompt: HTMLElement,
+  word: HTMLElement,
+  camera: PerspectiveCamera,
+  at: Vector3,
+  tall: number,
+): number {
+  const view = overlay.getBoundingClientRect();
+  const depth = probe.copy(at).applyMatrix4(camera.matrixWorldInverse).z;
+  if (depth >= 0 || !view.width || !view.height) return tall;
+  const full = (tall / (-depth * 2 * Math.tan((camera.fov * Math.PI) / 360))) * camera.zoom * view.height;
+  const height = Math.min(full, TALLEST);
+  const width = height * SHAPE;
+  if (!prompt.hidden) {
+    const box = prompt.getBoundingClientRect();
+    probe.copy(at).project(camera);
+    const z = probe.z;
+    tipBeside(
+      {
+        left: box.left - view.left,
+        top: box.top - view.top,
+        right: box.right - view.left,
+        bottom: box.bottom - view.top,
+      },
+      width,
+      height,
+      tip,
+    );
+    at.set((tip.x / view.width) * 2 - 1, 1 - (tip.y / view.height) * 2, z).unproject(camera);
+  } else {
+    probe.copy(at).project(camera);
+    tip.x = ((probe.x + 1) / 2) * view.width;
+    tip.y = ((1 - probe.y) / 2) * view.height;
+  }
+  // La parola a destra della testa della spilla; se esce dallo schermo o finisce sulla mini-mappa, a sinistra.
+  const y = tip.y - height * 0.62 - word.offsetHeight / 2;
+  let x = tip.x + width / 2 + 2;
+  const end = x + word.offsetWidth;
+  const map = overlay.querySelector('.cg-minimap')?.getBoundingClientRect();
+  const onMap =
+    map &&
+    end > map.left - view.left &&
+    x < map.right - view.left &&
+    y < map.bottom - view.top &&
+    y + word.offsetHeight > map.top - view.top;
+  if (end > view.width - 8 || onMap) x = tip.x - width / 2 - 2 - word.offsetWidth;
+  word.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  return (tall * height) / full;
+}
+
 /** Vicino a una postazione alta il segno uscirebbe dall'inquadratura: scende finché si vede. */
 function intoView(at: Vector3, tall: number, camera: Camera): void {
   const high = probe.set(at.x, at.y + tall, at.z).project(camera).y;
@@ -116,6 +190,15 @@ const createSigns: SystemFactory = (game) => {
   let time = 0;
   let timer = 0;
 
+  // La parola dell'azione, solo sul segno che si guarda. Chi legge lo schermo ha già l'etichetta della postazione.
+  const word = document.createElement('p');
+  word.className = 'cg-sign-verb';
+  word.setAttribute('aria-hidden', 'true');
+  word.hidden = true;
+  game.overlay.append(word);
+  let wording: TextKey | null = null;
+  let prompt: HTMLElement | null = null;
+
   game.events.on('interaction:focus', ({ interactableId, npcId }) => {
     focused = interactableId ? `i:${interactableId}` : npcId ? `n:${npcId}` : null;
   });
@@ -130,6 +213,7 @@ const createSigns: SystemFactory = (game) => {
     badges = null;
     signs = [];
     surfaceAt = null;
+    word.hidden = true;
   };
 
   const build = (area: AreaInstance, definition: AreaDefinition) => {
@@ -145,8 +229,9 @@ const createSigns: SystemFactory = (game) => {
       scanned: !plan.station,
     }));
     if (list.length) {
+      // Un posto in più, l'ultimo: ci va il segno che si guarda, così si disegna sopra gli altri.
       // Le posizioni cambiano mentre si gira: una sfera calcolata una volta sola potrebbe tagliare tutti i segni.
-      badges = createBadges(list.length);
+      badges = createBadges(list.length + 1);
       badges.mesh.frustumCulled = false;
       scene.add(badges.mesh);
     }
@@ -216,6 +301,8 @@ const createSigns: SystemFactory = (game) => {
       const eye = game.camera.position;
       const { mesh } = badges;
       dummy.quaternion.copy(game.camera.quaternion);
+      let worded = false;
+      const front = signs.length;
 
       for (let slot = 0; slot < signs.length; slot++) {
         const sign = signs[slot]!;
@@ -249,20 +336,47 @@ const createSigns: SystemFactory = (game) => {
         dummy.position.set(x, y, z);
         if (visible) {
           // Ciò che è aperto o si guarda ondeggia; ciò che è fatto o chiuso sta fermo.
-          const live = sign.state === 'open' || isFocus;
+          const live = sign.state === 'open' || sign.state === 'busy' || isFocus;
           dummy.position.y += live && !still ? Math.sin(time * 2.2 + sign.phase) * 0.05 : 0;
           // La grandezza segue la distanza dalla camera, non dall'avatar: è ciò che si vede sullo schermo.
           const span = eye.distanceTo(dummy.position);
-          const tall = sizeAt(span) * BADGE * (isFocus ? 1.3 : sign.state === 'done' ? 0.8 : 1);
+          const pulse = isFocus && !still ? 1 + Math.sin(time * 4) * 0.05 : 1;
+          const tall = sizeAt(span) * BADGE * (isFocus ? 1.3 * pulse : sign.state === 'done' ? 0.8 : 1);
           dummy.scale.setScalar(tall);
           // Un passo verso la camera: un palo o uno scaffale proprio sotto il punto non lo taglia a metà.
           dummy.position.addScaledVector(probe.subVectors(eye, dummy.position).normalize(), 0.35);
           intoView(dummy.position, tall, game.camera);
+          if (isFocus) {
+            const key = verbOf(sign.kind, sign.state);
+            if (key !== wording || word.hidden) {
+              wording = key;
+              word.textContent = game.text(key);
+              word.hidden = false;
+            }
+            if (!prompt?.isConnected) prompt = game.overlay.querySelector<HTMLElement>('.cg-prompt');
+            if (prompt)
+              dummy.scale.setScalar(
+                besidePrompt(game.overlay, prompt, word, game.camera, dummy.position, tall),
+              );
+            worded = true;
+          }
         } else {
           dummy.scale.setScalar(0);
         }
         dummy.updateMatrix();
+        if (isFocus) {
+          badges.show(front, sign.kind, sign.state);
+          mesh.setMatrixAt(front, dummy.matrix);
+          dummy.scale.setScalar(0);
+          dummy.updateMatrix();
+        }
         mesh.setMatrixAt(slot, dummy.matrix);
+      }
+      if (!worded) {
+        word.hidden = true;
+        dummy.scale.setScalar(0);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(front, dummy.matrix);
       }
       mesh.instanceMatrix.needsUpdate = true;
     },

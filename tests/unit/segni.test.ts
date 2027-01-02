@@ -12,6 +12,8 @@ import {
   sizeAt,
   stackOffsets,
   stateOf,
+  tipBeside,
+  verbOf,
 } from '../../src/segni/logic';
 
 const empty: Catalogue = { activities: new Map(), courses: new Map(), favours: new Map() };
@@ -56,6 +58,27 @@ describe('stato del segno', () => {
     expect(stateOf(item, save, empty)).toBe('done');
   });
 
+  it('in uso finché un’attività della postazione è lasciata a metà', () => {
+    const item = station({ actions: [{ labelKey: 'a', kind: 'activity', activityId: 'att' }] });
+    const save = newSave();
+    const progress = {
+      activityVersion: 1,
+      simulationVersion: 1,
+      completed: false,
+      times: 0,
+      firstAt: null,
+      lastAt: null,
+      completedModules: [],
+      completionMode: {},
+      current: { moduleId: 'm', stepId: 's' },
+      checkpoint: null,
+    };
+    save.activities = { att: progress };
+    expect(stateOf(item, save, empty)).toBe('busy');
+    save.activities = { att: { ...progress, completed: true, current: null } };
+    expect(stateOf(item, save, empty)).toBe('done');
+  });
+
   it('chiuso quando le condizioni non valgono, sospeso quando non è ancora aperto', () => {
     const save = newSave();
     const locked = station({ requires: [{ kind: 'discovered', discoveryId: 'z' }] });
@@ -68,6 +91,43 @@ describe('stato del segno', () => {
       actions: [{ labelKey: 'a', kind: 'travel', areaId: 'garage', spawnId: 'default' }],
     });
     expect(stateOf(door, newSave(), empty)).toBe('open');
+  });
+});
+
+describe('parola dell’azione', () => {
+  it('dice che cosa succede, o perché non succede ancora', () => {
+    expect(verbOf('play', 'open')).toBe('sign.verb.play');
+    expect(verbOf('play', 'done')).toBe('sign.verb.replay');
+    expect(verbOf('activity', 'busy')).toBe('sign.verb.resume');
+    expect(verbOf('talk', 'idle')).toBe('sign.verb.talk');
+    expect(verbOf('go', 'open')).toBe('sign.verb.go');
+    expect(verbOf('discover', 'locked')).toBe('sign.verb.locked');
+  });
+
+  it('ogni parola ha il suo testo, e nessuna dice «interagisci» o «missione»', () => {
+    const kinds = ['activity', 'play', 'discover', 'talk', 'go'] as const;
+    const states = ['open', 'busy', 'done', 'soon', 'locked', 'idle'] as const;
+    for (const kind of kinds)
+      for (const state of states) {
+        const text = content.texts.get(verbOf(kind, state));
+        expect(text).toBeTruthy();
+        expect(text).not.toMatch(/interag|mission/i);
+      }
+  });
+});
+
+describe('segno accanto all’etichetta', () => {
+  const box = { left: 100, top: 200, right: 300, bottom: 260 };
+  const tip = { x: 0, y: 0 };
+
+  it('sta appena sopra l’etichetta, al centro', () => {
+    tipBeside(box, 40, 50, tip);
+    expect(tip).toEqual({ x: 200, y: 196 });
+  });
+
+  it('se sopra non c’è posto va a sinistra', () => {
+    tipBeside({ ...box, top: 20, bottom: 80 }, 40, 50, tip);
+    expect(tip).toEqual({ x: 74, y: 80 });
   });
 });
 
