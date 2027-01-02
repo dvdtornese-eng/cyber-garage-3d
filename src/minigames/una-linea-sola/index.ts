@@ -26,6 +26,7 @@ let firstTries = 0;
 
 const create: ShellFactory = (context: ShellContext) => {
   const { host, t, level, calm } = context;
+  /** Col dito le istruzioni non parlano di tasti. */
   const finger = matchMedia('(pointer: coarse)').matches;
   const map = puzzle(level, context.seed);
   const state = startLine(map);
