@@ -47,5 +47,4 @@ export default {
   'ui.dialogue.you': 'Tu',
   'ui.dialogue.next': 'Continua',
   'ui.dialogue.end': 'Fine',
-  'ui.dialogue.tip': 'Rispondi con il mouse o con i tasti numerici.',
 };
