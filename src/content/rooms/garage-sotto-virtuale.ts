@@ -36,6 +36,15 @@ export default {
     ...[CAMERAS, WARDROBE, SOFA].map(box),
     { kind: 'circle' as const, center: [RING.x, RING.z] as const, radius: RING.radius },
   ],
-  interactables: [],
+  interactables: [
+    {
+      id: 'vr-ring',
+      labelKey: 'station.vr-ring',
+      position: STATIONS['vr-ring'],
+      radius: 0.9,
+      availability: 'ready',
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'il-ponte-storto' }],
+    },
+  ],
   npcIds: [],
 } satisfies RoomDefinition;

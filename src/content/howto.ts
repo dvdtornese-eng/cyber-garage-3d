@@ -51,6 +51,11 @@ export const HOWTO: Readonly<Record<Id, HowTo>> = {
   'radio-tuner': { steps: ['drag', 'watch', 'wait'], keys: [['trascina'], ['←', '→']], news: [3, 4, 5, 6] },
   'salta-la-canalina': { steps: ['watch', 'space', 'hold'], keys: [['Spazio'], ['clic']], news: [4, 5] },
   'soft-landing': { steps: ['watch', 'hold', 'hold'], keys: [['Spazio'], ['clic']], news: [3, 4, 5, 6] },
+  'il-ponte-storto': {
+    steps: ['drag', 'watch'],
+    keys: [['trascina'], ['←', '→'], ['↑', '↓']],
+    news: [2, 3, 4, 5, 6],
+  },
   'sole-e-vento': {
     steps: ['watch', 'click', 'click'],
     keys: [['clic'], ['1', '2', '3', '4']],
