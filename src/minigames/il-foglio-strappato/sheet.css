@@ -1,0 +1,38 @@
+/* Il foglio strappato: il conto degli sbagli in un angolo e i due tasti accanto alla striscia scelta. */
+.fs-count {
+  position: absolute;
+  top: 0.3rem;
+  left: 0.3rem;
+  margin: 0;
+  padding: 0.2rem 0.7rem;
+  border-radius: var(--radius-key);
+  background: var(--display);
+  pointer-events: none;
+}
+/* Telefono di traverso: il conto si stringe, per non coprire le strisce. */
+@media (max-height: 420px) {
+  .fs-count {
+    left: 0;
+    padding: 0.1rem 0.4rem;
+    font-size: 0.75rem;
+  }
+}
+.fs-keys {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-family: var(--font-title);
+}
+.fs-keys.fs-along {
+  flex-direction: row;
+}
+.fs-keys[hidden],
+.fs-keys [hidden] {
+  display: none;
+}
+.fs-keys .cg-btn {
+  min-width: 4.2rem;
+  min-height: 44px;
+}

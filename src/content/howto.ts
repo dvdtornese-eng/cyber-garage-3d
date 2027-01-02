@@ -28,6 +28,11 @@ export const HOWTO: Readonly<Record<Id, HowTo>> = {
     keys: [['trascina'], ['↑', '↓'], ['Spazio']],
     news: [3, 4, 5, 6],
   },
+  'chi-passa': {
+    steps: ['watch', 'watch', 'drag'],
+    keys: [['→'], ['←'], ['trascina']],
+    news: [2, 3, 4, 5, 6],
+  },
   'chi-ha-bussato': { steps: ['watch', 'click'], keys: [['→'], ['←']], news: [2, 3, 4, 5, 6] },
   'getti-a-tempo': { steps: ['watch', 'click'], keys: [['clic'], ['Spazio']], news: [4, 5, 6] },
   'il-filo-di-pixel': {
@@ -43,6 +48,11 @@ export const HOWTO: Readonly<Record<Id, HowTo>> = {
     steps: ['watch', 'walk', 'key-e'],
     keys: [['W', 'A', 'S', 'D'], ['mouse'], ['E'], ['F']],
     news: [3],
+  },
+  'la-linea-del-tempo': {
+    steps: ['watch', 'drag', 'click'],
+    keys: [['trascina'], ['←', '→'], ['Spazio'], ['Invio']],
+    news: [2, 3, 4, 5, 6],
   },
   'la-lampadina-colpevole': { steps: ['click', 'watch', 'click'], keys: [['clic'], ['←', '→'], ['Spazio']] },
   'la-moneta': { steps: ['watch', 'click', 'click'], keys: [['clic'], ['←', '→'], ['Spazio']], news: [3, 5] },
@@ -70,4 +80,9 @@ export const HOWTO: Readonly<Record<Id, HowTo>> = {
   'forgotten-bag': { steps: ['watch', 'click'], keys: [['clic'], ['trascina'], ['Tab', 'Invio']] },
   'break-turns': { steps: ['watch', 'drag'], keys: [['clic'], ['trascina'], ['Tab', 'Invio']] },
   'gino-prop': { steps: ['watch', 'drag'], keys: [['clic'], ['trascina'], ['Tab', 'Invio']] },
+  'il-foglio-strappato': {
+    steps: ['watch', 'drag', 'drag'],
+    keys: [['trascina'], ['Tab', '←', '↑', '→', '↓'], ['R', 'F', 'Invio']],
+    news: [2, 3, 4, 5, 6],
+  },
 };

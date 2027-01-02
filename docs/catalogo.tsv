@@ -43,6 +43,7 @@ getti-a-tempo	gioco	Getti a tempo	Piazza
 la-fontana-chiede	scoperta	La fontana chiede	Piazza
 non-farlo-dondolare	gioco	Non farlo dondolare	Robotica
 chi-ha-bussato	gioco	Chi ha bussato?	Reti
+chi-passa	gioco	Chi passa?	Sicurezza
 strato-su-strato	gioco	Strato su strato	Stampa 3D
 spegni-le-spie	gioco	Spegni le spie	Officina
 salta-la-canalina	gioco	Salta la canalina	Piazza
@@ -61,3 +62,5 @@ l-ombra-giusta	gioco	L’ombra giusta	Idee
 il-giro-del-tavolo	scoperta	Il giro del tavolo	Idee
 anelli-in-volo	gioco	Anelli in volo	Droni
 l-anello-acceso	scoperta	L’anello acceso	Droni
+il-foglio-strappato	gioco	Il foglio strappato	Indagini
+la-linea-del-tempo	gioco	La linea del tempo	Indagini

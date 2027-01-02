@@ -3,7 +3,13 @@
 // con i dati in `src/content/minigames/<id>.ts`: il guscio trova entrambi da solo.
 
 import type { Texture, Vector3 } from 'three';
-import type { EnvironmentName, MinigameContext, MinigameInstance, QualityProfile } from '../../contracts';
+import type {
+  EnvironmentName,
+  MinigameContext,
+  MinigameInstance,
+  QualityProfile,
+  Vec3,
+} from '../../contracts';
 import type { Gesture } from '../../content/howto';
 import type { Spot } from '../../explorer/briefing';
 
@@ -12,6 +18,8 @@ export interface ShellContext extends MinigameContext {
   tone(hz: number, seconds: number): void;
   /** Fruscio continuo, 0..1 (0 = spento). Si spegne da solo a fine livello. */
   noise(amount: number): void;
+  /** L'esito comune `feedback:<kind>`: suono, scintille e camera li mette chi ascolta. */
+  feedback(kind: 'touch' | 'success' | 'error', strength: number, at?: Vec3): void;
   /** Per le scene 3D: la tela del gioco (per i raggi del mouse), la qualità e i riflessi. */
   canvas: HTMLCanvasElement;
   quality: QualityProfile;

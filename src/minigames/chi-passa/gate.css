@@ -1,0 +1,65 @@
+/* Chi passa?: i due comandi ai lati della leva, il conto in basso e il fumetto di chi ha fretta. */
+.cp-hud {
+  position: absolute;
+  display: flex;
+  gap: 11rem;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.cp-hud .cg-btn {
+  min-width: 5.5rem;
+  white-space: nowrap;
+  min-height: 44px;
+  pointer-events: auto;
+}
+.cp-count {
+  position: absolute;
+  bottom: 0.1rem;
+  left: 44%;
+  margin: 0;
+  transform: translateX(-50%);
+  padding: 0.25rem 0.8rem;
+  border-radius: var(--radius-key);
+  background: var(--display);
+  white-space: nowrap;
+}
+.cp-hud[hidden],
+.cp-count[hidden] {
+  display: none;
+}
+.cp-bubble {
+  position: absolute;
+  margin: 0;
+  padding: 0.25rem 0.7rem;
+  border: 2px solid #17212f;
+  border-radius: 12px;
+  background: #fff;
+  color: #17212f;
+  font-weight: 700;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.cp-bubble[hidden] {
+  display: none;
+}
+.cp-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* Telefono in orizzontale: lo schermo è basso, le targhette si stringono. */
+@media (max-height: 420px) {
+  .cp-hud {
+    gap: 8rem;
+    font-size: 0.85rem;
+  }
+  .cp-count {
+    bottom: 0;
+    padding: 0.1rem 0.6rem;
+    font-size: 0.8rem;
+  }
+}
