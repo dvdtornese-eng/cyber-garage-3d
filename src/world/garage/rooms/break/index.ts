@@ -41,14 +41,6 @@ const CYAN = '#4fd8f0';
 const LIME = '#c6f56a';
 /** Più cupi delle scritte: il materiale acceso li schiarisce e il colore del tubo si perderebbe. */
 const NEON = { cyan: '#2cc8f5', lime: '#9be81c' };
-/** Finestre come in pausa.py: dove stanno e dove guardano. */
-const PANE = { height: 2.03, width: 2.2 };
-const WINDOWS = [
-  { ...PANE, at: [-2.5, 2.035, 6.42], turn: PI },
-  { ...PANE, at: [2.5, 2.035, 6.42], turn: PI },
-  { ...PANE, width: 1.9, at: [5.42, 2.035, 3.9], turn: -PI / 2 },
-] as const;
-
 /** L'ombra morbida sotto un mobile che non fa parte della luce cotta della stanza. */
 function contactShadow(width: number, depth: number): Mesh {
   const texture = canvasTexture(64, 64, (c) => {
@@ -147,7 +139,8 @@ const createBreak: RoomFactory = async (tools) => {
     model: 'room-break',
     light: lightUrl,
     scale: light.scala,
-    view: { brightness: 0.95, panes: WINDOWS },
+    // I vetri stanno nel modello.
+    view: { brightness: 0.95 },
     eye: [0, 1.5, 0.4],
     gloss: 0.14,
     contrast: 1.15,

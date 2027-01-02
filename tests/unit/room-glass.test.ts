@@ -5,6 +5,15 @@ import { loadModel } from './glb';
 
 /** Le stanze già rifatte con il vetro a parte, e il verso «dentro la stanza» delle loro finestre. */
 const ROOMS = [
+  {
+    id: 'room-break',
+    mesh: 'vetro',
+    windows: 2,
+    inward: new Vector3(0, 0, -1),
+    depth: 6.355,
+    // La terza finestra guarda a est.
+    side: { windows: 1, inward: new Vector3(-1, 0, 0), depth: 5.355 },
+  },
   { id: 'room-hangar', mesh: 'vetro', windows: 2, inward: new Vector3(0, 0, -1), depth: 8.355 },
   { id: 'room-ideas', mesh: 'vetro', windows: 2, inward: new Vector3(0, 0, -1), depth: 6.355 },
   { id: 'room-network', mesh: 'vetro-satinato', windows: 1, inward: new Vector3(-1, 0, 0), depth: 5.105 },
