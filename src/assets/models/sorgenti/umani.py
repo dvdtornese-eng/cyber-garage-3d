@@ -3836,12 +3836,14 @@ def vesti(F):
         # collo alto del gilet, aperto davanti
         collo = F.corpo.J["neck"]
         alto = []
-        for a in np.linspace(0.55, 2 * math.pi - 0.55, 11):
+        # le punte finiscono sui due davanti del gilet: dentro lo scollo, parlando, affiorerebbero dalla camicia
+        for a in np.linspace(0.95, 2 * math.pi - 0.95, 11):
             x, y = 0.088 * math.sin(a), collo[1] - 0.086 * math.cos(a) * (1.0 if math.cos(a) > 0 else 0.85)
             q = al.ray_cast(Vector((x, y, z["collo"] + 0.05)), Vector((0, 0, -1)), 0.3)[0]
             zz = q.z if q is not None else spalle + 0.02
             alto.append((x, y, min(zz, z["collo"] - 0.015) + 0.022))
-        t = tubo_lungo(alto, 0.028, lati=8, schiaccia=0.38, su=[(q[0], q[1] - collo[1], 0) for q in alto])
+        raggi = 0.028 * np.array([0.5, 0.85, *[1.0] * 7, 0.85, 0.5])
+        t = tubo_lungo(alto, raggi, lati=8, schiaccia=0.38, su=[(q[0], q[1] - collo[1], 0) for q in alto])
         pezzo(F, t, "jacket", "jacket", pesi_da=g)
         for s in (1, -1):
             a, b = sorted((s * 0.040, s * 0.146))
@@ -5363,7 +5365,127 @@ def sopracciglia_forme(F, v, muove):
     return su / quanti, giu / quanti
 
 
-def forme_viso(F, o, v, muove):
+def palpebre_chiuse(F, o, base, lid, ciglia, bulbi):
+    """«palpebre-chiuse»: la palpebra alta e le ciglia scendono sopra il bulbo fin oltre l'orlo di quella bassa.
+
+    L'apertura dell'occhio si misura in angoli, guardando verso il centro del bulbo; in fondo si controlla, da più
+    parti, che a occhi chiusi del bulbo non si veda più niente.
+    """
+    facce = [list(p.vertices) for p in o.data.polygons]
+    occhio_ = [all(bulbi[i] for i in f) for f in facce]
+    senza_ciglia = [n for n, f in enumerate(facce) if not all(ciglia[i] for i in f)]
+    albero = BVHTree.FromPolygons([Vector(q) for q in base], [facce[n] for n in senza_ciglia])
+    chiuso = base.copy()
+    for s in (1, -1):
+        c, r = F.corpo.occhi["l" if s > 0 else "r"]
+
+        def verso_di(giro, alzo):  # direzione dal centro dell'occhio: giro verso la tempia o il naso, alzo in su
+            return np.array((math.cos(alzo) * math.sin(giro), -math.cos(alzo) * math.cos(giro), math.sin(alzo)))
+
+        def colpo(giro, alzo):
+            u = verso_di(giro, alzo)
+            return albero.ray_cast(Vector(c + u * 0.08), Vector(-u), 0.08)
+
+        # l'apertura si misura in angoli, guardando ogni volta verso il centro: così comprende anche gli angoli
+        # dell'occhio, che da davanti non si vedono
+        colonne, alto, basso = np.radians(np.linspace(-85, 85, 69)), [], []
+        for giro in colonne:
+            # l'orlo di sotto non scende oltre i 43 gradi: più giù è uno spiraglio nella maglia
+            visto = [t for t in np.radians(np.linspace(-65, 65, 131))
+                     if (n := colpo(giro, t)[2]) is not None and occhio_[senza_ciglia[n]]]
+            alto.append(max(visto) if visto else np.nan)
+            basso.append(max(min(visto), -0.75) if visto else np.nan)
+        aperte = ~np.isnan(alto)
+        colonne_, alto, basso = colonne[aperte], np.array(alto)[aperte], np.array(basso)[aperte]
+        for orlo_ in (alto, basso, alto, basso):  # senza denti, o la palpebra scende a scatti
+            orlo_[1:-1] = (orlo_[:-2] + 2 * orlo_[1:-1] + orlo_[2:]) / 4
+        orlo_sotto = []  # quanto sporge l'orlo di sotto: la palpebra che scende gli passa davanti
+        for giro, t in zip(colonne_, basso):
+            q = colpo(giro, t - 0.09)[0]
+            orlo_sotto.append(float(np.linalg.norm(np.array(q) - c)) if q is not None else r * 1.1)
+        d = base - c
+        lungo_d = np.maximum(np.linalg.norm(d, axis=1), 1e-9)
+        giro = np.arctan2(d[:, 0], -d[:, 1])
+        alzo = np.arcsin(np.clip(d[:, 2] / lungo_d, -1, 1))
+        su = np.interp(giro, colonne_, alto)
+        giu = np.interp(giro, colonne_, basso)
+        orlo_sotto = np.interp(giro, colonne_, orlo_sotto)
+        # dieci gradi oltre l'orlo di sotto, per sovrapporsi anche visti dal basso; negli angoli stretti meno
+        scende = su - giu + 0.19 * np.clip((su - giu) / 0.40, 0, 1)
+        # agli angoli la discesa sfuma, fuori dall'occhio non si muove niente
+        scende *= np.clip(1 - np.maximum(colonne_[0] - giro, giro - colonne_[-1]) / 0.30, 0, 1)
+        # solo la pelle della palpebra: radice del naso e arcata, più lontane dal bulbo, stanno ferme
+        vicino = lid * np.clip((1.9 - lungo_d / r) / 0.45, 0, 1) * (d[:, 1] < 0)
+        peso = np.clip((su + 0.85 - alzo) / 0.65, 0, 1)
+        peso = peso * peso * (3 - 2 * peso) * vicino * ((alzo > (su + giu) / 2 - 0.08) | (ciglia & (alzo > giu + 0.2)))
+        # la palpebra bassa sale appena: chiude gli spiragli agli angoli
+        sale = np.clip(1 - np.abs(alzo - giu) / 0.45, 0, 1) * np.clip((su - giu) / 0.40, 0, 1) * vicino * (peso == 0) * ~ciglia
+        for i in np.nonzero(sale > 0.1)[0]:
+            chiuso[i] = c + verso_di(giro[i], alzo[i] + 0.07 * sale[i]) * max(float(lungo_d[i]), r * 1.06)
+        muovi = np.nonzero(peso * scende > 0.015)[0]
+        for i in muovi:  # giù lungo una sfera appena più larga del bulbo, sopra l'orlo di sotto
+            w = float(peso[i])
+            davanti_di = min(float(orlo_sotto[i]), 1.45 * r) + (0.0016 if ciglia[i] else 0.0006)
+            # chi scende si stende sul bulbo: tenendo la sua sporgenza l'arcata farebbe una visiera
+            disteso = max(davanti_di, r * 1.10)
+            raggio = float(lungo_d[i]) * (1 - w) + min(max(float(lungo_d[i]), disteso), disteso + 0.08 * r) * w
+            arrivo = max(alzo[i] - scende[i] * w, min(alzo[i], giu[i] - 0.22))  # mai oltre l'orlo di sotto
+            chiuso[i] = c + verso_di(giro[i], arrivo) * raggio
+        # lo spostamento si stende sui vicini: un salto fra un punto che scende e uno fermo fa una scheggia
+        vicini_ = [set() for _ in base]
+        for f in facce:
+            for k in range(len(f)):
+                vicini_[f[k]].add(f[k - 1]), vicini_[f[k - 1]].add(f[k])
+        molli = np.nonzero((vicino > 0) & ~ciglia & (peso < 0.9) & (alzo > giu + 0.05))[0]
+        for _ in range(10):
+            delta_ = chiuso - base
+            for i in molli:
+                chiuso[i] = base[i] + delta_[i] * 0.35 + np.mean(delta_[list(vicini_[i])], axis=0) * 0.65
+        muovi = np.union1d(muovi, molli)
+        # le facce tese sul bulbo non devono affondarci: i loro punti mossi escono quanto serve
+        mossi = set(muovi.tolist())
+        tese = [f for f, e in zip(facce, occhio_) if not e and any(i in mossi for i in f)]
+        pesi_ = [(a, b, 1 - a - b) for a in np.linspace(0, 1, 7) for b in np.linspace(0, 1, 7) if a + b <= 1.0001]
+        for _ in range(6):
+            fuori = {}
+            for f in tese:
+                for k in range(1, len(f) - 1):
+                    t = (f[0], f[k], f[k + 1])
+                    for bari in pesi_:
+                        q = sum(chiuso[i] * b for i, b in zip(t, bari)) - c
+                        lungo = float(np.linalg.norm(q))
+                        if q[1] < 0 and abs(q[2]) < 0.8 * r and lungo < r * 1.04:
+                            for i, b in zip(t, bari):
+                                if i in mossi and b > 0.15:
+                                    fuori[i] = max(fuori.get(i, 0.0), r * 1.045 - lungo)
+            if not fuori:
+                break
+            for i, quanto in fuori.items():
+                q = chiuso[i] - c
+                chiuso[i] = chiuso[i] + q / np.linalg.norm(q) * quanto
+        # controllo: da davanti, di lato, da sopra e da sotto del bulbo non si vede niente
+        prima_ = BVHTree.FromPolygons([Vector(q) for q in base], facce)
+        raggi = []
+        for imbardata, alzata in ((0, 0), (35, 0), (-35, 0), (0, 20), (0, -20)):
+            a, b = math.radians(imbardata), math.radians(alzata)
+            v_ = Vector((-math.sin(a) * math.cos(b), math.cos(a) * math.cos(b), -math.sin(b)))
+            raggi += [(Vector((c[0] + px, c[1] - r * 0.8, c[2] + pz)) - v_ * 0.3, v_)
+                      for px in np.linspace(-1.0, 1.0, 41) * r for pz in np.linspace(-0.9, 0.9, 37) * r]
+        for giro_di in range(4):
+            dopo = BVHTree.FromPolygons([Vector(q) for q in chiuso], facce)
+            spie = [(o_, v_) for o_, v_ in raggi if (n := dopo.ray_cast(o_, v_, 1.0)[2]) is not None and occhio_[n]]
+            if not spie or giro_di == 3:
+                break
+            for o_, v_ in spie:  # uno spiraglio all'angolo: la faccia che lì copriva resta dov'era
+                n = prima_.ray_cast(o_, v_, 1.0)[2]
+                if n is not None and not occhio_[n]:
+                    chiuso[facce[n]] = base[facce[n]]
+        print(f"  palpebre {'sx' if s > 0 else 'dx'}: punti {len(muovi)}, raggi sul bulbo a occhi chiusi {len(spie)}",
+              flush=True)
+    return chiuso - base
+
+
+def forme_viso(F, o, v, muove, lid, ciglia, bulbi):
     """Forme leggere sul viso: la bocca che parla (aperta, tonda, stretta, premuta), sorriso, broncio e sopracciglia."""
     fx, fz = F.fessura
     largo_bocca = float(fx.max())
@@ -5446,11 +5568,13 @@ def forme_viso(F, o, v, muove):
 
     base = np.array([p.co[:] for p in o.data.vertices])
     chiudi_labbra(o, base, orlo & (davanti > 0), sotto)
+    chiuse = palpebre_chiuse(F, o, base, lid, ciglia, bulbi)
     o.shape_key_add(name="Basis", from_mix=False)
     for nome, spinta, riposo in (("mouth-open", aperta, 0.0), ("smile", sorriso, 0.3),
                                  ("bocca-tonda", tonda, 0.0), ("bocca-stretta", stretta, 0.0),
                                  ("bocca-m", premuta, 0.0), ("bocca-giu", imbronciata, 0.0),
-                                 ("sopracciglia-su", su, 0.0), ("sopracciglia-giu", corrucciate, 0.0)):
+                                 ("sopracciglia-su", su, 0.0), ("sopracciglia-giu", corrucciate, 0.0),
+                                 ("palpebre-chiuse", chiuse, 0.0)):
         forma = o.shape_key_add(name=nome, from_mix=False)
         spinta[np.linalg.norm(spinta, axis=1) < 0.00025] = 0  # le code sotto il quarto di millimetro pesano e non si vedono
         forma.data.foreach_set("co", (base + spinta).astype(np.float32).ravel())
@@ -5560,7 +5684,9 @@ def unico(F, nodi, colore, normale, cartella, uscita):
         mod.object = arm
         muove = np.concatenate([np.full(len(p[1].v), getattr(p[1], "viso", False)) for p in parti])
         if muove.any():
-            forme_viso(F, o, tutto.v, muove)
+            ciglia = np.concatenate([np.full(len(p[1].v), p[2] == "lashes") for p in parti])
+            pelle = np.concatenate([np.full(len(p[1].v), p[2] == "skin") for p in parti])
+            forme_viso(F, o, tutto.v, muove, (pelle & muove) | ciglia, ciglia, bulbi)
     fatte = scheletro53.porta(arm, CARTELLA_MOVIMENTI, c["clip"], femmina=c["sesso"] < 0.5, braccia=c.get("accosta", 0), gambe=c.get("gambe", 0), scelte=c.get("movimenti"),
                               passo=None if avatar else {"walk": 1.2})  # i personaggi del gioco camminano a 1,2 m/s
     bpy.context.scene.frame_set(0)
