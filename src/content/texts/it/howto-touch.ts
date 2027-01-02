@@ -20,5 +20,7 @@ export default {
   'how.table-football.2.touch': 'Quando la palla è ai tuoi piedi, tocca.',
   'how.table-football.now.touch': 'Trascina le stecche, tocca per calciare.',
   'how.senza-farti-vedere.1.touch': 'Tocca un nodo vicino.',
+  'how.dentro-il-robottino.1.touch': 'Tieni premuto sulla vite.',
   'how.i-conti-non-tornano.3.touch': 'Tocca una prova, poi l’altra.',
+  'how.tieni-acceso-il-garage.2.touch': 'Trascina col dito lo scudo su quello sportello.',
 };

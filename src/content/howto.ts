@@ -52,6 +52,16 @@ export const HOWTO: Readonly<Record<Id, HowTo>> = {
     keys: [['trascina'], ['←', '→'], ['↑', '↓'], ['Invio', 'Spazio']],
     news: [2, 3, 4, 5, 6],
   },
+  'tieni-acceso-il-garage': {
+    steps: ['watch', 'drag', 'click'],
+    keys: [['trascina'], ['1', '2', '3', '4'], ['←', '→'], ['Invio'], ['Spazio']],
+    news: [2, 3, 4, 5, 6],
+  },
+  'dentro-il-robottino': {
+    steps: ['hold', 'drag', 'drag'],
+    keys: [['trascina'], ['←', '↑', '↓'], ['Invio']],
+    news: [2, 3, 4, 5, 6],
+  },
   'radio-tuner': { steps: ['drag', 'watch', 'wait'], keys: [['trascina'], ['←', '→']], news: [3, 4, 5, 6] },
   'salta-la-canalina': { steps: ['watch', 'space', 'hold'], keys: [['Spazio'], ['clic']], news: [4, 5] },
   'soft-landing': { steps: ['watch', 'hold', 'hold'], keys: [['Spazio'], ['clic']], news: [3, 4, 5, 6] },
@@ -74,6 +84,11 @@ export const HOWTO: Readonly<Record<Id, HowTo>> = {
     steps: ['click', 'watch', 'drag'],
     keys: [['trascina'], ['←', '↑', '→', '↓'], ['Invio']],
     news: [3, 4, 5, 6],
+  },
+  'la-strada-libera': {
+    steps: ['watch', 'click'],
+    keys: [['clic'], ['←', '↑', '→', '↓'], ['Spazio'], ['Invio']],
+    news: [2, 3, 4, 6],
   },
   'led-circuit': { steps: ['click', 'drag', 'click'], keys: [['clic'], ['trascina'], ['Tab', 'Invio']] },
   'robot-arm': { steps: ['drag', 'click', 'click'], keys: [['clic'], ['trascina'], ['Tab', 'Invio']] },
