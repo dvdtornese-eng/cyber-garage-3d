@@ -2710,27 +2710,6 @@ def asse_braccio(F, x, s):
     return np.array((s * x, np.interp(x, punti[:, 0], punti[:, 1]), np.interp(x, punti[:, 0], punti[:, 2])))
 
 
-def fascia_braccio(F, capo, nodo, materiale, s, x0, x1, stacco=0.005, lati=14):
-    """Fascia alta attorno a una manica: risvolto del polsino o elastico reggimanica."""
-    albero = capo.bvh()
-    v = []
-    for x in np.linspace(x0, x1, 3):
-        asse = asse_braccio(F, x, s)
-        for a in np.linspace(0, 2 * math.pi, lati, endpoint=False):
-            d = Vector((0, math.cos(a), math.sin(a)))
-            p = albero.ray_cast(Vector(asse) + d * 0.16, -d, 0.16)[0]
-            v.append(np.array((p if p is not None else Vector(asse) + d * 0.04) + d * stacco))
-    v = np.array(v)
-    f = [[r * lati + i, r * lati + (i + 1) % lati, (r + 1) * lati + (i + 1) % lati, (r + 1) * lati + i]
-         for r in range(2) for i in range(lati)]
-    t = M(v, None, f)
-    if (t.normali()[:, 1:] * (v - [asse_braccio(F, abs(q[0]), s) for q in v])[:, 1:]).sum() < 0:
-        t.f = [q[::-1] for q in t.f]
-    t.orlo(0.004)
-    t.w = trasferisci(albero_punti(capo.v), capo.w, t.v, 3)
-    F.metti(nodo, t, materiale, "abiti")
-
-
 def cappello_paglia(F):
     occhi = F.corpo.occhi["l"][0][2]
     zc = occhi + 0.079
@@ -2796,44 +2775,67 @@ def pezzo(F, m, nodo, materiale, osso=None, pesi_da=None):
     return m
 
 
-def ritira(F, capo, fascia_, quanto=0.006, margine=0.012):
-    """Sotto un risvolto la stoffa rientra di qualche millimetro: le due non si tagliano più a denti di sega."""
-    t, v = fascia_.v, capo.v
-    c = t.mean(0)
-    if abs(c[0]) > F.x_spalla and c[2] > F.z["petto"]:  # manica: rientra verso l'asse del braccio
-        s, ax = np.sign(c[0]), np.abs(t[:, 0])
-        dentro_ = (v[:, 0] * s > ax.min() - margine) & (v[:, 0] * s < ax.max() + margine) & (v[:, 2] > F.z["petto"])
-        for i in np.nonzero(dentro_)[0]:
-            asse = asse_braccio(F, abs(v[i, 0]), s)
-            d = v[i, 1:] - asse[1:]
-            v[i, 1:] = asse[1:] + d * max(0.0, 1 - quanto / max(np.linalg.norm(d), 1e-4))
-        return
-    dentro_ = (v[:, 2] > t[:, 2].min() - margine) & (v[:, 2] < t[:, 2].max() + margine)
-    if abs(c[0]) > 0.04:  # una gamba sola
-        dentro_ &= v[:, 0] * np.sign(c[0]) > 0
-    else:  # il busto: le braccia restano dove sono
-        dentro_ &= np.abs(v[:, 0]) < F.x_spalla
-    d = v[dentro_, :2] - c[:2]
-    v[dentro_, :2] = c[:2] + d * (1 - quanto / np.maximum(np.linalg.norm(d, axis=1), 1e-4))[:, None]
+def striscia(F, capo, nodo, materiale, campi, rilievo=0.0025):
+    """Risvolto o fascia ricavati dal capo stesso: le facce dove tutti i campi sono <= 0 cambiano stoffa.
+
+    Sono le stesse facce con gli stessi pesi, quindi piegandosi non possono sparire nel vestito né strapparsi.
+    Si taglia un campo alla volta (lineare nella posizione): il bordo è netto anche su una maglia rada.
+    `rilievo` le alza di poco: il bordo si legge come uno spessore.
+    """
+    fuori, t = [], capo.copia()
+    for campo in campi:
+        fuori.append(t.copia().taglia(lambda v: -campo(v)))
+        t.taglia(campo)
+    resto = unite([p for p in fuori if p.f])[0].pulisci(0.0003)
+    capo.v, capo.w, capo.f = resto.v, resto.w, resto.f
+    centro = t.v.mean(0)
+    if rilievo and abs(centro[0]) > F.x_spalla and centro[2] > F.z["petto"]:
+        # sulla manica si allarga dall'asse del braccio: seguendo le normali, sulle pieghe il bordo si sfrangia
+        d = t.v - np.array([asse_braccio(F, abs(q[0]), np.sign(q[0])) for q in t.v])
+        d[:, 0] = 0
+        t.v = t.v + d / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-6) * rilievo
+    elif rilievo:
+        t.gonfia(rilievo)
+    if abs(centro[0]) > F.x_spalla and centro[2] > F.z["petto"]:
+        # attorno alla manica ogni anello segue le ossa tutto insieme (pesi e torsione presi dall'asse):
+        # piegando il braccio il bordo resta dritto
+        da = np.abs(t.v[:, 0]).min() - 0.04
+        anelli_uniformi((capo, t), np.sign(centro[0]), da)
+        for m in (capo, t):
+            m.dove_pesa = m.v.copy()
+            for i in np.nonzero((np.abs(m.v[:, 0]) > da) & (m.v[:, 2] > F.z["petto"]))[0]:
+                m.dove_pesa[i] = asse_braccio(F, abs(m.v[i, 0]), np.sign(m.v[i, 0]))
+    F.metti(nodo, t, materiale, "abiti")
 
 
-def fascia_grossa(F, capo, centro, asse, nodo, materiale, largo, spesso=0.4, stacco=0.006, n=14):
-    """Fascia grossa attorno a una manica o a una gamba: la si legge anche da lontano."""
-    al = capo.bvh()
-    centro, asse = np.array(centro, float), np.array(asse, float) / np.linalg.norm(asse)
-    a = np.cross(asse, (0, 1.0, 0))
-    a /= np.linalg.norm(a)
-    b = np.cross(asse, a)
-    punti, fuori = [], []
-    for t in np.linspace(0, 2 * math.pi, n, endpoint=False):
-        d = a * math.cos(t) + b * math.sin(t)
-        # da dentro in fuori: si ferma sulla stoffa di questa gamba, non su quella accanto
-        colpo = al.ray_cast(Vector(centro), Vector(d), 0.16)[0]
-        r = (np.array(colpo) - centro).dot(d) if colpo is not None else 0.06
-        punti.append(centro + d * (r + stacco))
-        fuori.append(d)
-    t = tubo_lungo(punti, largo / 2, lati=8, schiaccia=spesso, su=fuori, chiuso=True)
-    return pezzo(F, t, nodo, materiale, pesi_da=capo)
+def anelli_uniformi(maglie, s, da):
+    """Dalla quota `da` del braccio in giù, i pesi dipendono solo dalla distanza lungo il braccio."""
+    x = np.concatenate([m.v[:, 0] * s for m in maglie])
+    w = np.vstack([m.w for m in maglie])
+    zona = x > da
+    quote = np.arange(da, x.max() + 0.02, 0.02)
+    medie = np.array([w[zona][np.abs(x[zona] - q) < 0.035].mean(0) if (np.abs(x[zona] - q) < 0.035).any()
+                      else w[zona][np.argmin(np.abs(x[zona] - q))] for q in quote])
+    for m in maglie:
+        for i in np.nonzero(m.v[:, 0] * s > da)[0]:
+            m.w[i] = [np.interp(m.v[i, 0] * s, quote, medie[:, k]) for k in range(w.shape[1])]
+
+
+def in_fondo(capo, alto):
+    """Campi di striscia(): i primi `alto` metri sopra il bordo più basso."""
+    z0 = capo.v[:, 2].min()
+    return [lambda v: v[:, 2] - z0 - alto]
+
+
+def al_polso(capo, s, largo):
+    """Campi di striscia(): gli ultimi `largo` metri della manica dal lato s."""
+    fine = (capo.v[:, 0] * s).max()
+    return [lambda v: fine - largo - v[:, 0] * s]
+
+
+def sul_braccio(capo, s, da, a):
+    """Campi di striscia(): il tratto di manica fra due distanze dal centro."""
+    return [lambda v: da - v[:, 0] * s, lambda v: v[:, 0] * s - a]
 
 
 def fettuccia(F, punti, normali, largo, spesso, nodo, materiale, pesi_da, passo=0.03):
@@ -3178,42 +3180,6 @@ def berretto(F):
 
 
 # ---------------------------------------------------------------- chi veste cosa
-def fascia(m, scelta, asse, da, a, grosso, lati=14):
-    """Risvolto: un anello di stoffa rivoltata attorno all'orlo scelto. Va chiamato prima di orlo().
-
-    `asse` = 0 per le maniche (lungo x), 2 per fondo e gambe (lungo z); `da`, `a` = distanze dall'orlo verso l'interno.
-    """
-    g = giro_ordinato(m, scelta)
-    centro = m.v[g].mean(0)
-    verso = -math.copysign(1.0, centro[0]) if asse == 0 else 1.0
-    u, w = (np.eye(3)[1], np.eye(3)[2]) if asse == 0 else (np.eye(3)[0], np.eye(3)[1])
-    albero = m.bvh()
-    largo = np.linalg.norm(np.delete(m.v[g] - centro, asse, 1), axis=1).mean()
-    righe = []
-    for t, stacco in ((da, -0.003), (da + 0.006, grosso), (a - 0.006, grosso), (a, -0.003)):
-        o = centro.copy()
-        o[asse] += verso * t
-        riga = []
-        for q in np.linspace(0, 2 * math.pi, lati, endpoint=False):
-            d = u * math.cos(q) + w * math.sin(q)
-            prova = o.copy()
-            prova[asse] = centro[asse] + verso * max(t, 0.008)
-            colpo = albero.ray_cast(Vector(prova), Vector(d), 0.4)[0]
-            r = np.linalg.norm(np.array(colpo) - prova) if colpo is not None else largo
-            riga.append(o + d * (r + stacco))
-        righe.append(riga)
-    v = np.array(righe).reshape(-1, 3)
-    f = [[r * lati + i, r * lati + (i + 1) % lati, (r + 1) * lati + (i + 1) % lati, (r + 1) * lati + i]
-         for r in range(3) for i in range(lati)]
-    t = M(v, None, f)
-    fuori = v - centro
-    fuori[:, asse] = 0
-    if (t.normali() * fuori).sum() < 0:
-        t.f = [q[::-1] for q in t.f]
-    t.w = trasferisci(albero_punti(m.v), m.w, t.v, 3)
-    return t
-
-
 def sciarpa(F, cam):
     """Sciarpa grossa: due giri attorno al collo e due capi a righe, uno davanti e uno sulla schiena."""
     ny, zc = F.corpo.J["neck"][1], F.z["collo"]
@@ -3274,23 +3240,15 @@ def vesti(F):
                       raggio_manica=(0.066, 0.062, 0.050), fondo_largo=-0.030, pieghe_amp=1.8, drappeggio=0.55,
                       spalla=(0.015, 0.13))
         collo_ = bordino(m, bordo_collo(F), 0.013, 0.003, lati=4, massimo=22)
-        polsi = [fascia(m, bordo_polso(F, s), 0, -0.004, 0.056, 0.005) for s in (1, -1)]
-        for t in polsi:
-            ritira(F, m, t)
         cam = rifinisci(F, "shirt", m, "shirt", spessore=0.007)
-        fondo = fascia(cam, bordo_fondo(F), 2, -0.004, 0.050, 0.004, lati=22)
-        F.metti("shirt", fondo, "shirt", "abiti")
-        for t in [collo_] + polsi:
-            F.metti("shirt", t, "rovescio_maglia", "abiti")
+        for s in (1, -1):
+            striscia(F, cam, "shirt", "rovescio_maglia", al_polso(cam, s, 0.056), 0.003)
+        F.metti("shirt", collo_, "rovescio_maglia", "abiti")
         p = pantaloni(F, 0.008, T(850), tieni_sotto=orlo + 0.045, raggi=(0.092, 0.070, 0.060))
         dentro(p, cam, orlo - 0.016, 0.012)
-        risvolti = [fascia(p, lambda v, s=s: v[:, 2].mean() < z["ginocchio"] and v[:, 0].mean() * s > 0,
-                           2, 0.042, 0.118, 0.005) for s in (1, -1)]
-        for t in risvolti:
-            ritira(F, p, t)
+        striscia(F, cam, "shirt", "shirt", in_fondo(cam, 0.050))
         rifinisci(F, "trousers", p, "trousers", spessore=0.008)
-        for t in risvolti:
-            F.metti("trousers", t, "rovescio_jeans", "abiti")
+        striscia(F, p, "trousers", "rovescio_jeans", in_fondo(p, 0.110), 0.003)
         mani(F, T(440), manica)
         scarpe(F, "sneaker")
         zaino(F, cam)
@@ -3373,15 +3331,12 @@ def vesti(F):
         m = capo_alto(F, 0.032, orlo, manica, scollo(F.corpo, 0.030, 0.014, 0.084), T(1350), drappeggio=0.25,
                       raggio_manica=(0.068, 0.069, 0.052), pieghe_amp=1.8, spalla=(0.012, 0.13))
         estendi_in_basso(F, m, fondo_z, 3, 0.036, svasa=0.0)
-        polsi = [fascia(m, bordo_polso(F, s), 0, -0.004, 0.060, 0.005, lati=14) for s in (1, -1)]
-        balza = fascia(m, lambda v: v[:, 2].mean() < z["anca"], 2, -0.004, 0.068, 0.005, lati=24)
-        for t in polsi + [balza]:
-            ritira(F, m, t)
         cam = rifinisci(F, "shirt", m, "shirt", spessore=0.008)
-        for t in polsi + [balza]:
-            F.metti("shirt", t, "rovescio_maglia", "abiti")
+        for s in (1, -1):
+            striscia(F, cam, "shirt", "rovescio_maglia", al_polso(cam, s, 0.060), 0.004)
         p = pantaloni(F, 0.005, T(900), tieni_sotto=orlo, raggi=(0.076, 0.056, 0.050))
         dentro(p, cam, fondo_z - 0.010, 0.022)
+        striscia(F, cam, "shirt", "rovescio_maglia", in_fondo(cam, 0.068), 0.004)
         rifinisci(F, "trousers", p, "trousers", spessore=0.008)
         mani(F, T(440), manica)
         scarpe(F, "sneaker")
@@ -3422,11 +3377,8 @@ def vesti(F):
             if s < 0:
                 angoli = [angoli[1], angoli[0], angoli[3], angoli[2]]
             falde.append(toppa_su(F, cam, angoli, 3, 3, 0.012, "shirt", "shirt", spessore=0.005))
-            # maniche arrotolate: il rovescio chiaro in un rotolo grosso
-            gomito, polso = np.array(J["l-elbow"]) * (s, 1, 1), np.array(J["l-hand"]) * (s, 1, 1)
-            banda = fascia_grossa(F, cam, gomito + (polso - gomito) * ((manica - 0.026 - xg) / (xp - xg)), polso - gomito,
-                                  "shirt", "rovescio_maglia", 0.050, 0.11, 0.003, 11)
-            ritira(F, cam, banda)
+        for s in (1, -1):  # maniche rimboccate: il rovescio, a quadri più chiari
+            striscia(F, cam, "shirt", "rovescio_maglia", al_polso(cam, s, 0.052), 0.005)
         mani(F, T(560), manica)
         scarpe(F, "sneaker")
         metro_al_collo(F, cam, unite(falde)[0])
@@ -3467,8 +3419,8 @@ def vesti(F):
         cam = rifinisci(F, "shirt", m, "shirt", [(bordo_polso(F, 1), 0.007, 0.002), (bordo_polso(F, -1), 0.007, 0.002),
                                                 (bordo_collo(F), 0.006, 0.001)])
         for s in (1, -1):
-            fascia_braccio(F, cam, "shirt", "belt", s, elastico - 0.018, elastico + 0.018, 0.004)
-            fascia_braccio(F, cam, "shirt", "vest", s, xp - 0.062, xp - 0.016, 0.004)
+            striscia(F, cam, "shirt", "belt", sul_braccio(cam, s, elastico - 0.018, elastico + 0.018))
+            striscia(F, cam, "shirt", "vest", sul_braccio(cam, s, xp - 0.062, xp - 0.016))
         # colletto a due punte
         for s in (1, -1):
             angoli = [(s * 0.030, z["collo"] - 0.060), (s * 0.072, z["collo"] - 0.036), (s * 0.052, z["collo"] - 0.004),
@@ -3518,25 +3470,17 @@ def vesti(F):
             (lambda v: bande(v[:, 2], orlo + 0.085, 0.055) * (np.abs(v[:, 0]) < xs),
              lambda v: v[:, 2] * 110 + np.arctan2(v[:, 0], v[:, 1] - F.cy) * 2.5, 0.0060),
         ])
-        polsi = [fascia(m, bordo_polso(F, s), 0, -0.004, 0.062, 0.005, lati=12) for s in (1, -1)]
-        for t in polsi:
-            ritira(F, m, t)
         cam = rifinisci(F, "shirt", m, "shirt", [(bordo_collo(F), 0.012, 0.004), (bordo_fondo(F), 0.014, 0.0)])
-        for t in polsi:
-            F.metti("shirt", t, "rovescio_maglia", "abiti")
+        for s in (1, -1):
+            striscia(F, cam, "shirt", "rovescio_maglia", al_polso(cam, s, 0.062), 0.004)
         # jeans comodi che si raccolgono sopra le scarpe
         giu = z["caviglia"] - 0.028
         p = pantaloni(F, 0.012, T(780), tieni_sotto=orlo + 0.075, raggi=(0.088, 0.072, 0.066), orlo_z=giu)
         pieghe(p, [(lambda v: bande(v[:, 2], giu + 0.075, 0.075),
                     lambda v: v[:, 2] * 135 + np.abs(v[:, 0]) * 40 + 1.5 * rumore(v, 13), 0.0085)])
         F.orlo_calzoni = giu
-        risvolti = [fascia(p, lambda v, s=s: v[:, 2].mean() < z["ginocchio"] and v[:, 0].mean() * s > 0,
-                           2, -0.002, 0.085, 0.005, lati=12) for s in (1, -1)]
-        for t in risvolti:
-            ritira(F, p, t)
         g_calzoni = rifinisci(F, "trousers", p, "trousers", spessore=0.008)
-        for t in risvolti:
-            F.metti("trousers", t, "rovescio_jeans", "abiti")
+        striscia(F, g_calzoni, "trousers", "rovescio_jeans", in_fondo(g_calzoni, 0.085), 0.004)
         coperti(g_calzoni, cam, orlo - 0.015, lambda v: v[:, 2] < orlo + 0.2, 0.012)
         gx = abs(F.corpo.J["l-knee"][0])
         toppa_su(F, g_calzoni, [(gx - 0.050, z["ginocchio"] - 0.075), (gx + 0.045, z["ginocchio"] - 0.068),
@@ -3571,17 +3515,6 @@ def vesti(F):
             t.w[:, IO["chest"]] += t.w[:, IO["head"]]
             t.w[:, IO["head"]] = 0
             F.metti("hoodie", t, "shirt", "abiti")
-        # fascia chiara sul petto: da lontano si legge prima di tutto il resto
-        al_, n_ = cam.bvh(), 28  # appoggiata riga per riga, così la felpa non la taglia
-        righe = [anello_attorno(al_, F.cy, z["petto"] - 0.012 + dz, st, n_)
-                 for dz, st in ((-0.040, -0.002), (-0.034, 0.006), (0.0, 0.007), (0.034, 0.006), (0.040, -0.002))]
-        banda = M(np.array(righe).reshape(-1, 3), None,
-                  [[r * n_ + i, r * n_ + (i + 1) % n_, (r + 1) * n_ + (i + 1) % n_, (r + 1) * n_ + i]
-                   for r in range(4) for i in range(n_)])
-        if (banda.normali()[:, :2] * (banda.v[:, :2] - (0, F.cy))).sum() < 0:
-            banda.f = [q[::-1] for q in banda.f]
-        pezzo(F, banda, "hoodie", "risvolto", pesi_da=cam)
-        ritira(F, cam, banda)
         toppa_su(F, cam, [(-0.125, orlo + 0.035), (0.125, orlo + 0.035), (0.078, orlo + 0.165), (-0.078, orlo + 0.165)],
                  7, 5, 0.012, "hoodie", "shirt", spessore=0.009)
         al = cam.bvh()
@@ -3600,6 +3533,10 @@ def vesti(F):
         mani(F, T(520), manica)
         scarpe(F, "sneaker")
         borsa_attrezzi(F, cam)
+        # fascia chiara sul petto: da lontano si legge prima di tutto il resto
+        striscia(F, cam, "shirt", "risvolto",
+                 [lambda v: z["petto"] - 0.050 - v[:, 2], lambda v: v[:, 2] - z["petto"] - 0.026,
+                  lambda v: v[:, 0] - xs, lambda v: -v[:, 0] - xs], 0.003)
         berretto(F)
     elif abito == "amal":  # salopette larga coi risvolti, cintura degli attrezzi, portadisegni a tracolla
         orlo = z["pancia"] - 0.03
@@ -3613,12 +3550,7 @@ def vesti(F):
         F.orlo_calzoni = giu
         g = rifinisci(F, "trousers", p, "trousers", [(lambda v: v[:, 2].mean() > F.z["anca"], 0.008, 0.002)],
                       spessore=0.008)
-        for s in (1, -1):  # risvolti chiari in fondo alle gambe
-            caviglia, ginocchio = np.array(J["l-ankle"]) * (s, 1, 1), np.array(J["l-knee"]) * (s, 1, 1)
-            t = (giu + 0.042 - caviglia[2]) / (ginocchio[2] - caviglia[2])
-            banda = fascia_grossa(F, g, caviglia + (ginocchio - caviglia) * t, ginocchio - caviglia, "trousers",
-                                  "rovescio_jeans", 0.070, 0.09, 0.003, 14)
-            ritira(F, g, banda)
+        striscia(F, g, "trousers", "rovescio_jeans", in_fondo(g, 0.075), 0.003)  # risvolti chiari
         petto = toppa_su(F, cam, [(-0.118, vita - 0.02), (0.118, vita - 0.02), (0.088, z["petto"] + 0.062),
                                   (-0.088, z["petto"] + 0.062)], 7, 7, lambda u, v: 0.012 + 0.008 * (1 - v), "overalls", "trousers")
         tasca = toppa_su(F, petto, [(-0.052, z["petto"] - 0.058), (0.052, z["petto"] - 0.058), (0.052, z["petto"] + 0.022),
@@ -3673,7 +3605,7 @@ def vesti(F):
         cappa = rifinisci(F, "coat", m, "coat", [], spessore=0.008)
         F.metti("coat", risvolto, "coat", "abiti")
         for s in (1, -1):  # maniche rimboccate: il rovescio è del colore della maglia
-            fascia_braccio(F, cappa, "coat", "shirt", s, xp - 0.100, xp - 0.020, 0.0095)
+            striscia(F, cappa, "coat", "shirt", sul_braccio(cappa, s, xp - 0.100, xp - 0.020), 0.003)
         # sulle spalle e dietro la maglia resta sotto il camice: niente schegge che bucano
         coperti(cam, cappa, spalle - 0.09, lambda v: (v[:, 1] > F.cy) | (np.abs(v[:, 0]) > 0.092), 0.008)
         coperti(p, cappa, fondo, lambda v: (np.abs(v[:, 0]) > 0.028) | (v[:, 1] > F.cy), 0.012)
