@@ -61,6 +61,11 @@ export const HOWTO: Readonly<Record<Id, HowTo>> = {
     keys: [['W', 'A', 'S', 'D'], ['←', '↑', '→', '↓'], ['clic']],
     news: [2, 3, 4, 5, 6],
   },
+  'denti-in-fila': {
+    steps: ['drag', 'watch'],
+    keys: [['trascina'], ['←', '→'], ['Invio'], ['←', '↑', '→', '↓']],
+    news: [2, 3, 4, 5, 6],
+  },
   'dischi-al-volo': {
     steps: ['watch', 'click', 'click'],
     keys: [['clic'], ['←', '↑', '→', '↓'], ['Invio']],
