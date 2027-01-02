@@ -9,7 +9,12 @@ import type { Id, SimAction } from '../../contracts';
 import { createKit, type Detail, type Kit } from '../../explorer/kit';
 import { createWall } from '../workshop';
 import { CREAM, createRing, createSheet, INK, ORANGE, rounded, stamp, write, type Pen } from '../paper';
+import { createBlackout, createWashing } from './energy';
+import { ease } from './moving';
+import { createChannels, createReception } from './radio';
 import { createLaptop, createPhone } from './screens';
+import { createAirflow, createFault } from './servers';
+import { createDizzy, createGuests } from './virtual';
 
 export interface Card {
   id: Id;
@@ -30,9 +35,10 @@ export interface Hero {
   group: THREE.Group;
   show(view: EvidenceView): void;
   pose(settle: number, time: number): void;
+  /** Quanto dura una novità, in secondi. */
+  seconds?: number;
 }
 
-const ease = (u: number) => u * u * (3 - 2 * u);
 const SETTLE = 0.7;
 const CARD = { width: 1.42, height: 0.56 };
 
@@ -398,6 +404,14 @@ const HEROES: Record<string, (detail: Detail) => Hero> = {
   sign: (detail) => createPhotoHero(detail, 'sign'),
   login: createLaptop,
   holiday: createPhone,
+  blackout: createBlackout,
+  washing: createWashing,
+  airflow: createAirflow,
+  fault: createFault,
+  channels: createChannels,
+  reception: createReception,
+  dizzy: createDizzy,
+  guests: createGuests,
 };
 
 export const hasEvidence = (look: string): boolean => look in HEROES;
@@ -496,7 +510,7 @@ export function createEvidence(detail: Detail, look: string, calm: boolean): Evi
     },
     update(delta) {
       if (!calm) time += delta;
-      settle = Math.min(1, settle + delta / SETTLE);
+      settle = Math.min(1, settle + delta / (hero.seconds ?? SETTLE));
       hero.pose(settle, time);
       for (const slot of cards) {
         slot.turn = Math.min(1, slot.turn + delta / 0.45);
