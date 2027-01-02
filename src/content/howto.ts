@@ -211,4 +211,9 @@ export const HOWTO: Readonly<Record<Id, HowTo>> = {
     keys: [['W', 'A', 'S', 'D'], ['mouse'], ['E']],
     news: [3, 4, 5],
   },
+  'semi-nel-vento': {
+    steps: ['move', 'watch', 'wait'],
+    keys: [['trascina'], ['←', '→', 'A', 'D']],
+    news: [2, 3, 4, 5, 6],
+  },
 };

@@ -73,6 +73,9 @@ export const layout = {
     notebook: [5.9, 10.4] as Point,
     /** L'antenna appoggiata dietro la panchina di Tullio: da lì comincia la caccia al segnale. */
     antenna: [7.25, -9.15] as Point,
+    /** L'albero più largo del boschetto, e il cesto rimasto al suo piede. */
+    bigTree: [21, -10] as Point,
+    seedBasket: [19.9, -10.5] as Point,
   },
   /** Rastrelliere con le biciclette: centro, per tre posti lungo X. */
   bikes: [
@@ -136,6 +139,7 @@ const colliders: Collider[] = [
   circle(layout.fountain, 3.2),
   circle(layout.secrets.radio, 0.25),
   circle([layout.secrets.antenna[0] - 0.4, layout.secrets.antenna[1]], 0.2),
+  circle(layout.secrets.seedBasket, 0.25),
   ...layout.bikes.map(([x, z]) => box(x, z, 2.5, 1.3)),
   ...layout.benches.map(([x, z]) => box(x, z, 0.8, 2.2)),
   ...layout.posts.map((p) => circle(p, 0.25)),
@@ -290,6 +294,18 @@ export default {
       secret: true,
       requires: [{ kind: 'discovered', discoveryId: 'il-drone-in-ronda' }],
       actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'la-foto-giusta' }],
+    },
+    {
+      // Il cesto sotto il grande albero: si gioca dopo essere rimasti fermi lì.
+      id: 'seed-basket',
+      labelKey: 'station.seed-basket',
+      position: at(layout.secrets.seedBasket),
+      radius: 1.5,
+      labelHeight: 0.9,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'discovered', discoveryId: 'sotto-il-grande-albero' }],
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'semi-nel-vento' }],
     },
     {
       id: 'pixel-notebook',

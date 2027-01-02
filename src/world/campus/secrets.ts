@@ -6,9 +6,11 @@ import {
   Color,
   CylinderGeometry,
   Group,
+  LatheGeometry,
   Mesh,
   MeshBasicMaterial,
   TorusGeometry,
+  Vector2,
   type Vector3,
 } from 'three';
 import { layout } from '../../content/areas/campus';
@@ -75,6 +77,38 @@ function leaningAntenna(solid: Batch, glow: Batch): void {
   const [gx, gy] = at(0.22);
   solid.add(new CylinderGeometry(0.035, 0.035, 0.24, 6).rotateZ(lean), NIGHT, gx, gy, z);
   glow.box(0.03, 0.03, 0.03, '#8fdc14', gx + 0.04, gy + 0.05, z);
+}
+
+/** Il cesto di vimini rimasto al piede del grande albero, con qualche seme attorno. */
+function seedBasket(solid: Batch): void {
+  const [x, z] = layout.secrets.seedBasket;
+  // Su di fuori e giù di dentro: si vede anche guardando nel cesto.
+  const wall = [
+    [0.18, 0.01],
+    [0.25, 0.27],
+    [0.23, 0.27],
+    [0.16, 0.03],
+    [0, 0.03],
+  ].map(([r, y]) => new Vector2(r, y));
+  solid.add(new LatheGeometry(wall, 14), C.wood, x, 0, z);
+  for (const [y, r] of [
+    [0.07, 0.2],
+    [0.14, 0.22],
+    [0.21, 0.238],
+    [0.27, 0.255],
+  ] as const)
+    solid.add(new TorusGeometry(r, 0.018, 5, 20).rotateX(Math.PI / 2), '#e3b978', x, y, z);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const stave = new BoxGeometry(0.018, 0.28, 0.018).rotateZ(-0.26).translate(0.23, 0.14, 0);
+    solid.add(stave.rotateY(a), '#e3b978', x, 0, z);
+  }
+  for (const [dx, dz] of [
+    [0.38, 0.05],
+    [0.3, -0.22],
+    [-0.1, 0.36],
+  ] as const)
+    solid.box(0.07, 0.05, 0.07, '#f4b92c', x + dx, 0.04, z + dz, dx * 5);
 }
 
 /** Indizi delle scoperte: segnalibro sul quaderno, frecce attorno al globo, fotocamera sotto il drone. */
@@ -176,5 +210,6 @@ export function buildSecrets(
   radio(solid, glow);
   leaningAntenna(solid, glow);
   clues(solid, glow);
+  seedBasket(solid);
   return signals(world, viewer);
 }
