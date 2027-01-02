@@ -27,6 +27,8 @@ export interface Lit {
   set(on: boolean): void;
   /** Da dove esce il cavo, nelle misure della scena. */
   outlet: THREE.Vector3;
+  /** Gli effetti che si muovono (il vapore), senza creare niente. */
+  animate?(delta: number): void;
 }
 
 function glowing(color: number, glow: number): THREE.MeshStandardMaterial {
@@ -197,8 +199,44 @@ export function buildKettle(detail: Detail): Lit {
   lamp.position.set(0, 0.06, 0.372);
   const glow = halo(0xff9a1f, 0.55);
   glow.position.set(0, 0.07, 0.42);
+  // Il vapore: quattro sbuffi che salgono dal coperchio, nascosti a bollitore spento.
+  const steam = Array.from({ length: 6 }, (_, i) => {
+    const puff = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: softDisc(0xffffff, 1),
+        transparent: true,
+        depthWrite: false,
+        opacity: 0,
+      }),
+    );
+    puff.raycast = () => {};
+    puff.visible = false;
+    puff.position.set(((i % 3) - 1) * 0.07, 0.9, i < 3 ? -0.04 : 0.04);
+    puff.userData.phase = i / 6;
+    group.add(puff);
+    return puff;
+  });
   group.add(lamp, glow);
-  return { group, set: switchOn(glass, glow, 2.2), outlet: new THREE.Vector3(0.05, 0.05, 0.37) };
+  const lit = switchOn(glass, glow, 2.2);
+  let clock = 0;
+  return {
+    group,
+    set(on) {
+      lit(on);
+      for (const puff of steam) puff.visible = on;
+    },
+    outlet: new THREE.Vector3(0.05, 0.05, 0.37),
+    animate(delta) {
+      if (!steam[0]!.visible) return;
+      clock += delta * 0.4;
+      for (const puff of steam) {
+        const t = (clock + puff.userData.phase) % 1;
+        puff.position.y = 0.9 + t * 0.9;
+        puff.scale.setScalar(0.55 + t * 1.1);
+        (puff.material as THREE.SpriteMaterial).opacity = 0.9 * Math.sin(Math.PI * t);
+      }
+    },
+  };
 }
 
 /** Forno da banco con sportello a vetro, maniglia e manopole. */

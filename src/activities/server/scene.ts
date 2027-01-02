@@ -65,6 +65,8 @@ const TRIP = 0.9;
 interface Flight {
   ball: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>;
   glow: THREE.Sprite;
+  /** La scia: tre punti più piccoli che seguono la pallina sul filo. */
+  trail: THREE.Mesh[];
   sheet: THREE.Group;
   path: THREE.CatmullRomCurve3;
   /** Secondi dalla partenza; negativo: ferma. */
@@ -133,13 +135,34 @@ export function createServerScene(
     );
 
     const ball = new THREE.Mesh(
-      new THREE.SphereGeometry(0.1, 20, 14),
+      new THREE.SphereGeometry(0.085, 20, 14),
       new THREE.MeshBasicMaterial({ color: ORANGE, toneMapped: false, transparent: true }),
     );
     const glow = new THREE.Sprite(
-      new THREE.SpriteMaterial({ map: softDisc(0xffffff, 0.7), transparent: true, depthWrite: false }),
+      new THREE.SpriteMaterial({
+        map: softDisc(0xffffff, 1),
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
     );
-    glow.scale.setScalar(0.55);
+    glow.scale.setScalar(0.95);
+    // La scia: punti sempre più piccoli e più trasparenti dietro la pallina.
+    const trail = Array.from({ length: 3 }, (_, i) => {
+      const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.07 - i * 0.015, 12, 8),
+        new THREE.MeshBasicMaterial({
+          color: ORANGE,
+          toneMapped: false,
+          transparent: true,
+          opacity: 0.55 - i * 0.16,
+        }),
+      );
+      dot.raycast = () => {};
+      dot.visible = false;
+      group.add(dot);
+      return dot;
+    });
     // La risposta porta un foglio.
     const paper = createKit(1, detail);
     paper.box([0.22, 0.27, 0.012], 0xf3e7c9, [0, 0, 0], 'matte', 0);
@@ -153,7 +176,7 @@ export function createServerScene(
     ball.raycast = glow.raycast = () => {};
     sheet.traverse((node) => (node.raycast = () => {}));
     group.add(ball);
-    const flight: Flight = { ball, glow, sheet, path, time: -1, answer: 'answer' };
+    const flight: Flight = { ball, glow, trail, sheet, path, time: -1, answer: 'answer' };
     return { request, client, flight };
   });
   group.add(wires.build('fili'));
@@ -184,6 +207,7 @@ export function createServerScene(
   function land(flight: Flight): void {
     flight.time = -1;
     flight.ball.visible = false;
+    for (const dot of flight.trail) dot.visible = false;
     light();
   }
 
@@ -191,6 +215,11 @@ export function createServerScene(
   function move(flight: Flight, u: number): void {
     flight.path.getPointAt(u, flight.ball.position);
     flight.ball.position.y += 0.1;
+    flight.trail.forEach((dot, i) => {
+      flight.path.getPointAt(Math.max(0, Math.min(1, u - (i + 1) * 0.035)), dot.position);
+      dot.position.y += 0.1;
+      dot.visible = flight.ball.visible;
+    });
   }
 
   function paint(flight: Flight, color: number, opacity: number): void {

@@ -12,7 +12,6 @@ export default {
   'bench.meter.hours': 'Ore di luce: {n}',
   'bench.meter.watts': '{n} watt',
   'bench.meter.wh': '{n} wattora',
-  'bench.meter.plate': '{n} watt',
   'bench.meter.unit': 'chilowatt',
   'bench.meter.appliance.led': 'Lampadina',
   'bench.meter.appliance.portatile': 'Portatile',
