@@ -47,6 +47,10 @@ export function clearSight(
 
 /** Passo dei campioni sulle facce grandi, in metri: più fitto di una casella dell'inquadratura. */
 const SPACING = 0.08;
+/** Di quanto sopra e sotto il viso si cerca: più in là niente entra nell'inquadratura, pavimento compreso. */
+const BAND = 0.9;
+/** Un punto solo per ogni cubetto di questo lato. */
+const CELL = 0.06;
 const a = new Vector3();
 const b = new Vector3();
 const c = new Vector3();
@@ -65,8 +69,15 @@ const box = new Box3();
 export function surfacesNear(scene: Object3D, center: Vec3, radius: number, skip: Object3D): number[] {
   const out: number[] = [];
   const middle = new Vector3(...center);
-  const near = (v: Vector3) => v.distanceToSquared(middle) < radius * radius;
-  const keep = (v: Vector3) => near(v) && out.push(v.x, v.y, v.z);
+  const seen = new Set<number>();
+  const keep = (v: Vector3) => {
+    if (Math.abs(v.y - middle.y) > BAND || v.distanceToSquared(middle) >= radius * radius) return;
+    const cell = (n: number) => Math.floor(n / CELL) & 1023;
+    const key = cell(v.x) + 1024 * (cell(v.y) + 1024 * cell(v.z));
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(v.x, v.y, v.z);
+  };
   scene.updateMatrixWorld();
   scene.traverse((node) => {
     if (!(node instanceof Mesh) || node instanceof SkinnedMesh || !covers(node, skip)) return;
