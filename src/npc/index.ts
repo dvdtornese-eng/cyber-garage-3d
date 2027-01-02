@@ -31,8 +31,10 @@ import {
   roomAt,
   type Vec3,
 } from '../contracts';
-import { gaitScale, gaitSpeed, gaitTrack } from '../animation/gait';
+import { gaitFloors, gaitScale, gaitSpeed, gaitTrack } from '../animation/gait';
 import { createCarriage, type Carriage } from '../animation/carriage';
+import { createFeet, type Feet } from '../animation/feet';
+import { createKeeper, type Keeper } from '../animation/keeper';
 import { createGesturer, type GestureName, type Gesturer, type Post } from '../animation/gesture';
 import { MANNERS } from './bearing';
 import { crossfade, takeOver } from '../animation/crossfade';
@@ -121,6 +123,8 @@ const ASIDE_SPEED = 0.8;
 /** Fin dove chi cerca un'altra strada tiene conto delle persone ferme. */
 const DETOUR_SIGHT = 4;
 const FADE = 0.25;
+/** Entro questi metri dal giocatore i piedi si posano uno per uno. */
+const FEET_WITHIN = 12;
 /** Sedersi e alzarsi prendono più tempo: il corpo scende e sale, non salta. */
 const SIT_FADE = 0.55;
 /** Quanto si può essere lontani dal proprio posto per fare il gesto, in metri. */
@@ -194,6 +198,9 @@ interface Character {
   /** Le mani al lavoro. */
   gesturer: Gesturer | null;
   face: Face | null;
+  /** I piedi restano dove si posano, anche girandosi; `legs` rimette le gambe come il movimento le voleva. */
+  feet: Feet | null;
+  legs: Keeper;
   /** Se adesso sta seduto (null: appena arrivato), e il movimento per sedersi o alzarsi in corso. */
   seated: boolean | null;
   passage: string | null;
@@ -452,6 +459,7 @@ export default ((game) => {
   function pose(c: Character): void {
     c.gaze?.restore();
     c.gesturer?.restore();
+    c.legs.restore();
     c.carriage?.restore();
     if (c.playing) crossfade(c.actions, c.playing, SIT_FADE, SIT_FADE);
     c.mixer.update(FADE);
@@ -988,6 +996,7 @@ export default ((game) => {
     // Si rimette a posto al contrario di come si è aggiunto.
     c.gaze?.restore();
     c.gesturer?.restore();
+    c.legs.restore();
     c.carriage?.restore();
     // Il movimento per sedersi parte da in piedi: una dissolvenza lunga se ne mangerebbe la metà.
     if (to !== from)
@@ -1003,6 +1012,11 @@ export default ((game) => {
     // Seduti si sta come la sedia comanda.
     if (stride && !sitting)
       c.carriage?.apply(stride.getEffectiveWeight(), stride.time / stride.getClip().duration);
+    // Da vicino, in piedi: da lontano il passetto non si vedrebbe.
+    if (c.feet) {
+      c.legs.save();
+      c.feet.update(elapsed, animation === 'walk', !sitting && !c.passage && distance < FEET_WITHIN);
+    }
     let gesture: GestureName | null = null;
     if (mood) {
       const set = sitting ? SEATED : c.repertoire;
@@ -1138,6 +1152,12 @@ export default ((game) => {
             gaze: createGaze(root),
             gesturer: null,
             face: createFace(root),
+            // Le altezze delle suole si misurano adesso, col corpo nella posa di partenza.
+            feet: createFeet(root, gaitFloors(root, model.animations, ['idle', 'walk'])),
+            legs: createKeeper(
+              root,
+              ['thigh', 'calf', 'foot'].flatMap((name) => [`${name}_l`, `${name}_r`]),
+            ),
             seated: null,
             passage: null,
             passageLeft: 0,
