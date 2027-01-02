@@ -25,7 +25,7 @@ import { clearPeople, dimPiazza, piazzaStage } from '../../world/campus/stage';
 import type { LineState, Puzzle } from './logic';
 
 const LIME = '#a8f030';
-const ROAD = '#9fc6e8';
+const ROAD = '#d6ebff';
 const AMBER = '#ffb63d';
 /** Secondi perché il robot percorra una strada. */
 const RIDE = 0.45;
@@ -269,16 +269,18 @@ export function createLineView(
         for (const mesh of arrows) mesh.material = material;
       }
       const here = state.path.at(-1) ?? -1;
-      const pulse = reducedMotion ? 1 : 1 + Math.sin(clock * 5) * 0.07;
+      const pulse = reducedMotion ? 1.1 : 1.12 + Math.sin(clock * 6) * 0.2;
       for (let i = 0; i < spots.length; i++) {
         const spot = spots[i]!;
         const open = marks.open.includes(i);
         const lit = marks.hints.includes(i);
         spot.ring.material = i === here ? done : open || lit ? next : reached.includes(i) ? passed : dim;
-        spot.halo.visible = lit || i === marks.aim;
+        // Dopo il primo clic si vede dove si può andare: un cerchio che pulsa.
+        const near = open && length > 0;
+        spot.halo.visible = lit || near || i === marks.aim;
         spot.halo.material = i === marks.aim ? done : next;
-        spot.halo.scale.setScalar(i === marks.aim ? pulse : 1);
-        spot.ring.scale.setScalar(open && length ? pulse : 1);
+        spot.halo.scale.setScalar(near || i === marks.aim ? pulse : 1);
+        spot.ring.scale.setScalar(near ? pulse : 1);
       }
     },
     dispose() {

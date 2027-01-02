@@ -4,9 +4,12 @@ import { AnimationMixer, Box3, Group, Mesh, Vector3 } from 'three';
 import type { GameContext, ModelScope } from '../../contracts';
 import { layout } from '../../content/areas/campus';
 
+export const DRAIN_BYTE = 'drain-byte';
+
 export function buildDrainByte(world: Group, game: GameContext, models: ModelScope) {
   const [x, z] = layout.secrets.drainByte;
   const spot = new Group();
+  spot.name = DRAIN_BYTE;
   spot.position.set(x, 0, z);
   spot.visible = false;
   world.add(spot);

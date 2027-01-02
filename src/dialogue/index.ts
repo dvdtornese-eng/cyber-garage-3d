@@ -1,6 +1,7 @@
 // La finestra di conversazione, in stile chat, dentro il pannello aperto dal motore.
 
-import type { ExperienceFactory, GameContext, InteractionTarget } from '../contracts';
+import type { DialogueChoice, ExperienceFactory, GameContext, InteractionTarget } from '../contracts';
+import { dialogueKey } from './keys';
 import { startConversation, type Line } from './runtime';
 import './dialogue.css';
 
@@ -44,7 +45,7 @@ const openDialogue: ExperienceFactory = async ({ game, targetId, panel }) => {
   const answers = el('div', 'cg-choices');
   answers.setAttribute('role', 'group');
   answers.setAttribute('aria-label', t('ui.dialogue.choices'));
-  const tip = el('p', 'cg-tip', t('ui.dialogue.tip'));
+  const tip = el('p', 'cg-tip', t('ui.dialogue.keys'));
   root.append(log, answers, tip);
   applySettings(game, root);
   panel.setTitle(t(npc.nameKey));
@@ -72,6 +73,10 @@ const openDialogue: ExperienceFactory = async ({ game, targetId, panel }) => {
     return words;
   };
 
+  /** La risposta col fuoco. */
+  let current = 0;
+  /** La risposta appena data, da tenere in vista con la replica. */
+  let mine: HTMLElement | undefined;
   /** Il minigioco o l'attività proposta, da aprire alla fine. */
   let next: InteractionTarget | undefined;
   const conversation = startConversation({
@@ -87,9 +92,18 @@ const openDialogue: ExperienceFactory = async ({ game, targetId, panel }) => {
     },
   });
 
-  const button = (label: string, key: number | null, onClick: () => void) => {
+  /** Chi fa succedere qualcosa («Giochiamo», un favore, un'attività) si riconosce subito; «Ciao, a dopo» sta in fondo, più discreto. */
+  const kindOf = (choice: DialogueChoice): 'main' | 'bye' | undefined => {
+    if (choice.next === null) return 'bye';
+    const target = dialogue.nodes.find((item) => item.id === choice.next);
+    const acts = target?.effects?.some((effect) => ['play', 'activity', 'offer'].includes(effect.kind));
+    return acts ? 'main' : undefined;
+  };
+
+  const button = (label: string, key: number | null, onClick: () => void, kind?: 'main' | 'bye') => {
     const node = el('button', 'cg-btn cg-light');
     node.type = 'button';
+    if (kind) node.classList.add(`cg-choice-${kind}`);
     if (key !== null) {
       const badge = el('span', 'cg-number', String(key));
       node.append(badge);
@@ -97,10 +111,6 @@ const openDialogue: ExperienceFactory = async ({ game, targetId, panel }) => {
     }
     node.append(el('span', '', label));
     node.addEventListener('click', onClick);
-    // Tenere premuto Invio non deve scorrere tutto il dialogo.
-    node.addEventListener('keydown', (event) => {
-      if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
-    });
     return node;
   };
 
@@ -117,40 +127,59 @@ const openDialogue: ExperienceFactory = async ({ game, targetId, panel }) => {
     if (line.step === 'choices')
       answers.replaceChildren(
         ...line.choices.map((choice, index) =>
-          button(t(choice.textKey), index < 9 ? index + 1 : null, () => pick(index)),
+          button(t(choice.textKey), index < 9 ? index + 1 : null, () => pick(index), kindOf(choice)),
         ),
       );
     else
       answers.replaceChildren(
-        button(t(line.step === 'next' ? 'ui.dialogue.next' : 'ui.dialogue.end'), null, () =>
+        button(t(line.step === 'next' ? 'ui.dialogue.forward' : 'ui.dialogue.end'), null, () =>
           render(conversation.advance()),
         ),
       );
     tip.hidden = line.step !== 'choices';
+    const buttons = [...answers.querySelectorAll('button')];
+    buttons.forEach((node, index) => node.addEventListener('focus', () => (current = index)));
+    current = 0;
     // La prima battuta si legge insieme alla prima risposta; le altre le annuncia il registro.
-    const first = answers.querySelector('button');
-    if (lines === 1) first?.setAttribute('aria-describedby', words.id);
-    first?.focus({ preventScroll: true });
+    if (lines === 1) buttons[0]?.setAttribute('aria-describedby', words.id);
+    buttons[0]?.focus({ preventScroll: true });
     answers.scrollTop = 0;
-    // Una battuta lunga si legge dall'inizio.
+    // Si vedono la propria risposta e la replica; se non ci stanno, la replica dall'inizio.
     const entry = words.parentElement!;
-    log.scrollTop = Math.min(log.scrollHeight, entry.offsetTop - 8);
+    const fits = mine && entry.offsetTop + entry.offsetHeight - mine.offsetTop <= log.clientHeight;
+    log.scrollTop = (fits ? mine! : entry).offsetTop - 8;
+    mine = undefined;
   };
 
   function pick(index: number): void {
     const choice = conversation.line?.choices[index];
     if (!choice) return;
     // La risposta si vede nella chat; chiudendo non serve.
-    if (choice.next !== null) say(true, t(choice.textKey), t('ui.dialogue.you'));
+    if (choice.next !== null) mine = say(true, t(choice.textKey), t('ui.dialogue.you')).parentElement!;
     render(conversation.choose(index));
   }
 
   const onKey = (event: KeyboardEvent) => {
-    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || game.mode === 'menu') return;
-    const index = Number(event.key) - 1;
-    if (!Number.isInteger(index) || index < 0 || !conversation.line?.choices[index]) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || game.mode === 'menu') return;
+    const confirm = event.key === 'Enter' || event.key === ' ';
+    const digit = /^[1-9]$/.test(event.key);
+    // Tenere premuto un tasto non deve scorrere tutto il dialogo.
+    if (event.repeat && (confirm || digit)) {
+      event.preventDefault();
+      return;
+    }
+    const target = event.target as Element;
+    // Il registro scorre con i suoi tasti; «Chiudi» resta un bottone come gli altri.
+    const elsewhere = log.contains(target) || (!answers.contains(target) && !!target.closest('button'));
+    // Sulla risposta col fuoco Invio e Spazio fanno già il loro clic.
+    if (!digit && (elsewhere || (confirm && answers.contains(target)))) return;
+    const buttons = answers.querySelectorAll('button');
+    if (digit && conversation.line?.step !== 'choices') return;
+    const action = dialogueKey(current, buttons.length, event.key);
+    if (!action) return;
     event.preventDefault();
-    pick(index);
+    if (action.kind === 'move') buttons[action.index]?.focus();
+    else buttons[action.index]?.click();
   };
   window.addEventListener('keydown', onKey);
   const stopSettings = game.events.on('settings:changed', () => applySettings(game, root));

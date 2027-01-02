@@ -13,10 +13,12 @@ export interface DrainLevel {
   stumbles: number;
   /** Foglie che nascondono il bordo. */
   leaves?: boolean;
+  retry?: boolean;
 }
 
 export const LEVELS: readonly DrainLevel[] = [
-  { speed: 4.2, seconds: 24, widths: [0.5, 0.5], spacing: 5.2, stumbles: 2 },
+  // Il primo livello non si perde: chi inciampa riprova lo stesso vuoto.
+  { speed: 3.8, seconds: 24, widths: [0.5, 0.5], spacing: 5.2, stumbles: 2, retry: true },
   { speed: 4.8, seconds: 28, widths: [0.5, 0.9], spacing: 5.2, stumbles: 2 },
   { speed: 5.4, seconds: 32, widths: [0.5, 1.4], spacing: 5, stumbles: 2 },
   { speed: 6, seconds: 36, widths: [0.5, 1.4], spacing: 5, stumbles: 2, leaves: true },
@@ -30,6 +32,8 @@ export const LONG = 0.82;
 const LIFT = 3;
 const FALL = (2 * LIFT) / SHORT;
 const GLIDE = (2 * LIFT) / LONG;
+/** Secondi di rincorsa quando si riprova un vuoto. */
+const RUN_UP = 1.2;
 /** Appena atterrato BYTE si raccoglie un attimo: saltare a raffica non paga. */
 const RECOVER = 0.2;
 /** Una pressione appena prima di poter saltare vale lo stesso. */
@@ -67,6 +71,8 @@ export interface Course {
   speed: number;
   length: number;
   stumbles: number;
+  /** Chi inciampa torna poco prima del vuoto, invece di avvicinarsi al seduto. */
+  retry: boolean;
   gaps: readonly Gap[];
 }
 
@@ -75,7 +81,7 @@ export function course(level: number, calm: boolean, seed: number): Course {
   const random = seeded(seed);
   const length = rules.speed * rules.seconds;
   const gaps: Gap[] = [];
-  let at = rules.speed * 2.5;
+  let at = rules.speed * 3;
   // Dopo la curva serve il tempo di vedere il vuoto; prima, quello di atterrare.
   const notice = rules.speed * 0.9;
   const landing = rules.speed * 0.4;
@@ -94,7 +100,13 @@ export function course(level: number, calm: boolean, seed: number): Course {
     gaps.push({ start: at, width, leaves: rules.leaves === true && random() < 0.6 });
     at += width + rules.spacing + random() * 3;
   }
-  return { speed: rules.speed * (calm ? CALM : 1), length, stumbles: rules.stumbles, gaps };
+  return {
+    speed: rules.speed * (calm ? CALM : 1),
+    length,
+    stumbles: rules.stumbles,
+    retry: rules.retry === true,
+    gaps,
+  };
 }
 
 /** Dove conviene staccare: a metà salto si è a metà del vuoto. */
@@ -224,11 +236,16 @@ function step(run: Course, state: RunState, delta: number): RunEvent {
   let gap = run.gaps[state.next];
   while (gap && gap.start + gap.width - GRACE <= state.distance) gap = run.gaps[++state.next];
   if (gap && !state.air && state.tripped !== state.next && state.distance > gap.start + GRACE) {
-    state.tripped = state.next;
     state.stumbles += 1;
-    state.slow = SLOW_FOR;
     state.clean = 0;
     state.queued = 0;
+    if (run.retry) {
+      // Si torna indietro quanto basta per rivederlo arrivare, senza passare la curva.
+      state.distance = Math.max(state.leg * LEG, gap.start - run.speed * RUN_UP);
+      return 'stumble';
+    }
+    state.tripped = state.next;
+    state.slow = SLOW_FOR;
     if (state.stumbles > run.stumbles) {
       state.sitting = true;
       return 'sit';

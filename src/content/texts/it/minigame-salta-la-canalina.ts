@@ -6,7 +6,7 @@ export default {
   'mg-drain.record': 'Metri senza inciampare: {n}',
   'mg-drain.help': 'Clic o Spazio: salta griglie aperte e pozzanghere.',
   'mg-drain.half': 'Si riparte da metà percorso.',
-  'mg-drain.way': '{n} di {total} m',
+  'mg-drain.retry': 'Riprova: premi prima del bordo.',
   'mg-drain.trips': 'Inciampi {n} di {total}',
   'mg-drain.trip': 'Inciampo! BYTE rallenta un attimo.',
   'mg-drain.pause': 'Pausa tecnica.',
