@@ -56,6 +56,8 @@ export const layout = {
   secrets: {
     /** Sgabello con la vecchia radio, oltre il capo della panchina di Tullio. */
     radio: [6, -5.7] as Point,
+    /** La bici appoggiata al lampione, con la catena giù. */
+    bike: [-4.66, 6.12] as Point,
     /** Dove BYTE saltella sulla canalina, dopo che la si è seguita. */
     drainByte: [-2, 8.6] as Point,
     /** Schermo del portatile lasciato acceso sulla pedana a est. */
@@ -223,6 +225,30 @@ export default {
       secret: true,
       requires: [{ kind: 'discovered', discoveryId: 'la-fontana-chiede' }],
       actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'getti-a-tempo' }],
+    },
+    {
+      // La bici appoggiata al lampione: prima le si rimette la catena, poi ci si gioca. Il gioco sta per
+      // primo: a sblocchi aperti le due postazioni ci sono insieme, e deve vincere quella che fa giocare.
+      id: 'leaning-bike',
+      labelKey: 'station.leaning-bike',
+      position: at(layout.secrets.bike),
+      radius: 1.4,
+      labelHeight: 1.3,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'discovered', discoveryId: 'la-catena-caduta' }],
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'cambia-marcia' }],
+    },
+    {
+      id: 'fallen-chain',
+      labelKey: 'station.fallen-chain',
+      position: at(layout.secrets.bike),
+      radius: 1.4,
+      labelHeight: 1.3,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'not', condition: { kind: 'discovered', discoveryId: 'la-catena-caduta' } }],
+      actions: [{ labelKey: 'action.chain', kind: 'discover', discoveryId: 'la-catena-caduta' }],
     },
     {
       // A metà canalina: BYTE aspetta lì chi l'ha seguita tutta.

@@ -124,12 +124,7 @@ function bicycle({ body, fine, shade }: Sinks): void {
     STEEL,
     'metal',
   );
-  for (const dy of [0.095, -0.075])
-    fine.add(
-      lean(rod([0.047, 0.3 + dy, -0.07], [0.047, R + Math.sign(dy) * 0.04, -0.53], 0.005, 4)),
-      RUBBER,
-      'paint',
-    );
+  // La catena sta a parte (secrets.ts): prima è giù, poi torna sui denti.
   for (const side of [-1, 1]) {
     fine.add(
       lean(rod([side * 0.07, 0.3, -0.07], [side * 0.07, 0.3 + side * 0.13, 0.0], 0.011)),
