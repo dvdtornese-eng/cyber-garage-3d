@@ -48,6 +48,8 @@ function slide(root: Object3D, clip: AnimationClip, speed: number, scale: number
   return slid / travelled;
 }
 
+const PASSAGES = ['sit-down', 'stand-up'];
+
 describe('il passo', () => {
   it('misura la velocità di un appoggio noto', () => {
     const root = new Group();
@@ -181,7 +183,12 @@ describe('il passo', () => {
     const models = {
       load: async () => ({
         root: scene,
-        animations: [...animations, as('sit-down', 'idle', 1.2), as('stand-up', 'sit', 1)],
+        // Quelli veri del modello, se ci sono, lasciano il posto a quelli finti.
+        animations: [
+          ...animations.filter((clip) => !PASSAGES.includes(clip.name)),
+          as('sit-down', 'idle', 1.2),
+          as('stand-up', 'sit', 1),
+        ],
         placeholder: false,
       }),
     } as unknown as ModelScope;
@@ -224,7 +231,12 @@ describe('il passo', () => {
       save: { state: { avatar: { body: 'male', hair: 'short', colors } } },
     } as unknown as GameContext;
     const models = {
-      load: async () => ({ root: scene, animations, placeholder: false }),
+      // Senza i movimenti per sedersi e alzarsi: si vede la dissolvenza di chi non li ha.
+      load: async () => ({
+        root: scene,
+        animations: animations.filter((clip) => !PASSAGES.includes(clip.name)),
+        placeholder: false,
+      }),
     } as unknown as ModelScope;
     const avatar = await createAvatar(game, models);
     vi.unstubAllGlobals();
