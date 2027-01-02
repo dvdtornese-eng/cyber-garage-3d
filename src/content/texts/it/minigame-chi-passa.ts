@@ -65,4 +65,5 @@ export default {
     '{n} arrivi, {in} entrati, {out} in attesa di verifica. Nessuno ha avuto più di quello che gli serviva.',
   'mg-chi.won.leaked':
     '{n} arrivi, {in} entrati, {out} in attesa di verifica. Entrati senza permesso: {leaked}.',
+  'mg-chi.now.first': 'Il nome è nell’elenco?',
 };
