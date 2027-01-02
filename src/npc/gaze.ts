@@ -12,6 +12,10 @@ const EYE = 0.35;
 const NECK = 0.4;
 /** Secondi per voltarsi e per tornare. */
 const EASE = 0.35;
+/** Quanto in fretta si volta la testa, in radianti al secondo: mai di scatto. */
+const SPEED = 3.5;
+/** Chi va oltre le spalle si lascia perdere, e si riprende solo quando torna ben di lato. */
+const BEHIND = { lose: 2.2, find: 1.9 };
 const NOD = { seconds: 0.6, angle: 0.17 };
 const BONES = ['neck_01', 'head', 'eye_l', 'eye_r'] as const;
 
@@ -67,6 +71,12 @@ export function createGaze(root: Object3D): Gaze | null {
   let since = 0;
   let asked = false;
   let applied = false;
+  /** Da che parte è girata la testa ora, rispetto al busto. */
+  let turned = 0;
+  let raised = 0;
+  let behind = false;
+  const toward = (from: number, to: number, most: number) =>
+    from + Math.min(most, Math.max(-most, to - from));
   return {
     restore() {
       if (!applied) return;
@@ -90,14 +100,22 @@ export function createGaze(root: Object3D): Gaze | null {
       facing.set(0, 0, 1).applyQuaternion(root.getWorldQuaternion(world));
       const body = Math.atan2(facing.x, facing.z);
       const around = Math.atan2(wanted.x, wanted.z) - body;
-      const yaw = body + Math.min(YAW, Math.max(-YAW, Math.atan2(Math.sin(around), Math.cos(around))));
+      const off = Math.atan2(Math.sin(around), Math.cos(around));
+      behind = Math.abs(off) > (behind ? BEHIND.find : BEHIND.lose);
+      const yawTo = behind ? 0 : Math.min(YAW, Math.max(-YAW, off));
+      const pitchTo = behind ? 0 : Math.min(PITCH, Math.max(-PITCH, Math.asin(wanted.y)));
+      // Chi comincia a guardare parte già nella direzione giusta: ci pensa il peso a portarcelo piano.
+      const fresh = weight <= delta / EASE;
+      turned = fresh ? yawTo : toward(turned, yawTo, SPEED * delta);
+      raised = fresh ? pitchTo : toward(raised, pitchTo, SPEED * delta);
       const nod = asked && since < NOD.seconds ? NOD.angle * Math.sin((Math.PI * since) / NOD.seconds) : 0;
-      const pitch = Math.min(PITCH, Math.max(-PITCH, Math.asin(wanted.y))) - nod;
+      const yaw = body + turned;
+      const pitch = raised - nod;
       wanted.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
       if (neck) turn(neck, wanted, weight * NECK, Math.PI);
       turn(head, wanted, weight, Math.PI);
       for (const eye of eyes) {
-        if (!eye) continue;
+        if (!eye || behind) continue;
         eye.bone.getWorldPosition(from);
         wanted.subVectors(looked, from).normalize();
         turn(eye, wanted, weight, EYE);
