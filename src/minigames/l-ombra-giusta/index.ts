@@ -1,10 +1,11 @@
-// «Gira l'oggetto finché l'ombra riempie la sagoma.» Trascinare, oppure frecce (con Maiusc a passi piccoli).
+// «Gira l'oggetto finché l'ombra riempie la sagoma.» Trascinare (col mouse o col dito), oppure frecce (con Maiusc a passi piccoli).
 
 import { make } from '../shell/dom';
 import type { ShellFactory } from '../shell/types';
 import { createJudge, HOLD, LEVELS, settle, solidOf, TILT_MAX, worstAxis, wrap, type Pose } from './logic';
 import { buildShape } from './objects';
 import { createShadowScene } from './scene';
+import '../anelli-in-volo/sides.css';
 import './view.css';
 
 /** Gradi per ogni pixel trascinato. */
@@ -21,7 +22,8 @@ const create: ShellFactory = (context) => {
   const shape = solidOf(parts);
   const judge = createJudge(rule, calm, shape);
   const view = createShadowScene(context, parts, shape, rule.target);
-  const chip = make('p', 'sh-state');
+  const chip = make('p', 'sh-state mg-aside');
+  host.classList.add('mg-sides');
   host.append(chip);
 
   const pose = { ...rule.start };

@@ -4,9 +4,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BASKET } from '../../content/rooms/garage-break';
+import { isTouch } from '../../explorer/touch';
 import { disposeTree } from '../../rendering/dispose';
 import { addBreakRoom } from '../break-room';
 import type { ShellContext } from '../shell/types';
+import { fitToHost } from '../strato-su-strato/fit';
 import { BALL_RADIUS, RIM, THROW_HEIGHT, basketAt, trace, type Game, type Level } from './logic';
 
 const COLOR = {
@@ -91,7 +93,7 @@ export interface Scene {
 }
 
 export function createScene(
-  { quality, environment, canvas, reducedMotion, calm, models }: ShellContext,
+  { quality, environment, canvas, host, reducedMotion, calm, models }: ShellContext,
   level: Level,
 ): Scene {
   const scene = new THREE.Scene();
@@ -204,18 +206,24 @@ export function createScene(
   // Chi tira e il cestino stanno nel riquadro con poco margine: nei livelli corti si guarda da più vicino.
   const look = new THREE.Vector3(BASKET[0] - level.distance / 2, 0.98, BASKET[1]);
   const from = new THREE.Vector3(0, 0.2, 1).normalize();
+  // Col dito le proporzioni sono quelle del riquadro, senza scritte sopra: serve meno margine.
+  const touch = isTouch();
   let aspect = 0;
   function frame(): void {
-    const ratio = canvas.clientHeight ? canvas.clientWidth / canvas.clientHeight : camera.aspect;
+    const ratio = !touch && canvas.clientHeight ? canvas.clientWidth / canvas.clientHeight : camera.aspect;
     if (ratio === aspect) return;
     aspect = camera.aspect = ratio;
     const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-    const distance = Math.max((level.distance / 2 + 0.7) / (tangent * ratio), 1.08 / tangent);
+    const distance = Math.max(
+      (level.distance / 2 + 0.7) / (tangent * ratio),
+      (touch ? 0.98 : 1.08) / tangent,
+    );
     camera.position.copy(from).multiplyScalar(distance).add(look);
     camera.lookAt(look);
     camera.updateProjectionMatrix();
   }
   frame();
+  const unfit = fitToHost(scene, camera, canvas, host, frame);
 
   /** Da dove parte la pallina, in questo livello. */
   let start = 0;
@@ -288,6 +296,7 @@ export function createScene(
       guide.instanceMatrix.needsUpdate = true;
     },
     dispose() {
+      unfit();
       // Gli ambienti sono del gioco: si staccano, non si liberano.
       metal.envMap = gunmetal.envMap = null;
       trail.dispose();

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import lightUrl from '../../assets/rooms/ideas-light.webp?url';
 import light from '../../assets/rooms/ideas-light.json';
+import { isTouch } from '../../explorer/touch';
 import { LAMP, TABLE, WALL_MAP } from '../../content/rooms/garage-ideas';
 import { mapTexture } from '../../world/garage/rooms/ideas/screens';
 import { addRoom } from '../shell/room';
@@ -38,6 +39,12 @@ export function createShadowScene(
   const { scene, camera, mesh, standard, keep } = stage;
   camera.position.set(2.7, 1.78, -0.08);
   camera.lookAt(-4.5, 1.1, -0.42);
+  // Telefono di traverso: la sagoma in alto finirebbe sotto la testata, la scena scende.
+  if (isTouch() && window.innerHeight <= 560) {
+    camera.zoom = 0.95;
+    camera.setViewOffset(camera.aspect, 1, 0, -0.11, camera.aspect, 1);
+    camera.updateProjectionMatrix();
+  }
   keepWidth(scene, camera);
   const removeRoom = addRoom(scene, context.models, {
     model: 'room-ideas',

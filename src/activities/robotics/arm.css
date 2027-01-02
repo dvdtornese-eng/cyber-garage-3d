@@ -89,3 +89,58 @@
 .robot-side .robot-pair {
   justify-content: flex-end;
 }
+
+/* Telefono di traverso: comandi bassi, così il braccio resta in vista. */
+@media (pointer: coarse) and (max-height: 560px) {
+  .robot {
+    inset: 0.25rem 0 0.25rem 0.25rem;
+    gap: 0.25rem;
+  }
+  .robot .robot-controls {
+    gap: 0.3rem 0.8rem;
+    padding: 0.35rem;
+  }
+  .robot-control {
+    gap: 0.2rem;
+    font-size: 0.8rem;
+  }
+  .robot-drawing {
+    width: 1rem;
+    height: 1rem;
+  }
+  .robot-pair {
+    gap: 0.25rem;
+  }
+  .robot .robot-controls button {
+    min-height: 44px;
+    padding: 0.15rem 0.5rem;
+    font-size: 0.8rem;
+    line-height: 1.1;
+  }
+  /* Il programma a sinistra; comandi, «Togli» ed «Esegui» in una griglia di quattro. */
+  .robot-editor {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+    gap: 0.3rem;
+  }
+  .robot-program {
+    height: 0;
+    min-height: 100%;
+    max-height: none;
+    padding: 0.25rem 0.25rem 0.25rem 1.5rem;
+    font-size: 0.75rem;
+    line-height: 1.35;
+  }
+  .robot-side {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.25rem;
+  }
+  .robot-commands,
+  .robot-side .robot-pair {
+    display: contents;
+  }
+  .robot .robot-editor button {
+    padding-inline: 0.15rem;
+    font-size: 0.75rem;
+  }
+}

@@ -4,9 +4,11 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { isTouch } from '../../explorer/touch';
 import { disposeTree } from '../../rendering/dispose';
 import { surfaced, withSurfaces, type SurfaceKind } from '../../rendering/surfaces';
 import type { ShellContext } from '../shell/types';
+import { fitToHost } from '../strato-su-strato/fit';
 import { BALL_RADIUS, FIELD, GOALS_TO_WIN, GOAL_HALF, KICK_TIME, RODS, type Match } from './logic';
 
 // Stessi colori e stesse superfici del tavolo costruito per la stanza (scripts/stanze/pausa.py).
@@ -139,7 +141,9 @@ export interface Table {
   dispose(): void;
 }
 
-export function createTable({ quality, environment, canvas, reducedMotion }: ShellContext): Table {
+export function createTable({ quality, environment, canvas, host, reducedMotion }: ShellContext): Table {
+  // Col dito la scena sta nel riquadro e attorno si vede di più: più pavimento, e si guarda più da vicino.
+  const touch = isTouch();
   const scene = new THREE.Scene();
   const detail = quality.level !== 'low';
   scene.environment = environment('studio');
@@ -254,10 +258,11 @@ export function createTable({ quality, environment, canvas, reducedMotion }: She
     }
 
   // Sotto, il pavimento a doghe e il tappeto del salotto, in penombra.
-  for (let row = 0; row < 24; row++) {
-    const z = -1.68 + row * 0.14;
-    const start = -3 + ((row * 0.618) % 1) * 1.2;
-    for (let i = 0; i < 5; i++)
+  const [rows, first, planks] = touch ? [36, -3.36, 8] : [24, -1.68, 5];
+  for (let row = 0; row < rows; row++) {
+    const z = first + row * 0.14;
+    const start = (touch ? -4.8 : -3) + ((row * 0.618) % 1) * 1.2;
+    for (let i = 0; i < planks; i++)
       // Doghe accostate, quasi dello stesso tono: il pavimento non deve rubare l'occhio al campo.
       box(
         'wood',
@@ -381,20 +386,21 @@ export function createTable({ quality, environment, canvas, reducedMotion }: She
 
   // Dall'alto e un po' dal proprio lato: lontano quanto basta perché il tavolo stia nel riquadro.
   const camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.05, 20);
-  const look = new THREE.Vector3(0, 0, 0.03);
+  const look = new THREE.Vector3(0, 0, touch ? 0.1 : 0.03);
   const from = new THREE.Vector3(0, 1, 0.62).normalize();
   let aspect = 0;
   function frame(): void {
-    const ratio = canvas.clientHeight ? canvas.clientWidth / canvas.clientHeight : camera.aspect;
+    const ratio = !touch && canvas.clientHeight ? canvas.clientWidth / canvas.clientHeight : camera.aspect;
     if (ratio === aspect) return;
     aspect = camera.aspect = ratio;
     const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-    const distance = Math.max(0.86 / (tangent * ratio), 0.66 / tangent);
+    const distance = Math.max(0.86 / (tangent * ratio), (touch ? 0.58 : 0.66) / tangent);
     camera.position.copy(from).multiplyScalar(distance).add(look);
     camera.lookAt(look);
     camera.updateProjectionMatrix();
   }
   frame();
+  const unfit = fitToHost(scene, camera, canvas, host, frame);
 
   return {
     view: { scene, camera, contact: 0.05 },
@@ -416,6 +422,7 @@ export function createTable({ quality, environment, canvas, reducedMotion }: She
         for (let i = 0; i < GOALS_TO_WIN; i++) beads[team]![i]!.visible = i < match.goals[team]!;
     },
     dispose() {
+      unfit();
       // Gli ambienti sono del gioco: si staccano, non si liberano.
       scene.environment = null;
       for (const squad of squads) squad.dispose();

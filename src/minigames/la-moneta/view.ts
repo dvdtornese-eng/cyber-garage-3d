@@ -3,9 +3,11 @@
 
 import * as THREE from 'three';
 import { MACHINES } from '../../content/rooms/garage-break';
+import { isTouch } from '../../explorer/touch';
 import { disposeTree } from '../../rendering/dispose';
 import { addBreakRoom } from '../break-room';
 import type { ShellContext } from '../shell/types';
+import { fitToHost } from '../strato-su-strato/fit';
 import { preview, type Game } from './logic';
 
 const COLOR = {
@@ -47,7 +49,8 @@ export { CUP, MOUTH };
 
 /** I numeri delle corsie, tutti su una striscia sola. */
 function numbers(slots: number, width: number): THREE.Mesh {
-  const height = 0.06;
+  // Col dito la vetrina si vede più piccola: i numeri si fanno più grandi per restare leggibili.
+  const height = isTouch() ? 0.095 : 0.06;
   const canvas = document.createElement('canvas');
   const cell = Math.round((64 * width) / slots / height);
   canvas.width = slots * cell;
@@ -83,7 +86,10 @@ export interface Scene {
   dispose(): void;
 }
 
-export function createScene({ environment, canvas, reducedMotion, models }: ShellContext, game: Game): Scene {
+export function createScene(
+  { environment, canvas, host, reducedMotion, models }: ShellContext,
+  game: Game,
+): Scene {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(COLOR.night);
   scene.add(new THREE.HemisphereLight('#fff1dd', '#40302a', 1.1));
@@ -229,20 +235,23 @@ export function createScene({ environment, canvas, reducedMotion, models }: Shel
   const dots = many(new THREE.SphereGeometry(0.01, 8, 6), way, rows * 3 + 3);
 
   const camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.05, 30);
-  const look = new THREE.Vector3(BOARD.x, 1.22, BOARD.z);
+  // Col dito le proporzioni sono quelle del riquadro: il pannello lo riempie, dalle fessure ai numeri.
+  const touch = isTouch();
+  const look = new THREE.Vector3(BOARD.x, touch ? 1.1 : 1.22, BOARD.z);
   let aspect = 0;
   function frame(): void {
-    const ratio = canvas.clientHeight ? canvas.clientWidth / canvas.clientHeight : camera.aspect;
+    const ratio = !touch && canvas.clientHeight ? canvas.clientWidth / canvas.clientHeight : camera.aspect;
     if (ratio === aspect) return;
     aspect = camera.aspect = ratio;
     const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
     // Il pannello deve starci tutto, con le righe di testo sopra e sotto.
-    const distance = Math.max(0.92 / tangent, 0.6 / (tangent * ratio));
+    const distance = Math.max((touch ? 0.66 : 0.92) / tangent, 0.6 / (tangent * ratio));
     camera.position.set(look.x, look.y + distance * 0.06, look.z + distance);
     camera.lookAt(look);
     camera.updateProjectionMatrix();
   }
   frame();
+  const unfit = fitToHost(scene, camera, canvas, host, frame);
 
   const ray = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
@@ -302,6 +311,7 @@ export function createScene({ environment, canvas, reducedMotion, models }: Shel
       return slot >= 0 && slot < count ? slot : -1;
     },
     dispose() {
+      unfit();
       // Gli ambienti sono del gioco: si staccano, non si liberano.
       for (const material of [plate, steel, brass, gold]) material.envMap = null;
       for (const node of scene.children) if (node instanceof THREE.InstancedMesh) node.dispose();

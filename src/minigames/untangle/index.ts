@@ -1,7 +1,9 @@
 // «Sposta gli spinotti finché nessun cavo si incrocia»: si trascinano, oppure frecce e Invio.
 
 import * as THREE from 'three';
+import { isTouch } from '../../explorer/touch';
 import type { ShellFactory } from '../shell/types';
+import { fitToHost } from '../strato-su-strato/fit';
 import { createPuzzle, crossingsOf, move, neighbour, suggest, total, type Tip } from './logic';
 import { createBoardScene } from './view';
 
@@ -32,6 +34,11 @@ const create: ShellFactory = (context) => {
   /** Lo spostamento consigliato adesso: per l'aiuto e per la prova guidata. */
   let tip: Tip | null = null;
   const spotAt = new THREE.Vector3();
+  const touch = isTouch();
+  /** Quanto vicino a una presa basta arrivare; col dito serve più largo. */
+  const grab = touch ? 0.14 : 0.11;
+  const frame = () => board.frame(touch);
+  const unfit = fitToHost(board.scene, board.camera, canvas, host, frame);
 
   const plugAt = (socket: number) => at.indexOf(socket);
 
@@ -149,7 +156,7 @@ const create: ShellFactory = (context) => {
 
   function nearest(to: THREE.Vector3): number | null {
     let best: number | null = null;
-    let distance = 0.11;
+    let distance = grab;
     sockets.forEach((s, i) => {
       const d = Math.hypot(s.x - to.x, s.y - to.y);
       if (d < distance) {
@@ -170,6 +177,8 @@ const create: ShellFactory = (context) => {
     if (plugAt(socket) < 0) return;
     host.setPointerCapture(event.pointerId);
     dragging = true;
+    // Il dito copre lo spinotto: l'anello della presa d'arrivo si allarga e resta in vista.
+    if (event.pointerType === 'touch') board.cursor.scale.setScalar(2.2);
     cursor = socket;
     take(plugAt(socket));
   }
@@ -188,6 +197,7 @@ const create: ShellFactory = (context) => {
   }
 
   function onPointerUp(event: PointerEvent): void {
+    board.cursor.scale.setScalar(1);
     if (!dragging || held === null) return;
     const to = pointOf(event);
     const socket = to && nearest(to);
@@ -203,8 +213,14 @@ const create: ShellFactory = (context) => {
   host.addEventListener('pointerdown', onPointerDown);
   host.addEventListener('pointermove', onPointerMove);
   host.addEventListener('pointerup', onPointerUp);
+  // Il sistema può togliere il dito a metà (una notifica, un gesto del telefono): lo spinotto torna a posto.
+  const onPointerCancel = () => {
+    board.cursor.scale.setScalar(1);
+    if (dragging) cancel();
+  };
+  host.addEventListener('pointercancel', onPointerCancel);
   settle();
-  board.frame();
+  frame();
   hint(left());
 
   let aspect = 0;
@@ -219,7 +235,7 @@ const create: ShellFactory = (context) => {
     update(delta) {
       if (board.camera.aspect !== aspect) {
         aspect = board.camera.aspect;
-        board.frame();
+        frame();
       }
       clock += delta;
       const waited = idle > PATIENCE;
@@ -237,6 +253,8 @@ const create: ShellFactory = (context) => {
       host.removeEventListener('pointerdown', onPointerDown);
       host.removeEventListener('pointermove', onPointerMove);
       host.removeEventListener('pointerup', onPointerUp);
+      host.removeEventListener('pointercancel', onPointerCancel);
+      unfit();
       board.dispose();
     },
   };

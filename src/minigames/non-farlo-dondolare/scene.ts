@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import lightUrl from '../../assets/rooms/robotics-light.webp?url';
 import light from '../../assets/rooms/robotics-light.json';
+import { isTouch } from '../../explorer/touch';
 import { CELL } from '../../content/rooms/garage-robotics';
 import { addRoom } from '../shell/room';
 import { createStage, keepWidth, painted } from '../shell/stage';
@@ -41,6 +42,11 @@ export function createSwayScene(
   const { scene, camera, mesh, standard, keep } = stage;
   camera.position.set(0, 1.95, 7.8);
   camera.lookAt(0, 1.4, 0);
+  // Telefono di traverso: il carrello, in alto, non deve finire sotto il livello: la scena si allontana e scende.
+  if (isTouch() && window.innerHeight <= 560) {
+    camera.zoom = 0.85;
+    camera.setViewOffset(camera.aspect, 1, 0, -0.09, camera.aspect, 1);
+  }
   // Ciò che sta fra la camera e il gioco (il muro della porta, uno sgabello) non si disegna. Nelle finestre
   // strette si vede più pavimento, e il taglio arretra.
   camera.near = camera.position.z - CLEAR;

@@ -72,6 +72,7 @@ export default {
   'brain.act.cut': 'Taglia qui',
   'brain.act.collect.how': 'Trascina un appunto sulla bacheca, o toccalo.',
   'brain.act.cut.how': 'Premi le forbici fra un’idea e l’altra.',
+  'brain.act.cut.how.touch': 'Tocca le forbici fra un’idea e l’altra.',
   'brain.act.link.how': 'Tira il filo da una puntina all’altra, o tocca le due note una dopo l’altra.',
   'brain.act.follow.how': 'Tocca le note lungo il filo.',
   'brain.act.answer': '{n} posti',
@@ -162,6 +163,7 @@ export default {
   'cmap.act.collect.how': 'Trascina le carte in parete, o toccale.',
   'cmap.act.relate.how': 'Scegli la parola, poi tocca due carte, o tira il filo dalla puntina.',
   'cmap.act.unlink.how': 'Premi le forbici sul filo che dice una cosa falsa.',
+  'cmap.act.unlink.how.touch': 'Tocca le forbici sul filo che dice una cosa falsa.',
   'cmap.readout.concepts': 'Concetti {n}',
   'cmap.readout.sentences': 'Frasi {n}',
 
@@ -261,6 +263,7 @@ export default {
 
   'vibe.act.ask.how': 'Scegli una richiesta fra le carte in basso.',
   'vibe.act.place.how': 'Trascina i pezzi nel programma, o toccali in ordine.',
+  'vibe.act.place.how.touch': 'Tocca i pezzi in ordine.',
   'vibe.act.seat.how': 'Tocca i posti: vuoto, persona, zaino.',
   'vibe.act.diagnose.how': 'Scegli la spiegazione fra le carte in basso.',
   'vibe.act.improve.how': 'Scegli la nuova richiesta fra le carte in basso.',

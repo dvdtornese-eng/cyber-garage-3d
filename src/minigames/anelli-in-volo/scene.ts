@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import lightUrl from '../../assets/rooms/drones-light.webp?url';
 import light from '../../assets/rooms/drones-light.json';
+import { isTouch } from '../../explorer/touch';
 import { disposeTree } from '../../rendering/dispose';
 import { HOOPS } from '../../world/garage/rooms/drones/flight';
 import { addRoom } from '../shell/room';
@@ -40,6 +41,11 @@ export function createRingScene(
   camera.fov = 42;
   camera.position.set(-1.9, 2.05, 0);
   camera.lookAt(3.6, 1.6, 0);
+  // Telefono di traverso: in alto c'è la testata, la scena si allontana e scende.
+  if (isTouch() && window.innerHeight <= 560) {
+    camera.zoom = 0.8;
+    camera.setViewOffset(camera.aspect, 1, 0, -0.07, camera.aspect, 1);
+  }
   camera.updateProjectionMatrix();
   keepWidth(scene, camera);
   const removeRoom = addRoom(scene, context.models, {

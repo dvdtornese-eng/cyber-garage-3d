@@ -29,3 +29,12 @@
   margin-left: 0.9rem;
   background: #c2412d;
 }
+
+/* Telefono di traverso: il punteggio va in un angolo e non copre il campo. */
+@media (pointer: coarse) and (max-height: 560px) {
+  .tf-score {
+    align-self: flex-start;
+    margin: 0 0 0.3rem 0.3rem;
+    font-size: 1rem;
+  }
+}

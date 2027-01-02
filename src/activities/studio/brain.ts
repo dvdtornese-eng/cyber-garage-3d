@@ -1,6 +1,7 @@
 // Second brain: collega la bacheca e il pannello guidato. Le regole stanno in src/simulation/second-brain.
 
 import type { ExperienceInstance, GameContext, Id, SimAction, TextKey } from '../../contracts';
+import { touchKey } from '../../explorer/touch';
 import { createWorkspace } from '../../explorer/workspace';
 import {
   CUTS,
@@ -14,7 +15,7 @@ import {
 } from '../../simulation/second-brain';
 import { button, group, make } from '../logic/dom';
 import { createGuide, type Guide } from '../logic/guide';
-import { createBoard, type Card, type Spot } from './board';
+import { compact, createBoard, type Card, type Spot } from './board';
 import { createMirror } from './mirror';
 
 /** Dove si appende ogni foglietto: le coppie da collegare stanno affiancate, il filo non copre le parole. */
@@ -26,6 +27,17 @@ const SPOTS: Record<string, Spot> = {
   rocco: { x: 53, y: 62 },
   cartello: { x: 83, y: 68 },
   [LONG_NOTE]: { x: 65, y: 70 },
+};
+
+/** Sul telefono la bacheca è bassa: due colonne, e a destra la nota lunga finché è intera. */
+export const COMPACT_SPOTS: Record<string, Spot> = {
+  orari: { x: 27, y: 18 },
+  posti: { x: 27, y: 51 },
+  abitudini: { x: 27, y: 84 },
+  cartello: { x: 73, y: 18 },
+  zaino: { x: 73, y: 51 },
+  rocco: { x: 73, y: 84 },
+  [LONG_NOTE]: { x: 72, y: 50 },
 };
 
 export function actionTargets(action: SimAction): string[] {
@@ -95,7 +107,7 @@ export function createBrain(body: HTMLElement, game: GameContext, activityId: Id
       id,
       text: id === LONG_NOTE ? '' : t(`brain.note.${id}`),
       place,
-      spot: SPOTS[id] ?? { x: 50, y: 50 },
+      spot: (compact() ? COMPACT_SPOTS : SPOTS)[id] ?? { x: 50, y: 50 },
       ...(id === LONG_NOTE && {
         pieces: PIECES.map((_, i) => ({
           text: t(`brain.long.${i + 1}`),
@@ -135,7 +147,7 @@ export function createBrain(body: HTMLElement, game: GameContext, activityId: Id
         );
       },
       selfControls(step) {
-        const parts: Node[] = [make('p', 'cg-activity-touch', t(howTo()))];
+        const parts: Node[] = [make('p', 'cg-activity-touch', t(touchKey(game, howTo())))];
         if (step?.actionTypes.includes('answer')) {
           const choices = group(
             'cg-activity-row',
@@ -183,6 +195,7 @@ export function createBrain(body: HTMLElement, game: GameContext, activityId: Id
           linking: step ? step.actionTypes.includes('link') : true,
           highlights: [...highlights, ...touchable],
           marked: picked ? [picked] : state.path,
+          spare: !step?.actionTypes.includes('collect'),
         });
       },
     },

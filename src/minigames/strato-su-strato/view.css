@@ -11,3 +11,12 @@
   color: #b8ff3a;
   font-family: var(--font-mono);
 }
+
+/* Telefono di traverso: il conto va in un angolo e lascia al pezzo tutta l'altezza. */
+@media (pointer: coarse) and (max-height: 560px) {
+  .ly-count {
+    align-self: flex-start;
+    margin: 0 0 0.3rem 0.3rem;
+    font-size: 0.85rem;
+  }
+}

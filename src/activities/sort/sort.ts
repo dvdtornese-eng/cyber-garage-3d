@@ -12,7 +12,7 @@ export const actionTargets = (action: SimAction): string[] =>
 
 export function createSort(body: HTMLElement, game: GameContext, activityId: Id): ExperienceInstance {
   const t = (key: TextKey, values?: Record<string, string>) => game.text(key, values);
-  const bench = createBench(body, game, 'sort.scene');
+  const bench = createBench(body, game, 'sort.scene', 0.6);
   let scene: SortScene | null = null;
   let selected = '';
   let last: { state: SortState; highlights: readonly string[] } | null = null;

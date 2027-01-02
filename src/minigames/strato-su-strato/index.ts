@@ -2,6 +2,7 @@
 
 import { make } from '../shell/dom';
 import type { ShellFactory } from '../shell/types';
+import { fitToHost } from './fit';
 import { arrived, createGame, drop, isOver, moving } from './logic';
 import { createLayerScene } from './scene';
 import './view.css';
@@ -16,6 +17,7 @@ const create: ShellFactory = (context) => {
   const view = createLayerScene(context, level, game.level.layers);
   const count = make('p', 'ly-count');
   host.append(count);
+  const unfit = fitToHost(view.scene, view.camera, context.canvas, host);
   let breath = BREATH;
   let told = false;
 
@@ -92,6 +94,7 @@ const create: ShellFactory = (context) => {
     dispose() {
       host.removeEventListener('keydown', onKeyDown);
       host.removeEventListener('pointerdown', onPointer);
+      unfit();
       view.dispose();
     },
   };
