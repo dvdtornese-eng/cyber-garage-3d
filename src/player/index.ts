@@ -148,6 +148,8 @@ const createPlayer: SystemFactory = (game) => {
   let stage: Object3D | null = null;
   /** Da seduti: dove si era in piedi, per rialzarsi (e da salvare al posto della sedia). */
   let stood: { x: number; z: number } | null = null;
+  /** Quanto manca per essere in piedi, ancora al posto a sedere. */
+  let rising = 0;
   /** Le persone dell'area da non attraversare, e dove sono adesso. */
   let neighbours: { kind: 'npc'; id: Id }[] = [];
   const places: (Vec3 | null)[] = [];
@@ -228,12 +230,36 @@ const createPlayer: SystemFactory = (game) => {
   /** Il gesto chiesto, subito o, se il corpo non c'è ancora, con la mano già arrivata. */
   let acted = false;
   let chose = false;
+  /** Da che parte girarsi per il gesto chiesto, stando fermi. */
+  let turnTo: number | null = null;
   game.events.on('player:act', (request) => {
     acted = true;
+    if (request.at) {
+      const dx = request.at[0] - feet[0];
+      const dz = request.at[2] - feet[2];
+      if (Math.hypot(dx, dz) > 0.1) turnTo = Math.atan2(dx, dz);
+    }
     if (avatar && area) avatar.act(request);
     else request.contact?.();
   });
   game.events.on('player:rest', () => avatar?.rest());
+  // Riuscita o no, il corpo lo dice: subito se si gioca a piedi, altrimenti appena la finestra si chiude.
+  let mood: 'cheer' | 'surprised' | null = null;
+  const react = () => {
+    if (mood && game.mode === 'world') {
+      avatar?.act({ act: mood });
+      mood = null;
+    }
+  };
+  game.events.on('minigame:finished', ({ won }) => {
+    mood = won ? 'cheer' : 'surprised';
+    react();
+  });
+  game.events.on('activity:completed', () => {
+    mood = 'cheer';
+    react();
+  });
+  game.events.on('experience:closed', react);
   game.events.on('player:hold', ({ item }) => avatar?.hold(item as Object3D | null));
   // Ogni «Usa» si vede: se nessuno chiede un gesto suo, la mano va avanti; a chi si incontra si fa un cenno.
   let greet = false;
@@ -322,10 +348,17 @@ const createPlayer: SystemFactory = (game) => {
   };
 
   const standUp = () => {
+    if (!stood || rising > 0) return;
+    // Con il movimento per alzarsi si resta sul sedile finché non è finito; poi si torna dov'era in piedi.
+    rising = game.reducedMotion ? 0 : (avatar?.riseSeconds ?? 0);
+    if (rising === 0) leaveSeat();
+  };
+  const leaveSeat = () => {
     if (!stood) return;
     point.x = stood.x;
     point.z = stood.z;
     stood = null;
+    rising = 0;
   };
   game.events.on('player:stand', standUp);
   /** La spinta di un colpo: la camera trema un attimo e torna ferma. */
@@ -340,6 +373,7 @@ const createPlayer: SystemFactory = (game) => {
   game.events.on('player:sit', ({ position, heading: facing, view }) => {
     if (!area) return;
     stood ??= { x: point.x, z: point.z };
+    rising = 0;
     point.x = position[0];
     point.z = position[2];
     heading = facing;
@@ -358,6 +392,7 @@ const createPlayer: SystemFactory = (game) => {
   game.events.on('player:place', ({ position, heading: facing }) => {
     if (!area) return;
     stood = null;
+    rising = 0;
     point.x = focus.x = position[0];
     point.z = focus.z = position[2];
     heading = yaw = facing;
@@ -680,6 +715,7 @@ const createPlayer: SystemFactory = (game) => {
       surface = instance.floor?.bind(instance);
       person = station = null;
       chose = false;
+      rising = 0;
       close = 0;
       roomId = null;
       pressed = '';
@@ -831,6 +867,8 @@ const createPlayer: SystemFactory = (game) => {
 
       if (route) heading += angleDiff(mover.heading, heading) * damp(12, delta);
       if (length > 0) heading += angleDiff(Math.atan2(wx, wz), heading) * damp(12, delta);
+      if (length > 0 || route) turnTo = null;
+      else if (turnTo !== null) heading += angleDiff(turnTo, heading) * damp(12, delta);
       blend += ((moving ? 1 : 0) - blend) * damp(10, delta);
 
       sinceDrag = drag === null ? sinceDrag + delta : 0;
@@ -867,7 +905,8 @@ const createPlayer: SystemFactory = (game) => {
       }
       acted = false;
       avatar.look(lookAt());
-      avatar.animate(delta, blend, speed, game.reducedMotion, stood !== null, stance);
+      if (rising > 0 && (rising -= delta) <= 0) leaveSeat();
+      avatar.animate(delta, blend, speed, game.reducedMotion, stood !== null && rising <= 0, stance);
       follow(delta);
     },
   };
