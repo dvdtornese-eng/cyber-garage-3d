@@ -1,6 +1,6 @@
-import type { Id } from './common';
+import type { Id, Vec3 } from './common';
 
-export const AUDIO_CHANNELS = ['music', 'effects', 'ambience'] as const;
+export const AUDIO_CHANNELS = ['music', 'effects', 'ambience', 'voices'] as const;
 export type AudioChannel = (typeof AUDIO_CHANNELS)[number];
 
 /** Suono o brano. Il file sta in src/assets/audio/ e si importa con '?url'. */
@@ -41,3 +41,26 @@ export const SOUND_CUES = [
   'door',
 ] as const;
 export type SoundCue = (typeof SOUND_CUES)[number];
+
+/**
+ * Un suono che nasce in un punto del mondo: una voce, una porta, un router. Il modulo audio lo mette a destra o a
+ * sinistra, lo abbassa con la distanza e lo smorza dietro un muro (`AreaDefinition.colliders` con `wall`).
+ */
+export interface WorldSound {
+  soundId: Id;
+  /** Un punto fermo, oppure dove si trova adesso ciò che suona. Null: resta dov'era. */
+  at: Vec3 | (() => Vec3 | null);
+  /** Metri oltre i quali non si sente più. Assente: quanto una voce normale. */
+  reach?: number;
+  /** Sta suonando davvero: da qui si seguono le labbra e si può smettere. */
+  started?(playback: Playback): void;
+  /** Una volta sola e sempre. `heard` falso: muto, file assente o troppo lontano, quindi basta il testo. */
+  ended?(heard: boolean): void;
+}
+
+export interface Playback {
+  /** Secondi dall'inizio del suono. */
+  readonly time: number;
+  readonly duration: number;
+  stop(): void;
+}
