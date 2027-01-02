@@ -26,8 +26,6 @@ let firstTries = 0;
 
 const create: ShellFactory = (context: ShellContext) => {
   const { host, t, level, calm } = context;
-  /** Col dito le istruzioni non parlano di tasti. */
-  const finger = matchMedia('(pointer: coarse)').matches;
   const map = puzzle(level, context.seed);
   const state = startLine(map);
   const view = createLineView(
@@ -73,7 +71,8 @@ const create: ShellFactory = (context: ShellContext) => {
 
   function say(): void {
     if (!state.path.length) context.hint(t(marks.hints.length ? 'mg-line.lit' : 'mg-line.pick'));
-    else context.hint(t(level > 2 ? 'mg-line.rule-known' : finger ? 'mg-line.touch' : 'mg-line.help'));
+    // `t` sceglie da sola la variante `.touch` col dito (`mg-line.help.touch`).
+    else context.hint(t(level > 2 ? 'mg-line.rule-known' : 'mg-line.help'));
   }
 
   function move(to: number): void {
