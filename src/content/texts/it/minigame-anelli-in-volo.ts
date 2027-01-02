@@ -5,7 +5,7 @@ export default {
   'mg-rings.record': 'Record: {n} anelli di fila',
 
   'mg-rings.how': 'Indica il punto col mouse, oppure frecce. Il drone continua: frena prima.',
-  'mg-rings.how.calm': 'Avanza solo se tieni premuto il mouse o Spazio. Mouse o frecce per il punto.',
+  'mg-rings.how.calm': 'Il drone va più piano. Indica il punto col mouse, oppure frecce.',
   'mg-rings.count': 'Anello {ring} di {rings} · mancati {misses} su {allowed}',
 
   'mg-rings.line': '{n} anelli su {rings}. Gino prende appunti.',

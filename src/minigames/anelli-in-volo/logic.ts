@@ -33,6 +33,8 @@ export const LEVELS: readonly Level[] = [
 export const ALLOWED = 3;
 /** Metri al secondo lungo la gabbia. */
 export const SPEED = 0.9;
+/** Con «Più lento» il drone avanza a questa frazione della velocità. */
+export const CALM_PACE = 0.6;
 /** Fra un anello e il seguente, e prima del primo. */
 const GAP = 1.4;
 const FIRST = 2.1;
@@ -149,8 +151,8 @@ const DAMPING = 0.65;
 /** La prontezza del drone: più ritardo, più lento. */
 export const pull = ({ delay }: Level): number => 1.5 / delay;
 
-/** Avanza di `dt` secondi verso il punto indicato. Con `go` falso il drone si muove ma non va avanti. */
-export function fly(flight: Flight, aim: { z: number; y: number }, dt: number, go: boolean): void {
+/** Avanza di `dt` secondi verso il punto indicato. `pace` è il passo lungo la gabbia: 1 normale, 0 fermo. */
+export function fly(flight: Flight, aim: { z: number; y: number }, dt: number, pace = 1): void {
   const w = pull(flight.level);
   const az = clamp(aim.z, AIM.z);
   const ay = clamp(aim.y, AIM.y);
@@ -170,8 +172,8 @@ export function fly(flight: Flight, aim: { z: number; y: number }, dt: number, g
       flight.y = clamp(flight.y, NET.y);
       flight.vy *= -0.4;
     }
-    if (!go) continue;
-    flight.s += SPEED * step;
+    if (!pace) continue;
+    flight.s += SPEED * pace * step;
     const ring = flight.rings[flight.next];
     if (ring && flight.s >= ring.at) judge(flight, ring);
   }

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { make } from '../shell/dom';
 import type { ShellFactory } from '../shell/types';
-import { AIM, ALLOWED, createFlight, fly, won } from './logic';
+import { AIM, ALLOWED, CALM_PACE, createFlight, fly, won } from './logic';
 import { createRingScene } from './scene';
 import './view.css';
 
@@ -25,7 +25,6 @@ const create: ShellFactory = (context) => {
 
   const aim = { z: flight.z, y: flight.y };
   const held = new Set<string>();
-  let pressed = false;
   let seen = 0;
   let done = false;
 
@@ -58,24 +57,18 @@ const create: ShellFactory = (context) => {
   const onMove = (event: PointerEvent) => point(event);
   const onDown = (event: PointerEvent) => {
     if (event.button !== 0 || (event.target as Element).closest('button')) return;
-    pressed = true;
     point(event);
   };
-  const onUp = () => (pressed = false);
   const onKeyDown = (event: KeyboardEvent) => {
-    if (!ARROWS[event.key] && event.key !== ' ') return;
+    if (!ARROWS[event.key]) return;
     event.preventDefault();
     held.add(event.key);
   };
   const onKeyUp = (event: KeyboardEvent) => held.delete(event.key);
-  const onBlur = () => {
-    held.clear();
-    pressed = false;
-  };
+  const onBlur = () => held.clear();
   host.addEventListener('pointermove', onMove);
   host.addEventListener('pointerdown', onDown);
   host.addEventListener('keydown', onKeyDown);
-  window.addEventListener('pointerup', onUp);
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', onBlur);
 
@@ -92,7 +85,7 @@ const create: ShellFactory = (context) => {
         aim.z = Math.max(AIM.z[0], Math.min(AIM.z[1], aim.z + z * KEYS * delta));
         aim.y = Math.max(AIM.y[0], Math.min(AIM.y[1], aim.y + y * KEYS * delta));
       }
-      if (!done) fly(flight, aim, delta, !calm || pressed || held.has(' '));
+      if (!done) fly(flight, aim, delta, calm ? CALM_PACE : 1);
       view.update(delta);
       if (flight.next === seen) return;
       seen = flight.next;
@@ -114,7 +107,6 @@ const create: ShellFactory = (context) => {
       host.removeEventListener('pointermove', onMove);
       host.removeEventListener('pointerdown', onDown);
       host.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('pointerup', onUp);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
       chip.remove();

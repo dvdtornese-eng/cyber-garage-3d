@@ -114,6 +114,7 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
     spot?.dispose();
     spot = null;
     sideKey();
+    root.classList.remove('mg-trying');
     view.querySelector('.mg-help')?.remove();
     view.querySelector('.mg-stuck')?.remove();
     tones.noise(0);
@@ -184,7 +185,7 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
       if (fresh && focus === 'play') focus = 'trial';
     } else card.append(start);
     preview(card);
-    card.querySelector<HTMLElement>(`[data-key="${focus}"]`)?.focus();
+    card.querySelector<HTMLElement>(`[data-key="${focus}"]`)?.focus({ preventScroll: true });
   }
 
   /** La riga sulla regola che cambia a questo livello, se cambia. */
@@ -276,7 +277,9 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
       },
       from,
     );
-    view.append(trial.element);
+    // Nella barra, al posto del livello: sulla scena coprirebbe qualcosa da toccare.
+    root.classList.add('mg-trying');
+    bar.insertBefore(trial.element, side);
   }
 
   /** Il riquadro «Come si fa», sopra la partita ferma. */

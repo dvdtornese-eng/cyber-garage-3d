@@ -180,18 +180,13 @@
   }
 }
 
-/* La prova guidata: in alto, senza coprire il gioco e senza prendere il mouse. */
+/* La prova guidata: il passo da fare, senza prendere il mouse. */
 .bf-trial {
-  position: absolute;
-  z-index: 3;
-  top: 0.6rem;
-  left: 0.6rem;
   display: flex;
   align-items: center;
   gap: 0.7rem;
-  width: max-content;
-  max-width: min(22rem, 60%);
-  padding: 0.5rem 0.9rem;
+  max-width: 34rem;
+  padding: 0.3rem 0.9rem;
   border: 2px solid var(--accent-main);
   border-radius: 12px;
   background: rgb(10 12 8 / 0.93);
