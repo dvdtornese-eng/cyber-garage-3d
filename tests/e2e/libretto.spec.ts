@@ -92,8 +92,10 @@ test('«Portami lì» lascia pronta la postazione chiesta, anche con qualcuno pi
           ? station.id === stationId
           : station.actions.some((action) => action.kind === 'activity' && action.activityId === id),
       );
+      // Le postazioni delle stanze non ancora pronte non stanno nel gioco (`ready-rooms.ts`): lì l'attività si apre dal Libretto.
+      if (!wanted) continue;
       // Un favore già reso toglie la sua postazione.
-      if (!game.meets(wanted?.requires)) continue;
+      if (!game.meets(wanted.requires)) continue;
       if (!(await game.goTo({ kind: 'activity', activityId: id }))) found.push(`${id}: non ci arriva`);
       // Senza scheda grafica un fotogramma dura anche un secondo: si aspetta la risposta, non un tempo fisso.
       for (let tries = 0; tries < 50 && focused !== wanted?.id; tries++)
