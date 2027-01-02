@@ -79,7 +79,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  /* «safe»: se non ci sta, si parte dall'alto e l'obiettivo si legge sempre. */
+  justify-content: safe center;
   gap: 0.9rem;
   padding: 1rem;
   text-align: center;
@@ -187,7 +188,7 @@
   margin: auto;
   border: 2px solid var(--case);
   border-radius: 16px;
-  background: rgb(10 12 8 / 0.84);
+  background: rgb(10 12 8 / 0.94);
   box-shadow: 0 12px 40px rgb(0 0 0 / 0.55);
 }
 .mg-preview > * {
@@ -228,4 +229,118 @@
 }
 .walk .mg-line-result {
   font-size: 1rem;
+}
+
+/* «Come si fa», la prova e l'aiuto per chi è fermo. */
+.mg-side:empty {
+  display: none;
+}
+.mg-side .cg-btn {
+  font-size: 0.95rem;
+}
+/* Una targhetta da display: si legge sulla scocca arancione come sul fondo scuro. */
+.mg-hint[data-now]:not(:empty)::before {
+  content: attr(data-now);
+  margin-right: 0.5rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: var(--radius-key);
+  background: var(--display);
+  color: var(--on-display);
+}
+.mg-help {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 0.9rem;
+  overflow: auto;
+  padding: 1rem;
+  background: rgb(10 12 8 / 0.94);
+  color: var(--on-display);
+  font-family: var(--font-readout);
+}
+.mg-stuck {
+  position: absolute;
+  z-index: 3;
+  right: 0.6rem;
+  bottom: 0.6rem;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  max-width: min(24rem, 90%);
+  padding: 0.5rem 0.9rem;
+  border: 2px solid var(--accent-main);
+  border-radius: 12px;
+  background: rgb(10 12 8 / 0.94);
+  color: #f4f6ee;
+  pointer-events: none;
+}
+.mg-stuck p {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  text-align: left;
+}
+.mg-3d .mg-card {
+  max-height: 100%;
+  overflow: auto;
+}
+
+/* I tasti per partire restano in vista anche quando la scheda scorre. */
+.mg-card > .mg-row:last-child {
+  position: sticky;
+  bottom: 0;
+  padding: 0.2rem 0;
+  background: rgb(10 12 8 / 0.94);
+}
+.mg-bar {
+  align-items: center;
+}
+.mg-trying .mg-bar > span:not(.mg-side) {
+  display: none;
+}
+.mg-bar .bf-trial {
+  min-width: 0;
+  font: 500 1rem/1.25 var(--font-ui);
+}
+.walk .mg-trying .mg-bar {
+  flex-wrap: wrap;
+}
+/* Finestre basse: la scheda sta tutta, senza scorrere. */
+@media (max-height: 700px) {
+  .mg-card {
+    gap: 0.3rem;
+    padding: 0.5rem 0.8rem;
+  }
+  .mg-card .bf-keys {
+    gap: 0.2rem 0.9rem;
+    font-size: 0.9rem;
+  }
+  .mg-3d .mg-card {
+    max-width: min(56rem, 96%);
+  }
+  .mg-card .bf {
+    gap: 0.35rem;
+    max-width: 52rem;
+  }
+  .mg-card .mg-chip {
+    min-height: 2rem;
+    padding-block: 0.2rem;
+  }
+  .mg-card .bf-goal {
+    font-size: 1.15rem;
+  }
+  .mg-card .bf-step {
+    gap: 0.1rem;
+    max-width: 14rem;
+    padding: 0.3rem 0.4rem;
+    font-size: 0.9rem;
+  }
+  .mg-card .bf-pic {
+    width: 3.1rem;
+    height: 2.3rem;
+  }
 }

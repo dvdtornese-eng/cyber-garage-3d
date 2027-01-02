@@ -244,6 +244,8 @@ export function createDroneScene(
     group.add(ring);
     return ring;
   });
+  /** A che punto è il battito degli anelli. */
+  let beat = 0;
   const chains = new THREE.Group();
   group.add(chains);
   const lines = { signal: glow(LIME), power: glow(ORANGE) };
@@ -436,7 +438,8 @@ export function createDroneScene(
         const name = marked[i];
         ring.visible = !flying && name !== undefined;
         if (ring.visible) worldOf(name!, ring.position);
-        ring.scale.setScalar(name === 'radio' || name === 'frame' ? 2.4 : 1);
+        ring.userData.size = name === 'radio' || name === 'frame' ? 2.4 : 1;
+        ring.scale.setScalar(ring.userData.size as number);
       });
       chained = null;
       drawChains(state);
@@ -452,6 +455,12 @@ export function createDroneScene(
     },
     animate(delta) {
       if (!view) return;
+      if (!reducedMotion) {
+        beat = (beat + delta * 5) % (Math.PI * 2);
+        const pulse = 1 + Math.sin(beat) * 0.16;
+        for (const ring of rings)
+          if (ring.visible) ring.scale.setScalar((ring.userData.size as number) * pulse);
+      }
       const { state, mode } = view;
       const flying = mode === 'field';
       const goalOpen = view.open ? 1 : 0;

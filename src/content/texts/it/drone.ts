@@ -28,55 +28,53 @@ export default {
   'drone.module.rotta.title': 'Il percorso programmato',
   'drone.module.rotta.goal': 'Mettere i comandi in fila e far volare il drone da solo.',
 
-  'drone.step.segnale.task':
-    'Tocca i pezzi nell’ordine in cui passa il tuo comando, partendo dal radiocomando.',
+  'drone.step.segnale.task': 'Tocca i pezzi nell’ordine: dal telecomando ai motori.',
   'drone.step.segnale.look': 'Il comando parte dalle tue mani, vola nell’aria e arriva fino a un motore.',
   'drone.step.segnale.why':
     'Radiocomando, ricevitore, scheda di volo, regolatore, motore: ognuno passa il comando al successivo.',
   'drone.step.segnale.done': 'Il comando arriva al motore.',
 
-  'drone.step.corrente.task': 'Adesso segui la corrente, dalla batteria fino a un motore.',
+  'drone.step.corrente.task': 'Tocca i pezzi dalla batteria al motore.',
   'drone.step.corrente.look': 'La corrente è molta: non passa dalla scheda di volo per arrivare ai motori.',
   'drone.step.corrente.why':
     'La batteria alimenta i regolatori, e ogni regolatore dosa la corrente del suo motore.',
   'drone.step.corrente.done': 'Segnale e corrente si incontrano nel regolatore.',
 
-  'drone.step.monta.task': 'Monta le quattro eliche: ognuna deve girare come la freccia del suo motore.',
+  'drone.step.monta.task': 'Metti ogni elica sul motore con la stessa freccia.',
   'drone.step.monta.look':
     'Due eliche sono arancioni e girano in senso orario, due grigie girano al contrario. Le diagonali sono uguali.',
   'drone.step.monta.why':
     'Due motori girano in un verso e due nell’altro: così il drone non ruota su sé stesso.',
   'drone.step.monta.done': 'Quattro eliche al posto giusto.',
 
-  'drone.step.banco.task': 'Togli tutte le eliche, poi controlla la struttura e la batteria.',
+  'drone.step.banco.task': 'Togli le eliche prima di dare corrente.',
   'drone.step.banco.look': 'Prima di dare corrente si tolgono le parti che possono ferire.',
   'drone.step.banco.why': 'Senza eliche un motore che parte per sbaglio non fa male a nessuno.',
   'drone.step.banco.done': 'Banco sicuro: struttura e batteria sono a posto.',
 
-  'drone.step.motori.task': 'Accendi il radiocomando, collega la batteria e prova i motori.',
+  'drone.step.motori.task': 'Accendi il telecomando, poi attacca la batteria.',
   'drone.step.motori.look': 'Prima chi comanda, poi la corrente.',
   'drone.step.motori.why':
     'Con il radiocomando già acceso il drone sa da chi ricevere ordini e non parte da solo.',
   'drone.step.motori.done': 'I quattro motori girano nel verso giusto.',
 
-  'drone.step.rimonta.task': 'Scollega la batteria e rimonta le eliche.',
+  'drone.step.rimonta.task': 'Stacca la batteria, poi rimetti le eliche.',
   'drone.step.rimonta.look': 'Le eliche si toccano solo con il drone senza corrente.',
   'drone.step.rimonta.why': 'Stacca la corrente per prima cosa: poi le mani possono lavorare tranquille.',
   'drone.step.rimonta.done': 'Il drone è pronto per il campo.',
 
-  'drone.step.decollo.task': 'Controlla che il campo sia libero, collega la batteria e sali.',
+  'drone.step.decollo.task': 'Campo libero? Attacca la batteria e sali.',
   'drone.step.decollo.look': 'C’è qualcuno sul tappeto di volo: guarda bene prima di toccare i comandi.',
   'drone.step.decollo.why':
     'Si parte solo con il campo libero, e con le eliche montate la batteria si collega lì.',
   'drone.step.decollo.done': 'Il drone è in volo, basso e a vista.',
 
-  'drone.step.muovi.task': 'Gira, vai avanti di un riquadro e poi atterra.',
+  'drone.step.muovi.task': 'Gira, vai avanti di un riquadro, atterra.',
   'drone.step.muovi.look': 'Girare cambia solo la direzione. Avanti muove il drone dove guarda.',
   'drone.step.muovi.why': 'I comandi si riferiscono al drone: la sua sinistra può non essere la tua.',
   'drone.step.muovi.done': 'Atterraggio riuscito.',
 
-  'drone.step.programma.task':
-    'Programma la rotta: parti da H, passa dentro l’anello e atterra sulla piazzola B.',
+  'drone.step.programma.task': 'Metti in fila i comandi: dentro l’anello, poi su B.',
   'drone.step.programma.look': 'Il pilone è in mezzo: bisogna girargli attorno. Ogni Esegui riparte da H.',
   'drone.step.programma.why': 'Il drone esegue le righe una dopo l’altra: l’ordine decide il percorso.',
   'drone.step.programma.done': 'Rotta completata: anello attraversato e atterraggio sulla piazzola.',

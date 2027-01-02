@@ -106,3 +106,12 @@ function misplaced(shot: Shot, here: Point): Verdict {
   }
   return { kind: 'step' };
 }
+
+export type Warmth = 'cold' | 'warm' | 'hot';
+
+/** Acqua, fuochino, fuoco: verde solo dove «da qui» andrebbe bene, arancione nei paraggi. */
+export function warmth(shot: Shot, pose: Pose): Warmth {
+  if (judge(shot, pose).kind === 'found') return 'hot';
+  const far = Math.hypot(pose.position[0] - shot.spot[0], pose.position[2] - shot.spot[1]);
+  return far <= shot.reach * 4 ? 'warm' : 'cold';
+}

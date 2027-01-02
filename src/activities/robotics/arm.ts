@@ -377,6 +377,7 @@ export function createArm(body: HTMLElement, game: GameContext, activityId: Id):
     update(delta) {
       stage.update(delta);
       animate(delta);
+      if (!game.reducedMotion) scene.breathe(delta);
     },
     dispose() {
       listeners.abort();

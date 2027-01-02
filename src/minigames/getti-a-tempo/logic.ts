@@ -9,11 +9,14 @@ export interface JetsLevel {
   window: number;
   need: number;
   bpm: number;
+  /** I getti ricominciano finché non se ne sono presi abbastanza: non si perde. */
+  retry?: boolean;
 }
 
 export const LEVELS: readonly JetsLevel[] = [
-  { jets: 12, window: 0.15, need: 9, bpm: 80 },
-  { jets: 16, window: 0.14, need: 12, bpm: 80 },
+  // I primi due sono lenti: si fa in tempo a guardare l'anello.
+  { jets: 12, window: 0.3, need: 4, bpm: 40, retry: true },
+  { jets: 16, window: 0.24, need: 12, bpm: 40 },
   { jets: 16, window: 0.13, need: 12, bpm: 80 },
   { jets: 20, window: 0.12, need: 15, bpm: 80 },
   { jets: 24, window: 0.11, need: 18, bpm: 80 },
@@ -55,6 +58,7 @@ export interface Chart {
   need: number;
   total: number;
   end: number;
+  retry: boolean;
 }
 
 function gaps(level: number, count: number): number[] {
@@ -67,7 +71,8 @@ function gaps(level: number, count: number): number[] {
 export function chart(level: number, calm: boolean, seed: number): Chart {
   const rules = LEVELS[level]!;
   const random = seeded(seed);
-  const beat = 60 / (calm ? rules.bpm / 2 : rules.bpm);
+  // Senza fretta va a metà, ma mai più piano del primo livello.
+  const beat = 60 / (calm ? Math.max(40, rules.bpm / 2) : rules.bpm);
   const window = rules.window * (calm ? 2 : 1);
   const mirrored = random() < 0.5;
 
@@ -107,6 +112,7 @@ export function chart(level: number, calm: boolean, seed: number): Chart {
     need: rules.need,
     total: rules.jets,
     end: order[order.length - 1]! + beat * 1.5,
+    retry: rules.retry === true,
   };
 }
 
@@ -157,6 +163,12 @@ export function tickJets(chart: Chart, state: JetsState, delta: number): void {
     const jet = chart.jets[i]!;
     if (state.verdict[i] === null && state.elapsed > jet.at + chart.window)
       judge(state, i, jet.fake ? 'let-be' : 'missed');
+  }
+  // Finiti i getti senza abbastanza prese: si ricomincia il giro, le prese restano.
+  if (chart.retry && state.elapsed >= chart.end && state.hits < chart.need) {
+    state.elapsed = 0;
+    state.verdict.fill(null);
+    state.judgedAt.fill(0);
   }
 }
 

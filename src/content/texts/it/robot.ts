@@ -27,27 +27,27 @@ export default {
   'robot.module.programma.title': 'Il programma',
   'robot.module.programma.goal': 'Mettere i movimenti in fila e farli eseguire da soli.',
 
-  'robot.step.area.task': 'Libera l’area di lavoro, poi scegli la velocità.',
+  'robot.step.area.task': 'Togli il cacciavite dal piano.',
   'robot.step.area.look': 'Guarda il piano: c’è un cacciavite dove passerà il braccio.',
   'robot.step.area.why': 'Area libera e velocità lenta: se qualcosa va storto c’è il tempo di fermarsi.',
   'robot.step.area.done': 'Area pronta. Adesso il braccio si può muovere.',
 
-  'robot.step.sopra.task': 'Porta la pinza sopra il pezzo, nel segno tratteggiato.',
+  'robot.step.sopra.task': 'Porta la pinza sopra il pezzo.',
   'robot.step.sopra.look': 'La spalla alza e abbassa tutto il braccio. Il gomito avvicina e allontana.',
   'robot.step.sopra.why': 'Ogni giunto gira a scatti di 15 gradi: la pinza segue la somma dei due.',
   'robot.step.sopra.done': 'La pinza è sopra il pezzo.',
 
-  'robot.step.prendi.task': 'Scendi sul pezzo e chiudi la pinza.',
+  'robot.step.prendi.task': 'Scendi e chiudi la pinza.',
   'robot.step.prendi.look': 'Basta un solo giunto per scendere dritti abbastanza.',
   'robot.step.prendi.why': 'Si chiude solo quando il pezzo è fra le dita, non prima.',
   'robot.step.prendi.done': 'Il pezzo è nella pinza.',
 
-  'robot.step.scavalca.task': 'Porta il pezzo sul supporto e apri la pinza, senza toccare il divisorio.',
+  'robot.step.scavalca.task': 'Alza il pezzo, passa sopra il muretto, posalo.',
   'robot.step.scavalca.look': 'La strada più corta passa dentro il divisorio. Prima si sale.',
   'robot.step.scavalca.why': 'Prima in alto, poi avanti, poi giù: lo stesso arrivo con un ordine diverso.',
   'robot.step.scavalca.done': 'Pezzo sul supporto, senza urti.',
 
-  'robot.step.fila.task': 'Metti i comandi in fila e premi Esegui: il braccio rifà tutto da solo.',
+  'robot.step.fila.task': 'Metti i comandi in ordine e premi Esegui.',
   'robot.step.fila.look':
     'Con Esegui si riparte: pezzo nel vassoio, braccio alzato. Poi prima in alto, quindi al supporto.',
   'robot.step.fila.why': 'Il robot fa le righe una dopo l’altra, nell’ordine in cui sono scritte.',

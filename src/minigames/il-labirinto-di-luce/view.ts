@@ -65,6 +65,8 @@ export interface MazeView {
   readonly contact: number;
   /** Lo specchio sotto il punto dello schermo (da -1 a 1), o -1. */
   pick(x: number, y: number): number;
+  /** Dove sta sullo schermo il bordo basso del nodo d'arrivo, in frazioni del riquadro (0..1). */
+  goal(): readonly [number, number];
   draw(run: Run, show: Show, delta: number): void;
   dispose(): void;
 }
@@ -313,6 +315,13 @@ export function createMazeView(
     scene,
     camera,
     contact: 0.3,
+    goal() {
+      camera.updateMatrixWorld();
+      spot.copy(ring.position);
+      spot.y -= cell * 0.38;
+      spot.project(camera);
+      return [(spot.x + 1) / 2, (1 - spot.y) / 2];
+    },
     pick(x, y) {
       spot.set(x, y, 0.5).unproject(camera).sub(camera.position);
       const reach = (AT.z - camera.position.z) / spot.z;
@@ -378,6 +387,8 @@ export function createMazeView(
       full = now.done && drawn === now.beam ? Math.min(1, full + delta * (reducedMotion ? 99 : 2.5)) : 0;
       fill.scale.setScalar(Math.max(0.001, full));
       ring.material.color.copy(full > 0 ? LIME : ORANGE).multiplyScalar(1.4);
+      // Il bersaglio pulsa piano finché non è acceso.
+      ring.scale.setScalar(full > 0 || reducedMotion ? 1 : 1.06 + 0.1 * Math.sin(clock * 3));
       lens.material.color.copy(CYAN).multiplyScalar(1.8);
 
       chosen.visible = !now.done;
