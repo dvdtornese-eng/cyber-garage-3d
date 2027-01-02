@@ -17,10 +17,10 @@ export const CABINET = { x: 3.9, z: -3, w: 0.9, d: 0.8 };
  * Dove si sta per usare ogni postazione: la voce in `interactables` la aggiunge chi porta il suo gioco o il suo modulo.
  */
 export const STATIONS = {
-  'lock-bench': [-0.6, 0, -2.3],
-  'net-model': [-0.4, 0, 1.5],
-  turnstile: [2.9, 0, 1.85],
-  'padlock-wall': [-1.4, 0, 2.85],
+  'lock-bench': [-0.6, 0, -2.2],
+  'net-model': [-0.4, 0, 1.6],
+  turnstile: [2.9, 0, 1.75],
+  'padlock-wall': [-1.4, 0, 2.75],
 } as const;
 
 const box = ({ x, z, w, d }: { x: number; z: number; w: number; d: number }): Collider => ({

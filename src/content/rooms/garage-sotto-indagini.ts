@@ -15,11 +15,11 @@ export const DRAWERS = { x: -1.4, z: 3.2, w: 5.8, d: 0.6 };
  * Dove si sta per usare ogni postazione: la voce in `interactables` la aggiunge chi porta il suo gioco o il suo modulo.
  */
 export const STATIONS = {
-  'light-table': [-0.6, 0, 1.15],
+  'light-table': [-0.6, 0, 1.25],
   'evidence-board': [-3.75, 0, 0],
-  'copy-bench': [-1.5, 0, -2.3],
-  'paper-desk': [3.2, 0, -2.3],
-  'card-drawers': [-1.4, 0, 2.55],
+  'copy-bench': [-1.5, 0, -2.2],
+  'paper-desk': [3.2, 0, -2.2],
+  'card-drawers': [-1.4, 0, 2.45],
 } as const;
 
 const box = ({ x, z, w, d }: { x: number; z: number; w: number; d: number }): Collider => ({
