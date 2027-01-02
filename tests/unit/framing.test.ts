@@ -58,6 +58,27 @@ describe('l’inquadratura di chi parla', () => {
       }
   });
 
+  it('col telefono in verticale chi parla sta al centro e sopra il riquadro', () => {
+    const screen = { width: 390, height: 844, wide: 55 };
+    for (const head of HEADS) {
+      const eyes = onScreen(frame(head, 0, screen), 390 / 844, [head[0], head[1] + EYES, head[2]]);
+      expect(eyes.x).toBeCloseTo(0, 4);
+      expect(eyes.y).toBeCloseTo(0.47, 2);
+    }
+  });
+
+  it('con il riquadro misurato sotto, gli occhi stanno nella parte che resta libera', () => {
+    const screen = { width: 667, height: 290, wide: 55, below: 170 };
+    const eyes = onScreen(frame(HEADS[0]!, 0, screen), 667 / 290, [
+      HEADS[0]![0],
+      HEADS[0]![1] + EYES,
+      HEADS[0]![2],
+    ]);
+    // In pixel dall'alto: sopra il riquadro, che comincia a 120.
+    expect(((1 - eyes.y) / 2) * 290).toBeLessThan(90);
+    expect(eyes.x).toBeCloseTo(0, 4);
+  });
+
   it('dal petto in su: la vita resta fuori', () => {
     const [head] = HEADS as [Vec3];
     const shot = frame(head, 0, SCREENS[1]!);
