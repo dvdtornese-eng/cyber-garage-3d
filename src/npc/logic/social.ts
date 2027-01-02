@@ -58,19 +58,6 @@ export function cheerFor(has: (key: string) => boolean, npcId: string, activityI
   return has(own) ? own : has(general) ? general : null;
 }
 
-/** Quanto parla uno prima che tocchi all'altro, in secondi. */
-export const TURN_SECONDS = 3.8;
-
-/**
- * Due che chiacchierano parlano a turno, mai insieme: vero quando tocca ad `a`. Dipende solo dalla coppia e
- * dall'orologio, quindi tutti e due rispondono in modo coerente.
- */
-export function hasTurn(a: string, b: string, now: number): boolean {
-  const first = a < b;
-  const offset = (a.length + b.length) % 2;
-  return (Math.floor(now / TURN_SECONDS) + offset) % 2 === (first ? 0 : 1);
-}
-
 /** Per quanto dura una battuta detta al giocatore, a occhio, dalla sua lunghezza. */
 export const speakingSeconds = (text: string): number => Math.min(9, Math.max(1.8, 0.8 + text.length / 15));
 

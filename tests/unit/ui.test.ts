@@ -85,7 +85,7 @@ describe('posizione di etichette e fumetti', () => {
 });
 
 describe('quando si vede un fumetto', () => {
-  const near = { inView: true, distance: 3, above: false, prompted: false };
+  const near = { inView: true, distance: 3, above: false, prompted: false, talking: false };
 
   it('chi è inquadrato e vicino si legge', () => {
     expect(showsBubble(near)).toBe(true);
@@ -99,6 +99,11 @@ describe('quando si vede un fumetto', () => {
 
   it('con il cartellino «Premi E» resta solo il cartellino', () => {
     expect(showsBubble({ ...near, prompted: true })).toBe(false);
+  });
+
+  it('una battuta di conversazione fra persone resta anche col cartellino «Premi E»', () => {
+    expect(showsBubble({ ...near, prompted: true, talking: true })).toBe(true);
+    expect(showsBubble({ ...near, prompted: true, talking: true, distance: BUBBLE_RANGE + 0.1 })).toBe(false);
   });
 });
 

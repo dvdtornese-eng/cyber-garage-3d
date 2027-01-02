@@ -19,7 +19,7 @@ import {
   type Mood,
   type Repertoire,
 } from '../../src/npc/logic/repertoire';
-import { RUSH, TURN_SECONDS, hasTurn, rushing, speakingSeconds } from '../../src/npc/logic/social';
+import { RUSH, rushing, speakingSeconds } from '../../src/npc/logic/social';
 import { loadModel } from './glb';
 
 const STEP = 1 / 20;
@@ -107,12 +107,6 @@ describe('mai due volte di fila lo stesso gesto', () => {
 });
 
 describe('chiacchiere e corse', () => {
-  it('in una coppia parla uno alla volta, e tocca a tutti e due', () => {
-    for (let now = 0; now < 40; now += 0.5)
-      expect(hasTurn('miro', 'amal', now)).not.toBe(hasTurn('amal', 'miro', now));
-    expect(hasTurn('ada', 'teo', 0)).not.toBe(hasTurn('ada', 'teo', TURN_SECONDS));
-  });
-
   it('una battuta lunga dura di più, ma non all’infinito', () => {
     expect(speakingSeconds('Ciao.')).toBeLessThan(speakingSeconds('Ciao! '.repeat(10)));
     expect(speakingSeconds('a'.repeat(1000))).toBeLessThanOrEqual(9);
