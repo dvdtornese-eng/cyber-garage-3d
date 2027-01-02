@@ -19,6 +19,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CUT_HEIGHT, type PlacedRoom } from '../../contracts';
 import { wallSpans } from '../../content/join-rooms';
 import { withBakedLight } from '../../rendering/baked';
+import { isPhone } from '../../rendering/device';
+import { capTexture, PHONE_LIGHTMAP_SIDE } from '../../rendering/phone-textures';
 import { withSurfaces } from '../../rendering/surfaces';
 import { windowGlass } from '../../rendering/glass';
 import { lowFirst, type LowFirst } from './low-first';
@@ -103,6 +105,7 @@ export async function bakedRoom(
       await createImageBitmap(sheet.image, half),
     );
   }
+  if (isPhone()) await capTexture(sheet, PHONE_LIGHTMAP_SIDE);
   sheet.flipY = false;
   sheet.channel = 1;
   sheet.anisotropy = 4;
