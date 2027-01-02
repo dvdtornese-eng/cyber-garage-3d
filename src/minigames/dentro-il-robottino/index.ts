@@ -240,7 +240,11 @@ const create: ShellFactory = (context) => {
     finish({
       won: true,
       score: game.wasted,
-      line: game.wasted ? t('mg-bot.won', { n: game.wasted }) : t('mg-bot.won.clean'),
+      // Un livello sì e uno no, una cosa vera in una riga.
+      line: [
+        game.wasted ? t('mg-bot.won', { n: game.wasted }) : t('mg-bot.won.clean'),
+        ...(level % 2 === 0 ? [t(`mg-bot.fact.${level / 2}`)] : []),
+      ].join(' '),
     });
   }
 

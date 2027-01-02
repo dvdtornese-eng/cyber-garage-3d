@@ -741,8 +741,10 @@ export function createScene(context: ShellContext, services: readonly Service[],
       board.position.set(...where(area.x, area.y, -50));
       board.scale.set(area.w * px(), area.h * px(), 20 * u);
       skin.repeat.set(area.w / 220, area.h / 220);
-      label.position.set(...where(area.x, area.y + area.h / 2 - 13 * next.unit, -36));
-      // La targa sta fra i due sportelli in basso.
+      // La targa sta nell'angolo in alto a sinistra, dove non arriva nessuno sportello.
+      label.position.set(
+        ...where(area.x - area.w / 2 + 100 * next.unit, area.y - area.h / 2 + 15 * next.unit, -36),
+      );
       label.scale.setScalar(u * 0.7);
       screws.count = 0;
       for (const x of [-1, 1])
