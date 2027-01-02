@@ -22,10 +22,8 @@ export default {
   'mg-span.done': 'Regge!',
   'mg-span.line.1': 'Il bastoncino storto porta il peso fino al muro: la strada non deve più piegarsi.',
   'mg-span.line.2': 'Il triangolo non si deforma: per questo è in tutti i ponti e in tutte le gru.',
-  'mg-span.line.3':
-    'Senza appigli ai lati, i triangoli in fila fanno una trave sola, lunga quanto il ponte.',
+  'mg-span.line.3': 'Senza appigli ai lati, i triangoli in fila fanno una trave sola, lunga quanto il ponte.',
   'mg-span.line.4': 'Anche da sopra si regge: la strada resta appesa e la barca passa.',
-  'mg-span.line.5':
-    'Da un lato spinge il muro, dall’altro fa tutto la trave: ogni ponte usa ciò che trova.',
+  'mg-span.line.5': 'Da un lato spinge il muro, dall’altro fa tutto la trave: ogni ponte usa ciò che trova.',
   'mg-span.line.6': 'Più il ponte è lungo, più conta la sua altezza, non quanto materiale ci metti.',
 };
