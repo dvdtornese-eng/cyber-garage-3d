@@ -39,6 +39,15 @@ export default {
     ...[BATTERIES, METER_BENCH, TOWN, GARDEN].map(box),
     { kind: 'circle' as const, center: [FLYWHEEL.x, FLYWHEEL.z] as const, radius: FLYWHEEL.radius },
   ],
-  interactables: [],
+  interactables: [
+    {
+      id: 'flywheel',
+      labelKey: 'station.flywheel',
+      position: STATIONS.flywheel,
+      radius: 0.9,
+      availability: 'ready',
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'la-spinta-giusta' }],
+    },
+  ],
   npcIds: [],
 } satisfies RoomDefinition;
