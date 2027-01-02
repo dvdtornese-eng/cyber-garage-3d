@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createPuzzle,
+  oneMove,
   crossingsOf,
   LEVELS,
   move,
@@ -39,6 +40,10 @@ describe('Sbroglia i cavi', () => {
       }
       expect(total(crossingsOf(puzzle.sockets, at, puzzle.cables)), `seme ${seed}`).toBe(0);
     }
+  });
+
+  it('al primo livello una mossa sola non basta mai', () => {
+    for (let seed = 0; seed < 300; seed++) expect(oneMove(createPuzzle(0, seed)), `seme ${seed}`).toBe(false);
   });
 
   it('lo stesso seme dà la stessa partita', () => {

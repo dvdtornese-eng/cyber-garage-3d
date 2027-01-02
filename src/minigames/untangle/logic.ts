@@ -154,6 +154,27 @@ function shuffled<T>(items: readonly T[], random: () => number): T[] {
     .map((entry) => entry.item);
 }
 
+/** Vero se basta spostare uno spinotto: un quadro così non è un quadro. */
+export function oneMove({ sockets, cables, start }: Puzzle): boolean {
+  return start.some((_, plug) =>
+    sockets.some(
+      (_, socket) =>
+        !start.includes(socket) && total(crossingsOf(sockets, move(start, plug, socket), cables)) === 0,
+    ),
+  );
+}
+
+function guided(puzzle: Puzzle): boolean {
+  let at: readonly number[] = puzzle.start;
+  for (let moves = 0; moves < 6; moves++) {
+    const tip = suggest(puzzle, at);
+    if (!tip) break;
+    if (at.includes(tip.socket)) return false;
+    at = move(at, tip.plug, tip.socket);
+  }
+  return total(crossingsOf(puzzle.sockets, at, puzzle.cables)) === 0;
+}
+
 function tryPuzzle(rules: UntangleLevel, random: () => number): Puzzle | null {
   const sockets = rows(rules.sockets, random);
   const places = sockets.map((_, i) => i);
@@ -180,8 +201,10 @@ function tryPuzzle(rules: UntangleLevel, random: () => number): Puzzle | null {
   if (cables.length !== rules.cables) return null;
   for (let attempt = 0; attempt < 200; attempt++) {
     const start = shuffled(places, random).slice(0, rules.plugs);
-    if (total(crossingsOf(sockets, start, cables)) >= rules.crossings)
-      return { sockets, cables, solution, start };
+    const puzzle = { sockets, cables, solution, start };
+    if (total(crossingsOf(sockets, start, cables)) < rules.crossings || oneMove(puzzle)) continue;
+    // Il primo livello deve anche potersi vincere seguendo il consiglio.
+    if (rules !== LEVELS[0] || guided(puzzle)) return puzzle;
   }
   return null;
 }

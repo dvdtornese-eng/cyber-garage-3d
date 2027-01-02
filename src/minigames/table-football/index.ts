@@ -124,6 +124,13 @@ const create: ShellFactory = (context) => {
     else if (happened === 'goal-mine' || happened === 'goal-theirs') {
       context.tone(happened === 'goal-mine' ? 520 : 260, 0.25);
       showScore();
+      // Un gol si festeggia per un secondo, in grande.
+      const cheer = make('p', happened === 'goal-mine' ? 'tf-goal' : 'tf-goal tf-goal-theirs');
+      cheer.setAttribute('aria-hidden', 'true');
+      cheer.textContent = context.t('mg.football.cheer');
+      cheer.addEventListener('animationend', () => cheer.remove());
+      context.host.querySelector('.tf-goal')?.remove();
+      context.host.append(cheer);
       context.hint(
         context.t(`mg.football.${happened}`, { mine: match.goals[0], theirs: match.goals[1], name }),
       );
