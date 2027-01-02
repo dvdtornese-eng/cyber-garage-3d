@@ -16,6 +16,8 @@ export interface ShellContext extends MinigameContext {
   musicVolume(): number;
   /** Per le scene 3D: la tela del gioco (per i raggi del mouse), la qualità e i riflessi. */
   canvas: HTMLCanvasElement;
+  /** Il riquadro libero sulla tela (niente barre né scritte del guscio), in pixel dall'angolo della tela. */
+  free(): Readonly<{ left: number; top: number; right: number; bottom: number }>;
   quality: QualityProfile;
   environment(name: EnvironmentName): Texture;
 }
