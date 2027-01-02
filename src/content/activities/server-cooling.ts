@@ -1,8 +1,8 @@
 import type { ActivityDefinition } from '../../contracts';
 
 export default {
-  id: 'server-cooling',
   stationId: 'dischi-armadio',
+  id: 'server-cooling',
   version: 1,
   subject: 'servers',
   titleKey: 'macchine-che-non-dormono.server-cooling.title',
@@ -11,7 +11,7 @@ export default {
   minutes: 5,
   simulationId: 'decide',
   setup: {
-    look: 'hook',
+    look: 'airflow',
     mood: 'start',
     readings: [
       {

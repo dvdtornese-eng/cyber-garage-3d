@@ -1,8 +1,8 @@
 import type { ActivityDefinition } from '../../contracts';
 
 export default {
-  id: 'radio-far-voice',
   stationId: 'dish',
+  id: 'radio-far-voice',
   version: 1,
   kind: 'trial',
   subject: 'radio',
@@ -12,7 +12,7 @@ export default {
   minutes: 6,
   simulationId: 'decide',
   setup: {
-    look: 'photo',
+    look: 'reception',
     mood: 'start',
     readings: [
       {

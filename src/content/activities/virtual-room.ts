@@ -1,8 +1,8 @@
 import type { ActivityDefinition } from '../../contracts';
 
 export default {
-  id: 'virtual-room',
   stationId: 'vr-ring',
+  id: 'virtual-room',
   version: 1,
   kind: 'trial',
   subject: 'virtual',
@@ -12,7 +12,7 @@ export default {
   minutes: 6,
   simulationId: 'decide',
   setup: {
-    look: 'holiday',
+    look: 'guests',
     mood: 'start',
     readings: [
       {

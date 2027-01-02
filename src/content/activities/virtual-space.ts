@@ -1,8 +1,8 @@
 import type { ActivityDefinition } from '../../contracts';
 
 export default {
-  id: 'virtual-space',
   stationId: 'visore-appeso',
+  id: 'virtual-space',
   version: 1,
   subject: 'virtual',
   titleKey: 'mondi-che-stanno-in-piedi.virtual-space.title',
@@ -19,19 +19,19 @@ export default {
       },
       {
         id: 'durante',
-        picture: 'person',
+        picture: 'headset',
         nameKey: 'mondi-che-stanno-in-piedi.virtual-space.bin.durante',
       },
       {
         id: 'mai',
-        picture: 'bin',
+        picture: 'cross',
         nameKey: 'mondi-che-stanno-in-piedi.virtual-space.bin.mai',
       },
     ],
     items: [
       {
         id: 'sedia',
-        picture: 'mug',
+        picture: 'chair',
         bin: 'prima',
         look: 'card',
         color: '#37a86a',
@@ -40,7 +40,7 @@ export default {
       },
       {
         id: 'bordo',
-        picture: 'links',
+        picture: 'border',
         bin: 'prima',
         look: 'card',
         color: '#37a86a',
@@ -49,7 +49,7 @@ export default {
       },
       {
         id: 'dentro',
-        picture: 'shield',
+        picture: 'inside',
         bin: 'durante',
         look: 'card',
         color: '#3f7fd1',
@@ -58,7 +58,7 @@ export default {
       },
       {
         id: 'pausa',
-        picture: 'hourglass',
+        picture: 'pause',
         bin: 'durante',
         look: 'card',
         color: '#3f7fd1',
@@ -67,7 +67,7 @@ export default {
       },
       {
         id: 'tavolo',
-        picture: 'sheet',
+        picture: 'table',
         bin: 'mai',
         look: 'card',
         color: '#d1543f',
@@ -76,7 +76,7 @@ export default {
       },
       {
         id: 'scale',
-        picture: 'photo',
+        picture: 'stairs',
         bin: 'mai',
         look: 'card',
         color: '#d1543f',

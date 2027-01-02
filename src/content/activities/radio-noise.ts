@@ -1,8 +1,8 @@
 import type { ActivityDefinition } from '../../contracts';
 
 export default {
-  id: 'radio-noise',
   stationId: 'key-booth',
+  id: 'radio-noise',
   version: 1,
   subject: 'radio',
   titleKey: 'un-messaggio-nell-aria.radio-noise.title',
@@ -14,24 +14,24 @@ export default {
     bins: [
       {
         id: 'aiuta',
-        picture: 'shield',
+        picture: 'plus',
         nameKey: 'un-messaggio-nell-aria.radio-noise.bin.aiuta',
       },
       {
         id: 'disturba',
-        picture: 'bolt',
+        picture: 'noise',
         nameKey: 'un-messaggio-nell-aria.radio-noise.bin.disturba',
       },
       {
         id: 'niente',
-        picture: 'bin',
+        picture: 'equal',
         nameKey: 'un-messaggio-nell-aria.radio-noise.bin.niente',
       },
     ],
     items: [
       {
         id: 'alto',
-        picture: 'links',
+        picture: 'antenna',
         bin: 'aiuta',
         look: 'card',
         color: '#37a86a',
@@ -40,7 +40,7 @@ export default {
       },
       {
         id: 'vicini',
-        picture: 'person',
+        picture: 'near',
         bin: 'aiuta',
         look: 'card',
         color: '#37a86a',
@@ -49,7 +49,7 @@ export default {
       },
       {
         id: 'forno',
-        picture: 'bolt',
+        picture: 'microwave',
         bin: 'disturba',
         look: 'card',
         color: '#d1543f',
@@ -58,7 +58,7 @@ export default {
       },
       {
         id: 'muro',
-        picture: 'shield',
+        picture: 'wall',
         bin: 'disturba',
         look: 'card',
         color: '#d1543f',
@@ -67,7 +67,7 @@ export default {
       },
       {
         id: 'colore',
-        picture: 'photo',
+        picture: 'brush',
         bin: 'niente',
         look: 'card',
         color: '#e0a82e',
@@ -76,7 +76,7 @@ export default {
       },
       {
         id: 'adesivo',
-        picture: 'file',
+        picture: 'sticker',
         bin: 'niente',
         look: 'card',
         color: '#e0a82e',

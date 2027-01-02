@@ -1,8 +1,8 @@
 import type { ActivityDefinition } from '../../contracts';
 
 export default {
-  id: 'radio-channel',
   stationId: 'antenna-rack',
+  id: 'radio-channel',
   version: 1,
   subject: 'radio',
   titleKey: 'un-messaggio-nell-aria.radio-channel.title',
@@ -11,7 +11,7 @@ export default {
   minutes: 5,
   simulationId: 'decide',
   setup: {
-    look: 'drawer',
+    look: 'channels',
     mood: 'start',
     readings: [
       {

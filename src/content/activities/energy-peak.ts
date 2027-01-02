@@ -1,8 +1,8 @@
 import type { ActivityDefinition } from '../../contracts';
 
 export default {
-  id: 'energy-peak',
   stationId: 'town',
+  id: 'energy-peak',
   version: 1,
   subject: 'energy',
   titleKey: 'da-dove-arriva-la-corrente.energy-peak.title',
@@ -11,7 +11,7 @@ export default {
   minutes: 5,
   simulationId: 'decide',
   setup: {
-    look: 'plan',
+    look: 'washing',
     mood: 'start',
     readings: [
       {
