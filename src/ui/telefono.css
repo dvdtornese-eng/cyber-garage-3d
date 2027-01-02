@@ -45,3 +45,27 @@
     cursor: pointer;
   }
 }
+
+/* Sul telefono il dialogo non ha una barra col nome sopra il viso: resta solo «Chiudi», piccolo, in alto a destra. */
+@media (pointer: coarse) {
+  /* Senza la barra nel flusso, il corpo occupa tutta la finestra. */
+  .experience[open]:has(.cg-dialogue) {
+    grid-template-rows: 1fr;
+  }
+  .experience:has(.cg-dialogue) > header {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 3;
+    padding: 0.3rem;
+    background: transparent;
+    border-bottom: 0;
+  }
+  .experience:has(.cg-dialogue) > header h2 {
+    display: none;
+  }
+  .experience:has(.cg-dialogue) > header button {
+    min-height: 36px;
+    padding: 0.2rem 0.7rem;
+  }
+}

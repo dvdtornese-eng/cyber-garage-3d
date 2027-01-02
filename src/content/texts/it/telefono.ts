@@ -11,4 +11,13 @@ export default {
   'telefono.overview.hint': 'Tocca dove vuoi andare. Trascina per spostarti.',
   'telefono.overview.back': 'Torna a camminare',
   'telefono.dialogue.keys': 'Tocca la risposta che vuoi.',
+  // Nomi corti delle stanze sulla mappa dall'alto: uno per riquadro.
+  'telefono.room.garage.hangar': 'Officina',
+  'telefono.room.garage.electronics': 'Elettronica',
+  'telefono.room.garage.ideas': 'Idee',
+  'telefono.room.garage.robotics': 'Robotica',
+  'telefono.room.garage.network': 'Reti',
+  'telefono.room.garage.printing': 'Stampa',
+  'telefono.room.garage.drones': 'Droni',
+  'telefono.room.garage.break': 'Pausa',
 };

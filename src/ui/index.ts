@@ -8,7 +8,7 @@ import { el, icon } from './dom';
 import { createJournal } from './journal/view';
 import { drawLegend, drawPlan, type Plan } from './minimap';
 import { avoid, placeAbove, showsBubble, type Box } from './place';
-import { isTouchScreen, touchKey, turnHint } from './telefono';
+import { isTouchScreen, touchKey, touchRoom, turnHint } from './telefono';
 import { createQueue, readingSeconds, type Notice } from './queue';
 import './tema.css';
 import './theme.css';
@@ -201,6 +201,7 @@ function createHud(game: GameContext) {
   let big: Plan | null = null;
   let mapReturn: HTMLElement | null = null;
   let above = false;
+  let overviewOpen = false;
   let roomTags: {
     element: HTMLElement;
     target: { kind: 'room'; id: Id };
@@ -264,6 +265,7 @@ function createHud(game: GameContext) {
   });
   game.events.on('overview:changed', ({ open }) => {
     above = open;
+    overviewOpen = open;
     overviewBar.hidden = roomLayer.hidden = !open;
     keys.hidden = open;
     mapButton.hidden = open || !area;
@@ -323,7 +325,8 @@ function createHud(game: GameContext) {
   const focus = (interactableId: Id | null, npcId: Id | null) => {
     const station = area?.interactables.find((item) => item.id === interactableId) ?? null;
     const npc = npcId === null ? null : (game.content.npcs.get(npcId) ?? null);
-    prompted = station !== null || npc !== null;
+    // Dall'alto, sul telefono, il cartellino non si mostra: la mappa è per scegliere dove andare.
+    prompted = (station !== null || npc !== null) && !(touch && overviewOpen);
     prompt.hidden = !prompted;
     if (!prompted) return;
     const open = !station || (station.availability === 'ready' && game.meets(station.requires));
@@ -417,7 +420,7 @@ function createHud(game: GameContext) {
     mapButton.title = label;
     mapButton.setAttribute('aria-label', label);
     roomTags = (definition.rooms ?? []).map((room) => ({
-      element: el('span', 'cg-room-name', t(room.nameKey)),
+      element: el('span', 'cg-room-name', t(touchRoom(room.nameKey, touch))),
       target: { kind: 'room', id: room.id },
       box: { x: 0, y: 0, width: 0, height: 0 },
       at: { x: NaN, y: NaN },

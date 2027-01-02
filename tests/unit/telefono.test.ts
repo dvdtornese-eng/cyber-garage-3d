@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TextKey } from '../../src/contracts/common';
 import { content } from '../../src/content';
-import { touchKey } from '../../src/ui/telefono';
+import { touchKey, touchRoom } from '../../src/ui/telefono';
 
 describe('il telefono', () => {
   it('sul telefono il cartellino dice di toccare, sul computer resta «Premi E»', () => {
@@ -34,5 +34,15 @@ describe('il telefono', () => {
       expect(text, key).not.toMatch(/\(M\)|tasto|Clicca|rotella|Premi/);
     }
     expect(content.texts.get('telefono.turn')).toBeTruthy();
+  });
+
+  it('sulla mappa dall’alto il telefono usa i nomi corti delle stanze, il computer quelli interi', () => {
+    for (const key of ['room.garage.electronics', 'room.garage.ideas', 'room.garage.break']) {
+      const short = touchRoom(key, true);
+      expect(short, key).toBe(`telefono.${key}`);
+      expect(content.texts.get(short), key).toBeTruthy();
+      expect(touchRoom(key, false), key).toBe(key);
+    }
+    expect(touchRoom('area.garage', true)).toBe('area.garage');
   });
 });

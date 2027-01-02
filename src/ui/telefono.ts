@@ -30,6 +30,14 @@ export function touchKey(key: TextKey, touch: boolean): TextKey {
   return key;
 }
 
+/**
+ * Il nome di una stanza sulla mappa dall'alto: sul telefono c'è spazio per una parola sola, quindi ha una scritta corta.
+ * Sul computer resta il nome intero.
+ */
+export function touchRoom(nameKey: string, touch: boolean): TextKey {
+  return touch && nameKey.startsWith('room.') ? (`telefono.${nameKey}` as TextKey) : nameKey;
+}
+
 /** L'avviso per il telefono in verticale: si vede solo con lo schermo al tocco girato in ritratto (CSS). */
 export function turnHint(message: string): HTMLElement {
   const hint = el('div', 'cg-turn');
