@@ -126,6 +126,8 @@ const create: ShellFactory = (context) => {
     if (won) {
       const n = game.delivered;
       line = t(n > 1 ? 'won' : n ? 'won-one' : 'won-none', { n });
+      // Un livello sì e uno no, una cosa vera in una riga.
+      if (context.level % 2 === 0) line += ` ${t(`fact.${context.level / 2}`)}`;
     } else {
       const at = worst(game);
       const where = at.row === 0 ? 'top' : at.row === rows - 1 ? 'bottom' : `row${at.row + 1}`;

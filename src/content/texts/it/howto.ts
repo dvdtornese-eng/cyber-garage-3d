@@ -308,7 +308,7 @@ export default {
   'how.la-strada-libera.key2': 'scegli lo scambio',
   'how.la-strada-libera.key3': 'giralo',
   'how.la-strada-libera.key4': 'più lento: via',
-  'how.la-strada-libera.now': 'Qual è il prossimo scambio sulla sua strada?',
+  'how.la-strada-libera.now': 'Gira la leva davanti alla capsula.',
   'how.la-strada-libera.stuck': 'Guarda la capsula più avanti, non quella più vicina a te.',
   'how.la-strada-libera.new2': 'Più strade: gli arrivi sono tre.',
   'how.la-strada-libera.new3': 'Quelle con la striscia corrono di più.',
@@ -482,7 +482,7 @@ export default {
   'how.tieni-acceso-il-garage.key3': 'scegli lo sportello',
   'how.tieni-acceso-il-garage.key4': 'mettila lì',
   'how.tieni-acceso-il-garage.key5': 'abbassa la leva',
-  'how.tieni-acceso-il-garage.now': 'Quale servizio verrà colpito?',
+  'how.tieni-acceso-il-garage.now': 'Metti lo Scudo sullo sportello dove arriva l’attacco.',
   'how.tieni-acceso-il-garage.stuck':
     'Se le mosse non bastano, scegli quello che puoi riaccendere più in fretta.',
   'how.tieni-acceso-il-garage.new2': 'Arriva l’esca: l’infezione passa al vicino a destra.',
