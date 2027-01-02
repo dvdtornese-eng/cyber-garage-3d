@@ -29,5 +29,9 @@ export default {
     'crouch-walk',
     'crouch-down',
     'crouch-up',
+    'sit-down',
+    'stand-up',
+    'turn-left',
+    'turn-right',
   ],
 } satisfies ModelDefinition;

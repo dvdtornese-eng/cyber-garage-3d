@@ -168,7 +168,11 @@ MOVIMENTI = {
     "jump-start": "jump-start", "jump-air": "jump-air", "jump-land": "jump-land",
     "crouch-idle": "crouch-idle", "crouch-walk": "crouch-walk",
     "crouch-down": None, "crouch-up": None,  # passaggi fra idle e crouch-idle, calcolati qui
+    "sit-down": "sitting-enter", "stand-up": "sitting-exit", "turn-left": "turn-left-90", "turn-right": "turn-right-90",
 }
+# Passaggi: da quale posa partono e a quale arrivano, così si incatenano senza scatti. Il corpo resta sul posto:
+# nelle girate la rotazione la dà il gioco.
+ESTREMI = {"sit-down": ("idle", "sit"), "stand-up": ("sit", "idle"), "turn-left": ("idle", "idle"), "turn-right": ("idle", "idle")}
 SEDUTI = {"sit", "sit-talk", "sit-work"}
 BACINO_INDIETRO, BACINO_ALTO = 0.30, 0.55  # posti a sedere: stessi per tutti
 FERMI = {"idle", "talk", "work", "interact", "wave", "cheer", "drink"}
@@ -178,7 +182,7 @@ PUNTE = 7  # gradi verso fuori dei piedi da fermi
 PIANO = 0.9  # altezza dei banchi delle stanze
 MANI_AVANTI = 0.43  # da chi lavora (che sta a 0,38 m dal bordo) ai polsi
 TAGLIO = {"wave": (0.12, 0.72), "jump-start": (0.0, 0.18), "jump-land": (0.0, 0.62)}  # parte utile della clip
-DURATA = {"jump-start": 0.28, "jump-land": 0.50}  # secondi
+DURATA = {"jump-start": 0.28, "jump-land": 0.50, "sit-down": 1.2, "stand-up": 1.0, "turn-left": 0.8, "turn-right": 0.8}  # secondi
 PASSO = {"walk": 1.4, "run": 4.3, "crouch-walk": 0.7}  # metri al secondo a timeScale 1
 APPOGGIO = {"walk": 0.6, "run": 0.36, "crouch-walk": 0.65}  # parte del ciclo con il piede a terra
 # sguardo: (quando nella clip, gradi di lato, gradi in su); parte e torna al centro, a scatti brevi
@@ -332,6 +336,27 @@ def ginocchio(anca, caviglia, coscia, gamba):
     return anca + u * (coscia * coseno) + v * (coscia * (1 - coseno ** 2) ** 0.5)
 
 
+def cucire(basi_clip, parte, arriva, quota=0.25):
+    """Il primo e l'ultimo quarto del passaggio sfumano nella posa di partenza e in quella di arrivo."""
+    liscio = lambda t: t * t * (3 - 2 * t)
+    da = basi_clip[0]["pelvis"].to_translation()
+    a = basi_clip[-1]["pelvis"].to_translation()
+    scarto0, scarto1 = parte["pelvis"][1] - da, arriva["pelvis"][1] - a
+    for i, basi in enumerate(basi_clip):
+        t = i / (len(basi_clip) - 1)
+        for b, M in basi.items():
+            if b not in parte:
+                continue
+            q, dove = M.to_quaternion(), M.to_translation()
+            if t < quota:
+                q = parte[b][0].slerp(q, liscio(t / quota))
+            elif t > 1 - quota:
+                q = q.slerp(arriva[b][0], liscio((t - 1 + quota) / quota))
+            if b == "pelvis":
+                dove += scarto0.lerp(scarto1, liscio(t))
+            basi[b] = Matrix.Translation(dove) @ q.to_matrix().to_4x4()
+
+
 def porta(arm, cartella, quali, femmina=False, braccia=0.0, gambe=0.0, scelte=None, passo=None):
     """Porta le clip sull'armatura. `braccia`: gradi per avvicinare (>0) le braccia ai fianchi nelle pose in piedi.
     Nelle clip da fermi le gambe tornano quasi affiancate: quelle di origine stanno in mezzo affondo."""
@@ -349,7 +374,7 @@ def porta(arm, cartella, quali, femmina=False, braccia=0.0, gambe=0.0, scelte=No
     testa = lambda a, n: a.matrix_world @ a.data.bones[n].head_local
     fatte = []
     prime = {}  # primo fotogramma delle clip da cui nascono i passaggi
-    for mio in sorted(quali, key=lambda n: MOVIMENTI[n] is None):
+    for mio in sorted(dict.fromkeys(quali), key=lambda n: MOVIMENTI[n] is None or n in ESTREMI):  # i passaggi per ultimi
         if MOVIMENTI[mio] is None:
             a, b = ("idle", "crouch-idle") if mio == "crouch-down" else ("crouch-idle", "idle")
             fps = bpy.context.scene.render.fps
@@ -419,6 +444,14 @@ def porta(arm, cartella, quali, femmina=False, braccia=0.0, gambe=0.0, scelte=No
             D = {b: _rot(src.matrix_world @ src.pose.bones[S(b)].matrix) @ rs[b].inverted() for b in rs}
             P = src.matrix_world @ src.pose.bones[S("pelvis")].head
             campioni.append((D, pt0 + (P - ps0) * scala))
+        if mio.startswith("turn-"):  # si toglie la girata, un poco a ogni fotogramma
+            davanti = [D["pelvis"] @ Vector((0, -1, 0)) for D, _ in campioni]
+            totale = math.atan2(davanti[-1].x, -davanti[-1].y) - math.atan2(davanti[0].x, -davanti[0].y)
+            totale = math.atan2(math.sin(totale), math.cos(totale))
+            perno = campioni[0][1].copy()
+            for i, (D, p) in enumerate(campioni):
+                G = Matrix.Rotation(-totale * i / (len(campioni) - 1), 3, "Z")
+                campioni[i] = ({b: G @ R for b, R in D.items()}, perno + G @ (p - perno))
         if mio in SEDUTI:
             media = sum((p for _, p in campioni), Vector()) / len(campioni)
             sposta = Vector((-media.x, BACINO_INDIETRO - media.y, BACINO_ALTO - media.z))
@@ -503,6 +536,8 @@ def porta(arm, cartella, quali, femmina=False, braccia=0.0, gambe=0.0, scelte=No
             mani_sopra(arm, ossa, rest, pose, basi_clip)
         if mio == "work":
             mani_sul_piano(arm, ossa, rest, pose, basi_clip)
+        if mio in ESTREMI:
+            cucire(basi_clip, *(prime[n] for n in ESTREMI[mio]))
         ritmo = 1.0
         fps = bpy.context.scene.render.fps
         if mio in PASSO:
@@ -534,7 +569,7 @@ def porta(arm, cartella, quali, femmina=False, braccia=0.0, gambe=0.0, scelte=No
                 if b == "pelvis":
                     pb.location = basi[b].to_translation()
                     pb.keyframe_insert("location", frame=f * ritmo)
-                if f == 0 and mio in ("idle", "crouch-idle"):
+                if f == 0 and mio in ("idle", "crouch-idle", "sit"):
                     prime.setdefault(mio, {})[b] = (q.copy(), basi[b].to_translation() if b == "pelvis" else None)
         quanti = (len(basi_clip) - 1) * ritmo
         if mio in BATTITO and quanti > fps:
