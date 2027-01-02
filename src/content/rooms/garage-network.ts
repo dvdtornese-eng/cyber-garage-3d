@@ -66,7 +66,10 @@ export default {
       labelHeight: 1.6,
       highlightNode: 'network-bench',
       availability: 'ready',
-      actions: [{ labelKey: 'net.open', kind: 'activity', activityId: 'network-safety' }],
+      actions: [
+        { labelKey: 'net.open', kind: 'activity', activityId: 'network-safety' },
+        { labelKey: 'mg.combo.open', kind: 'play', minigameId: 'la-combinazione' },
+      ],
     },
     {
       // Davanti alla plancia: qualcuno bussa.
@@ -77,7 +80,10 @@ export default {
       labelHeight: 1.7,
       availability: 'ready',
       secret: true,
-      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'chi-ha-bussato' }],
+      actions: [
+        { labelKey: 'action.play', kind: 'play', minigameId: 'chi-ha-bussato' },
+        { labelKey: 'mg-unseen.open', kind: 'play', minigameId: 'senza-farti-vedere' },
+      ],
     },
     {
       id: 'server-lights',

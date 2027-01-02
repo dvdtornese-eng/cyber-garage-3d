@@ -1,0 +1,176 @@
+/* La combinazione: i comandi stanno sopra la cassetta, le striscette d'ottone accanto. */
+.cb {
+  display: flex;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-readout);
+}
+.cb-lock {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.cb-lock > * {
+  position: absolute;
+  box-sizing: border-box;
+}
+/* Si legge il segno in mezzo: quelli sopra e sotto restano in ombra. */
+.cb-roll {
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: linear-gradient(
+    rgb(10 6 2 / 0.7),
+    rgb(10 6 2 / 0.35) 16%,
+    transparent 24% 76%,
+    rgb(10 6 2 / 0.35) 84%,
+    rgb(10 6 2 / 0.7)
+  );
+  cursor: grab;
+  touch-action: none;
+}
+.cb-roll.cb-on {
+  border-color: #b8ff3a;
+}
+.cb-lock .cb-turn {
+  min-height: 0;
+  padding: 0;
+}
+.cb-lock .cb-lever {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  border: 2px solid transparent;
+  background: transparent;
+  box-shadow: none;
+  color: #ffe9b0;
+  text-shadow: 0 1px 3px #000;
+}
+.cb-lock .cb-lever:focus-visible {
+  border-color: #b8ff3a;
+}
+.cb-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  width: clamp(10rem, 25%, 15rem);
+  min-height: 0;
+  --cb-s: 22px;
+}
+.cb-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem 0.4rem;
+  padding: 0.3rem;
+  border-radius: var(--radius-key);
+  background: var(--display);
+  color: var(--on-display);
+  font-size: 0.85rem;
+}
+.cb-drum {
+  display: inline-flex;
+  gap: 2px;
+}
+.cb-drum b {
+  min-width: 1.2em;
+  border: 1px solid #a98642;
+  border-radius: 3px;
+  background: linear-gradient(#1a1208, #56431f 50%, #1a1208);
+  color: #ffe9b0;
+  text-align: center;
+}
+.cb-tries {
+  flex-basis: 100%;
+  text-align: center;
+}
+.cb-strips {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+.cb-strips > li {
+  flex: none;
+}
+.cb-note {
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--radius-key);
+  background: rgb(10 12 8 / 0.82);
+  color: #f4f6ee;
+  font-size: 0.85rem;
+  text-align: center;
+}
+.cb-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  padding: 2px 6px;
+  border: 1px solid #6d5224;
+  border-radius: 4px;
+  background: linear-gradient(#ecd08c, #bd9246);
+  color: #2e1c06;
+}
+.cb-number {
+  min-width: 0.9em;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.cb-signs,
+.cb-marks,
+.cb-cell {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+.cb-cell {
+  gap: 3px;
+}
+.cb-marks {
+  padding-left: 4px;
+  border-left: 2px solid #6d5224;
+}
+.cb-figure {
+  width: var(--cb-s);
+  height: var(--cb-s);
+  fill: currentColor;
+}
+/* Su: alto e dritto. A metà: più corto e inclinato. Fermo: un trattino. */
+.cb-pin {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 9px;
+  height: var(--cb-s);
+}
+.cb-pin::before {
+  content: '';
+  width: 8px;
+  height: 3px;
+  border-radius: 3px;
+  background: currentColor;
+}
+.cb-pin[data-v='1']::before {
+  width: 4px;
+  height: 60%;
+  transform: translateY(-2px) rotate(35deg);
+}
+.cb-pin[data-v='2']::before {
+  width: 5px;
+  height: 100%;
+}
+@media (max-height: 560px), (max-width: 900px) {
+  .cb-side {
+    --cb-s: 18px;
+    width: 10.5rem;
+  }
+}

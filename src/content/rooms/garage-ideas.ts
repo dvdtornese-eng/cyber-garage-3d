@@ -81,7 +81,10 @@ export default {
     {
       ...soon('concept-wall', [-4.6, 0, 0], 1.9, 2),
       availability: 'ready',
-      actions: [{ labelKey: 'cmap.open', kind: 'activity', activityId: 'concept-map' }],
+      actions: [
+        { labelKey: 'cmap.open', kind: 'activity', activityId: 'concept-map' },
+        { labelKey: 'mg-conti.title', kind: 'play', minigameId: 'i-conti-non-tornano' },
+      ],
     },
     {
       ...soon('code-desk', [-1.7, 0, -5.1], 2, 1.7),

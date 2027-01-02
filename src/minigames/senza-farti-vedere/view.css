@@ -1,0 +1,62 @@
+/* La rete è nella scena: sopra restano i due pulsanti a destra, il conto in basso e il rapporto alla fine. */
+.mg-surface:has(.un-count) {
+  justify-content: flex-end;
+}
+.un-count {
+  align-self: center;
+  margin: 0;
+  padding: 0.35rem 0.8rem;
+  border-radius: 8px;
+  background: rgb(12 16 6 / 0.9);
+  color: #b8ff3a;
+  font-family: var(--font-mono);
+}
+.un-keys {
+  position: absolute;
+  top: 50%;
+  right: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 6.5rem;
+  translate: 0 -50%;
+  font-family: var(--font-title);
+}
+.un-keys[hidden],
+.un-keys [hidden] {
+  display: none;
+}
+.un-keys .cg-btn {
+  min-height: 44px;
+  font-size: 0.95rem;
+}
+.un-report {
+  position: absolute;
+  top: 0.5rem;
+  left: 50%;
+  width: max-content;
+  max-width: 90%;
+  margin: 0;
+  padding: 0.5rem 1.1rem;
+  translate: -50% 0;
+  border-radius: 8px;
+  background: #f3ecda;
+  color: #2b241c;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  list-style: none;
+  text-align: left;
+}
+.un-report[hidden] {
+  display: none;
+}
+.un-title {
+  font-weight: 800;
+}
+@media (pointer: coarse) and (max-height: 560px) {
+  .un-report {
+    top: 0.25rem;
+    padding: 0.25rem 0.7rem;
+    font-size: 0.8rem;
+  }
+}
