@@ -3,6 +3,7 @@
 import './board.css';
 import './vibe.css';
 import type { ExperienceInstance, GameContext, Id, SimAction, TextKey, ModelScope } from '../../contracts';
+import { touchKey } from '../../explorer/touch';
 import { createWorkspace } from '../../explorer/workspace';
 import {
   BLOCKS,
@@ -205,7 +206,7 @@ export function createVibe(
         if (!step) return null;
         return group(
           'cg-activity-self',
-          make('p', 'cg-activity-touch', t(`vibe.act.${step.actionTypes[0]}.how`)),
+          make('p', 'cg-activity-touch', t(touchKey(game, `vibe.act.${step.actionTypes[0]}.how`))),
         );
       },
       react(action, outcome) {

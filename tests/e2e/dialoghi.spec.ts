@@ -35,10 +35,8 @@ const outside = (page: Page, id: string) =>
     const panel = document.querySelector('.cg-dialogue')?.getBoundingClientRect();
     if (!panel) return ['il riquadro non c’è'];
     const top = document.querySelector('dialog header')?.getBoundingClientRect().bottom ?? 0;
-    // I robot hanno la testa più grande: arriva fin sotto il segno dei favori.
-    const mark = person.getObjectByName('favour-mark')!;
-    const robot = id === 'byte' || id === 'pixel';
-    const crown = robot ? person.position.y + mark.position.y - 0.17 - head.y : 0.28;
+    // I robot hanno la testa più grande.
+    const crown = id === 'byte' || id === 'pixel' ? 0.5 : 0.28;
     const out: string[] = [];
     for (const dx of [-0.1, 0.1])
       for (const dz of [-0.1, 0.1])
@@ -127,3 +125,26 @@ for (const area of ['campus', 'garage']) {
     expect(problems).toEqual([]);
   });
 }
+
+test('le risposte si scelgono con le frecce e con i numeri', async ({ page }) => {
+  await page.goto('/apps/cyber-garage-3d/?debug');
+  await page.getByRole('button', { name: 'Nuova partita' }).click();
+  await expect(page.getByText('Preparo l’ambiente…')).toBeHidden();
+  await page.evaluate(() => {
+    void (window as unknown as Handle).cyberGarage.open({ kind: 'talk', npcId: 'byte' });
+  });
+  const answers = page.locator('.cg-choices button');
+  // Si va avanti finché non c'è qualcosa da scegliere.
+  await expect(answers.first()).toBeFocused();
+  while ((await answers.count()) < 2) await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await expect(answers.nth(1)).toBeFocused();
+  await page.keyboard.press('Home');
+  await page.keyboard.press('ArrowUp');
+  await expect(answers.last()).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(answers.first()).toBeFocused();
+  const first = await answers.first().locator('span').last().innerText();
+  await page.keyboard.press('1');
+  await expect(page.locator('.cg-mine .cg-say')).toHaveText(first);
+});

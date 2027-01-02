@@ -31,8 +31,11 @@ const from = new Vector3();
 export interface Gaze {
   /** Prima di aggiornare il movimento. */
   restore(): void;
-  /** Dopo il movimento. `target`: dove guardare, o null per tornare al movimento. */
-  apply(delta: number, target: Readonly<Vector3> | null): void;
+  /**
+   * Dopo il movimento. `target`: dove guardare, o null per tornare al movimento. `down` e `left`: quanto un
+   * gesto muove la testa, che resta anche mentre si guarda qualcuno (un cenno di sì si vede lo stesso).
+   */
+  apply(delta: number, target: Readonly<Vector3> | null, down?: number, left?: number): void;
 }
 
 interface Part {
@@ -83,7 +86,7 @@ export function createGaze(root: Object3D): Gaze | null {
       for (const { bone, saved } of all) bone.quaternion.copy(saved);
       applied = false;
     },
-    apply(delta, target) {
+    apply(delta, target, down = 0, left = 0) {
       if (target) {
         if (!asked) since = 0;
         looked.copy(target);
@@ -109,8 +112,8 @@ export function createGaze(root: Object3D): Gaze | null {
       turned = fresh ? yawTo : toward(turned, yawTo, SPEED * delta);
       raised = fresh ? pitchTo : toward(raised, pitchTo, SPEED * delta);
       const nod = asked && since < NOD.seconds ? NOD.angle * Math.sin((Math.PI * since) / NOD.seconds) : 0;
-      const yaw = body + turned;
-      const pitch = raised - nod;
+      const yaw = body + turned + left;
+      const pitch = raised - nod - down;
       wanted.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
       if (neck) turn(neck, wanted, weight * NECK, Math.PI);
       turn(head, wanted, weight, Math.PI);

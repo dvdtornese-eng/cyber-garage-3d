@@ -3,13 +3,16 @@
 
 import './line.css';
 import { make } from '../shell/dom';
+import { keepInView } from '../../world/campus/stage';
 import type { ShellContext, ShellFactory } from '../shell/types';
 import type { Point } from './figures';
-import { canStart, clean, hand, lift, move, SMUDGES, startRun, steer, touch, worst } from './logic';
+import { canStart, clean, hand, lift, move, SMUDGES, startRun, steer, STEP, touch, worst } from './logic';
 import { createLineView } from './view';
 
 /** Secondi per guardare il disegno prima del risultato. */
 const REST = 1.5;
+/** Nella prova guidata, mentre si disegna, il cerchio va avanti di tanti centimetri sulla linea. */
+const LEAD = 1.8;
 const ARROWS: Record<string, readonly [number, number]> = {
   ArrowUp: [0, -1],
   ArrowDown: [0, 1],
@@ -31,15 +34,18 @@ const create: ShellFactory = (context: ShellContext) => {
   let byKeys = false;
 
   const blots = make('p');
-  const length = make('p');
   const hud = make('div', 'fp-hud');
-  hud.append(blots, length);
+  // Un contatore solo, e solo dove le sbavature contano.
+  if (!run.forgiving) hud.append(blots);
   host.append(hud);
-  context.hint(t('mg-filo.help'));
+  /** Col dito le istruzioni non parlano di tasti. */
+  const finger = matchMedia('(pointer: coarse)').matches;
+  context.hint(t(finger ? 'mg-filo.touch' : 'mg-filo.help'));
 
   function words(): void {
     blots.textContent = t('mg-filo.smudges', { n: Math.min(SMUDGES, run.smudges.length), of: SMUDGES });
-    length.textContent = t('mg-filo.clean', { n: clean(run) });
+    // Quanto si è fatto non si scrive: lo si vede sul foglio. Resta leggibile per le prove.
+    hud.dataset.clean = String(clean(run));
   }
 
   /** La punta va fino a `to` a piccoli passi, così un gesto veloce non salta pezzi di filo. */
@@ -116,6 +122,9 @@ const create: ShellFactory = (context: ShellContext) => {
   window.addEventListener('pointercancel', up);
   host.addEventListener('keydown', keyDown);
   host.addEventListener('keyup', keyUp);
+  // Col dito tenuto giù il telefono non deve aprire il suo menu.
+  const menu = (event: Event) => event.preventDefault();
+  host.addEventListener('contextmenu', menu);
   words();
   view.draw(run, show, 0);
 
@@ -144,7 +153,14 @@ const create: ShellFactory = (context: ShellContext) => {
 
   return {
     view,
+    spot(gesture) {
+      if (gesture !== 'hold' && gesture !== 'drag') return null;
+      // Finché la matita è alzata si indica da dove ripartire.
+      const ahead = show.down ? run.tip + Math.round(LEAD / STEP) : run.tip;
+      return view.at(run.wire[Math.min(run.wire.length - 1, ahead)]!);
+    },
     update(delta: number) {
+      keepInView(view.camera, context.canvas, host, view.subject, hud);
       if (show.down && byKeys && run.state === 'playing') advance(delta);
       view.draw(run, show, delta);
       if (over || run.state === 'playing') return;
@@ -163,6 +179,7 @@ const create: ShellFactory = (context: ShellContext) => {
       window.removeEventListener('pointercancel', up);
       host.removeEventListener('keydown', keyDown);
       host.removeEventListener('keyup', keyUp);
+      host.removeEventListener('contextmenu', menu);
       view.dispose();
     },
   };

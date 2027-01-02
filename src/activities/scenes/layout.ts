@@ -42,6 +42,31 @@ export function shiftRow(hole: Terminal, rows: number): Terminal {
   return `${hole[0]}${row + rows <= ROWS ? row + rows : row - rows}`;
 }
 
+/** Col dito: quanto lontano da un punto che lampeggia vale ancora quel punto, e da un foro qualsiasi. */
+export const FINGER_REACH = 0.9;
+export const FINGER_HOLE = 0.6;
+
+/** Quanto dista un punto del banco da un foro o da un piedino, visto dall'alto. */
+export function distanceTo(terminal: Terminal, x: number, z: number): number {
+  const [tx, , tz] = terminalPoint(terminal);
+  return Math.hypot(x - tx, z - tz);
+}
+
+/**
+ * Il punto indicato a cui si aggancia un dito in (x, z), o null. Con `first` (un pezzo a due gambe preso
+ * dal vassoio) vale sempre il primo segno, qualunque dei due si sfiori: il secondo capo segue.
+ */
+export function snapToMarked(
+  wanted: readonly Terminal[],
+  x: number,
+  z: number,
+  first: boolean,
+): Terminal | null {
+  const near = wanted.find((terminal) => distanceTo(terminal, x, z) < FINGER_REACH);
+  if (!near) return null;
+  return first ? wanted[0]! : near;
+}
+
 /** Spostamento da tastiera: sinistra/destra cambia riga, su/giù colonna; oltre la riga 1 ci sono i piedini. */
 export function moveCursor(at: Terminal, key: string): Terminal {
   const pin = at === 'pin-uscita' || at === 'pin-massa';

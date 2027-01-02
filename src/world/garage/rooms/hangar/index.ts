@@ -20,10 +20,7 @@ import { createHologram } from './hologram';
 import { titleTexture, waveTexture } from './screen';
 
 /** Prima spia di ogni armadio: le misure sono quelle di `server` in centrale.py. */
-const RACKS = [
-  { x: -9.5, z: 5.2, side: 1 },
-  { x: 9.5, z: -4.9, side: -1 },
-].flatMap(({ x, z, side }) =>
+const RACKS = [{ x: 9.5, z: -4.9, side: -1 }].flatMap(({ x, z, side }) =>
   [-1, 0, 1].map((i) => ({ x: x + side * 0.334, z: z + i * 0.98 + 0.2, along: 'z' as const })),
 );
 
@@ -49,7 +46,7 @@ const createHangar: RoomFactory = async (tools) => {
   );
   wave.position.set(0.6, 1.98, -7.985);
 
-  const { objects, rim, trim, glass } = await bakedRoom(
+  const { objects, rim, trim, glass, pieces } = await bakedRoom(
     tools,
     {
       model: 'room-hangar',
@@ -89,11 +86,13 @@ const createHangar: RoomFactory = async (tools) => {
       lamps,
       ...Object.entries(BENCH_X).map(([name, x]) => spot(`${name}-bench`, x, BENCH_Z)),
       spot('campus-door', 0, 7.5),
+      spot('ascensore', -9.4, 5.2),
       spot('rover', ROVER.x, ROVER.z),
     ],
     rim,
     trim,
     glass,
+    pieces,
     // Illuminano solo i personaggi: dove stanno le lampade vere della stanza.
     lights: [
       { color: '#f1f5ff', intensity: 9, distance: 9, at: [2, 3, -3.4] },

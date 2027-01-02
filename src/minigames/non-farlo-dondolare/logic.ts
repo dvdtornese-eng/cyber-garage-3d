@@ -26,6 +26,8 @@ export const STEP = 1 / 120;
 export const GATE_LIMIT = 14;
 /** Secondi da restare fermi sopra la cassa. */
 export const HOLD = 0.8;
+/** Oltre non va: il cavo si ferma, così il peso resta in vista e non fa il giro sopra il binario. */
+export const MAX_SWING = Math.PI / 3;
 /** Dopo un urto il carrello resta fermo almeno per questi secondi. */
 export const REST = 0.6;
 export const CART = { speed: 1.5, accel: 5 };
@@ -72,6 +74,9 @@ export const resume = (rig: Rig): void => {
   rig.stopped = false;
 };
 
+/** Fin dove arriva il carrello, di qua e di là. */
+export const travel = (rules: Rules) => rules.distance / 2 + 0.35;
+
 export const weightX = (rig: Rig, rules: Rules) => rig.x + rules.cable * Math.sin(rig.angle);
 
 /** Quanto arriva lontano l'oscillazione, in gradi: conta anche la velocità, non solo dove si trova ora. */
@@ -99,7 +104,7 @@ export function step(rig: Rig, rules: Rules, drive: Drive, calm = false): Event 
     wanted = Math.sign(away) * Math.min(CART.speed, Math.sqrt(2 * CART.accel * Math.abs(away)) * 0.8);
   }
   const accel = Math.max(-CART.accel, Math.min(CART.accel, (wanted - rig.v) / STEP));
-  const limit = rules.distance / 2 + 0.35;
+  const limit = travel(rules);
   const before = weightX(rig, rules);
   rig.v += accel * STEP;
   let pushed = accel;
@@ -115,6 +120,10 @@ export function step(rig: Rig, rules: Rules, drive: Drive, calm = false): Event 
     DAMPING * (calm ? 3 : 1) * rig.spin;
   rig.spin += turn * STEP;
   rig.angle += rig.spin * STEP;
+  if (Math.abs(rig.angle) > MAX_SWING) {
+    rig.angle = Math.sign(rig.angle) * MAX_SWING;
+    rig.spin = 0;
+  }
 
   if (rules.gate && Math.sign(before) !== Math.sign(weightX(rig, rules))) {
     const size = swing(rig, rules);

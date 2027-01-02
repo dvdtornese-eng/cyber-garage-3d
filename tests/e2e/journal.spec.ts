@@ -24,7 +24,12 @@ test('il Libretto: si apre con L, ha quattro pagine, porta al banco e salva una 
   await journal.getByRole('tab', { name: 'Mappa' }).focus();
   await page.keyboard.press('ArrowRight');
   await expect(journal.getByRole('tab', { name: 'Diario' })).toHaveAttribute('aria-selected', 'true');
-  await journal.getByRole('tab', { name: 'Scoperte' }).click();
+  await journal.getByRole('tab', { name: 'Giochi e segreti' }).click();
+  // Finché è tutto sbloccato ogni gioco ha il suo «Gioca», anche se non lo si è ancora trovato.
+  await expect(journal.getByRole('button', { name: 'Gioca', exact: true })).toHaveCount(
+    await page.evaluate(() => (window as unknown as Handle).cyberGarage.content.minigames.size),
+  );
+  await page.screenshot({ path: info.outputPath('giochi.png') });
   await journal.getByRole('tab', { name: 'So fare' }).click();
   await journal.getByRole('tab', { name: 'Mappa' }).click();
 
@@ -44,5 +49,11 @@ test('il Libretto: si apre con L, ha quattro pagine, porta al banco e salva una 
   await expect(journal).toHaveCount(0);
   await expect(page.locator('.cg-map-next')).toHaveCount(1);
   await page.screenshot({ path: info.outputPath('davanti.png') });
+
+  // Dal Libretto un gioco si apre: ci si arriva e parte.
+  await page.keyboard.press('l');
+  await journal.getByRole('tab', { name: 'Giochi e segreti' }).click();
+  await journal.getByRole('button', { name: 'Gioca', exact: true }).first().click();
+  await expect(page.locator('.mg')).toBeVisible({ timeout: 90_000 });
   expect(problems).toEqual([]);
 });

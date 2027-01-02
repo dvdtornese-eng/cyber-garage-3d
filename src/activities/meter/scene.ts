@@ -28,6 +28,8 @@ const PLACES: Record<string, readonly [number, number]> = {
   forno: [2.85, -0.8],
 };
 const METER_Z = -1.3;
+/** Il contatore si vede da vicino: il doppio di prima sul banco. */
+const METER_SCALE = 2;
 const COLUMN_HEIGHT = 0.82;
 /** Basse e in avanti: dietro si deve vedere il forno. */
 const COLUMNS = { z: 1.12, lamp: 2.15, kettle: 2.98 };
@@ -36,7 +38,6 @@ const TRIP_SECONDS = 0.9;
 
 export interface MeterTexts {
   unit: string;
-  plate(id: string, watts: number): string;
   watts(n: number): string;
   lamp(state: MeterState): string;
   kettle: string;
@@ -91,10 +92,12 @@ export function createMeterScene(
 
   const meter = buildMeter(state.limit, texts.unit, detail);
   meter.group.position.z = METER_Z;
+  meter.group.scale.setScalar(METER_SCALE);
   group.add(meter.group);
   targets.push(meter.lever);
   const readout = createLabel(0.98, 0.25, '#ffcf7a', '#1b1610');
-  readout.mesh.position.set(meter.dial.x, 0.43, METER_Z + 0.2);
+  readout.mesh.position.set(meter.dial.x * METER_SCALE, 0.43 * METER_SCALE, METER_Z + 0.2 * METER_SCALE);
+  readout.mesh.scale.setScalar(METER_SCALE);
   group.add(readout.mesh);
 
   const strip = buildStrip(SOCKETS, 2.95, detail);
@@ -131,10 +134,6 @@ export function createMeterScene(
     const cable = createCable(0.032, color);
     if (appliance) cable.curve.v0.copy(appliance.outlet).add(appliance.group.position);
     else cable.curve.v0.set(place[0], 0.05, place[1]);
-    const plate = createLabel(0.68, 0.34);
-    plate.write(texts.plate(item.id, item.watts));
-    plate.mesh.position.set(x, 0.1, STRIP_Z + 0.55);
-    plate.mesh.rotation.x = -1.05;
     // Il bordino del colore della spina.
     const tag = new THREE.Mesh(
       new THREE.BoxGeometry(0.68, 0.05, 0.05),
@@ -143,10 +142,12 @@ export function createMeterScene(
     tag.position.set(x, 0.02, STRIP_Z + 0.75);
     const shadow = contactShadow(0.6, 0.65);
     shadow.position.set(x, -0.015, REST_Z - 0.1);
-    group.add(plug, shadow, cable.mesh, plate.mesh, tag);
+    group.add(plug, shadow, cable.mesh, tag);
     const at = state.plugged.includes(item.id) ? 1 : 0;
     return { id: item.id, x, group: plug, shadow, cable, appliance, at, goal: at };
   });
+  // Il cavo di una spina già inserita va disegnato subito: prima si muove solo quando la spina si sposta.
+  for (const plug of plugs) placePlug(plug);
 
   const columns = {
     lamp: buildColumn(0xffb52e, COLUMN_HEIGHT, detail),
@@ -223,6 +224,7 @@ export function createMeterScene(
 
   /** Porta ogni cosa che si muove verso dove deve stare. */
   function move(delta: number): void {
+    for (const plug of plugs) plug.appliance?.animate?.(delta);
     let changed = false;
     for (const plug of plugs) {
       if (plug.at === plug.goal) continue;
@@ -283,7 +285,7 @@ export function createMeterScene(
           ring.position.set(plug.x, 0.27, STRIP_Z);
           ring.rotation.set(Math.PI / 2, 0, 0);
         } else if (id === 'reset') {
-          ring.position.set(0.72, 1.12, METER_Z + 0.5);
+          ring.position.set(0.72 * METER_SCALE, 1.12 * METER_SCALE, METER_Z + 0.5 * METER_SCALE);
           ring.rotation.set(0, 0, 0);
         } else if (id.startsWith('hours-')) {
           ring.position.set(COLUMNS.lamp, 0.16, COLUMNS.z);
@@ -302,9 +304,9 @@ export function createMeterScene(
       return (node?.userData.pick as Touch | undefined) ?? null;
     },
     focus: () => ({
-      center: new THREE.Vector3(0.05, 0.55, 0.15),
-      radius: 3.25,
-      direction: new THREE.Vector3(0, 0.8, 1),
+      center: new THREE.Vector3(0.05, 1.2, -0.5),
+      radius: 2.5,
+      direction: new THREE.Vector3(0, 0.5, 1),
     }),
   };
 }

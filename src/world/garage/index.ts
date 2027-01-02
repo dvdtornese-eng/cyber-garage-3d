@@ -171,6 +171,9 @@ async function build(
       const cut = cutaway.constant <= CUT_HEIGHT + 0.05;
       lights.cover(cut || !here ? undefined : here);
       seen = cut ? null : sight.look(game.camera);
+      // Con la camera dietro un muro della stanza, che da lì non si disegna, le porte non limitano più la vista.
+      const { x, z } = game.camera.position;
+      const narrowed = seen && here && roomAt([here], x, z);
       // A qualità bassa ciò che non è nella stanza si semplifica a metà distanza.
       const coarse = game.quality.level === 'low' ? 2 : 1;
       for (const room of rooms) {
@@ -192,6 +195,9 @@ async function build(
         room.rim.visible = cut;
         for (const glass of room.glass ?? []) glass.visible = !cut;
         room.group.visible = !seen || seen.has(room.id);
+        if (room.group.visible)
+          for (const { mesh, box } of room.pieces ?? [])
+            mesh.visible = mesh.geometry.drawRange.count > 0 && (!narrowed || sight.through(room.id, box));
       }
       outside?.look(game.camera, rooms, sight.through, cut, coarse);
       for (const { object, requires } of gates) object.visible = !game.meets(requires);

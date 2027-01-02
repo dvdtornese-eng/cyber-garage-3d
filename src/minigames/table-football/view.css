@@ -5,9 +5,10 @@
 .tf-score {
   display: flex;
   align-items: center;
-  align-self: center;
+  /* In un angolo: in mezzo, in basso, arrivano le manopole. */
+  align-self: flex-start;
   gap: 0.5rem;
-  margin: 0;
+  margin: 0 0 0.4rem 0.6rem;
   padding: 0.35rem 0.9rem;
   border-radius: 8px;
   background: rgb(12 16 6 / 0.9);
@@ -28,4 +29,12 @@
 .tf-score .tf-theirs {
   margin-left: 0.9rem;
   background: #c2412d;
+}
+
+/* Telefono di traverso: il punteggio va in un angolo e non copre il campo. */
+@media (pointer: coarse) and (max-height: 560px) {
+  .tf-score {
+    margin: 0 0 0.3rem 0.3rem;
+    font-size: 1rem;
+  }
 }

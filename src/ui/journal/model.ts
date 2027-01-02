@@ -40,8 +40,8 @@ export interface District {
   loose: Item[];
 }
 
-/** Ciò che serve per arrivare davanti a un'attività: la sua postazione e la stanza in cui sta. */
-function wayTo(activity: ActivityDefinition, content: GameContent): Condition[] {
+/** Ciò che serve per arrivare davanti a un'attività: la sua postazione e la stanza in cui sta. `null` se non ha un posto. */
+function wayTo(activity: ActivityDefinition, content: GameContent): Condition[] | null {
   for (const area of content.areas.values()) {
     const station = area.interactables.find((item) =>
       activity.stationId
@@ -53,12 +53,19 @@ function wayTo(activity: ActivityDefinition, content: GameContent): Condition[] 
     const room = roomAt(area.rooms, x, z);
     return [...(room?.requires ?? []), ...(station.requires ?? [])];
   }
-  return [];
+  return null;
+}
+
+/** Si apre subito dal Libretto: un gioco, o un'attività la cui stanza non è ancora pronta. */
+export function opensHere(target: InteractionTarget, content: GameContent): boolean {
+  if (target.kind === 'play') return true;
+  const activity = target.kind === 'activity' && content.activities.get(target.activityId);
+  return !!activity && wayTo(activity, content) === null;
 }
 
 const conditionsOf = (activity: ActivityDefinition, content: GameContent): Condition[] => [
   ...(activity.requires ?? []),
-  ...wayTo(activity, content),
+  ...(wayTo(activity, content) ?? []),
 ];
 
 function activityItem(activity: ActivityDefinition, save: SaveState, content: GameContent): Item {

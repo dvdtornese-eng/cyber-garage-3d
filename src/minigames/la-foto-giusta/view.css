@@ -28,6 +28,19 @@
 .fg > .fg-print {
   cursor: zoom-in;
 }
+/* Acqua, fuochino, fuoco: la cornice cambia colore avvicinandosi. */
+.fg > .fg-print[data-warmth] {
+  padding: 0.55rem 0.55rem 1.1rem;
+}
+.fg-print[data-warmth='cold'] {
+  background: #8d939c;
+}
+.fg-print[data-warmth='warm'] {
+  background: #ff9a2e;
+}
+.fg-print[data-warmth='hot'] {
+  background: #a8f030;
+}
 /* Ingrandita: mezzo schermo, in mezzo. Un clic, F o un passo la richiudono. */
 .fg-print.fg-big {
   position: fixed;
@@ -42,4 +55,45 @@
 /* Con la mappa aperta il riquadro si fa da parte, e torna com'era. */
 body:has(.cg-bigmap:not([hidden])) :is(.walk, .fg-big) {
   visibility: hidden;
+}
+/* Telefono in orizzontale: stampa e tasto affiancati, così il tasto resta in vista. */
+@media (max-height: 420px) {
+  .fg {
+    flex-direction: row;
+    gap: 0.5rem;
+  }
+  .fg > .fg-print {
+    flex: 1;
+    min-width: 0;
+    padding: 0.25rem 0.25rem 0.5rem;
+  }
+  .fg > .cg-btn {
+    flex: none;
+  }
+}
+
+/* Schermo basso con la prova in corso: la stampa si stringe e la frase «adesso» resta intera. */
+@media (min-height: 421px) and (max-height: 600px) {
+  .mg-trying .fg > .fg-print {
+    width: 82%;
+  }
+}
+
+/* Telefono con la prova in corso: il cartello del passo sta su una riga, senza disegno dei tasti. */
+@media (max-height: 420px) {
+  .walk .mg-trying .mg-bar {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+  }
+  .walk .mg-trying .mg-bar .bf-trial {
+    flex: 1;
+    padding: 0.2rem 0.5rem;
+    font-size: 0.85rem;
+  }
+  .walk .mg-trying .mg-bar .bf-trial > :not(.bf-trial-text) {
+    display: none;
+  }
+  .walk .mg-trying .fg > .fg-print {
+    flex: 0 1 7rem;
+  }
 }

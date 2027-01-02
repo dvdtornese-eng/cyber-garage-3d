@@ -21,7 +21,7 @@ test('dischi al volo: chi cambia i dischi con la spia ambra non perde nessun dat
     });
     game.open({ kind: 'play', minigameId: 'dischi-al-volo' });
   });
-  await page.getByRole('button', { name: 'Comincia' }).click();
+  await page.getByRole('button', { name: 'Comincia', exact: true }).click();
   const board = page.locator('.dv-board');
   const result = page.locator('.mg-result');
   await expect(board).toHaveAttribute('data-disks', 'wwww');

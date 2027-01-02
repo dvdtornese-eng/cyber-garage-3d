@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import area, { layout } from '../../src/content/areas/campus';
 import texts from '../../src/content/texts/it/minigame-la-foto-giusta';
-import { heading, judge, LEVELS, type Pose, type Shot } from '../../src/minigames/la-foto-giusta/logic';
+import {
+  heading,
+  judge,
+  LEVELS,
+  warmth,
+  type Pose,
+  type Shot,
+} from '../../src/minigames/la-foto-giusta/logic';
 
 const at = (shot: Shot, change: Partial<Pose> = {}, dx = 0, dz = 0): Pose => ({
   position: [shot.spot[0] + dx, 0, shot.spot[1] + dz],
@@ -68,5 +75,13 @@ describe('la foto giusta', () => {
     const shot = LEVELS[1]!;
     // Nella foto l'albero è a sinistra del globo: cinque metri più in là passa a destra.
     expect(judge(shot, at(shot, {}, 0, -5))).toEqual({ kind: 'order', a: 'globe', b: 'tree', side: 'right' });
+  });
+
+  it('la cornice è grigia lontano, arancione vicino, verde dove è giusto', () => {
+    const shot = LEVELS[0]!;
+    expect(warmth(shot, at(shot, {}, shot.reach * 5))).toBe('cold');
+    expect(warmth(shot, at(shot, {}, shot.reach * 2))).toBe('warm');
+    expect(warmth(shot, at(shot, { heading: heading(shot) + Math.PI }))).toBe('warm');
+    expect(warmth(shot, at(shot))).toBe('hot');
   });
 });

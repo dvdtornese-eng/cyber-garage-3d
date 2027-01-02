@@ -25,7 +25,7 @@ test('spegni le spie: seguendo il consiglio si arriva al buio con la sola tastie
     (window as unknown as Handle).cyberGarage.open({ kind: 'play', minigameId: 'spegni-le-spie' }),
   );
   await page.getByRole('checkbox', { name: 'Più lento' }).check();
-  await page.getByRole('button', { name: 'Comincia' }).click();
+  await page.getByRole('button', { name: 'Comincia', exact: true }).click();
   await expect(page.locator('.lo-count')).toHaveAttribute('data-moves', '0');
   await page.screenshot({ path: info.outputPath('spie.png') });
 

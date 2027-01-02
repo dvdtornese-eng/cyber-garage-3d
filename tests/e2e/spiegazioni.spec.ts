@@ -15,7 +15,7 @@ test('spiegazioni: l’obiettivo si legge senza scorrere e la prova sta nella ba
     }),
   );
   await expect(page.locator('.bf-goal')).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole('button', { name: 'Comincia' })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: 'Comincia', exact: true })).toBeInViewport({ ratio: 1 });
   const hidden = await page.locator('.mg-card').evaluate((card) => card.scrollHeight - card.clientHeight);
   expect(hidden).toBe(0);
 

@@ -202,6 +202,21 @@ export function go(map: Puzzle, state: LineState, to: number): Step {
   return 'stuck';
 }
 
+/** L'incrocio dove andare per riuscire ancora a finire; -1 se ormai non si può. */
+export function nextMove(map: Puzzle, state: LineState): number {
+  if (!state.path.length) return map.odd[0];
+  for (const to of choices(map, state)) {
+    const road = roadTo(map, state, to);
+    state.used[road] = true;
+    state.path.push(to);
+    const fine = solved(state) || nextMove(map, state) >= 0;
+    state.path.pop();
+    state.used[road] = false;
+    if (fine) return to;
+  }
+  return -1;
+}
+
 /** Un passo indietro; al primo incrocio si torna a scegliere la partenza. */
 export function undo(map: Puzzle, state: LineState): boolean {
   const last = state.path.pop();

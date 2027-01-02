@@ -16,7 +16,7 @@ test('la stampa 3D: strati, scelte, stampa e due difetti da correggere', async (
   await page.evaluate(() =>
     (window as unknown as Handle).cyberGarage.open({ kind: 'activity', activityId: 'print-3d' }),
   );
-  await page.getByRole('button', { name: 'Comincia' }).click();
+  await page.getByRole('button', { name: 'Comincia', exact: true }).click();
 
   const key = (id: string) => page.locator(`.bench [data-key="${id}"]`);
   const done = (text: string) => expect(page.getByText(text).first()).toBeVisible();
@@ -52,12 +52,16 @@ test('la stampa 3D: strati, scelte, stampa e due difetti da correggere', async (
   await press('cool', 'take');
   await done('senza scottature');
 
-  await press('fix-bed');
-  await done('Prima indica dove');
+  // Prima si tocca il punto: la correzione non è ancora chiesta.
+  await expect(key('fix-bed')).toHaveCount(0);
   await shot('angoli');
   await press('spot-top');
   await done('Guarda dove tocca il piatto');
-  await press('spot-corners', 'fix-faster');
+  await press('spot-corners');
+  await done('piegati in su');
+  await expect(key('spot-corners')).toHaveCount(0);
+  await shot('correzione');
+  await press('fix-faster');
   await done('gli angoli restano su');
   await press('fix-bed');
   await done('la base aderisce tutta');

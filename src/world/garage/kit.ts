@@ -16,6 +16,7 @@ import {
   RepeatWrapping,
   SRGBColorSpace,
   Vector3,
+  type Box3,
   type BufferGeometry,
   type Material,
   type Object3D,
@@ -26,6 +27,7 @@ import type { AreaDefinition, GameContext, ModelScope, PlacedRoom } from '../../
 import type { RoomLight } from './lights';
 import type { Facade } from './windows';
 import { surfaced, withSurfaces, type SurfaceKind } from '../../rendering/surfaces';
+import { isPhone } from '../../rendering/device';
 
 export type Triple = readonly [x: number, y: number, z: number];
 
@@ -35,10 +37,14 @@ export function canvasTexture(
   height: number,
   draw: (context: CanvasRenderingContext2D) => void,
 ): CanvasTexture {
+  // Sul telefono le tele più larghe di 512 px scendono a 512: stesso disegno, in scala.
+  const scale = isPhone() && width > 512 ? 512 / width : 1;
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  draw(canvas.getContext('2d')!);
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  const context = canvas.getContext('2d')!;
+  context.scale(scale, scale);
+  draw(context);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 4;
@@ -221,6 +227,8 @@ export function codeTexture(): CanvasTexture {
 /** Come si guarda una stanza: da dentro, attraverso le porte da lontano o da molto lontano, dall'alto da vicino o con tutta la pianta. */
 export type View = 'inside' | 'across' | 'distant' | 'remote' | 'near' | 'far';
 export type Trim = (view: View) => void;
+/** Una parte di stanza e lo spazio che occupa nel mondo. */
+export type Piece = { readonly mesh: Mesh; readonly box: Box3 };
 
 /** Ciò che una stanza mette nella scena, in metri dal centro del suo pavimento. */
 export interface RoomInstance {
@@ -229,6 +237,8 @@ export interface RoomInstance {
   rim: Object3D;
   /** Toglie dal disegno ciò che da lì non si vedrebbe comunque. */
   trim?: Trim;
+  /** I pezzi delle mesh più pesanti: si disegnano solo quelli che la porta scopre. */
+  pieces?: readonly Piece[];
   /** I vetri da cui si vede fuori. */
   glass?: readonly Mesh[];
   /** Da che parte danno: la piazza davanti, se non si dice altro. */

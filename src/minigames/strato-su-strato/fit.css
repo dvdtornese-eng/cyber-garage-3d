@@ -1,0 +1,15 @@
+/* Col dito la barra del livello va in un angolo: la sua riga resta al gioco, che si vede più grande.
+   Durante la prova guidata torna al suo posto, perché il passo da fare è largo. */
+.mg:not(.mg-trying) .mg-cabinet:has(.mg-fit:not(.mg-preview)) {
+  position: relative;
+}
+.mg:not(.mg-trying) .mg-cabinet:has(.mg-fit:not(.mg-preview)) .mg-bar {
+  position: absolute;
+  z-index: 2;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  max-width: 9rem;
+  top: 0.5rem;
+  left: 0.6rem;
+}

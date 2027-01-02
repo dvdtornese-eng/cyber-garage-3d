@@ -333,3 +333,136 @@
     font-size: 0.85em;
   }
 }
+/* Finestra bassa: bacheca e cassetto si stringono, così le carte da scegliere restano tutte in vista. */
+@media (max-height: 42rem) {
+  .studio-board {
+    font-size: 13px;
+    min-height: 24em;
+  }
+  .studio-tray {
+    gap: 0.5rem;
+    margin-top: 0;
+    padding: 0.4rem;
+  }
+  .studio-tray .studio-card {
+    width: clamp(6.6rem, 21cqw, 11.5rem);
+  }
+  .studio-tray .studio-note {
+    min-height: 3.4rem;
+    padding: 0.7rem 0.6rem 0.5rem;
+    font-size: 0.85rem;
+  }
+}
+
+/* Telefono di traverso, col dito: bacheca e carte stanno insieme in vista, e si toccano bene. */
+@media (pointer: coarse) and (max-height: 560px) {
+  .studio {
+    inset: 0.25rem 0 0.25rem 0.25rem;
+    gap: 0.35rem;
+    padding: 2px;
+  }
+  .studio .studio-board {
+    flex: 1 1 0;
+    min-height: 0;
+    border-width: 6px;
+    font-size: 13px;
+  }
+  .studio .studio-tray {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0.35rem;
+  }
+  .studio .studio-tray.studio-spare {
+    display: none;
+  }
+  .studio .studio-tray .studio-card {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+  .studio .studio-tray .studio-note {
+    height: 100%;
+    min-height: 44px;
+    padding: 0.4rem 0.35rem;
+    font-size: 12.5px;
+    line-height: 1.3;
+  }
+  .studio .studio-board .studio-card:not(.studio-question, .studio-long) {
+    width: 38%;
+  }
+  .studio .studio-board .studio-note {
+    /* La puntina prende la cima: sotto resta di che toccare e trascinare il foglietto. */
+    min-height: 62px;
+    padding: 1.3rem 0.4rem 0.35rem;
+    font-size: 12px;
+    line-height: 1.3;
+  }
+  .studio .studio-board > .studio-question {
+    width: 62%;
+  }
+  .studio .studio-board > .studio-long {
+    width: 52%;
+    padding: 1.2rem 0.6rem 0.4rem;
+  }
+  .studio .studio-board .studio-piece {
+    font-size: 12px;
+    line-height: 1.3;
+  }
+  .studio .studio-board .studio-scissors:not(:disabled) {
+    min-height: 44px;
+    margin: 0;
+  }
+  /* L'anello che indica le forbici resta dentro: fuori coprirebbe le parole. */
+  .studio .studio-board .studio-scissors.studio-hint {
+    outline-offset: -4px;
+    animation: none;
+  }
+  /* In mappa le parole sono corte: carte strette, così fra due ci sta il filo con le forbici. */
+  .studio-map .studio .studio-board .studio-card:not(.studio-question) {
+    width: 24%;
+  }
+  .studio-map .studio .studio-board .studio-note {
+    min-height: 62px;
+    font-size: 13px;
+  }
+  .studio-map .studio .studio-board .studio-question .studio-note {
+    min-height: 44px;
+    padding: 0.7rem 0.5rem 0.3rem;
+    font-size: 14px;
+  }
+  .studio .studio-board .studio-tag {
+    gap: 0;
+    padding: 0;
+    border-width: 1px;
+    font-size: 12px;
+  }
+  .studio .studio-board .studio-snip {
+    width: 44px;
+    height: 44px;
+    font-size: 18px;
+  }
+  /* La puntina si tocca in 44px, ma la testa che si vede resta piccola, nello stesso posto. */
+  .studio .studio-pin {
+    top: -17px;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .studio .studio-pin::after {
+    content: '';
+    position: absolute;
+    inset: 9px;
+    border: 2px solid var(--accent-outline);
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 30%, #fff, var(--case) 34%, var(--case-edge));
+  }
+  .studio .studio-marked .studio-pin::after {
+    background: radial-gradient(circle at 34% 30%, #fff, var(--accent-hi) 34%, var(--accent-main));
+  }
+  :root:not([data-contrast='high']) .studio.mirrored .studio-pin::after {
+    display: none;
+  }
+}

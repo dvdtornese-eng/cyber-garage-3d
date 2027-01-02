@@ -344,3 +344,65 @@
     height: 2.3rem;
   }
 }
+
+/* Col dito: tasti grandi, e tenere premuto non apre menu né seleziona. */
+@media (pointer: coarse) {
+  .mg {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+  }
+  .mg .cg-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+/* Telefono di traverso: tutto più stretto, la scheda usa l'intera larghezza. */
+@media (pointer: coarse) and (max-height: 560px) {
+  .mg {
+    inset: 0.25rem;
+  }
+  .mg-cabinet {
+    gap: 0.25rem;
+    padding: 0.4rem 0.6rem;
+  }
+  .mg-bar {
+    font-size: 0.95rem;
+  }
+  .mg-3d .mg-bar {
+    padding: 0.15rem 0.6rem;
+  }
+  .mg-card {
+    gap: 0.3rem;
+    padding: 0.35rem 0.5rem;
+  }
+  .mg-3d .mg-card {
+    width: 98%;
+    max-width: 44rem;
+  }
+  .mg-card .mg-found {
+    display: none;
+  }
+  .mg-card .mg-chip {
+    min-height: 44px;
+  }
+  .mg-card .bf-goal {
+    font-size: 1.05rem;
+  }
+  .mg-card .bf-step {
+    max-width: 18rem;
+    padding: 0.25rem 0.45rem;
+  }
+  .mg-card .bf-pic {
+    width: 2.5rem;
+    height: 1.9rem;
+  }
+  .mg-card .bf-new {
+    font-size: 0.85rem;
+  }
+  .mg-hint {
+    font-size: 0.85rem;
+  }
+  .mg-3d .mg-hint {
+    padding: 0.15rem 0.6rem;
+  }
+}

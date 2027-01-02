@@ -5,6 +5,7 @@ import { pickTerminal, toolFor, type Picking } from '../../src/activities/logic/
 import {
   currentPosition,
   fits,
+  moduleEntry,
   nextTouch,
   openModule,
   perform,
@@ -35,6 +36,33 @@ const advanceTo = (stepId: string) => {
   return s;
 };
 const lit = (s: Session) => simulateState(s.state as ElectronicsState).brightness;
+
+describe('attività a cui sono stati aggiunti passi', () => {
+  test.each(['robot-arm', 'drone-build', 'print-3d', 'network-safety'])(
+    '%s: chi l’aveva finita la ritrova finita, con tutti i moduli aperti',
+    (id) => {
+      const now = content.activities.get(id)!;
+      const sim = content.simulations.get(now.simulationId)!;
+      // Il salvataggio di prima: un passo per modulo, versione 1.
+      const saved = {
+        ...startSession(now, sim).progress,
+        activityVersion: 1,
+        completed: true,
+        times: 1,
+        completedModules: now.modules.map((module) => module.id),
+        completionMode: Object.fromEntries(
+          now.modules.map((m) => [`${m.id}/${m.steps[0]!.id}`, 'self' as const]),
+        ),
+        current: null,
+      };
+      const { progress } = startSession(now, sim, saved);
+      expect(progress).toMatchObject({ completed: true, times: 1, current: null });
+      expect(progress.completedModules).toEqual(saved.completedModules);
+      for (const module of now.modules)
+        expect(moduleEntry(now, progress, module.id), module.id).not.toBeNull();
+    },
+  );
+});
 
 describe('le tre modalità', () => {
   test.each([
@@ -199,8 +227,8 @@ test('dove c’è da scegliere non si indica la risposta, e ciò che è fatto no
       return nextTouch(rules, before, at.step)?.type ?? null;
     });
   };
-  expect(pointedTypes('network-safety')).toEqual(['hop', 'inspect', 'seal', null, null, null, null]);
-  expect(pointedTypes('robot-arm')).toEqual(['clear', null, null, null, null]);
+  expect(pointedTypes('network-safety')).toEqual(['hop', 'inspect', 'seal', null, null, null, null, null]);
+  expect(pointedTypes('robot-arm')).toEqual(['clear', 'speed', null, null, null, null]);
 });
 
 test('«Ricomincia da capo» torna al primo passo senza togliere ciò che è fatto', () => {

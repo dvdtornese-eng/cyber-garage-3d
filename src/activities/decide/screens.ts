@@ -10,9 +10,9 @@ const PANEL = '#1d231a';
 const card = (view: EvidenceView, id: string) => view.cards.find((item) => item.id === id);
 const read = (view: EvidenceView, id: string) => !!card(view, id)?.value;
 
-const mono = (pen: Pen, size: number) => (pen.font = `700 ${size}px 'CG Share Tech Mono', monospace`);
+export const mono = (pen: Pen, size: number) => (pen.font = `700 ${size}px 'CG Share Tech Mono', monospace`);
 
-function line(
+export function line(
   pen: Pen,
   width: number,
   color: string,
@@ -26,7 +26,7 @@ function line(
   pen.stroke();
 }
 
-function dot(pen: Pen, x: number, y: number, r: number, color: string): void {
+export function dot(pen: Pen, x: number, y: number, r: number, color: string): void {
   pen.fillStyle = color;
   pen.beginPath();
   pen.arc(x, y, r, 0, Math.PI * 2);

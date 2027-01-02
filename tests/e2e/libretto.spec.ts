@@ -60,6 +60,8 @@ test('«Portami lì» porta davanti al banco, e una copia della partita si ripre
 });
 
 test('«Portami lì» lascia pronta la postazione chiesta, anche con qualcuno più vicino', async ({ page }) => {
+  // Le postazioni sono decine e si visitano tutte.
+  test.setTimeout(240_000);
   await page.goto(ADDRESS);
   await page.getByRole('button', { name: 'Nuova partita' }).click();
   await expect(page.locator('.cg-minimap')).toBeVisible({ timeout: 90_000 });
@@ -92,8 +94,10 @@ test('«Portami lì» lascia pronta la postazione chiesta, anche con qualcuno pi
           ? station.id === stationId
           : station.actions.some((action) => action.kind === 'activity' && action.activityId === id),
       );
+      // Le postazioni delle stanze non ancora pronte non stanno nel gioco (`ready-rooms.ts`): lì l'attività si apre dal Libretto.
+      if (!wanted) continue;
       // Un favore già reso toglie la sua postazione.
-      if (!game.meets(wanted?.requires)) continue;
+      if (!game.meets(wanted.requires)) continue;
       if (!(await game.goTo({ kind: 'activity', activityId: id }))) found.push(`${id}: non ci arriva`);
       // Senza scheda grafica un fotogramma dura anche un secondo: si aspetta la risposta, non un tempo fisso.
       for (let tries = 0; tries < 50 && focused !== wanted?.id; tries++)

@@ -12,6 +12,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  PerspectiveCamera,
   Scene,
   SkinnedMesh,
   Vector3,
@@ -24,6 +25,7 @@ import { disposeTree } from '../../rendering/dispose';
 import { withSurfaces } from '../../rendering/surfaces';
 import { buildFountain, buildGlobe } from './features';
 import { buildBanners, buildFurniture } from './furniture';
+import { CONTACT_SHADE } from './furniture-kit';
 import { buildGarage } from './building';
 import { buildGround } from './ground';
 import { Batch } from './kit';
@@ -31,6 +33,7 @@ import { buildPark } from './park';
 import { buildSky } from './sky';
 import { buildSurroundings } from './surroundings';
 import { buildVegetation } from './vegetation';
+import { slimTextures } from './phone';
 
 /** La tinta delle lampade: oltre il bianco, così nella qualità alta hanno l'alone. */
 const LAMP = new Color().setScalar(1.7);
@@ -97,6 +100,7 @@ export function piazzaStage(setup: {
   buildSurroundings(world);
   buildPark(world, glow);
   sealBatches(world, solid, glass, glow);
+  slimTextures(scene);
   return { scene, fountain, release: () => disposeTree(scene) };
 }
 
@@ -149,6 +153,20 @@ export function setAside(scene: Scene, spots: readonly Spot[]): (away: boolean) 
       }
       return;
     }
+    // Le ombre di contatto stanno in una maglia sola, quattro vertici l'una: va via intera quella
+    // che ha il centro nella zona, o sotto una panchina tolta resta la sua macchia.
+    if (node.name === CONTACT_SHADE) {
+      const attribute = node.geometry.getAttribute('position');
+      const at: number[] = [];
+      for (let i = 0; i + 3 < attribute.count; i += 4) {
+        const quad = [i, i + 1, i + 2, i + 3];
+        const x = quad.reduce((sum, k) => sum + attribute.getX(k), 0) / 4;
+        const z = quad.reduce((sum, k) => sum + attribute.getZ(k), 0) / 4;
+        if (inside(x, z)) at.push(...quad);
+      }
+      if (at.length) sunk.push({ attribute, at, y: at.map((i) => attribute.getY(i)) });
+      return;
+    }
     box.setFromObject(node);
     if (box.max.y < 0.12) return;
     const corners = [box.min, box.max];
@@ -163,8 +181,11 @@ export function setAside(scene: Scene, spots: readonly Spot[]): (away: boolean) 
     const attribute = node.geometry.getAttribute('position');
     const at: number[] = [];
     const y: number[] = [];
+    // Dove ci sono arredi alti, anche le cose basse sono loro (piedini, bulloni, copricavo). Le maglie
+    // tutte raso terra sono il pavimento, e non si toccano.
+    const floor = box.max.y > 1 ? 0.004 : 0.12;
     for (let i = 0; i < attribute.count; i++) {
-      if (attribute.getY(i) + e[13]! < 0.12) continue;
+      if (attribute.getY(i) + e[13]! < floor) continue;
       if (!inside(attribute.getX(i) + e[12]!, attribute.getZ(i) + e[14]!)) continue;
       at.push(i);
       y.push(attribute.getY(i));
@@ -210,3 +231,59 @@ export function clearPeople(scene: Scene, inTheWay: (x: number, z: number) => bo
     },
   };
 }
+
+/** Pixel di margine attorno a ciò che deve restare in vista. */
+const AIR = 8;
+
+/**
+ * Tiene in vista ciò che serve per giocare: la scena riempie tutto lo schermo, ma sopra ha la barra del
+ * gioco e sotto le targhette, che su un telefono ne coprono una buona parte. Se qualcuno dei `points` non
+ * sta nello spazio libero (`frame`, meno il `below` in fondo), l'immagine si rimpicciolisce e si sposta
+ * quanto basta; se ci stanno già, non cambia niente. Raggi e proiezioni seguono da soli.
+ */
+export function keepInView(
+  camera: PerspectiveCamera,
+  canvas: HTMLElement,
+  frame: HTMLElement,
+  points: readonly Vector3[],
+  below?: HTMLElement,
+): void {
+  const screen = canvas.getBoundingClientRect();
+  const free = frame.getBoundingClientRect();
+  const under = below?.childElementCount ? below.getBoundingClientRect().top : free.bottom;
+  const { width, height } = screen;
+  if (!width || !height || !free.height) return;
+  // Come è inquadrata adesso: a schermo si vede (disegno - o) * s.
+  const now = camera.view?.enabled ? camera.view : null;
+  const was = now ? width / now.width : 1;
+  const ox = now?.offsetX ?? 0;
+  const oy = now?.offsetY ?? 0;
+  let left = Infinity;
+  let right = -Infinity;
+  let top = Infinity;
+  let bottom = -Infinity;
+  camera.updateMatrixWorld();
+  for (const point of points) {
+    seen.copy(point).project(camera);
+    const x = ox + ((seen.x + 1) * width) / 2 / was;
+    const y = oy + ((1 - seen.y) * height) / 2 / was;
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+    top = Math.min(top, y);
+    bottom = Math.max(bottom, y);
+  }
+  const from = { x: free.left - screen.left + AIR, y: free.top - screen.top + AIR };
+  const to = { x: free.right - screen.left - AIR, y: Math.min(under, free.bottom) - screen.top - AIR };
+  const s = Math.max(0.4, Math.min(1, (to.x - from.x) / (right - left), (to.y - from.y) / (bottom - top)));
+  // Si rimpicciolisce attorno al centro, poi si sposta solo di quanto manca.
+  const shift = (size: number, low: number, high: number, min: number, max: number) =>
+    Math.max(min - low * s, Math.min(max - high * s, (size * (1 - s)) / 2));
+  const x = -shift(width, left, right, from.x, to.x) / s;
+  const y = -shift(height, top, bottom, from.y, to.y) / s;
+  if (s > 0.999 && Math.abs(x) < 0.5 && Math.abs(y) < 0.5) {
+    if (now) camera.clearViewOffset();
+  } else if (Math.abs(s - was) > 0.002 || Math.abs(x - ox) > 0.5 || Math.abs(y - oy) > 0.5)
+    camera.setViewOffset(width, height, x, y, width / s, height / s);
+}
+
+const seen = new Vector3();

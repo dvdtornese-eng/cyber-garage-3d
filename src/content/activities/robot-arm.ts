@@ -27,7 +27,7 @@ const move = (joint: string, by: number, times = 1): SimAction[] =>
 
 export default {
   id: 'robot-arm',
-  version: 1,
+  version: 2,
   subject: 'robotics',
   titleKey: 'robot.title',
   summaryKey: 'robot.summary',
@@ -38,7 +38,8 @@ export default {
   safetyKeys: ['robot.safety.distance', 'robot.safety.stop', 'robot.safety.slow'],
   modules: [
     module('sicurezza', [
-      step('area', 'ready', [{ type: 'clear' }, { type: 'speed', value: 'slow' }], ['clear', 'speed']),
+      step('area', 'cleared', [{ type: 'clear' }], ['clear']),
+      step('velocita', 'ready', [{ type: 'speed', value: 'slow' }], ['speed']),
     ]),
     module('giunti', [
       step('sopra', 'over', [...move('elbow', -15, 2), ...move('shoulder', -15, 2)], ['joint']),

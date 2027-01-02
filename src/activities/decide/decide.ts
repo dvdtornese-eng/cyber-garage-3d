@@ -2,7 +2,7 @@
 
 import type { ExperienceInstance, GameContext, Id, SimAction, TextKey } from '../../contracts';
 import { currentRound, type DecideState } from '../../simulation/decide';
-import { commands, createBench, row } from '../bench';
+import { commands, compactScreen, createBench, row } from '../bench';
 import { group, make } from '../logic/dom';
 import { createGuide, type Guide } from '../logic/guide';
 import { createDecideScene, type DecideScene, type Facts } from './scene';
@@ -14,7 +14,7 @@ export const actionTargets = (action: SimAction): string[] => [`${action.type}-$
 
 export function createDecide(body: HTMLElement, game: GameContext, activityId: Id): ExperienceInstance {
   const t = (key: TextKey) => game.text(key);
-  const bench = createBench(body, game, 'decide.scene');
+  const bench = createBench(body, game, 'decide.scene', 0.75);
   let scene: DecideScene | null = null;
   type Round = ReturnType<typeof currentRound>;
   let before: Round | null = null;
@@ -69,7 +69,18 @@ export function createDecide(body: HTMLElement, game: GameContext, activityId: I
     const types = guide.step()?.actionTypes ?? ['read', 'choose'];
     const command = commands(act, highlights);
     const parts: HTMLElement[] = [];
-    if (types.includes('read'))
+    // Sul telefono lo schermo nella scena è troppo piccolo: ciò che si è letto si ripete sopra i comandi.
+    const small = compactScreen();
+    const heard = state.readings.filter((item) => state.seen.includes(item.id));
+    if (small && heard.length > 0) {
+      const words = heard.map((item) => make('span', '', t(item.valueKey)));
+      const line = make('p', 'bench-screen cg-display');
+      line.append(...words);
+      parts.push(line);
+    }
+    // Lette tutte, per scegliere non servono più i loro tasti.
+    const allRead = heard.length === state.readings.length;
+    if (types.includes('read') && !(small && allRead && types.includes('choose')))
       parts.push(
         row(
           t('decide.readings'),

@@ -43,7 +43,11 @@ export default {
       position: STATIONS['vr-ring'],
       radius: 0.9,
       availability: 'ready',
-      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'il-ponte-storto' }],
+      actions: [
+        { labelKey: 'action.play', kind: 'play', minigameId: 'il-ponte-storto' },
+        { labelKey: 'station.vr-ring', kind: 'activity', activityId: 'virtual-comfort' },
+        { labelKey: 'station.vr-ring', kind: 'activity', activityId: 'virtual-room' },
+      ],
     },
     {
       id: 'visore-appeso',
@@ -51,7 +55,18 @@ export default {
       position: STATIONS['vr-wall'],
       radius: 0.9,
       availability: 'ready',
-      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'a-tempo' }],
+      actions: [
+        { labelKey: 'action.play', kind: 'play', minigameId: 'a-tempo' },
+        { labelKey: 'station.vr-wall', kind: 'activity', activityId: 'virtual-space' },
+      ],
+    },
+    {
+      id: 'eye-cameras',
+      labelKey: 'station.eye-cameras',
+      position: STATIONS['eye-cameras'],
+      radius: 1.2,
+      availability: 'ready',
+      actions: [{ labelKey: 'station.eye-cameras', kind: 'activity', activityId: 'virtual-eyes' }],
     },
   ],
   npcIds: [],

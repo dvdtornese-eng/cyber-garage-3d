@@ -281,14 +281,29 @@ describe('il sistema dei personaggi', () => {
     expect(arm()).toBeCloseTo(3);
   });
 
-  it('chi chiacchiera si fa sentire da chi è vicino, senza affollare lo schermo', async () => {
+  it('due che stanno insieme si parlano a turno, e chi ascolta tace', async () => {
     const t = fakeGame();
     await t.enter();
     t.game.player = [9.5, 0, 12];
+    const chats = () => t.barks().filter((bark) => bark.textKey.startsWith('conv.'));
     t.run(120);
-    const chats = t.barks().filter((b) => b.textKey.includes('.chat.'));
-    expect(new Set(chats.map((b) => b.npcId))).toEqual(new Set(['miro', 'amal']));
-    expect(chats.length).toBeLessThanOrEqual(10);
+    const who = chats().map((bark) => bark.npcId);
+    expect(new Set(who)).toEqual(new Set(['miro', 'amal']));
+    expect(who.length).toBeGreaterThanOrEqual(4);
+    expect(who.length).toBeLessThanOrEqual(12);
+    who.slice(0, 4).forEach((npc, i) => i > 0 && expect(npc).not.toBe(who[i - 1]));
+  });
+
+  it('la conversazione si ferma quando il giocatore parla con uno dei due', async () => {
+    const t = fakeGame();
+    await t.enter();
+    t.game.player = [9.5, 0, 12];
+    const chats = () => t.barks().filter((bark) => bark.textKey.startsWith('conv.'));
+    for (let second = 0; second < 60 && chats().length === 0; second++) t.run(1);
+    expect(chats()).toHaveLength(1);
+    t.game.events.emit('experience:opened', { target: { kind: 'talk', npcId: 'amal' } });
+    t.run(20);
+    expect(chats()).toHaveLength(1);
   });
 
   it('fa i complimenti anche a chi si incontra dopo, in un’altra area', async () => {
@@ -388,19 +403,6 @@ describe('il sistema dei personaggi', () => {
     expect(t.emitted.filter(([type]) => type === 'player:sit')).toEqual([['player:sit', SEATS[1].guest]]);
   });
 
-  it('chi ha un favore da chiedere porta il segno, finché non si dice di sì', async () => {
-    const t = fakeGame();
-    await t.enterGarage();
-    const mark = () => t.scene.getObjectByName('npc-rocco')!.getObjectByName('favour-mark')!;
-    t.run(0.1);
-    expect(mark().visible).toBe(true);
-    expect(t.scene.getObjectByName('npc-byte')!.getObjectByName('favour-mark')!.visible).toBe(false);
-    t.save.favours.push('l-elica-di-gino');
-    t.game.events.emit('favour:offered', { favourId: 'l-elica-di-gino' });
-    t.run(0.1);
-    expect(mark().visible).toBe(false);
-  });
-
   it('dopo una partita commenta solo chi ha una frase per quel gioco', async () => {
     const t = fakeGame();
     await t.enterGarage();
@@ -410,6 +412,99 @@ describe('il sistema dei personaggi', () => {
     t.game.events.emit('minigame:finished', { minigameId: 'table-football', ...result });
     t.run(0.1);
     expect(t.barks()[0]?.textKey).toBe('npc.lina.cheer.table-football');
+  });
+
+  /** Modelli in cui si vede che movimento fanno: chi parla ha il corpo grande il doppio. */
+  const telling: ModelScope = {
+    ...models,
+    load: async (id) => {
+      const model = await models.load(id);
+      model.root.children[0]!.name = 'body';
+      const clip = (name: string) =>
+        new AnimationClip(name, 1, [
+          new VectorKeyframeTrack('body.scale', [0], new Array(3).fill(name === 'talk' ? 2 : 1)),
+        ]);
+      return { ...model, animations: model.animations.map(({ name }) => clip(name)) };
+    },
+  };
+  const size = (t: ReturnType<typeof fakeGame>, id: string) =>
+    t.scene.getObjectByName(`npc-${id}`)!.getObjectByName('body')!.scale.x;
+
+  it('due che chiacchierano non parlano insieme: uno dice e l’altro ascolta', async () => {
+    const t = fakeGame();
+    await t.npcSystem.areaEntered!(
+      { scene: t.scene },
+      { ...campus, npcIds: ['miro', 'amal'] },
+      campus.spawns.default,
+      telling,
+    );
+    // Le battute partono quando qualcuno le può sentire.
+    t.run(0.1);
+    const [x, , z] = t.at('miro')!;
+    t.game.player = [x + 2.5, 0, z];
+    const said = { miro: 0, amal: 0 };
+    // Mezzo minuto: prima si rincontrano, poi parlano a turno.
+    for (let i = 0; i < 450; i++) {
+      t.run(0.1);
+      const [miro, amal] = [size(t, 'miro') > 1.9, size(t, 'amal') > 1.9];
+      expect(miro && amal).toBe(false);
+      if (miro) said.miro++;
+      if (amal) said.amal++;
+    }
+    expect(said.miro).toBeGreaterThan(20);
+    expect(said.amal).toBeGreaterThan(20);
+  });
+
+  it('finita la battuta chi parla col giocatore ascolta la risposta', async () => {
+    const t = fakeGame();
+    await t.npcSystem.areaEntered!(
+      { scene: t.scene },
+      { ...campus, npcIds: ['nives'] },
+      campus.spawns.default,
+      telling,
+    );
+    t.game.events.emit('experience:opened', { target: { kind: 'talk', npcId: 'nives' } });
+    const nodeId = content.dialogues.get('nives')!.entries.at(-1)!.nodeId;
+    t.game.events.emit('dialogue:line', { npcId: 'nives', dialogueId: 'nives', nodeId });
+    t.run(1);
+    expect(size(t, 'nives')).toBeCloseTo(2);
+    t.run(12);
+    expect(size(t, 'nives')).toBeCloseTo(1);
+  });
+
+  it.each([
+    ['di corsa si volta e si scosta', 4.8],
+    ['camminando non si muove', 2.2],
+  ])('chi sta fermo, se gli si passa accanto %s', async (_, pace) => {
+    const t = fakeGame();
+    await t.npcSystem.areaEntered!(
+      { scene: t.scene },
+      { ...campus, npcIds: ['amal'] },
+      campus.spawns.default,
+      models,
+    );
+    const [x, , z] = t.at('amal')!;
+    const person = t.scene.getObjectByName('npc-amal')!;
+    const before = person.rotation.y;
+    let turned = 0;
+    let aside = 0;
+    // Alle spalle no: da sud, mezzo metro di lato, e tira dritto.
+    for (let south = z - 6; south < z + 4; south += pace * 0.05) {
+      t.game.player = [x + 0.5, 0, south];
+      t.run(0.05);
+      turned = Math.max(turned, Math.abs(person.rotation.y - before));
+      aside = Math.max(aside, x - t.at('amal')![0]);
+    }
+    if (pace > 3) {
+      expect(turned).toBeGreaterThan(0.8);
+      expect(aside).toBeGreaterThan(0.4);
+      // Passato, torna al suo posto e al suo lavoro.
+      t.run(6);
+      expect(t.at('amal')![0]).toBeCloseTo(x, 1);
+      expect(person.rotation.y).toBeCloseTo(before, 1);
+    } else {
+      expect(aside).toBeLessThan(0.05);
+    }
   });
 
   it('dietro il menu il campus sta fermo', async () => {

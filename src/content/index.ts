@@ -28,6 +28,10 @@ const found = {
   areas: import.meta.glob('./areas/*.ts', { eager: true, import: 'default' }) as Files<AreaDefinition>,
   rooms: import.meta.glob('./rooms/*.ts', { eager: true, import: 'default' }) as Files<RoomDefinition>,
   objects: import.meta.glob('./objects/*.ts', { eager: true, import: 'default' }) as Files<ExplorableObject>,
+  achievements: import.meta.glob('./achievements/*.ts', {
+    eager: true,
+    import: 'default',
+  }) as Files<AchievementDefinition>,
   activities: import.meta.glob('./activities/*.ts', {
     eager: true,
     import: 'default',
@@ -43,10 +47,6 @@ const found = {
     eager: true,
     import: 'default',
   }) as Files<MinigameDefinition>,
-  achievements: import.meta.glob('./achievements/*.ts', {
-    eager: true,
-    import: 'default',
-  }) as Files<AchievementDefinition>,
   simulations: import.meta.glob('../simulation/*/index.ts', {
     eager: true,
     import: 'default',

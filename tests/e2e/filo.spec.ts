@@ -26,17 +26,17 @@ test('il filo di PIXEL: il primo disegno si finisce, anche alzando la matita', a
   await page.evaluate(() =>
     (window as unknown as Handle).cyberGarage.open({ kind: 'play', minigameId: 'il-filo-di-pixel' }),
   );
-  await page.getByRole('button', { name: 'Comincia' }).click();
+  await page.getByRole('button', { name: 'Comincia', exact: true }).click();
   const hud = page.locator('.fp-hud');
-  await expect(hud).toContainText('Sbavature: 0 di 5');
+  await expect(hud).toHaveAttribute('data-clean', '0');
 
   // Col mouse, lontano dalla punta non si comincia.
   await page.locator('.mg-view').click({ position: { x: 40, y: 120 } });
   await expect(page.locator('.mg-hint')).toContainText('Riparti dalla punta');
-  await expect(hud).toContainText('Pulito: 0 cm');
+  await expect(hud).toHaveAttribute('data-clean', '0');
 
   // Da tastiera: Spazio posa la matita, che avanza da sola; Spazio la alza.
-  const clean = async () => Number(/Pulito: (\d+) cm/.exec((await hud.textContent())!)![1]);
+  const clean = async () => Number(await hud.getAttribute('data-clean'));
   await page.keyboard.press('Space');
   await expect.poll(clean).toBeGreaterThanOrEqual(3);
   await page.keyboard.press('Space');

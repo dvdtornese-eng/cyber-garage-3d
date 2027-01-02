@@ -15,6 +15,7 @@ import {
 import { layout } from '../../content/areas/campus';
 import { ALU, LIME, RUBBER, STEEL, bolt, cyl, frameAt, lit, rbox, rod, type Sinks } from './furniture-kit';
 import { C, canvasTexture, merge, random } from './kit';
+import { onPhone } from './phone';
 
 /** Quali lampioni (indice in `layout.posts`) portano lo schermo: non a coppie ai lati del viale. */
 const TOTEMS = [0, 2, 5, 7];
@@ -182,7 +183,7 @@ function banner(ctx: CanvasRenderingContext2D): void {
 
 /** Stendardi di tela: pieghe nella forma, fermi in alto e in basso, gonfiati dal vento. */
 export function fabricBanners(): { mesh: InstancedMesh; sway: (time: number) => void } {
-  const front = new PlaneGeometry(0.8, 2.05, 8, 14);
+  const front = new PlaneGeometry(0.8, 2.05, onPhone(8, 6), onPhone(14, 9));
   // Due facce, così la scritta si legge da tutti e due i lati.
   const geometry = merge([front, front.clone().rotateY(Math.PI)]);
   const position = geometry.getAttribute('position');
@@ -352,7 +353,9 @@ export function totemScreens(): Mesh {
       quads.push(quad.applyMatrix4(frameAt(x, 0, z, totemYaw(x))));
     }
   });
-  const material = new MeshBasicMaterial({ map: canvasTexture(W * 4, H, screens) });
+  const map = canvasTexture(W * 4, H, screens);
+  map.userData.phoneSide = 768;
+  const material = new MeshBasicMaterial({ map });
   material.color.setScalar(1.15);
   return new Mesh(merge(quads), material);
 }
@@ -402,7 +405,7 @@ export function poster(): Mesh {
       ctx.restore();
     }
   });
-  const geometry = new PlaneGeometry(0.56, 0.75, 14, 18);
+  const geometry = new PlaneGeometry(0.56, 0.75, onPhone(14, 8), onPhone(18, 10));
   const position = geometry.getAttribute('position');
   for (let i = 0; i < position.count; i++) {
     const x = position.getX(i);

@@ -57,3 +57,27 @@ export function cheerFor(has: (key: string) => boolean, npcId: string, activityI
   const own = `${general}.${activityId}`;
   return has(own) ? own : has(general) ? general : null;
 }
+
+/** Per quanto dura una battuta detta al giocatore, a occhio, dalla sua lunghezza. */
+export const speakingSeconds = (text: string): number => Math.min(9, Math.max(1.8, 0.8 + text.length / 15));
+
+/** Da quanto veloce il giocatore «corre», in m/s, e da quanto vicino lo si nota. */
+export const RUSH = { speed: 3.2, within: 3.5, aside: 1.1, seconds: 1.6, again: 6, teleport: 12 };
+/** Chi resta appiccicato: da quanto vicino, dopo quanto, e ogni quanto al massimo. */
+export const LINGER = { within: 1.2, after: 0.8, seconds: 2, again: 14 };
+
+/** Il giocatore arriva di corsa: quanto passerà di lato (col segno), o null se non è il caso di badarci. */
+export function rushing(
+  /** Dal giocatore alla persona. */
+  x: number,
+  z: number,
+  /** Velocità del giocatore. */
+  vx: number,
+  vz: number,
+): number | null {
+  const speed = Math.hypot(vx, vz);
+  if (speed < RUSH.speed || Math.hypot(x, z) > RUSH.within) return null;
+  // Chi si sta già allontanando non spaventa nessuno.
+  if ((x * vx + z * vz) / speed < -0.3) return null;
+  return (x * vz - z * vx) / speed;
+}

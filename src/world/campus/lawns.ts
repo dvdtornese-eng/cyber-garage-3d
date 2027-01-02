@@ -4,6 +4,7 @@ import { CapsuleGeometry } from 'three';
 import { layout } from '../../content/areas/campus';
 import { bikes } from './backyard';
 import { C, type Batch } from './kit';
+import { onPhone } from './phone';
 
 const DARK = '#2b2f3a';
 
@@ -13,7 +14,14 @@ export function backpack(solid: Batch, x: number, z: number, turn: number, color
     x + dx * Math.cos(turn) + dz * Math.sin(turn),
     z - dx * Math.sin(turn) + dz * Math.cos(turn),
   ];
-  solid.add(new CapsuleGeometry(0.17, 0.14, 3, 10).scale(1, 1, 0.66), color, x, y + 0.24, z, turn);
+  solid.add(
+    new CapsuleGeometry(0.17, 0.14, onPhone(3, 2), onPhone(10, 7)).scale(1, 1, 0.66),
+    color,
+    x,
+    y + 0.24,
+    z,
+    turn,
+  );
   const [px, pz] = at(0, 0.11);
   solid.add(new CapsuleGeometry(0.1, 0.05, 2, 8).scale(1.15, 1, 0.45), DARK, px, y + 0.18, pz, turn);
   solid.box(0.11, 0.025, 0.035, DARK, x, y + 0.49, z, turn);
