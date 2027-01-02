@@ -7,7 +7,8 @@ Le persone (`avatar-*`, `npc-*`) hanno corpo e pesi dai dati CC0 di MakeHuman
 ```sh
 LIBRERIE=<cartella con @gltf-transform e meshoptimizer> node movimenti.mjs MOVIMENTI <clip.glb ...>
 MPFB_DATI=<mpfb2/src/mpfb/data> MOVIMENTI=<cartella> python umani.py - GREZZI avatar-female avatar-male \
-  npc-ada npc-amal npc-lina npc-miro npc-nives npc-rocco npc-teo npc-tullio
+  npc-ada npc-amal npc-elio npc-lina npc-miro npc-nives npc-rocco npc-teo \
+  npc-tullio npc-vera
 ```
 
 I movimenti usati sono elencati in `scheletro53.py`. Mascotte e strumenti nascono da questi script (Blender come modulo Python, `pip install bpy`).

@@ -5,10 +5,12 @@ import { loadModel } from './glb';
 const SEATED = [
   'npc-ada',
   'npc-amal',
+  'npc-elio',
   'npc-lina',
   'npc-miro',
   'npc-teo',
   'npc-tullio',
+  'npc-vera',
   'avatar-female',
   'avatar-male',
 ];

@@ -17,12 +17,14 @@ const PEOPLE = [
   'avatar-male',
   'npc-ada',
   'npc-amal',
+  'npc-elio',
   'npc-lina',
   'npc-miro',
   'npc-nives',
   'npc-rocco',
   'npc-teo',
   'npc-tullio',
+  'npc-vera',
 ];
 
 /** La maglia del corpo, nella posa di partenza, con i punti a bocca chiusa e aperta (metri). */
@@ -131,27 +133,34 @@ describe('la figura', () => {
     }
   });
 
-  it.each(['avatar-female', 'npc-ada', 'npc-amal', 'npc-lina', 'npc-nives', 'npc-rocco', 'npc-teo'])(
-    '%s al banco tiene tutte e due le mani appena sopra il piano',
-    async (name) => {
-      const { scene, animations } = await loadModel(name);
-      if (name.startsWith('npc-')) scene.name = name;
-      const mixer = new AnimationMixer(scene);
-      const clip = animations.find((item) => item.name === 'work')!;
-      mixer.clipAction(clip).play();
-      for (const moment of [0, 0.25, 0.5, 0.75]) {
-        mixer.setTime(clip.duration * moment);
-        scene.updateMatrixWorld(true);
-        for (const bone of ['hand_l', 'hand_r']) {
-          const wrist = scene.getObjectByName(bone)!.getWorldPosition(new Vector3());
-          // Il banco è alto 0,9 m e il suo bordo sta a 0,38 m da chi lavora.
-          expect(wrist.y).toBeGreaterThan(0.91);
-          expect(wrist.y).toBeLessThan(1.0);
-          expect(wrist.z).toBeGreaterThan(0.36);
-        }
+  it.each([
+    'avatar-female',
+    'npc-ada',
+    'npc-amal',
+    'npc-elio',
+    'npc-lina',
+    'npc-nives',
+    'npc-rocco',
+    'npc-teo',
+    'npc-vera',
+  ])('%s al banco tiene tutte e due le mani appena sopra il piano', async (name) => {
+    const { scene, animations } = await loadModel(name);
+    if (name.startsWith('npc-')) scene.name = name;
+    const mixer = new AnimationMixer(scene);
+    const clip = animations.find((item) => item.name === 'work')!;
+    mixer.clipAction(clip).play();
+    for (const moment of [0, 0.25, 0.5, 0.75]) {
+      mixer.setTime(clip.duration * moment);
+      scene.updateMatrixWorld(true);
+      for (const bone of ['hand_l', 'hand_r']) {
+        const wrist = scene.getObjectByName(bone)!.getWorldPosition(new Vector3());
+        // Il banco è alto 0,9 m e il suo bordo sta a 0,38 m da chi lavora.
+        expect(wrist.y).toBeGreaterThan(0.91);
+        expect(wrist.y).toBeLessThan(1.0);
+        expect(wrist.z).toBeGreaterThan(0.36);
       }
-    },
-  );
+    }
+  });
 
   it('dietro, sotto il gilet di Tullio, c’è solo la stoffa dei pantaloni', async () => {
     const { scene } = await loadModel('npc-tullio');
