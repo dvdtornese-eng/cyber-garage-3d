@@ -124,6 +124,11 @@ export const HOWTO: Readonly<Record<Id, HowTo>> = {
     keys: [['←', '→'], ['Spazio']],
     news: [2, 3, 4, 5, 6],
   },
+  'la-pista': {
+    steps: ['hold', 'watch'],
+    keys: [['Spazio'], ['↑']],
+    news: [2, 3, 4, 5, 6],
+  },
   'la-bolla': {
     steps: ['drag', 'watch'],
     keys: [['trascina'], ['←', '↑', '→', '↓']],
