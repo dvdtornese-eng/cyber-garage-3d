@@ -25,6 +25,8 @@ const KNOBS: readonly Knob[] = ['freq', 'amp', 'tune'];
 
 export const createWave: ExperienceFactory = async ({ game, targetId: activityId, panel }) => {
   const t = (key: TextKey, values?: Record<string, string | number>) => game.text(key, values);
+  const activity = game.content.activities.get(activityId);
+  if (activity) panel.setTitle(t(activity.titleKey));
   const bench = createBench(panel.body, game, 'bench.wave.scene');
   bench.controls.classList.add('wave-controls');
   let scene: WaveScene | null = null;
