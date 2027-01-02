@@ -1,0 +1,21 @@
+/* Il totem scombinato: il conto delle mosse, appeso sotto la mappa intera. */
+.ts-count {
+  position: absolute;
+  margin: 0;
+  padding: 0.25rem 0.8rem;
+  border-radius: var(--radius-key);
+  background: var(--display);
+  white-space: nowrap;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.ts-count[hidden] {
+  display: none;
+}
+/* Telefono in orizzontale: lo schermo è basso, la targhetta si stringe. */
+@media (max-height: 450px) {
+  .ts-count {
+    padding: 0.1rem 0.5rem;
+    font-size: 0.85rem;
+  }
+}
