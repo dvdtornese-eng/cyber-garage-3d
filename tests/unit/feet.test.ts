@@ -1,6 +1,6 @@
 // Quanto scivolano i piedi del giocatore mentre cammina, corre, parte, si ferma e si gira: si misura sul
 // modello vero, guidato come lo guida il gioco (posizione e direzione del corpo, poi il movimento).
-import { Object3D, Vector3 } from 'three';
+import { Object3D, Quaternion, Vector3 } from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { soleBones } from '../../src/animation/gait';
 import type { GameContext, ModelScope } from '../../src/contracts';
@@ -111,5 +111,50 @@ describe.each(['male', 'female'] as const)('i piedi del giocatore (%s)', (body) 
     expect(result.steps).toBeGreaterThan(5);
     expect(result.typical).toBeLessThan(0.02);
     expect(result.worst).toBeLessThan(0.03);
+  });
+});
+
+describe('testa e gesti del giocatore', () => {
+  /** Di quanto è girata la testa rispetto al corpo, in radianti. */
+  const turned = (scene: Object3D) => {
+    const head = scene.getObjectByName('head')!;
+    return new Vector3(0, 0, 1)
+      .applyQuaternion(head.getWorldQuaternion(new Quaternion()))
+      .angleTo(new Vector3(0, 0, 1));
+  };
+  const stance = { crouch: 0, air: 0, dip: 0, takeoff: 0, height: 0 };
+  const wait = (avatar: Avatar, seconds: number) => {
+    for (let t = 0; t < seconds; t += DT) avatar.animate(DT, 0, 0, false, false, stance);
+    avatar.root.updateMatrixWorld(true);
+  };
+
+  it('guardando di lato la testa si gira e non continua a girare', async () => {
+    const { avatar, scene } = await person('male');
+    wait(avatar, 1);
+    const ahead = turned(scene);
+    avatar.look(new Vector3(3, 1.5, 1));
+    wait(avatar, 2);
+    const first = turned(scene);
+    wait(avatar, 5);
+    expect(first).toBeGreaterThan(ahead + 0.5);
+    expect(turned(scene)).toBeCloseTo(first, 1);
+    avatar.look(null);
+    wait(avatar, 2);
+    expect(turned(scene)).toBeCloseTo(ahead, 1);
+  });
+
+  it('chi chiede un gesto riceve la mano una volta sola, anche se il gesto si interrompe', async () => {
+    const { avatar } = await person('female');
+    const seen: string[] = [];
+    avatar.act({ act: 'reach', at: [0.2, 1, 0.5], contact: () => seen.push('reach') });
+    wait(avatar, 0.1);
+    avatar.act({ act: 'type', contact: () => seen.push('type') });
+    expect(seen).toEqual(['reach']);
+    wait(avatar, 3);
+    avatar.rest();
+    wait(avatar, 1);
+    avatar.act({ act: 'wave', contact: () => seen.push('wave') });
+    avatar.dispose();
+    expect(seen).toEqual(['reach', 'type', 'wave']);
   });
 });

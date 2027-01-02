@@ -29,15 +29,22 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createBend } from '../animation/bend';
 import { createFeet } from '../animation/feet';
 import { gaitFloors, gaitLead, gaitScale, gaitSpeed, gaitTrack } from '../animation/gait';
+import { createKeeper } from '../animation/keeper';
 import { allowForPoses } from '../animation/pose-bounds';
+import { createUpper } from '../animation/upper';
 import {
   AVATAR_MATERIALS,
   type AvatarAppearance,
   type AvatarMaterial,
   type GameContext,
   type ModelScope,
+  type PlayerActRequest,
   type Vec3,
 } from '../contracts';
+import { createGestures } from './gestures';
+
+/** Un piede del giocatore ha toccato terra in `at`: lo legge subito, non lo tiene. */
+export type OnStep = (at: Vector3) => void;
 
 export interface Avatar {
   root: Group;
@@ -52,6 +59,11 @@ export interface Avatar {
     sitting?: boolean,
     stance?: Readonly<Stance>,
   ): void;
+  /** Un gesto chiesto con `player:act`; `rest` finisce quello che dura. */
+  act(request: PlayerActRequest): void;
+  rest(): void;
+  /** Dove guardano gli occhi quando nessun gesto ha un suo punto; null: avanti. */
+  look(at: Vector3 | null): void;
   dispose(): void;
 }
 
@@ -92,7 +104,7 @@ function blob(): Mesh {
 }
 
 /** Persona stilizzata costruita in codice, fronte verso +Z, alta circa 1,7 m: una sola maglia con sei ossa. */
-function build(look: AvatarAppearance): Pick<Avatar, 'body' | 'animate'> {
+function build(look: AvatarAppearance): Pick<Avatar, 'body' | 'animate' | 'act' | 'rest' | 'look'> {
   const { colors } = look;
   const { skin, hair, shirt, trousers, shoes } = colors;
   const dark = '#1d2436';
@@ -223,6 +235,10 @@ function build(look: AvatarAppearance): Pick<Avatar, 'body' | 'animate'> {
   let time = 0;
   return {
     body,
+    // La figura di riserva non ha gesti: chi aspetta la mano la riceve subito.
+    act: (request) => request.contact?.(),
+    rest: () => {},
+    look: () => {},
     animate(delta, blend, speed, still, _sitting, stance) {
       body.scale.y = 1 - (stance?.crouch ?? 0) * 0.3;
       time += delta;
@@ -253,7 +269,7 @@ function align(follower: AnimationAction, leader: AnimationAction, offset: numbe
 }
 
 /** Modello GLB, se c'è: materiali clonati per ricolorarli, cammino e corsa al passo giusto. */
-async function load(look: AvatarAppearance, models: ModelScope): Promise<Avatar | null> {
+async function load(look: AvatarAppearance, models: ModelScope, footfall?: OnStep): Promise<Avatar | null> {
   const { root, animations, placeholder } = await models.load(`avatar-${look.body}`);
   if (placeholder) return null;
   root.traverse((node) => {
@@ -349,13 +365,33 @@ async function load(look: AvatarAppearance, models: ModelScope): Promise<Avatar 
   };
   const tracks = { walk: trackOf('walk'), run: trackOf('run'), sneak: trackOf('crouch-walk') };
   const feet = createFeet(root, gaitFloors(root, animations, ['idle', 'walk']));
+  const gestures = createGestures(root, mixer, animations);
+  const upper = createUpper(root);
+  /** Le ossa che piedi, mani e testa piegano sopra il movimento. */
+  const posed = createKeeper(root, [
+    'spine_01',
+    'neck_01',
+    'head',
+    ...['thigh', 'calf', 'foot', 'upperarm', 'lowerarm', 'hand'].flatMap((name) => [
+      `${name}_l`,
+      `${name}_r`,
+    ]),
+  ]);
+  /** Busto: accelerando in avanti, frenando indietro, in curva verso l'interno. */
+  const carried = { speed: 0, heading: 0, pitch: 0, roll: 0 };
+  let watched: Vector3 | null = null;
+  const group = new Group();
   let seat = 0;
   // Da seduti lo zaino entrerebbe nello schienale.
   const backpack = root.getObjectByName('backpack');
   return {
-    root: new Group(),
+    root: group,
     body: root,
+    act: (request) => gestures.act(request),
+    rest: () => gestures.rest(),
+    look: (at) => (watched = at),
     animate(delta, blend, speed, _still, sitting, stance) {
+      posed.restore();
       bend.restore();
       const toward = sitting && sit ? delta : -delta;
       seat = Math.min(1, Math.max(0, seat + toward / SIT_FADE));
@@ -363,13 +399,16 @@ async function load(look: AvatarAppearance, models: ModelScope): Promise<Avatar 
       const low = stance?.crouch ?? 0;
       const up = air ? (stance?.air ?? 0) : 0;
       const once = passing(delta, blend, stance) * (1 - seat);
+      // Camminare e saltare finiscono il gesto.
+      if (blend > 0.5 || up > 0.3) gestures.rest();
+      const gesture = gestures.before(delta, 1 - seat);
       const upright = (1 - seat) * (1 - up) * (1 - once);
       const tall = upright * (crouch && sneak ? 1 - low : 1);
       sit?.setEffectiveWeight(seat);
       air?.setEffectiveWeight(up * (1 - once));
       crouch?.setEffectiveWeight(upright * low * (1 - blend));
       sneak?.setEffectiveWeight(upright * low * blend).setEffectiveTimeScale(gaitScale(speed, slow));
-      idle?.setEffectiveWeight(tall * (1 - blend));
+      idle?.setEffectiveWeight(tall * (1 - blend) * (1 - gesture));
       const jog = run ? Math.min(1, Math.max(0, (speed - JOG.from) / (JOG.to - JOG.from))) : 0;
       walk?.setEffectiveWeight(tall * blend * (1 - jog));
       run?.setEffectiveWeight(tall * blend * jog);
@@ -402,18 +441,43 @@ async function load(look: AvatarAppearance, models: ModelScope): Promise<Avatar 
         const all = bent + tuck * BEND.air;
         bend.apply(all, all > 0 ? bent / all : 0, folded * LEAN + dip * 0.15, folded * 0.2 + tuck * 0.7);
       }
-      feet?.update(delta, blend > 0.05 && speed > 0.15, seat === 0 && (stance?.air ?? 0) < 0.3);
+      posed.save();
+      const grounded = seat === 0 && (stance?.air ?? 0) < 0.3;
+      feet?.update(delta, blend > 0.05 && speed > 0.15, grounded, footfall);
+      gestures.after();
+      if (delta > 0) {
+        const turn = Math.atan2(
+          Math.sin(group.rotation.y - carried.heading),
+          Math.cos(group.rotation.y - carried.heading),
+        );
+        const push = (speed - carried.speed) / delta;
+        const soft = 1 - Math.exp(-8 * delta);
+        const lean = grounded ? Math.min(0.12, Math.max(-0.08, push * 0.016)) : 0;
+        const bank = grounded ? Math.min(0.09, Math.max(-0.09, (-turn / delta) * speed * 0.006)) : 0;
+        carried.pitch += (lean - carried.pitch) * soft;
+        carried.roll += (bank - carried.roll) * soft;
+      }
+      carried.speed = speed;
+      carried.heading = group.rotation.y;
+      upper?.update(delta, gestures.eyes ?? watched, carried.pitch + gestures.lean, carried.roll);
     },
     dispose() {
+      gestures.rest();
       mixer.stopAllAction();
       mixer.uncacheRoot(root);
     },
   };
 }
 
-export async function createAvatar(game: GameContext, models: ModelScope): Promise<Avatar> {
+export async function createAvatar(
+  game: GameContext,
+  models: ModelScope,
+  footfall?: OnStep,
+): Promise<Avatar> {
   const look = game.save.state.avatar;
-  const fromModel = game.content.models.has(`avatar-${look.body}`) ? await load(look, models) : null;
+  const fromModel = game.content.models.has(`avatar-${look.body}`)
+    ? await load(look, models, footfall)
+    : null;
   const avatar = fromModel ?? { root: new Group(), dispose: () => {}, ...build(look) };
   // Sempre: se la qualità non vuole ombre è il sole a non farle, e la qualità può cambiare mentre si gioca.
   avatar.body.traverse((node) => (node.castShadow = true));

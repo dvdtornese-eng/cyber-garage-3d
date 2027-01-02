@@ -1,4 +1,4 @@
-import type { Object3D } from 'three';
+import { Vector3, type Object3D } from 'three';
 import {
   roomAt,
   type AreaDefinition,
@@ -8,6 +8,8 @@ import {
   type SystemFactory,
   type Vec3,
   type Id,
+  type Floor,
+  type Footfall,
 } from '../contracts';
 import { createNavigator, follow as walk, type Mover, type Navigator, type Travel } from '../navigation';
 import { createAvatar, type Avatar, type Stance } from './avatar';
@@ -110,7 +112,6 @@ const createPlayer: SystemFactory = (game) => {
   const isOpen = (station: { requires?: Parameters<typeof game.meets>[0] }) => game.meets(station.requires);
   let lift = 0;
   let blend = 0;
-  let stride = 0;
   let sinceSave = 0;
   let sinceDrag = 10;
   /**
@@ -202,6 +203,60 @@ const createPlayer: SystemFactory = (game) => {
     talking = true;
   });
   game.events.on('dialogue:ended', () => (talking = false));
+
+  /** Chi o che cosa il personaggio ha davanti: lo guarda. */
+  const spoken = new Vector3();
+  const gaze = new Vector3();
+  let person: Id | null = null;
+  let station: Vec3 | null = null;
+  game.events.on('dialogue:framing', ({ head }) => spoken.set(...head));
+  game.events.on('interaction:focus', ({ interactableId, npcId }) => {
+    person = npcId;
+    station = area?.interactables.find((item) => item.id === interactableId)?.position ?? null;
+  });
+  const lookAt = (): Vector3 | null => {
+    if (talking) return spoken;
+    if (person) {
+      const at = game.locate({ kind: 'npc', id: person });
+      return at ? gaze.set(at[0], at[1] + HEAD, at[2]) : null;
+    }
+    // Sotto i piedi non si guarda.
+    if (!station || Math.hypot(station[0] - point.x, station[2] - point.z) < 0.6) return null;
+    return gaze.set(station[0], ground + 0.95, station[2]);
+  };
+
+  /** Il gesto chiesto, subito o, se il corpo non c'è ancora, con la mano già arrivata. */
+  let acted = false;
+  let chose = false;
+  game.events.on('player:act', (request) => {
+    acted = true;
+    if (avatar && area) avatar.act(request);
+    else request.contact?.();
+  });
+  game.events.on('player:rest', () => avatar?.rest());
+  // Ogni «Usa» si vede: se nessuno chiede un gesto suo, la mano va avanti; a chi si incontra si fa un cenno.
+  let greet = false;
+  game.events.on('interaction:chosen', ({ target }) => {
+    if (target.kind === 'travel') return;
+    chose = true;
+    greet = target.kind === 'talk';
+  });
+
+  /** Un piede ha toccato terra: il passo si sente in quel momento, col suono di ciò che si calpesta. */
+  let pace = 0;
+  let sinceStep = 1;
+  let surface: ((x: number, z: number) => Floor) | undefined;
+  const footfall = (at: Vector3, gait?: Footfall['gait']) => {
+    if (sinceStep < 0.15) return;
+    sinceStep = 0;
+    game.events.emit('sound', { cue: 'footstep' });
+    game.events.emit('foot:down', {
+      who: 'player',
+      at: [at.x, at.y, at.z],
+      floor: surface?.(at.x, at.z) ?? 'concrete',
+      gait: gait ?? (crouched ? 'crouch' : pace > 3.2 ? 'run' : 'walk'),
+    });
+  };
   const lens = (fov: number) => {
     if (camera.fov === fov) return;
     camera.fov = fov;
@@ -590,7 +645,7 @@ const createPlayer: SystemFactory = (game) => {
   const system: GameSystem = {
     async areaEntered(instance, definition, arrival, models) {
       drag = null;
-      const created = await createAvatar(game, models);
+      const created = await createAvatar(game, models, footfall);
       sight = { bounds: definition.bounds, colliders: occluders(instance.scene, definition.colliders) };
       walls = definition.colliders.filter((collider) => collider.wall);
       area = definition;
@@ -603,6 +658,9 @@ const createPlayer: SystemFactory = (game) => {
       talking = false;
       shot = null;
       stage = instance.scene;
+      surface = instance.floor?.bind(instance);
+      person = station = null;
+      chose = false;
       close = 0;
       roomId = null;
       pressed = '';
@@ -623,7 +681,7 @@ const createPlayer: SystemFactory = (game) => {
       feet[2] = focus.z = point.z;
       heading = yaw = arrival.heading;
       pitch = PITCH.start;
-      velocity.x = velocity.z = blend = stride = sinceSave = 0;
+      velocity.x = velocity.z = blend = sinceSave = 0;
       avatar.root.position.set(...feet);
       avatar.root.rotation.y = heading;
       // Il nome serve a toglierlo dalle foto (Game.snapshot).
@@ -742,7 +800,8 @@ const createPlayer: SystemFactory = (game) => {
       floor = stood ? 0 : support();
       if (fall(body, floor, delta)) {
         stance.dip = 1;
-        game.events.emit('sound', { cue: 'footstep' });
+        sinceStep = 1;
+        footfall(gaze.set(point.x, ground + floor, point.z), 'land');
       }
       feet[1] = ground + body.y;
       stance.crouch += ((crouched ? 1 : 0) - stance.crouch) * damp(10, delta);
@@ -754,12 +813,6 @@ const createPlayer: SystemFactory = (game) => {
       if (route) heading += angleDiff(mover.heading, heading) * damp(12, delta);
       if (length > 0) heading += angleDiff(Math.atan2(wx, wz), heading) * damp(12, delta);
       blend += ((moving ? 1 : 0) - blend) * damp(10, delta);
-
-      if (body.grounded) stride += moved;
-      if (stride > (speed > 4 ? 1.15 : 0.8)) {
-        stride = 0;
-        game.events.emit('sound', { cue: 'footstep' });
-      }
 
       sinceDrag = drag === null ? sinceDrag + delta : 0;
       const room = roomAt(area.rooms, point.x, point.z);
@@ -786,6 +839,15 @@ const createPlayer: SystemFactory = (game) => {
 
       avatar.root.position.set(...feet);
       avatar.root.rotation.y = heading;
+      pace = speed;
+      sinceStep += delta;
+      // Dopo tutti gli ascolti: se nessuno ha chiesto un gesto per la scelta appena fatta, lo fa il corpo.
+      if (chose) {
+        chose = false;
+        if (!acted) avatar.act({ act: greet ? 'wave' : 'reach' });
+      }
+      acted = false;
+      avatar.look(lookAt());
       avatar.animate(delta, blend, speed, game.reducedMotion, stood !== null, stance);
       follow(delta);
     },
