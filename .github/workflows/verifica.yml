@@ -13,11 +13,11 @@ jobs:
   verifica:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Senza scheda grafica le prove nel browser sono lente: se le dividono quattro macchine.
+    # Senza scheda grafica le prove nel browser sono lente: se le dividono sei macchine.
     strategy:
       fail-fast: false
       matrix:
-        parte: [1, 2, 3, 4]
+        parte: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -25,4 +25,4 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run verify -- -- --shard=${{ matrix.parte }}/4
+      - run: npm run verify -- -- --shard=${{ matrix.parte }}/6
