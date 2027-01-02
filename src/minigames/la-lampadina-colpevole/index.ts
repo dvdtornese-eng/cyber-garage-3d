@@ -136,6 +136,11 @@ const create: ShellFactory = (context: ShellContext) => {
 
   return {
     view,
+    spot(gesture) {
+      if (gesture === 'watch') return view.at(run.probes.at(-1) ?? show.cursor);
+      if (gesture !== 'click') return null;
+      return confirm.hidden ? view.at(middle()) : confirm;
+    },
     update(delta: number) {
       view.draw(run, show, delta);
       if (over || show.ending === null) return;

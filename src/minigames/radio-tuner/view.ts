@@ -42,6 +42,7 @@ const ORANGE = '#ff9a2e';
 const LIME = '#a8f030';
 /** Centro della manopola sul mobile. */
 const KNOB = new Vector3(0.9, -0.27, 0.46);
+const SCOPE = new Vector3(0.1, 0.07, 0.4);
 
 function canvas(width: number, height: number) {
   const element = document.createElement('canvas');
@@ -118,6 +119,8 @@ export interface RadioView {
   /** Quanto è grande l’ombra di contatto in qualità alta: la scena è piccola. */
   readonly contact: number;
   /** Centro della manopola in punti della finestra: per girarla col mouse. */
+  /** La manopola o lo schermo tondo, nella scena: per la prova guidata. */
+  at(part: 'knob' | 'scope'): Vector3;
   knob(): { x: number; y: number };
   draw(level: RadioLevel, state: RadioState, relaxed: boolean, tuned: boolean): void;
   dispose(): void;
@@ -366,6 +369,7 @@ export function createRadioView(screenCanvas: HTMLCanvasElement, reflections: Te
     scene,
     camera,
     contact: 0.25,
+    at: (part) => (part === 'knob' ? KNOB : SCOPE),
     knob() {
       camera.updateMatrixWorld();
       const point = KNOB.clone().project(camera);

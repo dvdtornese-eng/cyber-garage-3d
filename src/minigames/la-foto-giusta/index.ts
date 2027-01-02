@@ -100,6 +100,8 @@ const create: ShellFactory = ({ level, calm, host, walker, t, hint, sound, tone,
   window.addEventListener('keydown', onKey);
 
   return {
+    // Dove andare non si indica: si cerca guardando la foto.
+    spot: (gesture) => (gesture === 'watch' ? print : gesture === 'key-e' ? button : null),
     update(): void {
       if (big) {
         // Un passo la richiude.

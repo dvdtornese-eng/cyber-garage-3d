@@ -113,6 +113,11 @@ const create: ShellFactory = (context: ShellContext) => {
 
   return {
     view,
+    spot(gesture) {
+      if (gesture === 'drag') return view.at('knob');
+      if (gesture === 'watch') return view.at('scope');
+      return gesture === 'wait' ? bar : null;
+    },
     update(delta: number) {
       if (state.outcome !== 'listening') return;
       const before = state.found;

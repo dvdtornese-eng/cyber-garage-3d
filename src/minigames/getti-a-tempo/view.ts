@@ -81,6 +81,8 @@ export interface JetsView {
   readonly camera: PerspectiveCamera;
   readonly contact: number;
   draw(state: JetsState): void;
+  /** Per la prova guidata: la goccia in volo (`drop`), altrimenti l'anello dove arriva. */
+  spot(drop: boolean): Vector3;
   dispose(): void;
 }
 
@@ -237,6 +239,7 @@ export function createJetsView(
   let nextCrown = 0;
   const seen = chart.jets.map(() => false);
   const point = new Vector3();
+  const pointer = new Vector3();
   let last = 0;
 
   function burst(crown: (typeof crowns)[number], age: number, height: number): void {
@@ -272,6 +275,10 @@ export function createJetsView(
     scene,
     camera,
     contact: 0.5,
+    spot(drop) {
+      const head = heads[0]!.mesh;
+      return pointer.copy(drop && head.visible ? head.position : rings[0]!.mesh.position).add(stage.position);
+    },
     draw(state) {
       frame();
       const now = state.elapsed;

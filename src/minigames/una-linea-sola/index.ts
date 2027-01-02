@@ -4,7 +4,7 @@
 import './line.css';
 import { key as button, make } from '../shell/dom';
 import type { ShellContext, ShellFactory } from '../shell/types';
-import { choices, go, puzzle, restart, startLine, undo } from './logic';
+import { choices, go, nextMove, puzzle, restart, startLine, undo } from './logic';
 import { createLineView, type Marks } from './view';
 
 /** Secondi per guardare il giro finito prima del risultato. */
@@ -139,6 +139,11 @@ const create: ShellFactory = (context: ShellContext) => {
 
   return {
     view,
+    spot(gesture) {
+      if (gesture !== 'click' || finished) return null;
+      const next = nextMove(map, state);
+      return next >= 0 ? view.at(next) : again;
+    },
     update(delta: number) {
       view.draw(state, marks, delta);
       if (!finished || over || view.riding) return;

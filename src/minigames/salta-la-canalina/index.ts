@@ -91,6 +91,10 @@ const create: ShellFactory = (context: ShellContext) => {
 
   return {
     view,
+    spot(gesture) {
+      if (gesture !== 'watch' && gesture !== 'space' && gesture !== 'hold') return null;
+      return view.spot(state, gesture !== 'watch');
+    },
     update(delta: number) {
       if (over) return;
       const event = tickRun(run, state, delta);

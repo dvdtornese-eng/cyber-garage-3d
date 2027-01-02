@@ -4,7 +4,7 @@
 import type { ShellContext, ShellFactory } from '../shell/types';
 import './maze.css';
 import { make } from '../shell/dom';
-import { clean, nextMirror, startRun, turn } from './logic';
+import { clean, nextFlip, nextMirror, startRun, turn } from './logic';
 import { createMazeView } from './view';
 
 /** Secondi per guardare il nodo che si riempie prima del risultato. */
@@ -91,9 +91,21 @@ const create: ShellFactory = (context: ShellContext) => {
 
   let rest = 0;
   let over = false;
+  /** Il suggerimento della prova si ricalcola solo quando il raggio cambia. */
+  let hinted: typeof run.beam | null = null;
+  let next = -1;
 
   return {
     view,
+    spot(gesture) {
+      if (gesture === 'watch') return view.at(run.beam.points.at(-1)!);
+      if (gesture !== 'click') return null;
+      if (hinted !== run.beam) {
+        hinted = run.beam;
+        next = nextFlip(run);
+      }
+      return view.at(next < 0 ? run.puzzle.target : run.puzzle.mirrors[next]!);
+    },
     update(delta: number) {
       view.draw(run, show, delta);
       label();

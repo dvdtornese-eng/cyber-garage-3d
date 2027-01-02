@@ -62,6 +62,8 @@ export interface BulbView {
   readonly contact: number;
   /** La lampadina più vicina al punto dello schermo (da -1 a 1), o -1 se si è lontani dalla fila. */
   pick(x: number, y: number): number;
+  /** Il posto di una lampadina: per la prova guidata. */
+  at(index: number): Vector3;
   draw(run: Run, show: Show, delta: number): void;
   dispose(): void;
 }
@@ -180,6 +182,7 @@ export function createBulbView(
     scene,
     camera,
     contact: 0.3,
+    at: (index) => bulbs.points[index]!,
     pick(x, y) {
       let best = -1;
       // Le distanze in altezza di schermo: la fila è stretta in orizzontale, larga di tolleranza in verticale.

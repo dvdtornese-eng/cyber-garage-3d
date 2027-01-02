@@ -77,6 +77,8 @@ export interface DrainView {
   /** Da 0 a 1: col movimento ridotto il cambio di lato passa da una dissolvenza. */
   readonly veil: number;
   draw(state: RunState, delta: number): void;
+  /** Per la prova guidata: il prossimo buco (`hole`), altrimenti BYTE. */
+  spot(state: RunState, hole: boolean): Vector3;
   dispose(): void;
 }
 
@@ -272,6 +274,7 @@ export function createDrainView(
     Z,
   );
 
+  const pointer = new Vector3();
   const byte = new Group();
   byte.position.set(alongDrain(0).x, 0.07, Z);
   byte.rotation.order = 'YXZ';
@@ -312,6 +315,11 @@ export function createDrainView(
     scene,
     camera,
     contact: 0.35,
+    spot(state, hole) {
+      const gap = hole ? run.gaps[state.next] : undefined;
+      if (!gap) return pointer.copy(byte.position).setY(byte.position.y + 0.6);
+      return pointer.set(alongDrain(gap.start + gap.width / 2).x, 0.1, Z);
+    },
     get veil() {
       return veil;
     },

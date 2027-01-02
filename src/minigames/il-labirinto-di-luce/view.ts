@@ -67,6 +67,8 @@ export interface MazeView {
   pick(x: number, y: number): number;
   /** Dove sta sullo schermo il bordo basso del nodo d'arrivo, in frazioni del riquadro (0..1). */
   goal(): readonly [number, number];
+  /** Il centro di una cella, anche appena fuori griglia: per la prova guidata. */
+  at(where: Cell): Vector3;
   draw(run: Run, show: Show, delta: number): void;
   dispose(): void;
 }
@@ -107,6 +109,7 @@ export function createMazeView(
   const dummy = new Object3D();
   const spot = new Vector3();
   const other = new Vector3();
+  const pointer = new Vector3();
 
   /** Tante copie dello stesso pezzo, già ai loro posti. */
   const copies = (
@@ -315,6 +318,7 @@ export function createMazeView(
     scene,
     camera,
     contact: 0.3,
+    at: (where) => place(where, pointer, AT.z - 0.05),
     goal() {
       camera.updateMatrixWorld();
       spot.copy(ring.position);

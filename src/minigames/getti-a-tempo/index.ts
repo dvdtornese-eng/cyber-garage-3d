@@ -69,6 +69,7 @@ const create: ShellFactory = (context: ShellContext) => {
 
   return {
     view,
+    spot: (gesture) => (gesture === 'watch' || gesture === 'click' ? view.spot(gesture === 'watch') : null),
     update(delta: number) {
       if (over) return;
       tickJets(play, state, delta);
