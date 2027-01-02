@@ -42,12 +42,14 @@ export const SOUND_CUES = [
 ] as const;
 export type SoundCue = (typeof SOUND_CUES)[number];
 
+/** Un suono di `src/content/sounds`, oppure campioni creati dal gioco: mono, al volume di una voce normale. */
+export type WorldSource = { soundId: Id } | { samples: Float32Array<ArrayBuffer>; rate: number };
+
 /**
  * Un suono che nasce in un punto del mondo: una voce, una porta, un router. Il modulo audio lo mette a destra o a
  * sinistra, lo abbassa con la distanza e lo smorza dietro un muro (`AreaDefinition.colliders` con `wall`).
  */
-export interface WorldSound {
-  soundId: Id;
+export type WorldSound = WorldSource & {
   /** Un punto fermo, oppure dove si trova adesso ciò che suona. Null: resta dov'era. */
   at: Vec3 | (() => Vec3 | null);
   /** Metri oltre i quali non si sente più. Assente: quanto una voce normale. */
@@ -56,7 +58,7 @@ export interface WorldSound {
   started?(playback: Playback): void;
   /** Una volta sola e sempre. `heard` falso: muto, file assente o troppo lontano, quindi basta il testo. */
   ended?(heard: boolean): void;
-}
+};
 
 export interface Playback {
   /** Secondi dall'inizio del suono. */
