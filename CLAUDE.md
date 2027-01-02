@@ -1,6 +1,6 @@
 # Cyber Garage 3D
 
-Gioco 3D educativo per computer: campus esplorabile, oggetti da smontare, attività guidate. Web app autonoma: build statica, pubblicata da questo repository.
+Gioco 3D educativo per computer, giocabile anche dal browser del telefono: campus esplorabile, oggetti da smontare, attività guidate. Web app autonoma: build statica, pubblicata da questo repository.
 
 ## Prima di iniziare
 
@@ -10,7 +10,7 @@ Gioco 3D educativo per computer: campus esplorabile, oggetti da smontare, attivi
 
 ## Regole di prodotto
 
-- Solo computer: mouse e tastiera. Niente lavoro su touch.
+- Prima il computer, con mouse e tastiera. Poi il telefono, in orizzontale e a tocco: nulla di ciò che si fa per il telefono cambia il computer.
 - Gratis: niente account, pubblicità, tracciamento, server o AI durante il gioco.
 - Nessuna richiesta fuori dalla cartella del gioco, nessun WebAssembly, nessuno script nell'HTML.
 - Parole dell'interfaccia: mappa, moduli, sfide, attività, casi, favori (chiesti dalle persone), giochi (arcade nascosti). Mai «missioni».
