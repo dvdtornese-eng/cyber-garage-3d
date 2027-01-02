@@ -14,6 +14,7 @@ import {
   windAt,
   won,
   type Flight,
+  CALM_PACE,
 } from '../../src/minigames/anelli-in-volo/logic';
 
 type Pilot = (flight: Flight) => { z: number; y: number };
@@ -21,7 +22,7 @@ type Pilot = (flight: Flight) => { z: number; y: number };
 /** Vola un livello a 30 fotogrammi al secondo. */
 function run(level: number, pilot: Pilot): Flight {
   const flight = createFlight(level);
-  for (let i = 0; i < 3000 && !flight.over; i++) fly(flight, pilot(flight), 1 / 30, true);
+  for (let i = 0; i < 3000 && !flight.over; i++) fly(flight, pilot(flight), 1 / 30);
   return flight;
 }
 
@@ -104,9 +105,20 @@ describe('Anelli in volo', () => {
 
   it('senza andare avanti non si incontra nessun anello', () => {
     const flight = createFlight(0);
-    for (let i = 0; i < 300; i++) fly(flight, { z: 2, y: 3 }, 1 / 30, false);
+    for (let i = 0; i < 300; i++) fly(flight, { z: 2, y: 3 }, 1 / 30, 0);
     expect(flight.s).toBe(0);
     expect(flight.next).toBe(0);
     expect(flight.z).toBeCloseTo(2, 2);
+  });
+
+  it('con «Più lento» il drone va avanti da solo, solo più piano', () => {
+    const normal = createFlight(0);
+    const slow = createFlight(0);
+    for (let i = 0; i < 60; i++) {
+      fly(normal, { z: 0, y: 1.8 }, 1 / 30);
+      fly(slow, { z: 0, y: 1.8 }, 1 / 30, CALM_PACE);
+    }
+    expect(slow.s).toBeGreaterThan(0);
+    expect(slow.s).toBeCloseTo(normal.s * CALM_PACE, 5);
   });
 });

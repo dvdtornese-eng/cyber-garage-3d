@@ -7,5 +7,5 @@ export default {
   kind: 'room',
   credit: { author: 'original', license: 'original' },
   budget: { triangles: 90_000, kilobytes: 2800, textureSize: 512 },
-  nodes: ['foglio-colori', 'vertici-colori', 'luci'],
+  nodes: ['foglio-colori', 'vertici-colori', 'luci', 'vetro'],
 } satisfies ModelDefinition;

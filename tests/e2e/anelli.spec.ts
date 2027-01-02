@@ -74,17 +74,15 @@ test('anelli in volo: si apre dopo il drone montato, e indicando gli anelli col 
   const state = page.locator('.rg-state');
   await expect(state).toContainText('Anello 1 di 5');
 
-  // Si indica l'anello da fermi, poi si avanza tenendo premuto Spazio.
+  // Il drone va da solo, piano: basta indicare l'anello.
   const box = (await page.locator('canvas').first().boundingBox())!;
   const rings = ringsOf(0);
   let from = depth(0);
   for (const [index, ring] of rings.entries()) {
     await page.mouse.move(...onScreen(box, from, ring.y, ring.z));
     if (index === 1) await page.screenshot({ path: info.outputPath('anelli.png') });
-    await page.keyboard.down(' ');
     if (index < rings.length - 1) await expect(state).toContainText(`Anello ${index + 2} di 5`);
     else await expect(page.locator('.mg-result')).toBeVisible();
-    await page.keyboard.up(' ');
     from = ring.x;
   }
   await expect(page.locator('.mg-line-result')).toContainText('5 anelli di fila');

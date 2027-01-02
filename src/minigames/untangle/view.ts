@@ -50,6 +50,9 @@ const label = (text: string) =>
     c.fillText(text, 32, 35);
   });
 
+/** Di quanto il quadro sta sotto il centro dell'inquadratura, in metri. */
+const RAISE = 0.07;
+
 export function createBoardScene(
   context: Pick<ShellContext, 'environment' | 'quality'>,
   sockets: readonly Point[],
@@ -354,11 +357,12 @@ export function createBoardScene(
     frame(): void {
       const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       const distance = Math.max(
-        (BOARD.height + 0.52) / 2 / half,
+        (BOARD.height + 0.72) / 2 / half,
         (BOARD.width + 0.42) / 2 / (half * camera.aspect),
       );
-      camera.position.set(0.05, -distance * 0.1, distance);
-      camera.lookAt(0, 0, 0.05);
+      // Si guarda un po' sopra il quadro: così scende e gli spinotti in alto non finiscono sotto la barra.
+      camera.position.set(0.05, RAISE - distance * 0.1, distance);
+      camera.lookAt(0, RAISE, 0.05);
     },
     dispose(): void {
       for (const { sheath, light } of wires) {

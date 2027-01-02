@@ -106,6 +106,14 @@ const SIT_FADE = 0.55;
 /** Quanto si può essere lontani dal proprio posto per fare il gesto, in metri. */
 const AT_POST = 0.35;
 const TURN_SPEED = 8;
+/** Il corpo non si gira più in fretta di così, in radianti al secondo. */
+const TURN_MOST = 3.5;
+/** Girato poco si va a passo pieno; girato molto quasi ci si ferma, finché il corpo non ha seguito. */
+const PIVOT = { full: 0.6, stop: 1.8, least: 0.15 };
+/** Chi ha il giocatore davanti, entro questi metri, ogni tanto lo guarda passare. */
+const GLANCE = { within: 3.5, front: 1.2, seconds: 1.4, every: 9 };
+
+const angle = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 /** Prima dell'inquadratura chi parla finisce il passo e si gira: entro quanto, e al massimo quando. */
 const FACING = 0.2;
 /** Fin dove arriva una testa di persona sopra il suo osso: chi l'ha più grande si inquadra più su. */
@@ -165,6 +173,8 @@ interface Character {
   waveLeft: number;
   /** Secondi in cui guarda chi ha appena finito qualcosa. */
   lookLeft: number;
+  /** Quando potrà guardare di nuovo chi passa. */
+  glanceAt: number;
   /** Tempo non ancora applicato, per chi è lontano o fuori vista. */
   pending: number;
   /** Segno arancione sopra la testa: ha un favore da chiedere. */
@@ -609,6 +619,16 @@ export default ((game) => {
     memory.cheer = null;
     greeted(memory.manners, clock);
     c.waveLeft = WAVE_SECONDS;
+    if (c.gaze) c.lookLeft = LOOK_SECONDS;
+  }
+
+  /** Di sfuggita, senza fermarsi: chi passa davanti si guarda. */
+  function glance(c: Character, distance: number): void {
+    if (!player || !c.gaze || c.lookLeft > 0 || clock < c.glanceAt || distance > GLANCE.within) return;
+    const there = headingTo(player[0] - c.walker.x, player[2] - c.walker.z);
+    if (Math.abs(angle(c.root.rotation.y, there)) > GLANCE.front) return;
+    c.lookLeft = GLANCE.seconds;
+    c.glanceAt = clock + GLANCE.every;
   }
 
   /**
@@ -693,7 +713,8 @@ export default ((game) => {
     // Le stanze sono tante: si disegnano solo i più vicini, quanti ne regge la qualità.
     c.root.visible =
       closer(c, distance) < game.quality.maxNpcs && (place?.sees?.(c.walker.x, c.walker.z) ?? true);
-    c.mark.visible = c.asking && !talking;
+    // Con un gioco o un dialogo aperto il segno passerebbe davanti alla camera, enorme.
+    c.mark.visible = c.asking && game.mode === 'world' && !game.walking;
     if (c.mark.visible && !game.reducedMotion) c.mark.rotation.y += delta * 1.5;
     const seen = c.root.visible && inView(c);
     if (seen) sketch(c);
@@ -728,7 +749,10 @@ export default ((game) => {
       heading = headingTo(partner.walker.x - c.walker.x, partner.walker.z - c.walker.z);
       c.meetLeft -= elapsed;
     } else {
-      walkAmong(c.walker, c.steps, c.routine, elapsed, peopleAround(c), ground);
+      // Prima ci si gira, poi si parte: senza, il corpo scivola di lato.
+      const off = c.walker.animation === 'walk' ? Math.abs(angle(c.root.rotation.y, c.walker.heading)) : 0;
+      const pace = Math.min(1, Math.max(PIVOT.least, (PIVOT.stop - off) / (PIVOT.stop - PIVOT.full)));
+      walkAmong(c.walker, c.steps, c.routine, elapsed * pace, peopleAround(c), ground);
       if (c.walker.animation === 'walk') c.home = null;
       animation = c.walker.animation;
       heading = c.walker.heading;
@@ -748,8 +772,8 @@ export default ((game) => {
       if (Math.hypot(c.walker.x - fromX, c.walker.z - fromZ) > 1e-4) animation = 'walk';
     }
 
-    const turn = Math.atan2(Math.sin(heading - c.root.rotation.y), Math.cos(heading - c.root.rotation.y));
-    c.root.rotation.y += turn * Math.min(1, elapsed * TURN_SPEED);
+    const turn = angle(c.root.rotation.y, heading) * Math.min(1, elapsed * TURN_SPEED);
+    c.root.rotation.y += Math.max(-TURN_MOST * elapsed, Math.min(TURN_MOST * elapsed, turn));
     c.root.position.set(c.walker.x, 0, c.walker.z);
     const from = c.playing?.getClip().name ?? '';
     play(c, animation);
@@ -768,6 +792,7 @@ export default ((game) => {
     c.gesturer?.apply(elapsed, game.reducedMotion ? null : (post?.gesture ?? null));
     // Chi ascolta guarda da dove sta la camera del dialogo; dopo un'attività, chi è vicino guarda il giocatore.
     let target = talking ? (game.camera?.position ?? null) : null;
+    if (!talking) glance(c, distance);
     if (!talking && c.lookLeft > 0) {
       c.lookLeft = Math.max(0, c.lookLeft - elapsed);
       if (player) target = watched.set(player[0], LOOK_HEIGHT, player[2]);
@@ -867,6 +892,7 @@ export default ((game) => {
             memory: memoryOf(npc.id),
             waveLeft: 0,
             lookLeft: 0,
+            glanceAt: 0,
             pending: 0,
             mark,
             asking: false,

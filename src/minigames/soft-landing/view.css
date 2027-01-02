@@ -9,8 +9,3 @@
   border-radius: 8px;
   background: rgb(10 12 8 / 0.8);
 }
-/* La prova guidata va a destra: il drone parte in alto a sinistra. */
-.mg-surface:has(.sl-count) ~ .bf-trial {
-  right: 0.6rem;
-  left: auto;
-}
