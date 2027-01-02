@@ -86,5 +86,5 @@ export default {
       actions: [{ labelKey: 'station.evidence-board.open', kind: 'activity', activityId: 'missing-sign' }],
     },
   ],
-  npcIds: [],
+  npcIds: ['elio'],
 } satisfies RoomDefinition;
