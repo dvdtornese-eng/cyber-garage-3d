@@ -17,6 +17,9 @@ const create: ShellFactory = (context: ShellContext) => {
   const { host, canvas, t, level, calm } = context;
   const finger = matchMedia('(pointer: coarse)').matches;
   const turn = makeTurn(level, context.seed);
+  /** La frase sempre in vista: al primo livello si guarda solo il nome. */
+  const asking = t(level === 0 ? 'mg-chi.now.first' : 'how.chi-passa.now');
+  if (level === 0) context.hint(asking);
   const run = startRun(turn);
   const patience = calm ? 0 : LEVELS[level]!.patience;
   const view = createGateView(context, turn);
@@ -271,7 +274,7 @@ const create: ShellFactory = (context: ShellContext) => {
           aim = 0;
           view.present(run.at);
           counter();
-          context.hint(t('how.chi-passa.now'));
+          context.hint(asking);
         }
       }
       flank();

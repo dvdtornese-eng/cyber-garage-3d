@@ -64,6 +64,10 @@ export function createGateView(
 ) {
   const { t, reducedMotion } = context;
   const stage = createStage(context, true);
+  // Una luce di fronte, per il viso di chi arriva: le altre vengono dall'alto e dai lati.
+  const fill = new THREE.DirectionalLight('#ffe9d2', 1.3);
+  fill.position.set(0.4, 1.8, 3);
+  stage.scene.add(fill);
   const { scene, camera, mesh, keep, standard } = stage;
   camera.position.set(0, 1.62, 2.5);
   camera.lookAt(0, 1.24, 0);
