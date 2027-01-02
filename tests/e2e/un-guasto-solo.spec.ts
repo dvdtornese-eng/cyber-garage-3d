@@ -34,8 +34,9 @@ test('un guasto solo: al primo livello si trova il pezzo con la sola tastiera', 
   const before = await count.getAttribute('data-cursor');
   await page.keyboard.press('Enter');
   const done = page.locator('.mg-line-result');
+  // L'esito può arrivare un poco dopo la scena: si aspetta quello, o la frase «era buona».
+  await expect(done.or(page.locator('.mg-hint', { hasText: 'era buona' }))).toBeVisible();
   if (!(await done.isVisible())) {
-    await expect(page.locator('.mg-hint')).toContainText('era buona');
     await page.keyboard.press(before === '1' ? 'ArrowDown' : 'ArrowUp');
     await page.keyboard.press('Enter');
   }
