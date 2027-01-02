@@ -9,10 +9,11 @@ import {
 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { crossfade, takeOver } from '../../src/animation/crossfade';
-import { footBones, gaitScale, gaitSpeed, soleBones } from '../../src/animation/gait';
+import { footBones, gaitScale, gaitSpeed, gaitTrack, soleBones } from '../../src/animation/gait';
 import type { GameContext, ModelScope } from '../../src/contracts';
 
 import { WALK_SPEED } from '../../src/npc/logic/routine';
+import { MANNERS } from '../../src/npc/bearing';
 import { createAvatar } from '../../src/player/avatar';
 import { loadModel } from './glb';
 
@@ -97,6 +98,39 @@ describe('il passo', () => {
       expect(natural).toBeGreaterThan(0.9);
       expect(natural).toBeLessThan(2.3);
       expect(slide(scene, clip, WALK_SPEED, gaitScale(WALK_SPEED, natural))).toBeLessThan(0.25);
+    },
+  );
+
+  it.each(Object.entries(MANNERS))(
+    '%s: seguendo la strada il piede a terra resta fermo',
+    async (name, manner) => {
+      const { scene, animations } = await loadModel(name);
+      const clip = animations.find((a) => a.name === 'walk')!;
+      const track = gaitTrack(scene, clip)!;
+      const feet = soleBones(scene);
+      const mixer = new AnimationMixer(scene);
+      const action = mixer.clipAction(clip).setEffectiveTimeScale(0).play();
+      const dt = 1 / 60;
+      const frames = Array.from({ length: 360 }, (_, i) => {
+        // Ogni secondo cambia passo: rallentando non si deve strisciare.
+        const metres = manner.speed * dt * (i % 120 < 60 ? 1 : 0.4);
+        action.time = track(action.time / clip.duration, metres) * clip.duration;
+        mixer.update(dt);
+        scene.position.z += metres;
+        scene.updateMatrixWorld(true);
+        return feet.map((foot) => foot.getWorldPosition(new Vector3()));
+      });
+      const floor = [0, 1].map((f) => Math.min(...frames.map((frame) => frame[f]!.y)));
+      const slid: number[] = [];
+      for (let i = 1; i < frames.length; i++) {
+        const f = frames[i]![0]!.y - floor[0]! < frames[i]![1]!.y - floor[1]! ? 0 : 1;
+        const [before, now] = [frames[i - 1]![f]!, frames[i]![f]!];
+        if (Math.max(before.y, now.y) > floor[f]! + 0.015) continue;
+        slid.push(Math.abs(now.z - before.z) / dt);
+      }
+      expect(slid.length).toBeGreaterThan(200);
+      // Metri al secondo, in media: col passo a tempo erano da 0,16 a 0,27.
+      expect(slid.reduce((sum, v) => sum + v, 0) / slid.length).toBeLessThan(0.05);
     },
   );
 
