@@ -67,6 +67,28 @@ describe('salvataggio', () => {
     });
   });
 
+  it('una partita di prima riceve traguardi, accoglienza, tasti e volume delle voci', () => {
+    const old = JSON.parse(JSON.stringify({ ...newSave(), exploredObjects: ['board'] }));
+    for (const key of ['achievements', 'welcomed']) delete old[key];
+    delete old.settings.keys;
+    delete old.settings.volumes.voices;
+    expect(parseSave(old)).toEqual({
+      status: 'ok',
+      state: { ...newSave(), exploredObjects: ['board'] },
+    });
+  });
+
+  it('rilegge traguardi e tasti scelti, e lascia fuori ciò che non capisce', () => {
+    const raw = JSON.parse(JSON.stringify(newSave()));
+    raw.achievements = { 'first-light': 12, broken: 'ieri' };
+    raw.welcomed = true;
+    raw.settings.keys = { jump: 'KeyJ', run: 7, fly: 'KeyF' };
+    expect(parseSave(raw)).toMatchObject({ status: 'ok', state: { welcomed: true } });
+    const { state } = parseSave(raw) as { state: ReturnType<typeof newSave> };
+    expect(state.achievements).toEqual({ 'first-light': 12 });
+    expect(state.settings.keys).toEqual({ jump: 'KeyJ' });
+  });
+
   it('converte la versione 2 senza perdere niente', () => {
     const activity = {
       activityVersion: 1,

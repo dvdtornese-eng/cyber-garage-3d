@@ -1,4 +1,6 @@
 import {
+  AUDIO_CHANNELS,
+  COMMANDS,
   ID_PATTERN,
   SAVE_VERSION,
   newSave,
@@ -37,8 +39,12 @@ function readSettings(value: unknown): Settings {
   if (!['system', 'on', 'off'].includes(settings.reducedMotion))
     settings.reducedMotion = defaults.reducedMotion;
   settings.uiScale = Math.min(1.5, Math.max(0.85, settings.uiScale || 1));
-  for (const channel of ['music', 'effects', 'ambience'] as const)
+  for (const channel of AUDIO_CHANNELS)
     settings.volumes[channel] = Math.min(1, Math.max(0, settings.volumes[channel] || 0));
+  const keys = isRecord(value) && isRecord(value.keys) ? value.keys : {};
+  settings.keys = Object.fromEntries(
+    COMMANDS.map((command) => [command, keys[command]]).filter(([, code]) => typeof code === 'string'),
+  ) as Settings['keys'];
   return settings;
 }
 
@@ -130,6 +136,13 @@ export function parseSave(source: unknown): Parsed {
     status: 'ok',
     state: {
       ...(raw as unknown as SaveState),
+      // Arrivati dopo, senza cambiare versione: una partita di prima parte da vuoto e niente va perso.
+      achievements: isRecord(raw.achievements)
+        ? (Object.fromEntries(
+            Object.entries(raw.achievements).filter(([, at]) => Number.isFinite(at)),
+          ) as SaveState['achievements'])
+        : {},
+      welcomed: raw.welcomed === true,
       savedAt: Number(raw.savedAt) || 0,
       avatar: withDefaults(newSave().avatar, raw.avatar),
       settings: readSettings(raw.settings),

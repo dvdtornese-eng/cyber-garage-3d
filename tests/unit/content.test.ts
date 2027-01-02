@@ -36,6 +36,12 @@ describe('controllo dei contenuti', () => {
       change('areas', 'room', { spawns: { default: { position: [9, 0, 0], heading: 0 } } }),
       /fuori/,
     ],
+    ['traguardo senza condizioni', change('achievements', 'first-light', { when: [] }), /non dice quando/],
+    [
+      'traguardo impossibile',
+      change('achievements', 'first-light', { when: [{ kind: 'minigame-done', minigameId: 'nope' }] }),
+      /minigioco «nope» non esiste/,
+    ],
     ['attività vuota', change('activities', activity.id, { modules: [] }), /non ha moduli/],
     [
       'postazione senza azioni',
