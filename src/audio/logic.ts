@@ -10,6 +10,8 @@ import type {
 } from '../contracts';
 
 export const ACTIVITY_MUSIC: Id = 'music-activity';
+/** Giochi che suonano un brano loro, a tempo: intanto la musica del posto tace. */
+export const OWN_MUSIC: ReadonlySet<Id> = new Set(['a-tempo']);
 
 /** Il brano da suonare: quello delle attività mentre se ne fa una o si smonta un oggetto, altrimenti quello dell'area. */
 export function musicFor(
