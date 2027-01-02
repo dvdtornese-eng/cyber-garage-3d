@@ -1,0 +1,21 @@
+export default {
+  'station.server-aisle': 'Armadio dei dischi',
+  'mg-disks.title': 'Dischi al volo',
+  'mg-disks.rule': 'Cambia il disco con la spia ambra, prima che nello stesso gruppo se ne rompa un altro.',
+  'mg-disks.place': 'Il corridoio degli armadi, in Sala server',
+  'mg-disks.record': 'Gruppi scoperti per {n} secondi in tutto',
+  'mg-disks.count': 'Guasti {n} di {of}',
+  'mg-disks.calm': 'Tutto a posto. Tieni d’occhio le spie.',
+  'mg-disks.broken': 'Spia ambra e leva in fuori: tocca quel disco.',
+  'mg-disks.empty': 'Posto vuoto: toccalo, arriva il disco nuovo.',
+  'mg-disks.copy': 'Si sta riempiendo. Fino ad allora il gruppo è scoperto.',
+  'mg-disks.tired': 'La spia batte: è stanco. Cambialo prima che si rompa.',
+  'mg-disks.healthy': 'Quello era sano. Rimettine subito uno.',
+  'mg-disks.locked': 'Quello è sano: la leva è bloccata. Cerca la spia ambra.',
+  'mg-disks.spared': 'Attento! È sano, e il suo gruppo ne ha già perso uno.',
+  'mg-disks.done': 'Tutti coperti: nessun dato perso.',
+  'mg-disks.line.won': 'Nessun dato perso. Se ne manca uno, gli altri tre bastano a riscriverlo.',
+  'mg-disks.line.healthy': 'Hai sfilato un disco sano: il gruppo {n} ne aveva già perso uno.',
+  'mg-disks.line.waited':
+    'Nel gruppo {n} se n’è rotto un altro mentre aspettava. Prima chi è scoperto da più tempo.',
+};

@@ -59,6 +59,8 @@ const start = async (page: Page | FrameLocator) => {
   // Il pulsante della mappa compare solo ad area pronta: senza scheda grafica ci vuole di più.
   const software = !!process.env.CI || !!process.env.CHROMIUM_PATH;
   await expect(page.locator('.cg-minimap')).toBeVisible({ timeout: software ? 90_000 : 20_000 });
+  // La scheda di accoglienza si chiude, così Esc e Invio vanno al gioco.
+  await page.locator('.cg-welcome button').click();
 };
 
 for (const [name, url] of [
@@ -180,6 +182,20 @@ test('menu e impostazioni si usano da tastiera e restano salvati', async ({ page
   await page.waitForTimeout(700);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-contrast', 'high');
+});
+
+test('l’accoglienza compare alla prima partita, si chiude con Invio e non torna', async ({ page }) => {
+  await page.goto(APP);
+  await page.getByRole('button', { name: 'Nuova partita' }).click();
+  const card = page.locator('.cg-welcome');
+  await expect(card).toBeVisible({ timeout: 90_000 });
+  await page.keyboard.press('Enter');
+  await expect(card).toHaveCount(0);
+  await page.waitForTimeout(700);
+  await page.reload();
+  await page.getByRole('button', { name: 'Continua' }).click();
+  await expect(page.locator('.cg-minimap')).toBeVisible({ timeout: 90_000 });
+  await expect(card).toHaveCount(0);
 });
 
 test('i crediti si leggono e la licenza di three.js è nella pagina', async ({ page }) => {

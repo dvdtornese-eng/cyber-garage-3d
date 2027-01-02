@@ -92,6 +92,7 @@ export default {
   'net.scrambled': '7f#Q 9z!k x2@m Lp%4 …',
   'net.lens.empty': 'Tocca un tratto per vedere che cosa passa.',
   'net.lens.sees': '{link}: chi guarda qui vede {what}',
+  'net.lens.sees.touch': '{link}: si vede {what}',
   'net.seal.off': 'Connessione cifrata: spenta',
   'net.seal.on': 'Connessione cifrata: accesa',
 

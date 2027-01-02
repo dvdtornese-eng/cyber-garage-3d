@@ -5,6 +5,7 @@ import {
   FAR_REACH,
   SECRET_REACH,
   askingNpc,
+  goalOf,
   kindOf,
   heightOf,
   planSigns,
@@ -15,6 +16,7 @@ import {
   tipBeside,
   verbOf,
 } from '../../src/segni/logic';
+import { TWITCH, createTouch, hitSign } from '../../src/segni/touch';
 
 const empty: Catalogue = { activities: new Map(), courses: new Map(), favours: new Map() };
 
@@ -209,5 +211,84 @@ describe('ogni cosa interattiva ha il suo segno', () => {
     const door = campus.find((sign) => sign.key === 'i:garage-door')!;
     expect(door.secret).toBe(false);
     expect(door.kind).toBe('go');
+  });
+});
+
+describe('obiettivo dell’accoglienza', () => {
+  it('la prima volta in piazza si va al Garage, dentro ci si avvicina a un segno', () => {
+    expect(goalOf('campus', newSave(), content)).toEqual({ key: 'welcome.goal.enter' });
+    expect(goalOf('garage', newSave(), content)).toEqual({ key: 'welcome.goal.sign' });
+  });
+
+  it('con un corso scelto è il suo prossimo passo, col titolo che esiste', () => {
+    const save = newSave();
+    save.course = 'il-braccio-obbedisce';
+    const goal = goalOf('garage', save, content);
+    expect(goal.key).toBe('welcome.goal.step');
+    expect(content.texts.get(goal.title!)).toBeTruthy();
+  });
+
+  it('i testi della scheda ci sono e non parlano di missioni', () => {
+    const keys = [...content.texts.keys()].filter((key) => key.startsWith('welcome.'));
+    expect(keys.length).toBeGreaterThan(8);
+    for (const key of keys) expect(content.texts.get(key)).not.toMatch(/mission|interag/i);
+  });
+});
+
+describe('il segno risponde al mouse e al dito', () => {
+  const box = (key: string, left: number) => ({
+    key,
+    left,
+    top: 0,
+    right: left + 50,
+    bottom: 100,
+    at: [1, 2, 3] as const,
+  });
+
+  it('si prende quello col centro più vicino; fuori da tutti, nessuno', () => {
+    const boxes = [box('i:a', 0), box('i:b', 30)];
+    expect(hitSign(45, 50, boxes)!.key).toBe('i:b');
+    expect(hitSign(5, 50, boxes)!.key).toBe('i:a');
+    expect(hitSign(200, 50, boxes)).toBeNull();
+  });
+
+  it('premendo annuncia feedback:touch e dice con che cosa e su chi', () => {
+    const sent: unknown[] = [];
+    const touch = createTouch((type, feedback) => sent.push([type, feedback]));
+    expect(touch.press('mouse', box('i:a', 0))).toEqual({
+      kind: 'mouse',
+      target: { interactableId: 'a', npcId: null },
+    });
+    expect(touch.press('touch', box('n:lina', 0))).toEqual({
+      kind: 'touch',
+      target: { interactableId: null, npcId: 'lina' },
+    });
+    expect(touch.press('mouse', null)).toBeNull();
+    expect(sent).toEqual([
+      ['feedback:touch', { at: [1, 2, 3], strength: 0.2 }],
+      ['feedback:touch', { at: [1, 2, 3], strength: 0.2 }],
+    ]);
+  });
+
+  it('risponde già al primo fotogramma, entro un decimo di secondo, e torna com’era', () => {
+    const touch = createTouch(() => {});
+    touch.poke('i:a');
+    expect(touch.scale('i:a', false)).toBeGreaterThan(1.15);
+    expect(touch.scale('i:b', false)).toBe(1);
+    touch.step(0.05);
+    expect(touch.scale('i:a', false)).toBeGreaterThan(1.1);
+    for (let t = 0.05; t < TWITCH; t += 1 / 60) touch.step(1 / 60);
+    expect(TWITCH).toBeLessThan(0.3);
+    expect(touch.scale('i:a', false)).toBe(1);
+  });
+
+  it('con il movimento ridotto non si muove: cambia solo colore', () => {
+    const touch = createTouch(() => {});
+    touch.poke('i:a');
+    expect(touch.scale('i:a', true)).toBe(1);
+    expect(touch.tinted('i:a', true)).toBe(true);
+    expect(touch.tinted('i:a', false)).toBe(false);
+    touch.step(TWITCH);
+    expect(touch.tinted('i:a', true)).toBe(false);
   });
 });

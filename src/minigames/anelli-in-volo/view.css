@@ -11,3 +11,8 @@
   color: #b8ff3a;
   font-family: var(--font-mono);
 }
+/* Il conto sta in un angolo: in mezzo, in basso, ci passa il drone. */
+.mg-surface .rg-state {
+  align-self: flex-end;
+  margin-right: 1.6rem;
+}

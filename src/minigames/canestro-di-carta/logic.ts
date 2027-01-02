@@ -10,6 +10,11 @@ export const SPEED = { min: 2.5, max: 7.5 } as const;
 /** Passo fisso: lo stesso lancio finisce sempre nello stesso punto. */
 const STEP = 1 / 240;
 const GRAVITY = 9.81;
+/** Il muro della stanza sta tanto oltre il cestino: la pallina non esce. La carta ci si spegne contro. */
+export const BEHIND = 1.33;
+const WALL_BOUNCE = 0.08;
+/** Il tiro più alto possibile sale fino a circa 2,8 m: oltre non si va, per quanto si tiri. */
+const LIFT = 5.78;
 /** Quanto rimbalza sul bordo e sulla rete. */
 const BOUNCE = 0.4;
 /** Il carrello: quanto va veloce avanti e indietro, in radianti al secondo. */
@@ -83,11 +88,14 @@ export const basketAt = ({ level, clock }: Game): number =>
 
 export const speedOf = (force: number): number => SPEED.min + force * (SPEED.max - SPEED.min);
 
+/** La velocità del lancio a quest'angolo: quella della forza, finché la pallina non salirebbe troppo. */
+const paceOf = (radians: number, force: number): number => Math.min(speedOf(force), LIFT / Math.sin(radians));
+
 /** `angle` in gradi, `force` fra 0 e 1. Falso se c'è già una pallina in volo o sono finite. */
 export function launch(game: Game, angle: number, force: number): boolean {
   if ((game.flight && !game.flight.result) || game.thrown >= BALLS) return false;
   const radians = (angle * Math.PI) / 180;
-  const speed = speedOf(force);
+  const speed = paceOf(radians, force);
   game.thrown++;
   game.flight = {
     x: 0,
@@ -101,12 +109,17 @@ export function launch(game: Game, angle: number, force: number): boolean {
   return true;
 }
 
-/** Un pezzo del volo, senza cestino: quanto scende e quanto lo spinge l'aria. */
-function glide(flight: Pick<Flight, 'x' | 'y' | 'vx' | 'vy'>, wind: number): void {
+/** Un pezzo del volo, senza cestino: quanto scende, quanto lo spinge l'aria, dove trova il muro. */
+function glide(flight: Pick<Flight, 'x' | 'y' | 'vx' | 'vy'>, { wind, distance }: Level): boolean {
   flight.vx -= wind * STEP;
   flight.vy -= GRAVITY * STEP;
   flight.x += flight.vx * STEP;
   flight.y += flight.vy * STEP;
+  const wall = distance + BEHIND - BALL_RADIUS;
+  if (flight.x <= wall || flight.vx <= 0) return false;
+  flight.x = wall;
+  flight.vx *= -WALL_BOUNCE;
+  return true;
 }
 
 /** La pallina immaginaria della mira: una sola, perché si ricalcola mentre si tira. */
@@ -125,7 +138,7 @@ export function trace(
   visit: (x: number, y: number) => void,
 ): void {
   const radians = (angle * Math.PI) / 180;
-  const speed = speedOf(force);
+  const speed = paceOf(radians, force);
   const fly = () => {
     ghost.x = 0;
     ghost.y = THROW_HEIGHT;
@@ -133,11 +146,11 @@ export function trace(
     ghost.vy = Math.sin(radians) * speed;
   };
   let steps = 0;
-  for (fly(); ghost.y > RIM || ghost.vy > 0; steps++) glide(ghost, level.wind);
+  for (fly(); ghost.y > RIM || ghost.vy > 0; steps++) glide(ghost, level);
   fly();
   const gap = Math.max(1, Math.round(every / STEP));
   for (let i = 1; i <= steps * part; i++) {
-    glide(ghost, level.wind);
+    glide(ghost, level);
     if (i % gap === 0) visit(ghost.x, ghost.y);
   }
 }
@@ -159,10 +172,11 @@ function rim(flight: Flight, at: number): void {
 }
 
 function step(game: Game, flight: Flight, basket: number): void {
-  const { radius, wind } = game.level;
+  const { radius } = game.level;
   const before = flight.x;
   const height = flight.y;
-  glide(flight, wind);
+  // Chi arriva al muro era lungo, anche se poi ricade corto.
+  if (glide(flight, game.level)) flight.miss ??= flight.x - basket;
   flight.time += STEP;
   if (flight.miss === null && height >= RIM && flight.y < RIM) flight.miss = flight.x - basket;
   rim(flight, basket - radius);
@@ -204,6 +218,38 @@ export function advance(game: Game, delta: number, still = false): Flight | null
     }
   }
   return landed;
+}
+
+/** Fin dove arriva un lancio, in metri dal punto di partenza. */
+export interface Reach {
+  left: number;
+  right: number;
+  top: number;
+}
+
+/** La partita e il volo immaginari con cui si misura un lancio prima che parta. */
+const dry = createGame(0);
+const dryFlight: Flight = { x: 0, y: 0, vx: 0, vy: 0, time: 0, miss: null, result: null };
+
+/** Tutto il volo che farebbe questo lancio, rimbalzi compresi, scritto in `out`. La partita non cambia. */
+export function reach(game: Game, angle: number, force: number, out: Reach): Reach {
+  Object.assign(dry, game);
+  dry.flight = dryFlight;
+  const radians = (angle * Math.PI) / 180;
+  const speed = paceOf(radians, force);
+  Object.assign(dryFlight, { x: 0, y: THROW_HEIGHT, time: 0, miss: null, result: null });
+  dryFlight.vx = Math.cos(radians) * speed;
+  dryFlight.vy = Math.sin(radians) * speed;
+  out.left = out.right = 0;
+  out.top = THROW_HEIGHT;
+  while (!dryFlight.result) {
+    dry.clock += STEP;
+    step(dry, dryFlight, basketAt(dry));
+    out.left = Math.min(out.left, dryFlight.x);
+    out.right = Math.max(out.right, dryFlight.x);
+    out.top = Math.max(out.top, dryFlight.y);
+  }
+  return out;
 }
 
 export const isOver = (game: Game): boolean => game.thrown >= BALLS && game.flight?.result != null;

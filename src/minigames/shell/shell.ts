@@ -16,6 +16,7 @@ import {
   type Walker,
 } from '../../contracts';
 import { briefing, createSpot, createTrial, howtoOf, type Spot } from '../../explorer/briefing';
+import { touchKey } from '../../explorer/touch';
 import { picture } from '../../explorer/pictures';
 import { key, make } from './dom';
 import { createTones } from './tone';
@@ -40,7 +41,7 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
   const { game, models, definition, create, onExit } = options;
   const { id, levels } = definition;
   const t = (textKey: TextKey, values?: Readonly<Record<string, string | number>>) =>
-    game.text(textKey, values);
+    game.text(touchKey(game, textKey), values);
   const progress = () => game.save.state.minigames[id] ?? newMinigame();
   const reached = () => Math.min(progress().reached, levels - 1);
   let level = Math.max(0, Math.min(options.level ?? reached(), reached()));
@@ -361,6 +362,10 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
       sound: (cue) => game.events.emit('sound', { cue }),
       tone: tones.play,
       noise: tones.noise,
+      musicVolume: () => {
+        const { muted, volumes } = game.save.state.settings;
+        return muted ? 0 : volumes.music;
+      },
       canvas: game.canvas,
       quality: game.quality,
       environment: (name) => game.environment(name),
