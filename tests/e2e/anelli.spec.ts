@@ -40,9 +40,9 @@ test('anelli in volo: si apre dopo il drone montato, e indicando gli anelli col 
       (window as unknown as Handle).cyberGarage.open({ kind: 'play', minigameId: 'anelli-in-volo' }),
     );
 
-  // Prima del drone montato il gioco è chiuso.
+  // Con lo sblocco acceso il gioco si apre anche prima del drone: le regole vere le prova la prova unitaria.
   await open();
-  await expect(page.getByRole('button', { name: 'Comincia' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Comincia' })).toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(page.locator('.mg')).toHaveCount(0);
   await page.evaluate(async () => {
