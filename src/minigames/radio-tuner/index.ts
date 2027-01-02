@@ -30,6 +30,7 @@ const create: ShellFactory = (context: ShellContext) => {
   const fill = make('span');
   bar.append(fill);
   const meter = make('div', 'rt-meter');
+  // La posizione della manopola si vede sulla scena: il numero resta solo per chi usa un lettore di schermo.
   meter.append(dial, make('span', '', t('mg-radio.signal')), bar);
   const hud = make('div', 'rt-hud');
   hud.append(info, meter);
@@ -92,7 +93,6 @@ const create: ShellFactory = (context: ShellContext) => {
     fill.style.width = `${percent}%`;
     bar.setAttribute('aria-valuenow', percent);
     dial.setAttribute('aria-valuenow', String(Math.round(state.dial)));
-    dial.textContent = String(Math.round(state.dial));
     const number = t('mg-radio.station', {
       n: Math.min(state.found + 1, level.stations.length),
       total: level.stations.length,

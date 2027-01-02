@@ -2,7 +2,7 @@
 
 import './view.css';
 import type { ShellFactory } from '../shell/types';
-import { aligned, eyes, judge, LEVELS, type Verdict } from './logic';
+import { aligned, eyes, judge, LEVELS, warmth, type Verdict } from './logic';
 
 const create: ShellFactory = ({ level, calm, host, walker, t, hint, sound, tone, finish }) => {
   const shot = LEVELS[level]!;
@@ -106,7 +106,10 @@ const create: ShellFactory = ({ level, calm, host, walker, t, hint, sound, tone,
         const [x, , z] = walker!.here().position;
         if (Math.hypot(x - big.x, z - big.z) > 0.2) shrink();
       }
-      if (!calm || over) return;
+      if (over) return;
+      // Il bordo della foto dice se ci si sta avvicinando.
+      print.dataset.warmth = warmth(shot, walker!.here());
+      if (!calm) return;
       const now = aligned(shot, walker!.here().heading);
       if (now === facing) return;
       facing = now;

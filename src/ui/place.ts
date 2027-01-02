@@ -51,12 +51,18 @@ export function avoid(box: Box, placed: readonly Box[], count: number, margin = 
 export const BUBBLE_RANGE = 8.5;
 
 /**
- * Un fumetto si vede solo se chi parla è inquadrato e vicino, non si guarda dall'alto
- * e non c'è già il cartellino «Premi E»: dei due resta il cartellino, che dice cosa fare.
+ * Un fumetto si vede solo se chi parla è inquadrato e vicino e non si guarda dall'alto.
+ * Con il cartellino «Premi E» resta solo il cartellino, che dice cosa fare: fa eccezione una battuta
+ * di conversazione fra persone (`talking`), che si legge anche allora; il cartellino non si sovrappone.
  */
 export const showsBubble = (speaker: {
   inView: boolean;
   distance: number;
   above: boolean;
   prompted: boolean;
-}): boolean => speaker.inView && speaker.distance <= BUBBLE_RANGE && !speaker.above && !speaker.prompted;
+  talking: boolean;
+}): boolean =>
+  speaker.inView &&
+  speaker.distance <= BUBBLE_RANGE &&
+  !speaker.above &&
+  (!speaker.prompted || speaker.talking);

@@ -53,15 +53,32 @@ describe('salta la canalina', () => {
   });
 
   it('senza saltare non si arriva', () => {
-    for (let level = 0; level < LEVELS.length; level++) {
+    for (let level = 1; level < LEVELS.length; level++) {
       const state = play(course(level, false, 4), () => false);
       expect(state.sitting).toBe(true);
       expect(state.stumbles).toBe(LEVELS[level]!.stumbles + 1);
     }
   });
 
+  it('al primo livello chi sbaglia riprova lo stesso vuoto, senza perdere', () => {
+    const run = course(0, false, 4);
+    const state = play(run, () => false);
+    expect(state.sitting).toBe(false);
+    expect(state.arrived).toBe(false);
+    expect(state.next).toBe(0);
+    expect(state.stumbles).toBeGreaterThan(LEVELS[0]!.stumbles);
+    // Dal punto a cui si torna, il salto giusto si fa ancora.
+    const after = { ...state };
+    for (let time = 0; time < 200 && !after.arrived; time += FRAME) {
+      if (timed(run)(time, after.distance, after.next)) press(after);
+      else release(after);
+      tickRun(run, after, FRAME);
+    }
+    expect(after.arrived).toBe(true);
+  });
+
   it('saltare a raffica non basta', () => {
-    for (let level = 0; level < LEVELS.length; level++)
+    for (let level = 1; level < LEVELS.length; level++)
       for (const every of [0.2, 0.45, 0.9]) {
         let won = 0;
         for (let seed = 1; seed <= 12; seed++) {
