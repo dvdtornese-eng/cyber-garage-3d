@@ -1,0 +1,73 @@
+// Come si spiega ogni gioco e attività: i gesti dei passi (da cui i disegni e la prova guidata) e i tasti.
+// Le parole stanno in texts/it/howto.ts: `how.<id>.goal`, `.1`, `.2`, `.3`, `.key1`, `.now`, `.stuck`, `.new<livello>`.
+
+import type { Id } from '../contracts';
+
+export type Gesture =
+  'move' | 'click' | 'drag' | 'hold' | 'arrows' | 'space' | 'key-e' | 'walk' | 'watch' | 'wait';
+
+export interface HowTo {
+  /** Uno per passo, al massimo tre, nell'ordine in cui si fanno. */
+  steps: readonly Gesture[];
+  /** Per ogni riga di tasti, ciò che è scritto sopra. */
+  keys: readonly (readonly string[])[];
+  /** I livelli (da 1) in cui cambia una regola: si dice prima di cominciare. */
+  news?: readonly number[];
+}
+
+export const HOWTO: Readonly<Record<Id, HowTo>> = {
+  'byte-sequence': { steps: ['watch', 'click'], keys: [['clic'], ['←', '↑', '→', '↓']], news: [3, 4, 5, 6] },
+  'l-ombra-giusta': { steps: ['drag', 'watch'], keys: [['trascina'], ['←', '→'], ['↑', '↓']], news: [3] },
+  'anelli-in-volo': {
+    steps: ['watch', 'move', 'move'],
+    keys: [['mouse'], ['←', '↑', '→', '↓']],
+    news: [2, 3, 4, 5, 6],
+  },
+  'canestro-di-carta': {
+    steps: ['drag', 'watch', 'drag'],
+    keys: [['trascina'], ['↑', '↓'], ['Spazio']],
+    news: [3, 4, 5, 6],
+  },
+  'chi-ha-bussato': { steps: ['watch', 'click'], keys: [['→'], ['←']], news: [2, 3, 4, 5, 6] },
+  'getti-a-tempo': { steps: ['watch', 'click'], keys: [['clic'], ['Spazio']], news: [4, 5, 6] },
+  'il-filo-di-pixel': {
+    steps: ['hold', 'drag'],
+    keys: [['trascina'], ['Spazio'], ['←', '↑', '→', '↓']],
+    news: [4, 6],
+  },
+  'il-labirinto-di-luce': {
+    steps: ['watch', 'click', 'click'],
+    keys: [['clic'], ['←', '↑', '→', '↓'], ['Spazio']],
+  },
+  'la-foto-giusta': {
+    steps: ['watch', 'walk', 'key-e'],
+    keys: [['W', 'A', 'S', 'D'], ['mouse'], ['E'], ['F']],
+    news: [3],
+  },
+  'la-lampadina-colpevole': { steps: ['click', 'watch', 'click'], keys: [['clic'], ['←', '→'], ['Spazio']] },
+  'la-moneta': { steps: ['watch', 'click', 'click'], keys: [['clic'], ['←', '→'], ['Spazio']], news: [3, 5] },
+  'non-farlo-dondolare': { steps: ['move', 'watch', 'wait'], keys: [['mouse'], ['←', '→']], news: [3, 5] },
+  'radio-tuner': { steps: ['drag', 'watch', 'wait'], keys: [['trascina'], ['←', '→']], news: [3, 4, 5, 6] },
+  'salta-la-canalina': { steps: ['watch', 'space', 'hold'], keys: [['Spazio'], ['clic']], news: [4, 5] },
+  'soft-landing': { steps: ['watch', 'hold', 'hold'], keys: [['Spazio'], ['clic']], news: [3, 4, 5, 6] },
+  'spegni-le-spie': { steps: ['click', 'click'], keys: [['clic'], ['←', '↑', '→', '↓'], ['Spazio']] },
+  'strato-su-strato': { steps: ['watch', 'space'], keys: [['Spazio'], ['clic']], news: [2, 3, 4, 5, 6] },
+  'table-football': { steps: ['move', 'click'], keys: [['mouse'], ['↑', '↓'], ['clic', 'Spazio']] },
+  'una-linea-sola': { steps: ['click', 'click', 'click'], keys: [['clic'], ['Backspace']], news: [2, 4, 6] },
+  untangle: { steps: ['drag', 'drag'], keys: [['trascina'], ['←', '↑', '→', '↓'], ['Invio']] },
+  'led-circuit': { steps: ['click', 'drag', 'click'], keys: [['clic'], ['trascina'], ['Tab', 'Invio']] },
+  'robot-arm': { steps: ['drag', 'click', 'click'], keys: [['clic'], ['trascina'], ['Tab', 'Invio']] },
+  'network-safety': { steps: ['click', 'click', 'click'], keys: [['clic'], ['trascina'], ['Tab', 'Invio']] },
+  'print-3d': { steps: ['click', 'click', 'click'], keys: [['clic'], ['trascina'], ['Tab', 'Invio']] },
+  'drone-build': { steps: ['drag', 'click', 'click'], keys: [['clic'], ['trascina'], ['Tab', 'Invio']] },
+  'second-brain': { steps: ['drag', 'drag', 'click'], keys: [['clic'], ['trascina'], ['Tab', 'Invio']] },
+  'concept-map': { steps: ['click', 'drag', 'drag'], keys: [['clic'], ['trascina'], ['Tab', 'Invio']] },
+  'vibe-coding': { steps: ['click', 'drag', 'click'], keys: [['clic'], ['trascina'], ['Tab', 'Invio']] },
+  'led-drawer': { steps: ['drag', 'click'], keys: [['clic'], ['trascina'], ['Tab', 'Invio']] },
+  'basil-water': { steps: ['watch', 'click'], keys: [['clic'], ['trascina'], ['Tab', 'Invio']] },
+  'nothing-holder': { steps: ['watch', 'click'], keys: [['clic'], ['trascina'], ['Tab', 'Invio']] },
+  'lamp-choice': { steps: ['watch', 'click'], keys: [['clic'], ['trascina'], ['Tab', 'Invio']] },
+  'forgotten-bag': { steps: ['watch', 'click'], keys: [['clic'], ['trascina'], ['Tab', 'Invio']] },
+  'break-turns': { steps: ['watch', 'drag'], keys: [['clic'], ['trascina'], ['Tab', 'Invio']] },
+  'gino-prop': { steps: ['watch', 'drag'], keys: [['clic'], ['trascina'], ['Tab', 'Invio']] },
+};

@@ -30,7 +30,8 @@ describe('la lampadina colpevole', () => {
   it('la sonda accende il tratto sano e restringe i sospetti', () => {
     const run = startRun(2, 5);
     for (let at = 0; at < run.bulbs - 1 && left(run) > 0; at += 3) {
-      expect(probe(run, at)).toBe(run.broken > at ? 'lit' : 'dark');
+      const informs = at >= run.low && at < run.high;
+      expect(probe(run, at)).toBe(informs ? (run.broken > at ? 'lit' : 'dark') : null);
       expect(run.broken).toBeGreaterThanOrEqual(run.low);
       expect(run.broken).toBeLessThanOrEqual(run.high);
     }
@@ -43,13 +44,25 @@ describe('la lampadina colpevole', () => {
     probe(run, 2);
     expect(probe(run, 2)).toBeNull();
     expect(left(run)).toBe(run.tests - 1);
-    for (let at = 0; at < run.bulbs; at++) probe(run, at);
-    expect(left(run)).toBe(0);
+    // Un punto già escluso, o l'ultima delle rimaste, non direbbe niente: non costa.
+    const before = left(run);
+    expect(probe(run, run.high)).toBeNull();
+    expect(probe(run, run.low - 1)).toBeNull();
+    expect(left(run)).toBe(before);
   });
 
   it('la rotta cambia da una partita all’altra e sta ovunque', () => {
     const seen = new Set(Array.from({ length: 200 }, (_, seed) => startRun(0, seed).broken));
     expect([...seen].sort()).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+
+  it('al primo livello non si perde, nemmeno provandole una per una', () => {
+    for (let seed = 0; seed < 300; seed++) {
+      const run = startRun(0, seed);
+      for (let at = run.bulbs - 2; at >= 0; at--) probe(run, at);
+      expect(suspects(run)).toBe(1);
+      expect(run.low).toBe(run.broken);
+    }
   });
 
   it('dice perché si è sbagliato', () => {

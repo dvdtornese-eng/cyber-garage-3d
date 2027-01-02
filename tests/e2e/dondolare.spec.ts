@@ -37,14 +37,14 @@ test('il peso del braccio: si trova a braccio finito, il peso dondola e si posa'
     }),
   );
 
-  // «Senza fretta»: il peso si calma prima. Il carrello va piano verso la cassa e lo si posa.
+  // «Più lento»: il peso si calma prima. Il carrello va piano verso la cassa e lo si posa.
   await open();
-  await page.getByRole('checkbox', { name: 'Senza fretta' }).check();
+  await page.getByRole('checkbox', { name: 'Più lento' }).check();
   await page.getByRole('button', { name: 'Comincia' }).click();
   const count = page.locator('.sw-count');
   await expect(count).toContainText('Casse: 0 di 3');
   await page.keyboard.down('ArrowRight');
-  await expect(count).not.toContainText('oscilla 0°');
+  await expect(count).toHaveAttribute('data-swing', 'near');
   await page.keyboard.up('ArrowRight');
   await page.screenshot({ path: info.outputPath('dondola.png') });
   const box = (await page.locator('canvas').first().boundingBox())!;

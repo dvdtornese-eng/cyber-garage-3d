@@ -111,6 +111,16 @@ describe('il filo di PIXEL', () => {
     expect(worst(run)!.zone).toBe('right');
   });
 
+  it('il primo disegno non si perde, per quante sbavature si facciano', () => {
+    const run = startRun(0, false);
+    for (let i = 0; i <= SMUDGES * 2; i++) {
+      move(run, [15, 0]);
+      move(run, run.wire[run.tip]!);
+    }
+    expect(run.smudges.length).toBeGreaterThan(SMUDGES);
+    expect(run.state).toBe('playing');
+  });
+
   it('solo l’ultimo disegno non permette di staccare, e si riprende dalla punta', () => {
     for (const level of [0, 5]) {
       const run = startRun(level, false);

@@ -1,0 +1,13 @@
+/* La gabbia è nella scena: sopra restano solo i conti, in basso. */
+.mg-surface:has(.rg-state) {
+  justify-content: flex-end;
+}
+.rg-state {
+  align-self: center;
+  margin: 0;
+  padding: 0.35rem 0.8rem;
+  border-radius: 8px;
+  background: rgb(12 16 6 / 0.9);
+  color: #b8ff3a;
+  font-family: var(--font-mono);
+}

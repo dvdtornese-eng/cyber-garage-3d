@@ -5,16 +5,17 @@ import { make } from '../shell/dom';
 import type { ShellFactory } from '../shell/types';
 import {
   CRATES,
-  GATE_LIMIT,
   LEVELS,
   resume,
   rigAt,
+  steadiness,
   STEP,
   step,
   swing,
   target,
   weightX,
   type Drive,
+  type Steady,
 } from './logic';
 import { createSwayScene } from './scene';
 import './view.css';
@@ -23,7 +24,7 @@ import './view.css';
 const LOWER = 0.9;
 
 const create: ShellFactory = (context) => {
-  const { level, calm, host, canvas, t, sound, hint, finish, tone } = context;
+  const { level, calm, reducedMotion, host, canvas, t, sound, hint, finish, tone } = context;
   const rules = LEVELS[level]!;
   const rig = rigAt(rules);
   const view = createSwayScene(context, rules);
@@ -36,7 +37,11 @@ const create: ShellFactory = (context) => {
   let pending = 0;
   let resting = 0;
   let spoken = 0;
-  let shown = '';
+  /** Ciò che il conto sta dicendo: si riscrive solo quando cambia. */
+  let shownCrate = -1;
+  let shownState: Steady | null = null;
+  let clock = 0;
+  const spotAt = new THREE.Vector3();
 
   const ray = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
@@ -88,9 +93,11 @@ const create: ShellFactory = (context) => {
   window.addEventListener('blur', onBlur);
 
   const tally = () => {
-    const deg = Math.round(swing(rig, rules));
-    const text = t('mg-sway.count', { n: rig.crate, total: CRATES, deg });
-    if (text !== shown) count.textContent = shown = text;
+    const state = steadiness(rules, swing(rig, rules));
+    if (state !== shownState) count.dataset.swing = shownState = state;
+    if (rig.crate === shownCrate) return;
+    shownCrate = rig.crate;
+    count.textContent = t('mg-sway.count', { n: rig.crate, total: CRATES });
   };
   const prepare = () => {
     view.next(target(rules, rig.crate), rig.crate);
@@ -109,7 +116,13 @@ const create: ShellFactory = (context) => {
 
   return {
     view: { scene: view.scene, camera: view.camera },
+    // Nella prova: la cassa dove andare, poi il peso da guardare.
+    spot(gesture) {
+      if (rig.crate === CRATES) return null;
+      return view.spot(gesture === 'wait' ? 'load' : 'crate', spotAt);
+    },
     update(delta) {
+      if (!reducedMotion) view.bob((clock += delta));
       if (resting > 0) {
         resting -= delta;
         view.lower(Math.min(1, (LOWER - resting) / (LOWER * 0.6)));
@@ -130,7 +143,7 @@ const create: ShellFactory = (context) => {
         const event = step(rig, rules, drive, calm);
         if (event.kind === 'bumped') {
           sound('try-again');
-          hint(t('mg-sway.gate', { deg: Math.round(event.swing), max: GATE_LIMIT }));
+          hint(t('mg-sway.gate'));
           spoken = 0;
         } else if (event.kind === 'posed') {
           sound('part-place');
@@ -147,14 +160,13 @@ const create: ShellFactory = (context) => {
       }
       view.pose(rig.x, rig.angle, swing(rig, rules));
       tally();
-      // Chi non vede il braccio sente quanto oscilla e quanto manca.
+      // Chi non vede il braccio, o i colori, legge se dondola e da che parte sta la cassa.
       spoken += delta;
       if (spoken > 1.4) {
         spoken = 0;
-        const away = Math.abs(weightX(rig, rules) - target(rules, rig.crate));
-        const deg = Math.round(swing(rig, rules));
-        if (away > rules.margin) hint(t('mg-sway.where', { deg, left: Math.round(away * 100) }));
-        else if (deg >= rules.still) hint(t('mg-sway.swinging', { deg, max: rules.still }));
+        const away = target(rules, rig.crate) - weightX(rig, rules);
+        if (Math.abs(away) > rules.margin) hint(t(away > 0 ? 'mg-sway.where.right' : 'mg-sway.where.left'));
+        else if (swing(rig, rules) >= rules.still) hint(t('mg-sway.swinging'));
         else hint(t('mg-sway.over'));
       }
     },

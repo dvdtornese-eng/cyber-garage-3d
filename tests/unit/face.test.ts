@@ -38,12 +38,17 @@ function reach(meshes: SkinnedMesh[], shape: string): number {
 }
 
 describe('il viso delle persone', () => {
-  it.each(PEOPLE)('%s ha la bocca che si apre e il sorriso', async (name) => {
+  it.each(PEOPLE)('%s ha le forme della bocca e le espressioni', async (name) => {
     const { meshes } = await person(name);
     // Le forme devono muovere davvero: un file con gli spostamenti a zero si carica senza errori.
     expect(reach(meshes, 'mouth-open')).toBeGreaterThan(0.005);
     expect(reach(meshes, 'mouth-open')).toBeLessThan(0.01);
     expect(reach(meshes, 'smile')).toBeGreaterThan(0.002);
+    for (const shape of ['bocca-tonda', 'bocca-stretta'])
+      expect(reach(meshes, shape), shape).toBeGreaterThan(0.002);
+    expect(reach(meshes, 'bocca-m'), 'bocca-m').toBeGreaterThan(0.001);
+    for (const shape of ['bocca-giu', 'sopracciglia-su', 'sopracciglia-giu'])
+      expect(reach(meshes, shape), shape).toBeGreaterThan(0.002);
   });
 
   it.each(PEOPLE)('%s muove la bocca mentre parla e la chiude quando tace', async (name) => {

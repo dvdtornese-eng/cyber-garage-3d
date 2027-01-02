@@ -2,8 +2,10 @@
 // suona o ha una scena 3D. Un gioco è `src/minigames/<id>/index.ts` (`export default` della sua funzione)
 // con i dati in `src/content/minigames/<id>.ts`: il guscio trova entrambi da solo.
 
-import type { Texture } from 'three';
+import type { Texture, Vector3 } from 'three';
 import type { EnvironmentName, MinigameContext, MinigameInstance, QualityProfile } from '../../contracts';
+import type { Gesture } from '../../content/howto';
+import type { Spot } from '../../explorer/briefing';
 
 export interface ShellContext extends MinigameContext {
   /** Una nota breve sintetizzata, col volume degli effetti. */
@@ -16,5 +18,12 @@ export interface ShellContext extends MinigameContext {
   environment(name: EnvironmentName): Texture;
 }
 
-/** `after`: animazioni che continuano sotto l'esito, a partita finita. */
-export type ShellFactory = (context: ShellContext) => MinigameInstance & { after?(delta: number): void };
+/**
+ * `after`: animazioni che continuano sotto l'esito, a partita finita. `spot`: durante la prova guidata, il
+ * punto esatto da toccare per il gesto che si aspetta: un elemento, un punto della scena 3D del gioco, o un punto del
+ * riquadro in pixel.
+ */
+export type ShellFactory = (context: ShellContext) => MinigameInstance & {
+  after?(delta: number): void;
+  spot?(gesture: Gesture): Spot | Vector3;
+};

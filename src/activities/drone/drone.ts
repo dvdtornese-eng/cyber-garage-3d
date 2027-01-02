@@ -1,6 +1,14 @@
 // Il drone: comandi del banco e del campo di volo, scena e pannello guidato. Le regole stanno nella simulazione.
 
-import type { ExperienceInstance, GameContext, Id, ModelScope, SimAction, TextKey } from '../../contracts';
+import {
+  demoActions,
+  type ExperienceInstance,
+  type GameContext,
+  type Id,
+  type ModelScope,
+  type SimAction,
+  type TextKey,
+} from '../../contracts';
 import {
   COMMANDS,
   CORNERS,
@@ -71,7 +79,12 @@ export async function createDrone(
   function draw(state: DroneState, highlights: readonly string[]): void {
     const types = offered();
     const moduleId = guide.step() ? currentModule : undefined;
-    const mode: Mode = types.some((type) => ['field', 'fly', 'add'].includes(type)) ? 'field' : 'bench';
+    // La batteria si collega al banco oppure, controllato il campo, sul tappeto di volo.
+    const mode: Mode =
+      types.some((type) => ['field', 'fly', 'add'].includes(type)) ||
+      (types.includes('battery') && state.field)
+        ? 'field'
+        : 'bench';
     const open = types.includes('touch');
     const key = `${mode}/${open}`;
     const command = commands(act, highlights);
@@ -110,7 +123,9 @@ export async function createDrone(
       parts.push(off);
     }
     if (types.includes('check'))
-      for (const item of ['frame', 'cell'] as const) {
+      // Un controllo per volta: quello che il passo chiede.
+      for (const action of demoActions(guide.step()?.demo ?? [])) {
+        const item = action.item as 'frame' | 'cell';
         const node = command(t(`drone.check.${item}.do`), `check-${item}`, { type: 'check', item });
         node.setAttribute('aria-pressed', String(state[item]));
         parts.push(node);

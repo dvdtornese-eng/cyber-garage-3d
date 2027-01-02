@@ -21,7 +21,7 @@ import { bakedRoom } from '../../baked-room';
 import type { RoomFactory } from '../../kit';
 
 const createElectronics: RoomFactory = async (tools) => {
-  const { objects, rim, trim, glass } = await bakedRoom(tools, {
+  const { objects, rim, trim, glass, pieces } = await bakedRoom(tools, {
     model: 'room-electronics',
     light: lightUrl,
     scale: light.scala,
@@ -78,6 +78,7 @@ const createElectronics: RoomFactory = async (tools) => {
     rim,
     trim,
     glass,
+    pieces,
     // Sopra il muretto del cortile si vede la piazza vera.
     facade: 'back',
     // Illuminano solo i personaggi: dove stanno le lampade vere della stanza.

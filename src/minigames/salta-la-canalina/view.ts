@@ -7,6 +7,7 @@ import {
   BoxGeometry,
   CanvasTexture,
   CircleGeometry,
+  ConeGeometry,
   Group,
   InstancedMesh,
   Mesh,
@@ -23,6 +24,7 @@ import {
   type Texture,
 } from 'three';
 import type { ModelScope, QualityProfile, TextKey } from '../../contracts';
+import { DRAIN_BYTE } from '../../world/campus/drain-byte';
 import { Batch, random } from '../../world/campus/kit';
 import { clearPeople, dimPiazza, piazzaStage, setAside, type Spot } from '../../world/campus/stage';
 import { alongDrain, LEG, takeoffFor, TURN, WEST, type Course, type RunState } from './logic';
@@ -41,12 +43,14 @@ const EDGE = 4;
 
 /** Il carrello in carica sta a cavallo della canalina: si toglie da tutti e due i lati. */
 const CART: Spot = [6.1, 8.2, 1.15];
+/** Il copricavo a fasce gialle che dal carrello va al lampione: via con lui. */
+const CABLE: Spot = [5.8, 6.9, 1.2];
 /**
  * Ciò che sta fra l'obiettivo e la canalina: lampioni, panchine, fontana. Prima guardando da sud, poi da
  * nord; per ultima la pergola, che l'obiettivo attraversa girando attorno al capo ovest.
  */
 const IN_THE_WAY: readonly (readonly Spot[])[] = [
-  [[-5, 12, 0.9], [5, 12, 0.9], [6, 10, 1.6], [-9.3, 12.7, 0.6], [-9.3, 5.3, 0.6], CART],
+  [[-5, 12, 0.9], [5, 12, 0.9], [6, 10, 1.6], [-9.3, 12.7, 0.6], [-9.3, 5.3, 0.6], CART, CABLE],
   [
     [-5, 5, 0.9],
     [5, 5, 0.9],
@@ -58,6 +62,7 @@ const IN_THE_WAY: readonly (readonly Spot[])[] = [
     [10, 2, 4.6],
     [-9.3, 5.3, 0.6],
     CART,
+    CABLE,
   ],
   [[-14, 9, 6.6]],
 ];
@@ -72,6 +77,8 @@ export interface DrainView {
   /** Da 0 a 1: col movimento ridotto il cambio di lato passa da una dissolvenza. */
   readonly veil: number;
   draw(state: RunState, delta: number): void;
+  /** Per la prova guidata: il prossimo buco (`hole`), altrimenti BYTE. */
+  spot(state: RunState, hole: boolean): Vector3;
   dispose(): void;
 }
 
@@ -125,7 +132,8 @@ export function createDrainView(
   run: Course,
   models: ModelScope,
   setup: { quality: QualityProfile; reflections: Texture; t(key: TextKey): string },
-  calm: boolean,
+  /** Col segno lime che dice dove staccare. */
+  guided: boolean,
   reducedMotion: boolean,
 ): DrainView {
   const materials: Material[] = [];
@@ -149,6 +157,8 @@ export function createDrainView(
     return near > -1.6 && near < away;
   });
   const clear = IN_THE_WAY.map((spots) => setAside(scene, spots));
+  // Il BYTE che saltella sulla canalina si fa da parte: in gioco ce n'è uno solo.
+  const waiting = scene.getObjectByName(DRAIN_BYTE);
   clear[0]!(true);
   // Tutto ciò che è del gioco, e se ne va con lui.
   const stage = new Group();
@@ -180,9 +190,12 @@ export function createDrainView(
   stage.add(bars);
   // I tratti senza griglia: acqua scura, i due bordi segnati, il coperchio appoggiato accanto.
   const water = surface(new MeshStandardMaterial({ color: '#06121f', metalness: 0.9, roughness: 0.08 }));
-  const warn = surface(new MeshStandardMaterial({ color: '#f2a93b', roughness: 0.6 }));
+  // Il bordo fa luce da sé: il buco si vede da lontano, anche al tramonto.
+  const warn = surface(new MeshBasicMaterial({ color: '#ffd21f', fog: false }));
+  // Una freccia che indica i primi tre vuoti.
+  const point = new ConeGeometry(0.22, 0.42, 4).rotateX(Math.PI);
   const pit = new PlaneGeometry(1, 0.84).rotateX(-Math.PI / 2);
-  const rim = new BoxGeometry(0.07, 0.07, 0.9);
+  const rim = new BoxGeometry(0.11, 0.08, 0.92);
   const lid = new BoxGeometry(0.5, 0.04, 0.5);
   // La pozzanghera: una macchia d'acqua che specchia il cielo al tramonto e le luci della piazza.
   const pool = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -229,15 +242,16 @@ export function createDrainView(
     });
     const puddle = new Mesh(pool, wet);
     puddle.position.y = 0.074;
-    group.add(dark, ...edges, cover, puddle, ...leaves);
+    const arrow = new Mesh(point, warn);
+    group.add(dark, ...edges, cover, puddle, arrow, ...leaves);
     group.position.z = Z;
     group.visible = false;
     stage.add(group);
-    return { group, dark, edges, cover, puddle, leaves };
+    return { group, dark, edges, cover, puddle, arrow, leaves };
   });
 
-  // Senza fretta: un segno lime per terra dove conviene staccare.
-  const marks = calm
+  // Un segno lime per terra dove conviene staccare.
+  const marks = guided
     ? Array.from({ length: HOLES }, () => {
         const mark = put(
           new BoxGeometry(0.16, 0.02, 0.9),
@@ -260,6 +274,7 @@ export function createDrainView(
     Z,
   );
 
+  const pointer = new Vector3();
   const byte = new Group();
   byte.position.set(alongDrain(0).x, 0.07, Z);
   byte.rotation.order = 'YXZ';
@@ -283,6 +298,7 @@ export function createDrainView(
   });
 
   let travelled = -1;
+  let clock = 0;
   let landed = 0;
   let veil = 0;
 
@@ -299,11 +315,17 @@ export function createDrainView(
     scene,
     camera,
     contact: 0.35,
+    spot(state, hole) {
+      const gap = hole ? run.gaps[state.next] : undefined;
+      if (!gap) return pointer.copy(byte.position).setY(byte.position.y + 0.6);
+      return pointer.set(alongDrain(gap.start + gap.width / 2).x, 0.1, Z);
+    },
     get veil() {
       return veil;
     },
     draw(state, delta) {
       frame();
+      clock += delta;
       const moved = travelled < 0 ? 0 : state.distance - travelled;
       travelled = state.distance;
       const { x, way, leg } = alongDrain(state.distance);
@@ -320,6 +342,8 @@ export function createDrainView(
         crowd.restore();
       }
       crowd.update();
+      // Il suo modello può arrivare a gioco iniziato: si rispegne ogni volta.
+      if (waiting) waiting.visible = false;
       clear[2]!(!reducedMotion && turning && leg % 2 === 0);
       // In fondo l'obiettivo gira attorno al capo della canalina, fino all'altro lato. Col movimento
       // ridotto non gira: si scurisce un attimo ed è già di là.
@@ -344,10 +368,11 @@ export function createDrainView(
         // Larga e bassa lungo la canalina: da lontano deve sembrare acqua per terra, non una cosa tonda.
         hole.puddle.scale.set(gap.width * 1.2 + 0.28, 1, 0.9);
         hole.dark.visible = hole.cover.visible = !water;
-        for (const edge of hole.edges) edge.visible = !water;
         hole.dark.scale.x = gap.width;
         hole.edges[0]!.position.x = -gap.width / 2;
         hole.edges[1]!.position.x = gap.width / 2;
+        hole.arrow.visible = i < 3;
+        hole.arrow.position.y = 1.35 + (reducedMotion ? 0 : 0.1 * Math.sin(clock * 5));
         for (let side = 0; side < 2; side++) {
           const pile = hole.leaves[side]!;
           pile.visible = gap.leaves;
@@ -388,7 +413,7 @@ export function createDrainView(
       // BYTE è in memoria condivisa: si stacca prima di buttare il resto.
       stage.remove(byte);
       scene.remove(stage);
-      const shapes = new Set<BufferGeometry>([pit, rim, lid, pool, leafHeap.geometry]);
+      const shapes = new Set<BufferGeometry>([pit, rim, point, lid, pool, leafHeap.geometry]);
       puddleArt.dispose();
       materials.push(leafHeap.material as Material);
       stage.traverse((node) => {
@@ -402,6 +427,7 @@ export function createDrainView(
       for (const material of materials) material.dispose();
       for (const put of clear) put(false);
       crowd.restore();
+      if (waiting) waiting.visible = waiting.children.length > 0;
       relight();
       piazza.release();
     },

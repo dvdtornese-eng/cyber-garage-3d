@@ -22,7 +22,7 @@ const create: ShellFactory = (context: ShellContext) => {
     run,
     context.models,
     { quality: context.quality, reflections: context.environment('day'), t },
-    calm,
+    calm || level === 0,
     context.reducedMotion,
   );
 
@@ -30,12 +30,15 @@ const create: ShellFactory = (context: ShellContext) => {
   host.append(veil);
   let leg = state.leg;
 
-  const way = make('p');
+  // Un contatore solo, e solo dove si può perdere.
   const trips = make('p');
   const hud = make('div', 'sc-hud');
-  hud.append(way, trips);
+  if (!run.retry) hud.append(trips);
   host.append(hud);
-  context.hint(t(from > 0 ? 'mg-drain.half' : 'mg-drain.help'));
+  /** Col dito le istruzioni non parlano di tasti. */
+  const finger = matchMedia('(pointer: coarse)').matches;
+  const how = finger ? 'mg-drain.touch' : 'mg-drain.help';
+  context.hint(t(from > 0 ? 'mg-drain.half' : how));
 
   let rest = 0;
   let over = false;
@@ -49,10 +52,6 @@ const create: ShellFactory = (context: ShellContext) => {
       leg = state.leg;
       context.tone(180, 0.18);
     }
-    way.textContent = t('mg-drain.way', {
-      n: Math.floor(state.distance),
-      total: Math.round(run.length),
-    });
     trips.textContent = t('mg-drain.trips', {
       n: Math.min(state.stumbles, run.stumbles),
       total: run.stumbles,
@@ -91,24 +90,31 @@ const create: ShellFactory = (context: ShellContext) => {
   host.addEventListener('pointercancel', up);
   host.addEventListener('keydown', keyDown);
   host.addEventListener('keyup', keyUp);
+  // Col dito tenuto giù il telefono non deve aprire il suo menu.
+  const menu = (event: Event) => event.preventDefault();
+  host.addEventListener('contextmenu', menu);
   show(0);
 
   return {
     view,
+    spot(gesture) {
+      if (gesture !== 'watch' && gesture !== 'space' && gesture !== 'hold') return null;
+      return view.spot(state, gesture !== 'watch');
+    },
     update(delta: number) {
       if (over) return;
       const event = tickRun(run, state, delta);
       if (event === 'jump') jumped();
       else if (event === 'stumble') {
         context.tone(130, 0.2);
-        context.hint(t('mg-drain.trip'));
+        context.hint(t(run.retry ? 'mg-drain.retry' : 'mg-drain.trip'));
         quiet = SAY;
       } else if (event === 'sit') {
         context.tone(110, 0.4);
         context.hint(t('mg-drain.pause'));
         quiet = 0;
       }
-      if (quiet > 0 && (quiet -= delta) <= 0) context.hint(t('mg-drain.help'));
+      if (quiet > 0 && (quiet -= delta) <= 0) context.hint(t(how));
       show(delta);
       if (!state.sitting && !state.arrived) return;
       rest += delta;
@@ -127,6 +133,7 @@ const create: ShellFactory = (context: ShellContext) => {
       host.removeEventListener('pointercancel', up);
       host.removeEventListener('keydown', keyDown);
       host.removeEventListener('keyup', keyUp);
+      host.removeEventListener('contextmenu', menu);
       view.dispose();
     },
   };

@@ -4,7 +4,7 @@ import { content } from '../../src/content';
 import { joinRooms } from '../../src/content/join-rooms';
 import { closedDoorways } from '../../src/world/garage';
 import { otherFloor } from '../../src/world/garage/floors';
-import { isRide } from '../../src/world/garage/lift';
+import { floorNumber, isRide } from '../../src/world/garage/lift';
 import { DOORWAYS } from '../../src/world/garage-sotto';
 
 const room = (id: string, center: [number, number], size: [number, number], doors: RoomDefinition['doors']) =>
@@ -45,5 +45,6 @@ describe('piano di sotto', () => {
     expect(otherFloor('garage')).toBe('garage-sotto');
     expect(otherFloor('garage-sotto')).toBe('garage');
     expect(otherFloor('campus')).toBeNull();
+    expect([floorNumber('garage'), floorNumber('garage-sotto')]).toEqual(['0', '−1']);
   });
 });

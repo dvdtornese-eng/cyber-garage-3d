@@ -5,6 +5,8 @@ export default {
   'mg-photo.record': 'Record: «da qui» usati: {n}',
 
   'mg-photo.here': 'Da qui (E)',
+  'mg-photo.touch': 'Cammina fino al posto, poi «Da qui». Tocca la foto per ingrandirla.',
+  'mg-photo.here.touch': 'Da qui',
   'mg-photo.how': 'Cammina fino al posto, poi premi E. F ingrandisce la foto.',
   'mg-photo.zoom': 'Ingrandisci la foto (F)',
   'mg-photo.low': 'La foto è scattata dal basso: con C ti accovacci.',

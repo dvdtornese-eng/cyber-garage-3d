@@ -1130,6 +1130,10 @@ def esporta(percorso):
     )
 
 
+# Un giro di passi (due appoggi) in secondi, e la parte del giro in cui ogni piede sta a terra.
+PASSO = {"durata": 16 / 30, "appoggio": 0.375}
+
+
 def animazioni(arm):
     onda = lambda t, n_=1, fase=0: math.sin(2 * math.pi * (n_ * t + fase))
     I = Matrix.Identity(3)
@@ -1159,12 +1163,31 @@ def animazioni(arm):
         return p
 
     def cammina(t):
+        # Trotto fatto per 1,2 m/s, il passo delle persone: il piede d'appoggio arretra a quella velocità.
+        durata, appoggio, velocita, gamba, alzata = PASSO["durata"], PASSO["appoggio"], 1.2, 0.25, 0.05
+        mezzo = velocita * durata * appoggio / 2
+        molleggio = 0.022 * abs(onda(t, 1))
+        torsione = 3 * onda(t, 1)
         p = riposo(t)
-        p["body"] = (giro("Z", 6 * onda(t, 1)), Vector((0, 0, 0.022 * abs(onda(t, 1)))))
+        p["body"] = (giro("Z", torsione), Vector((0, 0, molleggio)))
         for lato, s, fase in (("l", 1, 0.0), ("r", -1, 0.5)):
-            p[f"upperleg.{lato}"] = (giro("X", 27 * onda(t, 1, fase)), None)
-            p[f"foot.{lato}"] = (giro("X", -18 * onda(t, 1, fase)), None)
-            p[f"upperarm.{lato}"] = (giro("X", -24 * onda(t, 1, fase)) @ giro("Y", s * 60), None)
+            u = (t + fase) % 1.0
+            if u <= appoggio:
+                dietro, su = mezzo * (2 * u / appoggio - 1), 0.0
+            else:
+                volo = (u - appoggio) / (1 - appoggio)
+                # Stacca e posa alla velocità del terreno (curva di Hermite), e si alza subito.
+                slancio = velocita * durata * (1 - appoggio)
+                dietro = (mezzo * (1 - 3 * volo**2 + 2 * volo**3) * 2 - mezzo
+                          + slancio * (2 * volo**3 - 3 * volo**2 + volo))
+                su = alzata * math.sin(math.pi * volo) ** 0.6
+            angolo = math.asin(dietro / gamba)
+            gradi = math.degrees(angolo)
+            # La gamba gira dall'anca e si allunga quanto serve; lo scarpone resta piatto.
+            p[f"upperleg.{lato}"] = (giro("Z", -torsione) @ giro("X", gradi),
+                                     Vector((0, 0, su - molleggio - gamba * (1 - math.cos(angolo)))))
+            p[f"foot.{lato}"] = (giro("X", -gradi), None)
+            p[f"upperarm.{lato}"] = (giro("X", -0.8 * gradi) @ giro("Y", s * 60), None)
         return p
 
     def festeggia(t):
@@ -1188,7 +1211,7 @@ def animazioni(arm):
     clip(arm, "idle", 2.4, riposo)
     clip(arm, "wave", 1.6, saluta)
     clip(arm, "talk", 2.0, parla)
-    clip(arm, "walk", 0.9, cammina)
+    clip(arm, "walk", PASSO["durata"], cammina)
     clip(arm, "cheer", 1.4, festeggia)
     clip(arm, "work", 1.8, lavora)
 
