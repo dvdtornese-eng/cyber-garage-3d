@@ -1,0 +1,14 @@
+/* Il labirinto di luce: la scritta sotto il nodo d'arrivo. */
+.lm-goal {
+  position: absolute;
+  margin: 0;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-key);
+  background: var(--display);
+  white-space: nowrap;
+  translate: -50% 0;
+  pointer-events: none;
+}
+.lm-goal[hidden] {
+  display: none;
+}

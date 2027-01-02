@@ -2,6 +2,8 @@
 // Non si perde.
 
 import type { ShellContext, ShellFactory } from '../shell/types';
+import './maze.css';
+import { make } from '../shell/dom';
 import { clean, nextMirror, startRun, turn } from './logic';
 import { createMazeView } from './view';
 
@@ -26,6 +28,18 @@ const create: ShellFactory = (context: ShellContext) => {
   const show = { cursor: 0, calm };
 
   context.hint(t('mg-maze.help'));
+
+  // La scritta sul nodo d'arrivo: resta finché il raggio non lo tocca.
+  const goal = make('p', 'lm-goal', t('mg-maze.goal'));
+  host.append(goal);
+  function label(): void {
+    goal.hidden = run.done;
+    const [x, y] = view.goal();
+    const box = canvas.getBoundingClientRect();
+    const frame = host.getBoundingClientRect();
+    goal.style.left = `${box.left - frame.left + x * box.width}px`;
+    goal.style.top = `${box.top - frame.top + y * box.height}px`;
+  }
 
   function flip(at: number): void {
     if (!turn(run, at)) return;
@@ -82,6 +96,7 @@ const create: ShellFactory = (context: ShellContext) => {
     view,
     update(delta: number) {
       view.draw(run, show, delta);
+      label();
       if (over || !run.done) return;
       rest += delta;
       if (rest < REST) return;
@@ -94,6 +109,7 @@ const create: ShellFactory = (context: ShellContext) => {
     },
     after(delta: number) {
       view.draw(run, show, delta);
+      label();
     },
     dispose() {
       host.removeEventListener('pointerdown', down);

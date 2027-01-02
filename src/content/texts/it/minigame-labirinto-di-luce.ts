@@ -7,6 +7,7 @@ export default {
   'disc-neon.story':
     'La pista finisce sotto il circuito. Il suo cuore lampeggia: aspetta qualcuno che gli porti la luce.',
 
+  'mg-maze.goal': 'Porta la luce qui',
   'mg-maze.title': 'Il labirinto di luce',
   'mg-maze.rule': 'Gira gli specchi fino al bersaglio.',
   'mg-maze.place': 'Il circuito al neon sul retro del Garage',

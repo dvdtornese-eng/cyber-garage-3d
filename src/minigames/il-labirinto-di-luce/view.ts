@@ -65,6 +65,8 @@ export interface MazeView {
   readonly contact: number;
   /** Lo specchio sotto il punto dello schermo (da -1 a 1), o -1. */
   pick(x: number, y: number): number;
+  /** Dove sta sullo schermo il bordo basso del nodo d'arrivo, in frazioni del riquadro (0..1). */
+  goal(): readonly [number, number];
   draw(run: Run, show: Show, delta: number): void;
   dispose(): void;
 }
@@ -313,6 +315,13 @@ export function createMazeView(
     scene,
     camera,
     contact: 0.3,
+    goal() {
+      camera.updateMatrixWorld();
+      spot.copy(ring.position);
+      spot.y -= cell * 0.38;
+      spot.project(camera);
+      return [(spot.x + 1) / 2, (1 - spot.y) / 2];
+    },
     pick(x, y) {
       spot.set(x, y, 0.5).unproject(camera).sub(camera.position);
       const reach = (AT.z - camera.position.z) / spot.z;

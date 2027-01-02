@@ -5,7 +5,6 @@ import {
   AdditiveBlending,
   BoxGeometry,
   Color,
-  ConeGeometry,
   Group,
   InstancedMesh,
   Matrix4,
@@ -34,7 +33,6 @@ const FLOW = 45;
 
 const ORANGE = '#ff9a2e';
 const WARM = new Color('#ff9d33').multiplyScalar(1.5);
-const NONE = new Color(0);
 // Le sospette hanno il vetro quasi bianco e un alone freddo: spente si devono vedere bene contro il cielo.
 const SUSPECT = new Color('#7f9fd8').multiplyScalar(0.6);
 const PALE = new Color('#eef5ff').multiplyScalar(1.15);
@@ -112,14 +110,6 @@ export function createBulbView(
     halos.setColorAt(i, SUSPECT);
   }
 
-  // Le escluse si coprono col loro cappuccio di tela: restano solo quelle da cercare.
-  const caps = new InstancedMesh(
-    new ConeGeometry(0.06 * size, 0.13 * size, 10, 1, true),
-    new MeshStandardMaterial({ color: '#7c8a6a', roughness: 0.95, side: 2 }),
-    count,
-  );
-  for (let i = 0; i < count; i++) caps.setMatrixAt(i, hidden);
-
   // La presa: una scatola sul palo, con la sua spia.
   const plug = new Group();
   const box = new Mesh(
@@ -164,18 +154,17 @@ export function createBulbView(
     ring.material,
   );
   found.visible = false;
-  world.add(halos, caps, plug, clip, pegs, ring, found);
+  world.add(halos, plug, clip, pegs, ring, found);
 
-  // 0 sospetta, 1 accesa, 2 esclusa al buio.
+  // 0 sospetta, 1 accesa perché già assolta.
   const state = new Int8Array(count).fill(-1);
-  const light = (index: number, next: 0 | 1 | 2): void => {
+  const light = (index: number, next: 0 | 1): void => {
     if (state[index] === next) return;
     state[index] = next;
     bulbs.set(index, next === 1, next === 0 ? PALE : undefined);
-    halos.setColorAt(index, next === 1 ? WARM : next === 0 ? SUSPECT : NONE);
+    halos.setColorAt(index, next === 1 ? WARM : SUSPECT);
     halos.instanceColor!.needsUpdate = true;
   };
-
   for (let i = 0; i < count; i++) light(i, 0);
 
   const spot = new Vector3();
@@ -213,22 +202,12 @@ export function createBulbView(
       }
       people.update();
 
-      // La corrente arriva fin dove si sa che è sano. Trovata la colpevole si ripara e va fino in fondo;
-      // sbagliando si vede fin dove arrivava davvero: lì davanti, e dopo buio.
+      // Si accende ciò che è già assolto, di qua e di là: spente restano le sospette. Trovata la colpevole
+      // si ripara e va tutto; sbagliando si vede fin dove arrivava davvero.
       const want = ending === null ? run.low : ending ? count : run.broken;
       const last = run.probes[run.probes.length - 1];
       flow = reducedMotion ? want : Math.min(want, flow + FLOW * delta);
-      for (let i = 0; i < count; i++) {
-        const out = ending === null && i > run.high;
-        light(i, i < flow ? 1 : out ? 2 : 0);
-        caps.setMatrixAt(
-          i,
-          out
-            ? matrix.makeTranslation(bulbs.points[i]!.x, bulbs.points[i]!.y + 0.02, bulbs.points[i]!.z)
-            : hidden,
-        );
-      }
-      caps.instanceMatrix.needsUpdate = true;
+      for (let i = 0; i < count; i++) light(i, i < flow || (ending === null && i > run.high) ? 1 : 0);
 
       if (run.probes.length !== probed) {
         probed = run.probes.length;
@@ -261,7 +240,7 @@ export function createBulbView(
       if (own) own.visible = true;
       scene.remove(world);
       bulbs.dispose();
-      for (const mesh of [halos, caps, pegs]) {
+      for (const mesh of [halos, pegs]) {
         mesh.geometry.dispose();
         (mesh.material as MeshBasicMaterial).dispose();
         mesh.dispose();

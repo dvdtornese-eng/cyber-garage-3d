@@ -15,7 +15,7 @@ export interface JetsLevel {
 
 export const LEVELS: readonly JetsLevel[] = [
   // I primi due sono lenti: si fa in tempo a guardare l'anello.
-  { jets: 12, window: 0.3, need: 8, bpm: 40, retry: true },
+  { jets: 12, window: 0.3, need: 4, bpm: 40, retry: true },
   { jets: 16, window: 0.24, need: 12, bpm: 40 },
   { jets: 16, window: 0.13, need: 12, bpm: 80 },
   { jets: 20, window: 0.12, need: 15, bpm: 80 },
