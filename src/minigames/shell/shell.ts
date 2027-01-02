@@ -522,7 +522,8 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
       if (trial) spot?.at(trialOver || !trial.gesture ? null : onScreen(run?.spot?.(trial.gesture) ?? null));
       if (trialOver) return run?.after?.(delta);
       run?.update(delta);
-      if (run && !trial && !definition.walk && (idle += delta) >= STUCK) stuck();
+      // La partita può essersi chiusa dentro run.update: allora l’aiuto non serve più.
+      if (run && !over && !trial && !definition.walk && (idle += delta) >= STUCK) stuck();
     },
     dispose(): void {
       window.removeEventListener('resize', fit);
