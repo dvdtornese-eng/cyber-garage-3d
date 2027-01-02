@@ -132,7 +132,7 @@ function createHud(game: GameContext) {
   const overviewBack = el('button', 'cg-btn cg-btn-primary', tt('ui.overview.back'));
   overviewBack.type = 'button';
   const overviewHint = el('p', '', tt('ui.overview.hint'));
-    // L'altro piano si guarda sulla pianta: non è in memoria, e non si può vedere dall'alto.
+  // L'altro piano si guarda sulla pianta: non è in memoria, e non si può vedere dall'alto.
   const floorButton = el('button', 'cg-btn cg-floor');
   floorButton.type = 'button';
   floorButton.hidden = true;
