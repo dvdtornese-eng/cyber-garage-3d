@@ -91,6 +91,11 @@ export const HOWTO: Readonly<Record<Id, HowTo>> = {
     keys: [['clic'], ['1', '2', '3', '4']],
     news: [2, 3, 4, 5, 6],
   },
+  'la-bolla': {
+    steps: ['drag', 'watch'],
+    keys: [['trascina'], ['←', '↑', '→', '↓']],
+    news: [2, 3, 4, 5, 6],
+  },
   'l-elica-diversa': {
     steps: ['drag', 'click', 'watch'],
     keys: [['trascina'], ['←', '→'], ['Spazio'], ['Invio']],
