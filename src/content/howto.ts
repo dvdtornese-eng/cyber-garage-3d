@@ -46,6 +46,7 @@ export const HOWTO: Readonly<Record<Id, HowTo>> = {
   },
   'la-lampadina-colpevole': { steps: ['click', 'watch', 'click'], keys: [['clic'], ['←', '→'], ['Spazio']] },
   'la-moneta': { steps: ['watch', 'click', 'click'], keys: [['clic'], ['←', '→'], ['Spazio']], news: [3, 5] },
+  'la-spinta-giusta': { steps: ['watch', 'hold'], keys: [['Spazio'], ['clic']], news: [2, 3, 4, 5, 6] },
   'non-farlo-dondolare': { steps: ['move', 'watch', 'wait'], keys: [['mouse'], ['←', '→']], news: [3, 5] },
   'radio-tuner': { steps: ['drag', 'watch', 'wait'], keys: [['trascina'], ['←', '→']], news: [3, 4, 5, 6] },
   'salta-la-canalina': { steps: ['watch', 'space', 'hold'], keys: [['Spazio'], ['clic']], news: [4, 5] },
