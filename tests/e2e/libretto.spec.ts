@@ -101,8 +101,10 @@ for (const group of [0, 1, 2])
             ? station.id === stationId
             : station.actions.some((action) => action.kind === 'activity' && action.activityId === id),
         );
+        // Le stanze non ancora pronte non stanno nel gioco (`ready-rooms.ts`): lì si apre dal Libretto.
+        if (!wanted) continue;
         // Un favore già reso toglie la sua postazione.
-        if (!game.meets(wanted?.requires)) continue;
+        if (!game.meets(wanted.requires)) continue;
         if (!(await game.goTo({ kind: 'activity', activityId: id }))) found.push(`${id}: non ci arriva`);
         // Senza scheda grafica un fotogramma dura anche un secondo: si aspetta la risposta, non un tempo fisso.
         for (let tries = 0; tries < 50 && focused !== wanted?.id; tries++)
