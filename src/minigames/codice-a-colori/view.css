@@ -1,0 +1,24 @@
+.cc-surface {
+  touch-action: none;
+}
+.cc-count,
+.cc-reading {
+  position: absolute;
+  bottom: 0;
+  left: 14px;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgb(16 15 13 / 88%);
+  color: #b8ff3a;
+  font: 600 15px/1.2 var(--font-readout);
+  pointer-events: none;
+}
+.cc-reading {
+  right: 32px;
+  left: auto;
+  color: #ffb066;
+}
+.cc-reading[hidden] {
+  display: none;
+}
