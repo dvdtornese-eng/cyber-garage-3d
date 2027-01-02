@@ -18,8 +18,8 @@ export interface PlayerActRequest {
   contact?(): void;
 }
 
-/** Le forme del viso per parlare, con i nomi che hanno nei modelli (`persone.py`). */
-export const MOUTH_SHAPES = ['mouth-open', 'bocca-tonda', 'bocca-stretta'] as const;
+/** Le forme del viso per parlare, con i nomi che hanno nei modelli. Tutte a zero: bocca chiusa. */
+export const MOUTH_SHAPES = ['mouth-open', 'bocca-tonda', 'bocca-stretta', 'bocca-m'] as const;
 export type MouthShape = (typeof MOUTH_SHAPES)[number];
 
 export interface MouthPose {
