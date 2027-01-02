@@ -36,11 +36,13 @@ const create: ShellFactory = (context: ShellContext) => {
   let rest = 0;
   let finished = false;
   let over = false;
+  let told = false;
 
   /** Dopo ogni mossa: che cosa si può fare e che cosa si vede. */
   function refresh(): void {
     marks.open = finished ? [] : choices(map, state);
     if (!marks.open.includes(marks.aim)) marks.aim = -1;
+    told = false;
     // Il primo livello consiglia da dove partire; poi si sceglie, e dopo tre giri bloccati tornano le luci.
     const lit = !state.path.length && (level === 0 || calm || state.stuck >= 3);
     marks.hints = lit ? map.odd : [];
@@ -103,7 +105,8 @@ const create: ShellFactory = (context: ShellContext) => {
     if (event.button !== 0 || (event.target instanceof Element && event.target.closest('button'))) return;
     event.preventDefault();
     host.focus();
-    const box = host.getBoundingClientRect();
+    // La camera disegna su tutta la tela, non solo nel riquadro dei tasti.
+    const box = context.canvas.getBoundingClientRect();
     const x = (event.clientX - box.left) / box.width;
     const y = (event.clientY - box.top) / box.height;
     let best = -1;
@@ -141,6 +144,11 @@ const create: ShellFactory = (context: ShellContext) => {
     view,
     update(delta: number) {
       view.draw(state, marks, delta);
+      if (!told) {
+        told = true;
+        // Dove sono sulla tela gli incroci aperti, per le prove nel browser.
+        context.canvas.dataset.open = marks.open.map((i) => view.onScreen(i).join()).join(' ');
+      }
       if (!finished || over || view.riding) return;
       rest += delta;
       if (rest < REST) return;

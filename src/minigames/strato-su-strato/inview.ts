@@ -121,6 +121,8 @@ export function keepInView(
     const region = { left: 0, right: all.width, top: top - all.top, bottom: box.bottom - all.top };
     height = all.height;
     shift = fitInView(points(camera), all.width, height, region, words);
+    // Lo leggono le prove nel browser, per sapere dove finisce sullo schermo un punto della scena.
+    canvas.dataset.shift = `${shift.scale} ${shift.lift / height}`;
     stale = false;
   }
 
