@@ -34,6 +34,17 @@ describe('stampa 3D', () => {
     expect(run([{ type: 'spot', where: 'gap' }, fix('cooler')], flat).strings).toBe(true);
   });
 
+  it('per ogni difetto si chiede una cosa per volta: prima il punto, poi la correzione', () => {
+    const activity = content.activities.get('print-3d')!;
+    for (const id of ['angoli', 'fili']) {
+      const { steps } = activity.modules.find((module) => module.id === id)!;
+      expect(steps.map((step) => step.actionTypes)).toEqual([['spot'], ['fix']]);
+    }
+    const found = run([{ type: 'spot', where: 'corners' }]);
+    expect(print.check(found, 'warp-found').reached).toBe(true);
+    expect(print.check(found, 'warp').reached).toBe(false);
+  });
+
   it('si apre dal banco della sua stanza', () => {
     const bench = content.areas.get('garage')!.interactables.find((item) => item.id === 'printing-bench');
     expect(bench?.availability).toBe('ready');

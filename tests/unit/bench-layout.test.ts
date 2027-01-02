@@ -19,6 +19,7 @@ import {
   shiftRow,
   TERMINALS,
   terminalPoint,
+  snapToMarked,
 } from '../../src/activities/scenes/layout';
 
 const solved = {
@@ -144,4 +145,16 @@ describe('modelli del banco', () => {
     led.glow(1);
     expect(sprites().every((sprite) => sprite.visible)).toBe(true);
   });
+});
+
+test('col dito: il tocco si aggancia al segno vicino, e un pezzo dal vassoio va sul primo', () => {
+  const [x, , z] = terminalPoint('c6');
+  // Un po' storto sul secondo foro del LED: i due segni sono vicini, vale il primo.
+  expect(snapToMarked(['c5', 'c6'], x + 0.2, z + 0.2, false)).toBe('c5');
+  // Resistenza: i due capi sono lontani. Il tocco vale dov'è, il trascinamento dal vassoio parte dal primo.
+  const [bx, , bz] = terminalPoint('b5');
+  expect(snapToMarked(['b2', 'b5'], bx - 0.3, bz, false)).toBe('b5');
+  expect(snapToMarked(['b2', 'b5'], bx - 0.3, bz, true)).toBe('b2');
+  // Lontano dai segni non si aggancia niente: si può ancora sbagliare.
+  expect(snapToMarked(['c5', 'c6'], x + 2, z, true)).toBeNull();
 });

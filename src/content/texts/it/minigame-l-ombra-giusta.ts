@@ -6,6 +6,8 @@ export default {
 
   'mg-shadow.how.one': 'Trascina di lato, oppure frecce. Con Maiusc a passi piccoli.',
   'mg-shadow.how.two': 'Trascina, oppure frecce. Con Maiusc a passi piccoli.',
+  'mg-shadow.how.one.touch': 'Trascina di lato: l’oggetto gira.',
+  'mg-shadow.how.two.touch': 'Trascina: di lato gira, su e giù si inclina.',
   'mg-shadow.help.yaw': 'Comincia dal giro: destra e sinistra.',
   'mg-shadow.help.tilt': 'Comincia dall’inclinazione: su e giù.',
   'mg-shadow.far': 'L’ombra è lontana dalla sagoma',

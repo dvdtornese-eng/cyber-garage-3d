@@ -18,6 +18,9 @@ test('spiegazioni: l’obiettivo si legge senza scorrere e la prova sta nella ba
   await expect(page.getByRole('button', { name: 'Comincia' })).toBeInViewport({ ratio: 1 });
   const hidden = await page.locator('.mg-card').evaluate((card) => card.scrollHeight - card.clientHeight);
   expect(hidden).toBe(0);
+  // Il livello sta nella barra del titolo, mai sopra la scena.
+  await expect(page.locator('.experience > header .mg-bar')).toContainText('Livello 1');
+  await expect(page.locator('.mg .mg-bar')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Prova guidata' }).click();
   await expect(page.locator('.mg-bar .bf-trial')).toBeVisible();

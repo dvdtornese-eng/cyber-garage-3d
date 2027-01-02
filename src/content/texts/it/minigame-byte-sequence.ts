@@ -17,4 +17,9 @@ export default {
   'mg-byte.line': '{n} passi, in ordine.',
   'mg-byte.backwards': 'Letti al contrario.',
   'mg-byte.clap': 'BYTE ti ha applaudito con le antenne.',
+  'how.byte-sequence.1.touch': 'Guarda quali luci accende BYTE.',
+  'how.byte-sequence.2.touch': 'Tocca le stesse, nello stesso ordine.',
+  'how.byte-sequence.now.touch': 'Tocca le luci nello stesso ordine.',
+  'how.byte-sequence.new4.touch': 'Una luce lampeggia due volte: toccala due volte.',
+  'how.byte-sequence.new5.touch': 'Due luci si scambiano di posto: guarda i disegni.',
 };

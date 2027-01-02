@@ -1,0 +1,12 @@
+/* Telefono di traverso: il centro resta alla scena. Il conto sta in basso a destra. Vale per i giochi che segnano la loro superficie con «mg-sides». */
+@media (pointer: coarse) and (max-height: 560px) {
+  .mg .mg-sides .mg-aside {
+    position: absolute;
+    right: 1.5rem;
+    bottom: 0;
+    max-width: 11rem;
+    margin: 0;
+    font-size: 0.85rem;
+    text-align: center;
+  }
+}

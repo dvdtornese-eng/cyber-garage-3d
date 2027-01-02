@@ -3,3 +3,67 @@
   opacity: 0.8;
   font-size: 0.85em;
 }
+
+/* Col dito non ci sono tasti da spiegare. */
+@media (pointer: coarse) {
+  .workspace-side .bench-keys {
+    display: none;
+  }
+}
+/* Telefono di traverso: nel pannello di un banco tutto si legge (almeno 12px), si tocca (44px) e sta più stretto. */
+@media (pointer: coarse) and (max-height: 560px) {
+  .workspace-side:has(> .bench-keys) .cg-activity-module {
+    font-size: 0.9em;
+    text-transform: none;
+  }
+  .workspace-side:has(> .bench-keys) :is(.cg-activity-safety, .cg-activity-readout) {
+    font-size: 0.9em;
+  }
+  .workspace-side:has(> .bench-keys) details.cg-more > summary {
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 1em;
+  }
+  .workspace-side:has(> .bench-keys) .cg-activity select {
+    min-height: 44px;
+  }
+  /* I tre aiuti senza disegno: bastano le parole, e le spie restano in vista. */
+  .workspace-side:has(> .bench-keys) .cg-activity-modes .cg-card {
+    min-height: 44px;
+  }
+  .workspace-side:has(> .bench-keys) .cg-activity-modes .cg-ico {
+    display: none;
+  }
+  .workspace-side:has(> .bench-keys) .cg-activity-safety {
+    padding-block: 0;
+  }
+  /* «Di più» di fianco alle parole, finché è chiuso. */
+  .workspace-side:has(> .bench-keys) :is(.cg-activity-warn, .cg-activity-readout):not(:has(details[open])) {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+  /* Quando BYTE o PIXEL dicono qualcosa, i tre aiuti restano in vista: la riga su come si fa si toglie. */
+  .workspace-side:has(> .bench-keys):has(.cg-activity-status:not(:empty))
+    .cg-activity-self
+    > .cg-activity-touch {
+    display: none;
+  }
+  /* Spie dei moduli e «Come si fa» sulla stessa riga, se ci stanno. */
+  .workspace-side:has(> .bench-keys) .cg-activity-controls {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .workspace-side:has(> .bench-keys) .cg-activity-controls > * {
+    width: 100%;
+  }
+  .workspace-side:has(> .bench-keys) .cg-activity-controls > .cg-activity-modules {
+    flex: 1 1 11rem;
+    width: auto;
+  }
+  .workspace-side:has(> .bench-keys) .cg-activity-controls > .cg-activity-help {
+    flex: none;
+    width: auto;
+    margin-inline: auto;
+  }
+}

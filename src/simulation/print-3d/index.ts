@@ -123,7 +123,9 @@ const GOALS: Record<string, (state: PrintState) => boolean> = {
   ready: (s) => s.clean && s.loaded,
   printed: (s) => s.started,
   removed: (s) => s.removed,
+  'warp-found': (s) => s.spotted === 'warp' || s.warp,
   warp: (s) => s.warp,
+  'strings-found': (s) => s.spotted === 'strings' || s.strings,
   strings: (s) => s.strings,
 };
 

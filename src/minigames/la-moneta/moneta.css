@@ -4,3 +4,24 @@
   top: 12px;
   right: 12px;
 }
+
+/* Col dito: i tasti per scegliere e lasciare, di fianco al pannello. */
+.mg-surface .mg-pad {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 12rem;
+  font-family: var(--font-title);
+}
+.mg-surface .mg-pad .cg-btn {
+  flex: 1;
+  min-height: 48px;
+  font-size: 1.2rem;
+}
+.mg-surface .mg-pad .cg-btn:last-child {
+  flex-basis: 100%;
+  font-size: 1rem;
+}

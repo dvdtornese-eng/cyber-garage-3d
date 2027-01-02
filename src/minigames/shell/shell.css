@@ -146,6 +146,7 @@
   outline-offset: 2px;
 }
 .mg button:focus-visible,
+header > .mg-bar button:focus-visible,
 .mg input:focus-visible {
   outline: 4px solid var(--on-key);
   outline-offset: 3px;
@@ -163,7 +164,6 @@
   background: none;
   box-shadow: none;
 }
-.mg-3d .mg-bar,
 .mg-3d .mg-hint {
   align-self: center;
   padding: 0.3rem 1rem;
@@ -220,9 +220,6 @@
   width: auto;
   max-width: none;
   margin: 0;
-}
-.walk .mg-bar {
-  font-size: 0.95rem;
 }
 .walk .mg-result {
   font-size: 0.9rem;
@@ -299,15 +296,43 @@
 .mg-bar {
   align-items: center;
 }
-.mg-trying .mg-bar > span:not(.mg-side) {
+/* Nella barra del titolo: fra il nome del gioco e «Chiudi». */
+header > .mg-bar {
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
+  margin: 0 0.8rem;
+  font-size: 1rem;
+}
+.mg-bar.mg-trying > span:not(.mg-side) {
   display: none;
+}
+/* Nel riquadro a piedi, e negli schermi stretti, la barra del gioco va su una riga sua. */
+.walk > header:has(> .mg-bar) {
+  flex-wrap: wrap;
+}
+.walk > header > .mg-bar {
+  order: 1;
+  flex-basis: 100%;
+  justify-content: space-between;
+  margin: 0;
+}
+@media (max-width: 560px) {
+  header:has(> .mg-bar) {
+    flex-wrap: wrap;
+    row-gap: 0.4rem;
+  }
+  header > .mg-bar {
+    order: 1;
+    flex-basis: 100%;
+    justify-content: space-between;
+    margin: 0;
+  }
 }
 .mg-bar .bf-trial {
   min-width: 0;
   font: 500 1rem/1.25 var(--font-ui);
-}
-.walk .mg-trying .mg-bar {
-  flex-wrap: wrap;
 }
 /* Finestre basse: la scheda sta tutta, senza scorrere. */
 @media (max-height: 700px) {
@@ -342,5 +367,71 @@
   .mg-card .bf-pic {
     width: 3.1rem;
     height: 2.3rem;
+  }
+}
+
+/* Col dito: tasti grandi, e tenere premuto non apre menu né seleziona. */
+@media (pointer: coarse) {
+  .mg {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+  }
+  .mg .cg-btn,
+  header > .mg-bar .cg-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+/* Telefono di traverso: tutto più stretto, la scheda usa l'intera larghezza. */
+@media (pointer: coarse) and (max-height: 560px) {
+  .mg {
+    inset: 0.25rem;
+  }
+  .mg-cabinet {
+    gap: 0.25rem;
+    padding: 0.4rem 0.6rem;
+  }
+  header > .mg-bar {
+    gap: 0.5rem;
+    margin: 0 0.4rem;
+    font-size: 0.9rem;
+  }
+  /* Durante la prova serve tutta la barra: il nome del gioco si è già letto. */
+  header:has(> .mg-bar.mg-trying) h2 {
+    display: none;
+  }
+  .mg-card {
+    gap: 0.3rem;
+    padding: 0.35rem 0.5rem;
+  }
+  .mg-3d .mg-card {
+    width: 98%;
+    max-width: 44rem;
+  }
+  .mg-card .mg-found {
+    display: none;
+  }
+  .mg-card .mg-chip {
+    min-height: 44px;
+  }
+  .mg-card .bf-goal {
+    font-size: 1.05rem;
+  }
+  .mg-card .bf-step {
+    max-width: 18rem;
+    padding: 0.25rem 0.45rem;
+  }
+  .mg-card .bf-pic {
+    width: 2.5rem;
+    height: 1.9rem;
+  }
+  .mg-card .bf-new {
+    font-size: 0.85rem;
+  }
+  .mg-hint {
+    font-size: 0.85rem;
+  }
+  .mg-3d .mg-hint {
+    padding: 0.15rem 0.6rem;
   }
 }

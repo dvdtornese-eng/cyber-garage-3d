@@ -84,6 +84,7 @@ export default {
   'led.readout.on': 'LED acceso',
   'led.readout.current': '{ma} mA',
   'led.panel.touch-board': 'Clicca la parte sulla scheda.',
+  'led.panel.touch-board.touch': 'Tocca la parte sulla scheda.',
   'led.panel.list-parts': 'Scegli dall’elenco',
   'led.panel.list-holes': 'Scegli il foro dall’elenco',
   'led.panel.real': 'Con componenti veri',
