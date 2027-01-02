@@ -19,7 +19,8 @@ test('si cammina, si guarda e si parla con le dita', async ({ page, context }) =
   await page.getByRole('button', { name: 'Nuova partita' }).tap();
   await expect(page.getByText('Preparo l’ambiente…')).toBeHidden({ timeout: 120_000 });
   await expect(page.locator('html')).toHaveAttribute('data-input', 'touch');
-  await expect(page.locator('.cg-keys')).toBeHidden();
+  await expect(page.locator('.cg-keys')).toContainText('Levetta', { useInnerText: true });
+  await expect(page.locator('.cg-keys-board')).toBeHidden();
 
   const cdp = await context.newCDPSession(page);
   const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...points: [number, number, number][]) =>
@@ -33,6 +34,7 @@ test('si cammina, si guarda e si parla con le dita', async ({ page, context }) =
   await touch('touchStart', [1, x, y]);
   await touch('touchMove', [1, x, up]);
   await expect.poll(async () => before - (await feet(page))[2], { timeout: 60_000 }).toBeGreaterThan(1);
+  await expect(page.locator('.cg-keys')).toBeHidden();
 
   // Un secondo dito guarda mentre si cammina.
   const side = await camera(page);

@@ -57,6 +57,8 @@ export function createTouch(game: GameContext, act: (code: 'Space' | 'KeyC') => 
       const dx = event.clientX - box.left - radius;
       const dy = event.clientY - box.top - radius;
       stickPush(push, dx, dy, radius);
+      // Provata la levetta, l'aiuto che la spiega ha finito.
+      if (push.forward || push.side) document.documentElement.dataset.walked = '';
       const kept = Math.min(1, radius / (Math.hypot(dx, dy) || 1));
       knob.style.translate = `${dx * kept}px ${dy * kept}px`;
     };

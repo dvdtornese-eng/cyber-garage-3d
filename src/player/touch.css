@@ -69,7 +69,24 @@
   background: #ff8a1f;
   color: #141416;
 }
-/* Con il dito i promemoria dei tasti non servono; quello in basso starebbe sotto la levetta. */
-:root[data-input='touch'] :is(.cg-keys, .cg-minimap-key, .cg-journal-button kbd) {
+/* Con il dito i promemoria dei tasti non servono: l'aiuto in basso parla della levetta e del dito. */
+:root[data-input='touch'] :is(.cg-keys-board, .cg-minimap-key, .cg-journal-button kbd),
+:root:not([data-input='touch']) .cg-keys-touch,
+:root[data-input='touch'][data-walked] .cg-hud > .cg-keys {
   display: none;
+}
+/* In mezzo, fra la levetta e i pulsanti; in verticale, sopra di loro. */
+:root[data-input='touch'] .cg-hud > .cg-keys {
+  left: 50%;
+  max-width: 34%;
+  width: max-content;
+  text-align: center;
+  translate: -50%;
+  pointer-events: none;
+}
+@media (orientation: portrait) {
+  :root[data-input='touch'] .cg-hud > .cg-keys {
+    bottom: 210px;
+    max-width: 90%;
+  }
 }
