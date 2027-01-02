@@ -36,6 +36,8 @@ export interface ShellOptions {
 
 /** Dopo tanti secondi senza toccare niente compare l'aiuto. */
 export const STUCK = 20;
+/** Quanto si guarda la scena, a partita finita, prima del riquadro dell’esito (millisecondi). */
+const SHOWN = 1200;
 
 export function createShell(host: HTMLElement, options: ShellOptions) {
   const { game, models, definition, create, onExit } = options;
@@ -52,6 +54,9 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
   let trialOver = false;
   let spot: ReturnType<typeof createSpot> | null = null;
   let idle = 0;
+  /** Partita finita: prima si guarda come è andata sulla scena, poi arriva il riquadro. */
+  let over = false;
+  let later = 0;
 
   const tones = createTones(() => {
     const { muted, volumes } = game.save.state.settings;
@@ -60,7 +65,7 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
 
   const root = make('div', game.reducedMotion ? 'mg mg-still' : 'mg');
   const cabinet = make('div', 'mg-cabinet');
-  const bar = make('div', 'mg-bar');
+  const bar = make('div', game.reducedMotion ? 'mg-bar mg-still' : 'mg-bar');
   const levelName = make('span');
   const record = make('span');
   const side = make('span', 'mg-side');
@@ -68,9 +73,31 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
   const view = make('div', 'mg-view');
   const status = make('p', 'mg-hint');
   status.setAttribute('role', 'status');
-  cabinet.append(bar, view, status);
+  cabinet.append(view, status);
   root.append(cabinet);
   host.append(root);
+  // Livello e «Come si fa» stanno nella barra del titolo: sulla scena coprirebbero ciò che si tocca.
+  const head = host.previousElementSibling;
+  if (head?.tagName === 'HEADER') head.insertBefore(bar, head.lastElementChild);
+  else cabinet.prepend(bar);
+
+  /** Il riquadro libero sulla tela, in pixel: i giochi con una scena inquadrano questo. */
+  const area = { left: 0, top: 0, right: 0, bottom: 0 };
+  let moved = true;
+  const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(() => (moved = true)) : null;
+  sizes?.observe(view);
+  sizes?.observe(game.canvas);
+  const free = (): typeof area => {
+    if (!moved) return area;
+    const canvas = game.canvas.getBoundingClientRect();
+    const box = view.getBoundingClientRect();
+    moved = !box.width || !sizes;
+    area.left = box.left - canvas.left;
+    area.top = box.top - canvas.top;
+    area.right = area.left + box.width;
+    area.bottom = area.top + box.height;
+    return area;
+  };
 
   /** Il record del livello in parole; vuoto se non c'è (0 = nessun record). */
   const recordText = (at: number) => {
@@ -112,10 +139,13 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
     trial?.dispose();
     trial = null;
     trialOver = false;
+    over = false;
+    window.clearTimeout(later);
     spot?.dispose();
     spot = null;
     sideKey();
     root.classList.remove('mg-trying');
+    bar.classList.remove('mg-trying');
     view.querySelector('.mg-help')?.remove();
     view.querySelector('.mg-stuck')?.remove();
     tones.noise(0);
@@ -280,6 +310,7 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
     );
     // Nella barra, al posto del livello: sulla scena coprirebbe qualcosa da toccare.
     root.classList.add('mg-trying');
+    bar.classList.add('mg-trying');
     bar.insertBefore(trial.element, side);
   }
 
@@ -363,6 +394,7 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
       tone: tones.play,
       noise: tones.noise,
       canvas: game.canvas,
+      free,
       quality: game.quality,
       environment: (name) => game.environment(name),
       ...wire,
@@ -437,14 +469,17 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
       row.append(key(t('mg.again'), 'again', play), exit);
     }
     card.append(row);
-    view.append(card);
-    // Il testo entra dopo il riquadro, così i lettori di schermo lo annunciano.
-    words.append(make('p', 'mg-line-result', result.line));
-    // Il record sta già in alto: qui si dice solo quando è nuovo.
-    if (outcome.record && progress().plays > 1) words.append(make('p', '', t('mg.new-record')));
-    if (last) words.append(make('p', '', t('mg.all-done')));
-    // A piedi il fuoco resta al mondo: le frecce continuano a far camminare.
-    if (!definition.walk) primary.focus();
+    over = true;
+    later = window.setTimeout(() => {
+      view.append(card);
+      // Il testo entra dopo il riquadro, così i lettori di schermo lo annunciano.
+      words.append(make('p', 'mg-line-result', result.line));
+      // Il record sta già in alto: qui si dice solo quando è nuovo.
+      if (outcome.record && progress().plays > 1) words.append(make('p', '', t('mg.new-record')));
+      if (last) words.append(make('p', '', t('mg.all-done')));
+      // A piedi il fuoco resta al mondo: le frecce continuano a far camminare.
+      if (!definition.walk) primary.focus();
+    }, SHOWN);
   }
 
   /** Un punto della scena del gioco diventa un punto del riquadro. */
@@ -479,7 +514,7 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
       // Dietro la regola il gioco sta fermo.
       // E resta fermo anche mentre si legge come si fa.
       if (view.querySelector('.mg-card, .mg-help')) return;
-      if (view.querySelector('.mg-result')) return run?.after?.(delta);
+      if (over) return run?.after?.(delta);
       if (trial) spot?.at(trialOver || !trial.gesture ? null : onScreen(run?.spot?.(trial.gesture) ?? null));
       if (trialOver) return run?.after?.(delta);
       run?.update(delta);
@@ -491,6 +526,8 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
       offPosture?.();
       stop();
       tones.dispose();
+      sizes?.disconnect();
+      bar.remove();
       root.remove();
     },
   };
