@@ -65,11 +65,20 @@ test('il canestro di carta: raccolta la palla, il cestino si apre e si tira da t
   await expect(page.getByRole('heading', { name: 'Canestro di carta' })).toBeVisible();
   await page.getByRole('button', { name: /Comincia/ }).click();
   const hint = page.locator('.mg-hint');
-  await expect(hint).toContainText('Trascina indietro');
+  await expect(hint).toContainText('Tira indietro');
   await page.keyboard.down('Space');
-  await expect(hint).toContainText(/forza ([3-9]\d|100) per cento/, { timeout: 180_000 });
+  await expect(hint).toContainText('Pallina 1 di 6', { timeout: 180_000 });
+  // La forza cresce a ogni fotogramma: si contano quelli, non i secondi, perché il motore rallenta senza scheda grafica.
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        let frames = 0;
+        const tick = () => (++frames > 30 ? done() : requestAnimationFrame(tick));
+        tick();
+      }),
+  );
   await page.keyboard.up('Space');
-  await expect(hint).toContainText(/Dentro|Lunga di|Corta di/, { timeout: 180_000 });
+  await expect(hint).toContainText(/Dentro!|Troppo lunga|Troppo corta/, { timeout: 180_000 });
   await page.screenshot({ path: test.info().outputPath('canestro.png') });
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => (window as unknown as Handle).cyberGarage.mode === 'world');
@@ -109,11 +118,11 @@ test('la moneta: guardata dietro il vetro, il distributore si apre e si gioca da
   await expect(page.getByRole('heading', { name: 'La moneta' })).toBeVisible();
   await page.getByRole('button', { name: /Comincia/ }).click();
   const hint = page.locator('.mg-hint');
-  await expect(hint).toContainText('La bibita è sotto la corsia');
+  await expect(hint).toContainText('i puntini mostrano dove cade');
   await page.keyboard.press('ArrowLeft');
   await expect(hint).toContainText('Fessura');
   await page.keyboard.press('Space');
-  await expect(page.locator('.mg-line-result').or(hint.filter({ hasText: 'Uscita' }))).toBeVisible({
+  await expect(page.locator('.mg-line-result').or(hint.filter({ hasText: 'Caduta' }))).toBeVisible({
     timeout: 180_000,
   });
   await page.screenshot({ path: test.info().outputPath('moneta.png') });

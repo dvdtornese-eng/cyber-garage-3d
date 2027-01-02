@@ -17,8 +17,8 @@ const COLOR = {
   dark: '#5e4030',
   black: '#15181e',
   chrome: '#c7cdd8',
-  /** Il giocatore è petrolio, l'avversario mattone. */
-  team: ['#1f9c9c', '#c2412d'],
+  /** Il giocatore è petrolio, più acceso che nella stanza per staccare dal campo; l'avversario mattone. */
+  team: ['#22b4b8', '#c2412d'],
   skin: '#b97f5c',
   hair: '#2a1c14',
   shorts: '#e9e2d2',
@@ -26,6 +26,8 @@ const COLOR = {
   /** Il legno che affiora dove la vernice è consumata. */
   worn: '#d2b48c',
   ball: '#f2efe6',
+  /** Ciò che muove il giocatore ha le manopole arancioni, come tutto ciò che si usa. */
+  mine: '#ff9a2e',
   /** Il pavimento dell'area pausa (pausa.py). */
   floor: '#a08266',
   night: '#16110e',
@@ -307,7 +309,7 @@ export function createTable({ quality, environment, canvas, reducedMotion }: She
       piece(
         new THREE.CylinderGeometry(0.017, 0.019, 0.1, 14).rotateX((Math.PI / 2) * end),
         'paint',
-        COLOR.black,
+        rod.side === 0 ? COLOR.mine : COLOR.black,
         0,
         0,
         end * (reach / 2 + 0.03),
