@@ -5,6 +5,7 @@ import {
   LEVELS,
   move,
   neighbour,
+  suggest,
   total,
 } from '../../src/minigames/untangle/logic';
 
@@ -23,6 +24,20 @@ describe('Sbroglia i cavi', () => {
       let at = start;
       solution.forEach((socket, plug) => (at = move(at, plug, socket)));
       expect(at).toEqual(solution);
+    }
+  });
+
+  it('al primo livello, seguendo il consiglio, si vince in poche mosse', () => {
+    for (let seed = 0; seed < 300; seed++) {
+      const puzzle = createPuzzle(0, seed);
+      let at = puzzle.start;
+      for (let moves = 0; moves < 8; moves++) {
+        const tip = suggest(puzzle, at);
+        if (!tip) break;
+        expect(at).not.toContain(tip.socket);
+        at = move(at, tip.plug, tip.socket);
+      }
+      expect(total(crossingsOf(puzzle.sockets, at, puzzle.cables)), `seme ${seed}`).toBe(0);
     }
   });
 

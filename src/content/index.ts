@@ -18,14 +18,19 @@ import type {
   SoundDefinition,
 } from '../contracts';
 import { joinRooms } from './join-rooms';
+import { OPEN_ALL_CONTENT, unlockedContent } from './unlock';
 
 type Files<T> = Record<string, T | readonly T[]>;
 
 /** Un file per contenuto: aggiungerne uno non richiede di modificare questo elenco. */
-const files = {
+const found = {
   areas: import.meta.glob('./areas/*.ts', { eager: true, import: 'default' }) as Files<AreaDefinition>,
   rooms: import.meta.glob('./rooms/*.ts', { eager: true, import: 'default' }) as Files<RoomDefinition>,
   objects: import.meta.glob('./objects/*.ts', { eager: true, import: 'default' }) as Files<ExplorableObject>,
+  achievements: import.meta.glob('./achievements/*.ts', {
+    eager: true,
+    import: 'default',
+  }) as Files<AchievementDefinition>,
   activities: import.meta.glob('./activities/*.ts', {
     eager: true,
     import: 'default',
@@ -41,10 +46,6 @@ const files = {
     eager: true,
     import: 'default',
   }) as Files<MinigameDefinition>,
-  achievements: import.meta.glob('./achievements/*.ts', {
-    eager: true,
-    import: 'default',
-  }) as Files<AchievementDefinition>,
   simulations: import.meta.glob('../simulation/*/index.ts', {
     eager: true,
     import: 'default',
@@ -85,31 +86,40 @@ export function mergeTexts(source: Record<string, Record<string, string>>): Read
   return result;
 }
 
-/** Ordinate per nome del file: la pianta è la stessa a ogni avvio. */
-const rooms = Object.values(files.rooms).flat() as RoomDefinition[];
+/** Il gioco con le regole scelte: con `open` a true gli sblocchi sono tolti (vedi `unlock.ts`). */
+export function buildContent(open: boolean): GameContent {
+  const files = unlockedContent(found, open);
+  // Ordinate per nome del file: la pianta è la stessa a ogni avvio.
+  const rooms = Object.values(files.rooms).flat() as RoomDefinition[];
+  return {
+    areas: new Map(
+      [...byId(files.areas)].map(([id, area]) => [
+        id,
+        joinRooms(
+          area,
+          rooms.filter((room) => room.areaId === id),
+        ),
+      ]),
+    ),
+    objects: byId(files.objects),
+    activities: byId(files.activities),
+    courses: byId(files.courses),
+    skills: byId(files.skills),
+    favours: byId(files.favours),
+    discoveries: byId(files.discoveries),
+    minigames: byId(files.minigames),
+    achievements: byId(files.achievements),
+    simulations: byId(files.simulations),
+    npcs: byId(files.npcs),
+    dialogues: byId(files.dialogues),
+    models: byId(files.models),
+    sounds: byId(files.sounds),
+    texts: mergeTexts(texts),
+  };
+}
 
-export const content: GameContent = {
-  areas: new Map(
-    [...byId(files.areas)].map(([id, area]) => [
-      id,
-      joinRooms(
-        area,
-        rooms.filter((room) => room.areaId === id),
-      ),
-    ]),
-  ),
-  objects: byId(files.objects),
-  activities: byId(files.activities),
-  courses: byId(files.courses),
-  skills: byId(files.skills),
-  favours: byId(files.favours),
-  discoveries: byId(files.discoveries),
-  minigames: byId(files.minigames),
-  achievements: byId(files.achievements),
-  simulations: byId(files.simulations),
-  npcs: byId(files.npcs),
-  dialogues: byId(files.dialogues),
-  models: byId(files.models),
-  sounds: byId(files.sounds),
-  texts: mergeTexts(texts),
-};
+/** Il gioco come appare oggi: tutto sbloccato finché l'interruttore è acceso. */
+export const content: GameContent = buildContent(OPEN_ALL_CONTENT);
+
+/** Il gioco con le regole di sblocco vere, anche con l'interruttore acceso: per le prove che le controllano. */
+export const lockedContent: GameContent = buildContent(false);

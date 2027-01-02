@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { content } from '../../src/content';
 import { checkDemos } from '../../src/content/validate';
 import drone, { NEEDS, SOLUTION, execute, type DroneState } from '../../src/simulation/drone-build';
-import type { SimAction } from '../../src/contracts';
+import { demoActions, startState, type SimAction } from '../../src/contracts';
 
 const run = (actions: SimAction[], from: DroneState = drone.initial()) =>
   actions.reduce((state, action) => drone.apply(state, action).state, from);
@@ -12,6 +12,17 @@ const checked: SimAction[] = [{ type: 'radio' }, { type: 'battery', on: true }, 
 describe('drone', () => {
   it('le dimostrazioni portano in fondo tutti i passi', () => {
     expect(checkDemos(content.activities.get('drone-build')!, drone)).toEqual([]);
+  });
+
+  it('ogni spunta chiede un’azione sola, e la prima riga della rotta è già scritta', () => {
+    const activity = content.activities.get('drone-build')!;
+    const steps = activity.modules.flatMap((module) => module.steps);
+    for (const step of steps.filter((s) => s.goalId !== 'route'))
+      expect(new Set(demoActions(step.demo).map((action) => action.type)).size, step.id).toBe(1);
+    const flying = activity.modules.filter((m) => m.id === 'controlli' || m.id === 'comandi');
+    for (const step of flying.flatMap((m) => m.steps).filter((s) => s.id !== 'rimetti'))
+      expect(demoActions(step.demo), step.id).toHaveLength(1);
+    expect(startState(drone, activity)).toMatchObject({ program: ['up'] });
   });
 
   it('le diagonali hanno le eliche uguali', () => {

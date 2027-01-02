@@ -77,7 +77,7 @@ test('contrasto alto: fili, segni della mappa e collegamento truffa si vedono', 
   expect(await style('path.studio-yarn', 'stroke')).not.toBe('rgb(0, 0, 0)');
   await close(page);
 
-  await open(page, 'network-safety', 6);
+  await open(page, 'network-safety', 7);
   expect(await style('.net-mail-link.net-flagged small', 'color')).toBe('rgb(0, 0, 0)');
 });
 

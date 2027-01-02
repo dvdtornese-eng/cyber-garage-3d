@@ -1,7 +1,8 @@
 import { AnimationMixer, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createCarriage } from '../../src/animation/carriage';
-import { createGesturer, type GestureName } from '../../src/animation/gesture';
+import { createGesturer, GESTURE_EASE, type GestureName } from '../../src/animation/gesture';
+import { LINE_PAUSE } from '../../src/npc/logic/conversation';
 import { content } from '../../src/content';
 import { POSTS as CAMPUS_POSTS } from '../../src/content/npcs/campus';
 import { POSTS as GARAGE_POSTS } from '../../src/content/npcs/garage';
@@ -184,5 +185,12 @@ describe('le mani nei gesti nuovi', () => {
       carriage.restore();
       mixer.stopAllAction();
     }
+  });
+});
+
+describe('il cambio di turno', () => {
+  it('chi passa la parola ha abbassato le mani prima che l’altro cominci', () => {
+    expect(LINE_PAUSE).toBeGreaterThanOrEqual(0.5);
+    expect(GESTURE_EASE).toBeLessThanOrEqual(LINE_PAUSE);
   });
 });

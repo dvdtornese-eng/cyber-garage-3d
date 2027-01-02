@@ -155,9 +155,18 @@ export function createMap(body: HTMLElement, game: GameContext, activityId: Id):
         picked = null;
         word = null;
       },
-      onView({ state: shown, highlights, step }) {
+      onView({ state: shown, highlights, untouched, step }) {
         const state = shown as MapState;
         const cutting = step?.actionTypes.includes('unlink') ?? false;
+        const type = untouched && !picked ? step?.actionTypes[0] : undefined;
+        const touchable =
+          type === 'choose' || type === 'collect'
+            ? inTray(state)
+            : type === 'relate'
+              ? onBoard(state).filter((id) => id !== QUESTION)
+              : type === 'unlink'
+                ? threads(state).map((id) => `wire-${id.split('>')[0]}>${id.split('>')[2]}`)
+                : [];
         board.render({
           cards: cardsOf(state),
           threads: threads(state).map((id) => {
@@ -165,7 +174,7 @@ export function createMap(body: HTMLElement, game: GameContext, activityId: Id):
             return { a, b, word: t(`cmap.word.${said}`), cuttable: cutting };
           }),
           linking: step?.actionTypes.includes('relate') ?? false,
-          highlights,
+          highlights: [...highlights, ...touchable],
           marked: picked ? [picked] : [],
         });
       },

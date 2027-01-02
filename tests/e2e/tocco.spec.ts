@@ -50,8 +50,8 @@ test('si cammina, si guarda e si parla con le dita', async ({ page, context }) =
     const [at, , to] = game.locate({ kind: 'npc', id: 'pixel' })!;
     game.events.emit('player:place', { position: [at, 0, to + 1.1], heading: Math.PI });
   });
-  await expect(page.getByText('Tocca per parlare')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText('Tocca «Usa» per parlare')).toBeVisible({ timeout: 60_000 });
   await page.locator('.cg-touch-use').tap();
   await expect(page.locator('.cg-touch')).toBeHidden({ timeout: 60_000 });
-  await expect(page.getByRole('button', { name: /Dove vado/ })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('button', { name: /Dove posso andare/ })).toBeVisible({ timeout: 60_000 });
 });

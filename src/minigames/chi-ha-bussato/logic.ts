@@ -15,7 +15,10 @@ export interface Level {
   rules: readonly RuleId[];
   fields: readonly Field[];
   packets: number;
+  /** Secondi per rispondere; 0 = senza tempo. */
   seconds: number;
+  /** Non si perde: chi sbaglia riprova con la stessa scatola. */
+  forgiving?: boolean;
   open: readonly number[];
   /** Le porte aperte da metà partita in poi. */
   later?: readonly number[];
@@ -24,8 +27,8 @@ export interface Level {
 
 const WEB = [80, 443];
 export const LEVELS: readonly Level[] = [
-  { rules: ['badge'], fields: ['badge'], packets: 10, seconds: 5, open: WEB },
-  { rules: ['port', 'badge'], fields: ['badge', 'port'], packets: 12, seconds: 4.5, open: WEB },
+  { rules: ['badge'], fields: ['badge'], packets: 10, seconds: 0, open: WEB, forgiving: true },
+  { rules: ['port', 'badge'], fields: ['badge', 'port'], packets: 12, seconds: 0, open: WEB },
   { rules: ['invite', 'badge'], fields: ['badge', 'invite'], packets: 12, seconds: 4, open: WEB },
   {
     rules: ['port', 'invite', 'badge'],
@@ -44,8 +47,8 @@ export const LEVELS: readonly Level[] = [
     fakes: true,
   },
   {
-    rules: ['list', 'tech', 'invite', 'badge-open'],
-    fields: ['badge', 'port', 'invite', 'tags'],
+    rules: ['list', 'tech', 'badge-open'],
+    fields: ['badge', 'port', 'tags'],
     packets: 16,
     seconds: 3.5,
     open: WEB,
@@ -101,6 +104,8 @@ export interface Game {
   streak: number;
   best: number;
   mistakes: (Mistake | 'late')[];
+  /** La scatola alla porta è già stata sbagliata una volta. */
+  again: boolean;
 }
 
 const openAt = (level: Level, index: number): readonly number[] =>
@@ -132,7 +137,7 @@ export function createGame(at: number, seed: number): Game {
       packet = sample(open);
     return packet;
   });
-  return { level, queue, index: 0, errors: 0, streak: 0, best: 0, mistakes: [] };
+  return { level, queue, index: 0, errors: 0, streak: 0, best: 0, mistakes: [], again: false };
 }
 
 export const current = (game: Game) => game.queue[game.index];
@@ -146,13 +151,14 @@ export function decide(game: Game, answer: boolean | null) {
   const verdict = judge(game.level.rules, packet, open);
   const why = reason(game.level.rules, packet, open);
   const right = answer === verdict.enters;
-  if (right) game.best = Math.max(game.best, ++game.streak);
-  else {
+  if (!right) {
     game.streak = 0;
-    game.errors++;
     game.mistakes.push(answer === null ? 'late' : why);
-  }
-  game.index++;
+    if (!game.level.forgiving) game.errors++;
+  } else if (!game.again) game.best = Math.max(game.best, ++game.streak);
+  // Dove non si perde la scatola resta alla porta finché non va dalla parte giusta.
+  game.again = !right && !!game.level.forgiving;
+  if (!game.again) game.index++;
   return { right, why, rule: verdict.rule, enters: verdict.enters };
 }
 

@@ -205,15 +205,16 @@ export default [
     roleKey: 'npc.teo.role',
     modelId: 'npc-teo',
     colors: { skin: '#e3b391', hair: '#8a4b25', shirt: '#4f7d52', trousers: '#2b303c', shoes: '#22262f' },
-    // Fa le sue prove in Stampa 3D e si riposa sul divano; finché è chiusa resta nell'area pausa.
-    start: { position: TEST_PRINTS, heading: 0 },
+    // La giornata comincia sul divano, dove lo si trova subito; poi le prove in Stampa 3D. Se è chiusa resta
+    // nell'area pausa.
+    start: { position: SOFA_SEAT.position, heading: SOFA_SEAT.heading },
     routine: [
-      work(45, 0),
-      go(SOFA_SEAT),
       sit(40, SOFA_SEAT),
       step(VENDING),
       work(4, NORTH),
       step(TEST_PRINTS),
+      work(45, 0),
+      go(SOFA_SEAT),
     ],
     dialogueId: 'teo',
   },

@@ -1,8 +1,19 @@
-// «Leggi il cartellino: fai entrare solo chi può.» Un pacchetto per volta, sinistra fuori e destra dentro.
+// «Leggi le regole: fai entrare solo chi può.» Una scatola per volta, sinistra fuori e destra dentro.
 
+import { Vector3 } from 'three';
 import { key, make } from '../shell/dom';
 import type { ShellFactory } from '../shell/types';
-import { createGame, current, decide, ERRORS_ALLOWED, isOver, openPorts, worst, type Packet } from './logic';
+import {
+  createGame,
+  current,
+  decide,
+  ERRORS_ALLOWED,
+  isOver,
+  judge,
+  openPorts,
+  worst,
+  type Packet,
+} from './logic';
 import { createKnockScene } from './scene';
 import './view.css';
 
@@ -17,12 +28,16 @@ type Phase = 'arrive' | 'wait' | 'explain' | 'leave' | 'notice';
 const create: ShellFactory = (context) => {
   const { level, seed, calm, host, t, sound, hint, finish, tone } = context;
   const game = createGame(level, seed);
-  const { rules, fields, seconds, later } = game.level;
+  const { rules, fields, seconds, later, forgiving } = game.level;
+  const timed = !calm && seconds > 0;
   const view = createKnockScene(context);
 
   const card = make('div', 'kn-rules');
   const list = make('ol');
   card.append(make('p', 'kn-head', t('mg-knock.card')), list);
+  // La regola nuova arriva con un esempio già risolto.
+  const example = level === 1 ? 'port' : level === 2 ? 'invite' : null;
+  if (example) card.append(make('p', 'kn-example', t(`mg-knock.example.${example}`)));
   if (rules.length > 1) card.append(make('p', 'kn-first', t('mg-knock.first')));
   const tag = make('div', 'kn-tag');
   const count = make('p', 'kn-count');
@@ -30,11 +45,12 @@ const create: ShellFactory = (context) => {
   const timer = make('div', 'kn-timer');
   const bar = make('span');
   timer.append(bar);
-  timer.hidden = calm;
+  timer.hidden = !timed;
   tag.append(count, values, timer);
   // Chi non vede la stanza sente da qui ogni pacchetto e ogni errore.
   tag.setAttribute('aria-live', 'polite');
   const errors = make('p', 'kn-errors');
+  errors.hidden = !!forgiving;
   const out = key(t('mg-knock.out'), 'out', () => answer(false), 'cg-btn kn-key');
   const into = key(t('mg-knock.in'), 'in', () => answer(true), 'cg-btn kn-key');
   const keys = make('div', 'kn-keys');
@@ -44,6 +60,9 @@ const create: ShellFactory = (context) => {
   let phase: Phase = 'arrive';
   let time = 0;
   let enters = false;
+  /** La risposta giusta per la scatola alla porta, e il suo punto per la prova guidata. */
+  let expected = false;
+  const point = new Vector3();
 
   const ports = () => {
     const [a, b] = openPorts(game);
@@ -71,6 +90,7 @@ const create: ShellFactory = (context) => {
   /** Il prossimo pacchetto parte: cartellino, etichetta e voce dicono le stesse cose. */
   function bring(): void {
     const packet = current(game)!;
+    expected = judge(rules, packet, openPorts(game)).enters;
     const pairs = fieldsOf(packet);
     const head = t('mg-knock.packet', { n: game.index + 1, total: game.queue.length });
     count.textContent = head;
@@ -81,7 +101,7 @@ const create: ShellFactory = (context) => {
     view.door('wait');
     view.arrive(0);
     for (const item of list.children) item.classList.remove('kn-decided');
-    hint('');
+    hint(level === 0 ? t('how.chi-ha-bussato.now') : '');
     bar.style.transform = 'scaleX(1)';
     phase = 'arrive';
     time = 0;
@@ -107,6 +127,7 @@ const create: ShellFactory = (context) => {
     if (phase !== 'wait' && phase !== 'arrive') return;
     view.arrive(1);
     const packet = current(game)!;
+    for (const item of list.children) item.classList.remove('kn-decided');
     const result = decide(game, wanted);
     const { right, why, rule } = result;
     // La scatola va dove doveva andare, anche se si è sbagliato.
@@ -123,7 +144,8 @@ const create: ShellFactory = (context) => {
     (list.children[rule < 0 ? rules.length : rule] as HTMLElement).classList.add('kn-decided');
     const words = t(`mg-knock.why.${why}`, { n: rule + 1, port: packet.port, badge: packet.badge ?? '' });
     count.textContent = wanted === null ? `${t('mg-knock.late')} ${words}` : words;
-    phase = 'explain';
+    // La stessa scatola aspetta: si può rispondere di nuovo subito.
+    phase = game.again ? 'wait' : 'explain';
   }
 
   function finished(): void {
@@ -131,9 +153,11 @@ const create: ShellFactory = (context) => {
     const n = game.queue.length;
     const line = !won
       ? t(`mg-knock.lose.${worst(game)}`)
-      : game.errors === 0
-        ? t('mg-knock.line', { n })
-        : t(game.errors === 1 ? 'mg-knock.line.one' : 'mg-knock.line.two', { n });
+      : forgiving && game.mistakes.length > 0
+        ? t('mg-knock.line.learned', { n })
+        : game.errors === 0
+          ? t('mg-knock.line', { n })
+          : t(game.errors === 1 ? 'mg-knock.line.one' : 'mg-knock.line.two', { n });
     out.disabled = into.disabled = true;
     finish({ won, score: game.best, line });
   }
@@ -151,6 +175,13 @@ const create: ShellFactory = (context) => {
 
   return {
     view: { scene: view.scene, camera: view.camera },
+    // Nella prova: prima si guarda la scatola, poi si tocca il tasto giusto.
+    spot(gesture) {
+      if (phase !== 'wait' && phase !== 'arrive') return null;
+      if (gesture === 'watch') return view.boxAt(point);
+      if (gesture !== 'click') return null;
+      return expected ? into : out;
+    },
     update(delta) {
       time += Math.min(delta, 0.1);
       if (phase === 'arrive') {
@@ -160,7 +191,7 @@ const create: ShellFactory = (context) => {
           time = 0;
         }
       } else if (phase === 'wait') {
-        if (calm) return;
+        if (!timed) return;
         bar.style.transform = `scaleX(${Math.max(0, 1 - time / seconds)})`;
         if (time >= seconds) answer(null);
       } else if (phase === 'explain') {

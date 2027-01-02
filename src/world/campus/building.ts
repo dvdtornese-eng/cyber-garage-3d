@@ -21,6 +21,7 @@ import {
   type Texture,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { isPhone } from '../../rendering/device';
 import {
   ALU,
   CONCRETE,
@@ -36,6 +37,7 @@ import {
 import { hallInterior, wingInterior } from './interiors';
 import { buildRear, type Pool } from './building-rear';
 import { Batch, C, canvasTexture, merge, random } from './kit';
+import { onPhone } from './phone';
 
 export interface Garage {
   /** I materiali che specchiano la piazza: ricevono la sua fotografia. */
@@ -47,13 +49,15 @@ export interface Garage {
 const FRONT = -19;
 
 function panel(w: number, h: number, d: number): BufferGeometry {
+  // Sul telefono una scatola da 12 triangoli invece di 108: lo smusso di 14 mm non si vede.
+  if (isPhone()) return new BoxGeometry(w, h, d);
   return new RoundedBoxGeometry(w, h, d, 1, 0.014);
 }
 
 /** Cilindro sottile da un punto all'altro: tiranti e corrimano. */
 function rod(batch: Batch, color: string, from: Vector3, to: Vector3, radius: number): void {
   const along = to.clone().sub(from);
-  const geometry = new CylinderGeometry(radius, radius, along.length(), 6);
+  const geometry = new CylinderGeometry(radius, radius, along.length(), onPhone(6, 4));
   geometry.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), along.normalize()));
   const middle = from.clone().add(to).multiplyScalar(0.5);
   batch.add(geometry, color, middle.x, middle.y, middle.z);
@@ -72,7 +76,8 @@ function cladding(solid: Batch, x0: number, x1: number, y0: number, y1: number, 
       const y = y0 + h * (j + 0.5);
       const tone = CONCRETE[Math.floor(rand() * CONCRETE.length)]!;
       solid.add(panel(w - 0.024, h - 0.024, 0.09), tone, x, y, FRONT - 0.035);
-      if (w < 0.8 || h < 0.8) continue;
+      // Sul telefono i fori di cassero, larghi 5 cm, non si fanno.
+      if (isPhone() || w < 0.8 || h < 0.8) continue;
       for (const dx of [-0.3, 0.3])
         for (const dy of [-0.28, 0.28])
           solid.add(new CircleGeometry(0.025, 7), '#80786b', x + dx * w, y + dy * h, FRONT + 0.012);
@@ -140,8 +145,8 @@ function portal(): ExtrudeGeometry {
     bevelSize: 0.035,
     bevelThickness: 0.035,
     bevelOffset: -0.035,
-    bevelSegments: 2,
-    curveSegments: 8,
+    bevelSegments: onPhone(2, 1),
+    curveSegments: onPhone(8, 5),
   });
 }
 
@@ -248,6 +253,7 @@ function sign(world: Group, title: string, reflective: MeshStandardMaterial[]): 
   };
   const face = canvasTexture(1024, 192, draw(0));
   const halo = canvasTexture(1024, 192, draw(34));
+  face.userData.phoneSide = 768;
   // Il carattere del gioco può arrivare dopo: si ridisegna quando è pronto.
   void document.fonts?.load(font).then(() => {
     draw(0)((face.image as HTMLCanvasElement).getContext('2d')!);
@@ -273,7 +279,8 @@ function sign(world: Group, title: string, reflective: MeshStandardMaterial[]): 
   });
   reflective.push(side, front);
   const Y = 4.98;
-  for (let layer = 0; layer < 6; layer++) {
+  // Sul telefono tre strati invece di sei: lo stesso spessore, tre disegni in meno.
+  for (const layer of onPhone([0, 1, 2, 3, 4, 5], [1, 3, 5])) {
     const mesh = new Mesh(plane, layer === 5 ? front : side);
     mesh.position.set(0, Y, -18.015 + layer * 0.014);
     world.add(mesh);
@@ -475,9 +482,11 @@ export function buildGarage(world: Group, solid: Batch, glow: Batch, title: stri
   for (const side of [-1, 1])
     for (const x of [6.2, 9.2, 12]) {
       batches.metal.add(panel(2.2, 0.34, 0.5), '#7c4a32', side * x, 5.26, -19.55);
-      for (let i = 0; i < 46; i++) {
+      for (let i = 0; i < onPhone(46, 22); i++) {
         const h = 0.25 + rand() * 0.45;
-        const blade = new BoxGeometry(0.025, h, 0.008).translate(0, h / 2, 0).rotateZ((rand() - 0.5) * 0.7);
+        const blade = new BoxGeometry(onPhone(0.025, 0.045), h, 0.008)
+          .translate(0, h / 2, 0)
+          .rotateZ((rand() - 0.5) * 0.7);
         const color = rand() > 0.5 ? C.leaf : C.leafLight;
         solid.add(blade, color, side * x + (rand() - 0.5) * 2, 5.4, -19.55 + (rand() - 0.5) * 0.3);
       }

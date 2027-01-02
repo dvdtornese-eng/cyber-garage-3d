@@ -2,11 +2,13 @@
 
 import './view.css';
 import type { ShellFactory } from '../shell/types';
-import { aligned, eyes, judge, LEVELS, type Verdict } from './logic';
+import { aligned, eyes, judge, LEVELS, warmth, type Verdict } from './logic';
 
 const create: ShellFactory = ({ level, calm, host, walker, t, hint, sound, tone, finish }) => {
   const shot = LEVELS[level]!;
-  const how = t('mg-photo.how');
+  /** Col dito le istruzioni non parlano di tasti. */
+  const finger = matchMedia('(pointer: coarse)').matches;
+  const how = t(finger ? 'mg-photo.touch' : 'mg-photo.how');
   let tries = 0;
   let over = false;
   /** La direzione giusta, già detta (solo «Senza fretta»). */
@@ -24,7 +26,7 @@ const create: ShellFactory = ({ level, calm, host, walker, t, hint, sound, tone,
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'cg-btn cg-btn-primary';
-  button.textContent = t('mg-photo.here');
+  button.textContent = t(finger ? 'mg-photo.here.touch' : 'mg-photo.here');
   box.append(print, button);
   host.append(box);
   hint(how);
@@ -100,13 +102,18 @@ const create: ShellFactory = ({ level, calm, host, walker, t, hint, sound, tone,
   window.addEventListener('keydown', onKey);
 
   return {
+    // Dove andare non si indica: si cerca guardando la foto.
+    spot: (gesture) => (gesture === 'watch' ? print : gesture === 'key-e' ? button : null),
     update(): void {
       if (big) {
         // Un passo la richiude.
         const [x, , z] = walker!.here().position;
         if (Math.hypot(x - big.x, z - big.z) > 0.2) shrink();
       }
-      if (!calm || over) return;
+      if (over) return;
+      // Il bordo della foto dice se ci si sta avvicinando.
+      print.dataset.warmth = warmth(shot, walker!.here());
+      if (!calm) return;
       const now = aligned(shot, walker!.here().heading);
       if (now === facing) return;
       facing = now;

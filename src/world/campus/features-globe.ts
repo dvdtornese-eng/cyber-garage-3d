@@ -16,6 +16,7 @@ import {
 } from 'three';
 import { layout } from '../../content/areas/campus';
 import { random } from './kit';
+import { onPhone } from './phone';
 
 const R = 1.75;
 const CENTER_Y = 3.3;
@@ -116,8 +117,8 @@ function makeLand(): (p: Vector3) => number {
 
 /** Coste: la linea dove il terreno cambia segno, cercata quadratino per quadratino. */
 function coasts(ink: Ink, land: (p: Vector3) => number): void {
-  const COLS = 144;
-  const ROWS = 68;
+  const COLS = onPhone(144, 96);
+  const ROWS = onPhone(68, 46);
   const at = (i: number, j: number) => {
     const p = onSphere((i / COLS) * TAU, (j / ROWS - 0.5) * 2.7);
     return { p, v: land(p) };
@@ -133,7 +134,7 @@ function coasts(ink: Ink, land: (p: Vector3) => number): void {
       }
       // Due passate vicine: la costa resta più grossa del reticolo anche con linee di un pixel.
       for (let k = 0; k + 1 < cuts.length; k += 2)
-        for (const grow of [1.001, 1.009])
+        for (const grow of onPhone([1.001, 1.009], [1.004]))
           ink.line(
             cuts[k]!.clone().setLength(R * grow),
             cuts[k + 1]!.clone().setLength(R * grow),
@@ -166,14 +167,14 @@ export function buildGlobe(world: Group): (time: number) => void {
   const rand = random(19);
 
   // Puntini a spirale: fitti e chiari sulla terra, radi e scuri sul mare.
-  const COUNT = 5600;
+  const COUNT = onPhone(5600, 3000);
   const cities: Vector3[] = [];
   for (let i = 0; i < COUNT; i++) {
     const p = onSphere(i * 2.39996, Math.asin(1 - (2 * (i + 0.5)) / COUNT));
     if (land(p) > 0.015) {
-      dots.put(p, i % 7 ? '#00a8f0' : '#7ff0ff', 1, 0.062);
+      dots.put(p, i % 7 ? '#00a8f0' : '#7ff0ff', 1, onPhone(0.062, 0.08));
       if (rand() < 0.012 && cities.every((c) => c.distanceTo(p) > 0.7)) cities.push(p);
-    } else if (i % 8 === 0) dots.put(p, '#0a55c8', 0.75, 0.034);
+    } else if (i % 8 === 0) dots.put(p, '#0a55c8', 0.75, onPhone(0.034, 0.045));
   }
   coasts(spin, land);
 

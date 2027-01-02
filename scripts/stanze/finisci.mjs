@@ -6,12 +6,13 @@ import { resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const need = createRequire(resolve(process.env.LIBRERIE ?? '.', 'package.json'));
-const { NodeIO } = need('@gltf-transform/core');
+const { NodeIO, VertexLayout } = need('@gltf-transform/core');
 const { ALL_EXTENSIONS } = need('@gltf-transform/extensions');
 const { dedup, prune, quantize, weld } = need('@gltf-transform/functions');
 
 const [, , from, to] = process.argv;
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+// Un attributo per blocco: intrecciati, la scheda grafica ne riceve una copia intera per ogni tipo di numero.
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).setVertexLayout(VertexLayout.SEPARATE);
 const doc = await io.read(from);
 const root = doc.getRoot();
 // L'occlusione e la luce propria sono già nella luce cotta.

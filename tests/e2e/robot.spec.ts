@@ -17,15 +17,18 @@ test('il braccio robotico: area libera, giunti, urto, presa e programma', async 
   await page.evaluate(() =>
     (window as unknown as Handle).cyberGarage.open({ kind: 'activity', activityId: 'robot-arm' }),
   );
+  await page.getByRole('button', { name: 'Comincia' }).click();
 
   const key = (id: string) => page.locator(`.robot [data-key="${id}"]`);
   const scene = page.getByRole('application', { name: 'Banco del braccio' });
   const done = (text: string) => expect(page.getByText(text)).toBeVisible();
 
-  await key('speed-fast').click();
-  await done('la velocità è troppa');
   await page.screenshot({ path: info.outputPath('area.png') });
   await key('tool').click();
+  await done('Piano libero');
+  await key('speed-fast').click();
+  await done('la velocità è troppa');
+  await page.screenshot({ path: info.outputPath('velocita.png') });
   await key('speed-slow').press('Enter');
   await done('Area pronta');
 
@@ -34,6 +37,10 @@ test('il braccio robotico: area libera, giunti, urto, presa e programma', async 
   await scene.press('ArrowDown');
   await scene.press('ArrowDown');
   await done('La pinza è sopra il pezzo');
+  await expect(page.getByRole('group', { name: 'Su e giù' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Avanti e indietro' })).toBeVisible();
+  await expect(page.getByText('Spalla a')).toBeHidden();
+  await page.screenshot({ path: info.outputPath('comandi.png') });
 
   await scene.press('ArrowDown');
   await scene.press(' ');

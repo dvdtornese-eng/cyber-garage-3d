@@ -32,6 +32,9 @@
 }
 /* Sul telefono il cartellino si tocca: è grande quanto un dito, e non ci sono i tasti da premere. */
 @media (pointer: coarse) {
+  .cg-keys {
+    display: none;
+  }
   /* I tasti della tastiera (L, M) non servono con il dito. */
   .cg-journal-button kbd {
     display: none;

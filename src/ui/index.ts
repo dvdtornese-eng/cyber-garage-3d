@@ -130,7 +130,8 @@ function createHud(game: GameContext) {
   const overviewBar = el('div', 'cg-overview');
   const overviewBack = el('button', 'cg-btn cg-btn-primary', tt('ui.overview.back'));
   overviewBack.type = 'button';
-  overviewBar.append(el('p', '', tt('ui.overview.hint')), overviewBack);
+  const overviewHint = el('p', '', tt('ui.overview.hint'));
+  overviewBar.append(overviewHint, overviewBack);
   overviewBar.hidden = roomLayer.hidden = true;
 
   // Comandi del corpo, in basso a sinistra: solo mentre si cammina.
@@ -218,6 +219,7 @@ function createHud(game: GameContext) {
   let scale = 0;
 
   /** Col dito si parla di tocchi e non di tasti: si decide quando il testo compare. */
+  const said = (key: string) => t(document.documentElement.dataset.input === 'touch' ? `${key}.touch` : key);
 
   /** Le misure si rileggono al prossimo fotogramma. */
   const forgetSizes = () => {
@@ -247,7 +249,7 @@ function createHud(game: GameContext) {
 
   const openMap = (returnTo: HTMLElement | null) => {
     if (!area || game.mode !== 'world') return;
-    bigClose.textContent = tt('ui.map.close');
+    bigClose.textContent = said('ui.map.close');
     const title = `${t('ui.map.title')} · ${t(area.nameKey)}`;
     bigTitle.textContent = title;
     bigMap.setAttribute('aria-label', title);
@@ -273,6 +275,8 @@ function createHud(game: GameContext) {
     overviewOpen = open;
     // Sul telefono, dall'alto, il cartellino già acceso si spegne subito.
     if (touch && open) prompt.hidden = true;
+    overviewHint.textContent = said('ui.overview.hint');
+    overviewBack.textContent = said('ui.overview.back');
     overviewBar.hidden = roomLayer.hidden = !open;
     keys.hidden = open;
     mapButton.hidden = open || !area;
@@ -345,21 +349,21 @@ function createHud(game: GameContext) {
     const seen = station?.actions.every(
       (action) => action.kind === 'discover' && action.discoveryId in game.save.state.discoveries,
     );
+    const hint = !station
+      ? 'ui.prompt.talk'
+      : open
+        ? station.actions.every(({ kind }) => kind === 'play')
+          ? 'ui.prompt.play'
+          : seen
+            ? 'ui.prompt.again'
+            : 'ui.prompt.hint'
+        : station.availability === 'soon'
+          ? 'common.soon'
+          : 'ui.prompt.locked';
+    // Col dito non c'è un tasto E: c'è il pulsante «Usa». Il bloccato resta com'è.
+    const touching = open && document.documentElement.dataset.input === 'touch';
     promptHint.textContent = t(
-      touchKey(
-        !station
-          ? 'ui.prompt.talk'
-          : open
-            ? station.actions.every(({ kind }) => kind === 'play')
-              ? 'ui.prompt.play'
-              : seen
-                ? 'ui.prompt.again'
-                : 'ui.prompt.hint'
-            : station.availability === 'soon'
-              ? 'common.soon'
-              : 'ui.prompt.locked',
-        isTouchScreen(),
-      ),
+      touching && hint.startsWith('ui.prompt.') && hint !== 'ui.prompt.locked' ? `${hint}.touch` : hint,
     );
     promptBox.width = 0;
     promptAt.x = NaN;

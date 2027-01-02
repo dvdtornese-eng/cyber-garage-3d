@@ -2,7 +2,7 @@
 
 import * as THREE from 'three';
 import type { ShellFactory } from '../shell/types';
-import { createPuzzle, crossingsOf, move, neighbour, total } from './logic';
+import { createPuzzle, crossingsOf, move, neighbour, suggest, total, type Tip } from './logic';
 import { createBoardScene } from './view';
 
 const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
@@ -29,6 +29,9 @@ const create: ShellFactory = (context) => {
   let moves = 0;
   let idle = 0;
   let clock = 0;
+  /** Lo spostamento consigliato adesso: per l'aiuto e per la prova guidata. */
+  let tip: Tip | null = null;
+  const spotAt = new THREE.Vector3();
 
   const plugAt = (socket: number) => at.indexOf(socket);
 
@@ -38,12 +41,11 @@ const create: ShellFactory = (context) => {
   }
 
   function showHelp(): void {
-    const worst = counts.reduce((best, n, i) => (n > counts[best]! ? i : best), 0);
-    board.help.visible = counts[worst]! > 0 && held === null;
+    board.help.visible = tip !== null && held === null;
     if (!board.help.visible) return;
-    const plug = cables[worst]![0];
-    board.help.position.x = sockets[at[plug]!]!.x;
-    board.help.position.y = sockets[at[plug]!]!.y;
+    const socket = sockets[at[tip!.plug]!]!;
+    board.help.position.x = socket.x;
+    board.help.position.y = socket.y;
   }
 
   /** Tutto al suo posto: spinotti nelle prese e cavi dietro di loro. */
@@ -53,6 +55,8 @@ const create: ShellFactory = (context) => {
     );
     counts = crossingsOf(sockets, at, cables);
     cables.forEach((_, i) => board.wire(i, counts[i]! > 0));
+    sockets.forEach((_, socket) => board.open(socket, held !== null && plugAt(socket) < 0));
+    tip = suggest(puzzle, at, held ?? undefined);
     showCursor();
     if (calm || idle > PATIENCE) showHelp();
     else board.help.visible = false;
@@ -206,6 +210,12 @@ const create: ShellFactory = (context) => {
   let aspect = 0;
   return {
     view: { scene: board.scene, camera: board.camera, contact: 0.08 },
+    // Nella prova: lo spinotto da prendere, poi la presa dove portarlo.
+    spot(gesture) {
+      if (gesture !== 'drag' || !tip) return null;
+      const socket = sockets[held === null ? at[tip.plug]! : tip.socket]!;
+      return spotAt.set(socket.x, socket.y, 0.1);
+    },
     update(delta) {
       if (board.camera.aspect !== aspect) {
         aspect = board.camera.aspect;
@@ -218,8 +228,9 @@ const create: ShellFactory = (context) => {
         showHelp();
         hint(t('mg-cables.try'));
       }
-      if (board.help.visible && !context.reducedMotion)
-        board.help.scale.setScalar(1 + Math.sin(clock * 4) * 0.08);
+      if (context.reducedMotion) return;
+      if (board.help.visible) board.help.scale.setScalar(1 + Math.sin(clock * 4) * 0.08);
+      if (held !== null) board.pulse(1 + Math.sin(clock * 5) * 0.12);
     },
     dispose() {
       host.removeEventListener('keydown', onKeyDown);

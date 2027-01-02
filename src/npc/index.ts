@@ -8,9 +8,7 @@ import {
   Frustum,
   Matrix4,
   Mesh,
-  MeshBasicMaterial,
   MeshStandardMaterial,
-  OctahedronGeometry,
   PropertyBinding,
   Quaternion,
   Sphere,
@@ -29,7 +27,6 @@ import {
   type Id,
   type NpcDefinition,
   type SystemFactory,
-  isDone,
   roomAt,
   type Vec3,
 } from '../contracts';
@@ -230,8 +227,7 @@ interface Character {
   nodAt: number;
   /** Tempo non ancora applicato, per chi è lontano o fuori vista. */
   pending: number;
-  mark: Mesh;
-  asking: boolean;
+  /** Segno arancione sopra la testa: ha un favore da chiedere. */
   /** Fermo per lasciar passare il giocatore, e da quanto. */
   waiting: boolean;
   halted: number;
@@ -298,20 +294,8 @@ export default ((game) => {
   const body = new Sphere(new Vector3(), 1.2);
   /** Dove guarda chi osserva il giocatore. */
   const watched = new Vector3();
-  const markShape = new OctahedronGeometry(0.075);
-  const markPaint = new MeshBasicMaterial({ color: '#ff9d14', toneMapped: false });
   const canShape = new CylinderGeometry(0.033, 0.033, 0.12, 12);
   const canPaint = new MeshStandardMaterial({ color: '#c8463a', metalness: 0.6, roughness: 0.35 });
-
-  /** Chi ha qualcosa da chiedere si riconosce da lontano. */
-  function updateMarks(): void {
-    for (const c of characters.values()) c.asking = false;
-    for (const favour of game.content.favours.values()) {
-      const c = characters.get(favour.npcId);
-      if (c && !game.save.state.favours.includes(favour.id) && !isDone(favour.target, game.save.state))
-        c.asking = true;
-    }
-  }
 
   const has = (key: string) => game.content.texts.has(key);
 
@@ -634,7 +618,6 @@ export default ((game) => {
     if (npcId === talkingTo && mouth['mouth-open'] > 0) lineLeft = Math.max(lineLeft, 0.25);
   });
   game.events.on('dialogue:ended', () => (talkingTo = speaker = null));
-  game.events.on('favour:offered', updateMarks);
   // Chi tiene a una scoperta fatta lì vicino la commenta.
   game.events.on('discovery:found', ({ discoveryId, first }) => {
     for (const c of characters.values()) {
@@ -855,9 +838,6 @@ export default ((game) => {
     // Le stanze sono tante: si disegnano solo i più vicini, quanti ne regge la qualità.
     c.root.visible =
       closer(c, distance) < game.quality.maxNpcs && (place?.sees?.(c.walker.x, c.walker.z) ?? true);
-    // Con un gioco o un dialogo aperto il segno passerebbe davanti alla camera, enorme.
-    c.mark.visible = c.asking && game.mode === 'world' && !game.walking;
-    if (c.mark.visible && !game.reducedMotion) c.mark.rotation.y += delta * 1.5;
     const seen = c.root.visible && inView(c);
     if (seen) sketch(c);
     c.pending += delta;
@@ -1116,12 +1096,6 @@ export default ((game) => {
           root.position.set(walker.x, 0, walker.z);
           root.rotation.y = walker.heading;
           instance.scene.add(root);
-          const mark = new Mesh(markShape, markPaint);
-          mark.name = 'favour-mark';
-          mark.scale.y = 1.5;
-          mark.position.y = (Number.isFinite(height) && height > 0 ? height : 1.7) + 0.17;
-          mark.visible = false;
-          root.add(mark);
           const mixer = new AnimationMixer(root);
           const manner = MANNERS[npc.modelId];
           const character: Character = {
@@ -1160,8 +1134,6 @@ export default ((game) => {
             lookLeft: 0,
             glanceAt: 0,
             pending: 0,
-            mark,
-            asking: false,
             waiting: false,
             halted: 0,
             body: { x: walker.x, z: walker.z, gap: NPC_GAP },
@@ -1205,7 +1177,6 @@ export default ((game) => {
       was.known = false;
       lend();
       for (const c of characters.values()) pose(c);
-      updateMarks();
     },
 
     areaLeaving() {
@@ -1216,7 +1187,6 @@ export default ((game) => {
       for (const c of characters.values()) {
         c.mixer.stopAllAction();
         c.root.removeFromParent();
-        c.mark.removeFromParent();
       }
       characters.clear();
       for (const paint of paints) paint.dispose();

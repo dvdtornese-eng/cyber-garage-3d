@@ -4,7 +4,14 @@
 import '../studio/board.css';
 import './safety.css';
 import * as THREE from 'three';
-import type { ExperienceInstance, GameContext, Id, SimAction, TextKey } from '../../contracts';
+import {
+  demoActions,
+  type ExperienceInstance,
+  type GameContext,
+  type Id,
+  type SimAction,
+  type TextKey,
+} from '../../contracts';
 import { createWorkspace } from '../../explorer/workspace';
 import {
   LINKS,
@@ -195,7 +202,12 @@ export function createSafety(body: HTMLElement, game: GameContext, activityId: I
     const box = make('div', 'net-router');
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', t('net.node.router'));
-    for (const setting of Object.keys(ROUTER) as Setting[]) {
+    // Nel passo si vede solo la voce chiesta; a banco libero ci sono tutte.
+    const step = guide.step();
+    const asked = step
+      ? demoActions(step.demo).map((action) => action.setting as Setting)
+      : (Object.keys(ROUTER) as Setting[]);
+    for (const setting of asked) {
       const row = group(
         'net-setting',
         make('span', '', t(`net.router.${setting}`)),

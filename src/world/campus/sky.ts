@@ -14,6 +14,7 @@ import {
 } from 'three';
 import type { QualityProfile } from '../../contracts';
 import { degreesOf, haze, paintSky } from './surroundings-skyart';
+import { onPhone } from './phone';
 
 const RADIUS = 60;
 /** Direzione del sole: circa 23 gradi sull'orizzonte, di fianco. */
@@ -58,6 +59,8 @@ function dome(columns: number, rows: number): BufferGeometry {
 export function buildDome(width: number): Mesh<BufferGeometry, MeshBasicMaterial> {
   const art = paintSky(width);
   art.generateMipmaps = false;
+  // Il profilo della città è disegnato qui: sul telefono tiene più punti degli altri disegni.
+  art.userData.phoneSide = 1536;
   art.minFilter = LinearFilter;
   // I triangoli della cupola guardano già verso l'interno.
   const sky = new Mesh(
@@ -120,7 +123,8 @@ export function buildSky(scene: Scene, quality: () => QualityProfile, camera: Ca
   sun.shadow.radius = 1.2;
   // La qualità si cambia anche dal menu: l'ombra si accende, si spegne e cambia misura.
   const shade = () => {
-    const size = quality().shadowMapSize;
+    // Sul telefono, anche alzando la qualità, la mappa delle ombre non passa 1024.
+    const size = Math.min(quality().shadowMapSize, onPhone(Infinity, 1024));
     sun.castShadow = size > 0;
     if (size === 0 || size === sun.shadow.mapSize.x) return;
     sun.shadow.mapSize.set(size, size);

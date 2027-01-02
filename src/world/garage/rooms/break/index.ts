@@ -34,7 +34,6 @@ import { bakedRoom } from '../../baked-room';
 import { Batch, canvasTexture, type RoomFactory, type Triple } from '../../kit';
 import { neonTubes } from './neon';
 import { sign } from './sign';
-import { createRemovable } from './removable';
 
 const PI = Math.PI;
 const CYAN = '#4fd8f0';
@@ -133,9 +132,13 @@ function label(text: string, color: string, at: Triple): Mesh {
   return mesh;
 }
 
+/** L'ingombro dello zaino di pausa.py: il pavimento sotto resta. */
+const inBag = (x: number, y: number, z: number) =>
+  Math.abs(x - BAG[0]) < 0.24 && Math.abs(z - BAG[1]) < 0.24 && y > 0.015 && y < 0.62;
+
 const createBreak: RoomFactory = async (tools) => {
   const { game, materials } = tools;
-  const { objects, rim, trim, glass } = await bakedRoom(tools, {
+  const { objects, rim, trim, glass, pieces, apart } = await bakedRoom(tools, {
     model: 'room-break',
     light: lightUrl,
     scale: light.scala,
@@ -145,6 +148,7 @@ const createBreak: RoomFactory = async (tools) => {
     gloss: 0.14,
     contrast: 1.15,
     tint: '#fff4e4',
+    loose: inBag,
   });
 
   // Il mobile dei giochi è un modello a parte: la stanza cotta non cambia.
@@ -221,9 +225,11 @@ const createBreak: RoomFactory = async (tools) => {
   binShadow.position.z = BASKET[1];
 
   // Lo zaino a terra è nella stanza di Blender: quando torna a casa si toglie dai suoi triangoli.
-  const bag = createRemovable(objects, BAG);
   const taken = () => game.save.state.activities['forgotten-bag']?.completed === true;
-  bag.set(taken());
+  const showBag = () => {
+    for (const bag of apart) bag.visible = !taken();
+  };
+  showBag();
 
   return {
     objects: [
@@ -241,7 +247,7 @@ const createBreak: RoomFactory = async (tools) => {
       binShadow,
     ],
     animate: () => {
-      bag.set(taken());
+      showBag();
       coin.visible = stuck();
       paper.visible = dropped();
       ball.visible = lost();
@@ -258,6 +264,7 @@ const createBreak: RoomFactory = async (tools) => {
         if (key) key.visible = view !== 'far' && view !== 'distant' && view !== 'remote';
     },
     glass,
+    pieces,
     // Illuminano solo i personaggi: dove stanno le lampade vere della stanza.
     lights: [
       { color: '#ffd9ac', intensity: 5, distance: 7, at: [0.2, 2.6, 0.7] },

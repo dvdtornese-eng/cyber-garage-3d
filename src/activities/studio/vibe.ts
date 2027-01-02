@@ -222,8 +222,14 @@ export function createVibe(
         const [was, is] = [sign(before as VibeState), sign(after as VibeState)];
         return was !== is && is === 'free' ? 'led-on' : undefined;
       },
-      onView({ state, highlights, step }) {
-        draw(state as VibeState, step?.actionTypes[0], highlights);
+      onView({ state, highlights, untouched, step }) {
+        const type = step?.actionTypes[0];
+        const touchable = !untouched
+          ? []
+          : type === 'seat'
+            ? chairs.map((_, i) => `seat-${i}`)
+            : cards(state as VibeState, type).map(([id]) => id);
+        draw(state as VibeState, type, [...highlights, ...touchable]);
       },
     },
   );

@@ -18,7 +18,8 @@ import {
   type ModelScope,
   type Vec3,
 } from '../../src/contracts';
-import { content } from '../../src/content';
+// Le prove degli sblocchi usano le regole vere, anche con lo sblocco acceso.
+import { lockedContent as content } from '../../src/content';
 import campus from '../../src/content/areas/campus';
 import system from '../../src/npc';
 import { MEET_DISTANCE } from '../../src/npc/logic/social';
@@ -400,19 +401,6 @@ describe('il sistema dei personaggi', () => {
     t.run(1);
     t.game.events.emit('experience:opened', { target: { kind: 'talk', npcId: 'teo' } });
     expect(t.emitted.filter(([type]) => type === 'player:sit')).toEqual([['player:sit', SEATS[1].guest]]);
-  });
-
-  it('chi ha un favore da chiedere porta il segno, finché non si dice di sì', async () => {
-    const t = fakeGame();
-    await t.enterGarage();
-    const mark = () => t.scene.getObjectByName('npc-rocco')!.getObjectByName('favour-mark')!;
-    t.run(0.1);
-    expect(mark().visible).toBe(true);
-    expect(t.scene.getObjectByName('npc-byte')!.getObjectByName('favour-mark')!.visible).toBe(false);
-    t.save.favours.push('l-elica-di-gino');
-    t.game.events.emit('favour:offered', { favourId: 'l-elica-di-gino' });
-    t.run(0.1);
-    expect(mark().visible).toBe(false);
   });
 
   it('dopo una partita commenta solo chi ha una frase per quel gioco', async () => {

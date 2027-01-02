@@ -8,7 +8,7 @@ export default {
   'telefono.map.open': 'Apri la mappa',
   'telefono.map.close': 'Chiudi',
   'telefono.overview.open': 'Guarda dall’alto',
-  'telefono.overview.hint': 'Tocca dove vuoi andare. Un dito sposta, due dita avvicinano.',
+  'telefono.overview.hint': 'Tocca dove vuoi andare. Trascina per spostarti.',
   'telefono.overview.back': 'Torna a camminare',
   'telefono.dialogue.keys': 'Tocca la risposta che vuoi.',
   // Nomi corti delle stanze sulla mappa dall'alto: uno per riquadro.

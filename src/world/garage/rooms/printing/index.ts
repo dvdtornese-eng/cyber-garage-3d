@@ -26,7 +26,7 @@ const createPrinting: RoomFactory = async (tools) => {
   const screen = new Mesh(new PlaneGeometry(3.24, 1.74), new MeshBasicMaterial({ map: layersTexture() }));
   screen.position.set(-1.95, 2.95, -4.985);
 
-  const { objects, rim, trim, glass } = await bakedRoom(
+  const { objects, rim, trim, glass, pieces } = await bakedRoom(
     tools,
     {
       model: 'room-printing',
@@ -94,6 +94,7 @@ const createPrinting: RoomFactory = async (tools) => {
     objects: [...objects, screen, printer, bench],
     rim,
     glass,
+    pieces,
     facade: 'back',
     trim(view) {
       trim(view);

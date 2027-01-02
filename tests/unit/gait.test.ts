@@ -101,6 +101,14 @@ describe('il passo', () => {
     },
   );
 
+  it.each(['byte', 'pixel'])('%s cammina alla velocità delle persone, senza strisciare', async (name) => {
+    const { scene, animations } = await loadModel(name);
+    const clip = animations.find((a) => a.name === 'walk')!;
+    const natural = gaitSpeed(scene, clip);
+    expect(natural).toBeGreaterThan(1.05);
+    expect(natural).toBeLessThan(1.35);
+    expect(slide(scene, clip, WALK_SPEED, gaitScale(WALK_SPEED, natural))).toBeLessThan(0.15);
+  });
   it.each(Object.entries(MANNERS))(
     '%s: seguendo la strada il piede a terra resta fermo',
     async (name, manner) => {

@@ -24,6 +24,7 @@ import {
 } from 'three';
 import { layout } from '../../content/areas/campus';
 import { C, merge, paint, type Batch } from './kit';
+import { onPhone } from './phone';
 
 const TAU = Math.PI * 2;
 /** Quota del velo d'acqua: appena sopra la copertina. */
@@ -43,7 +44,8 @@ type Profile = readonly (readonly [r: number, y: number])[];
 const lathe = (profile: Profile, segments: number, from = 0, length = TAU): LatheGeometry =>
   new LatheGeometry(
     profile.map(([r, y]) => new Vector2(r, y)),
-    segments,
+    // Sul telefono due terzi degli spicchi: il bordo resta tondo.
+    onPhone(segments, Math.max(3, Math.round(segments * 0.67))),
     from,
     length,
   );
@@ -110,12 +112,12 @@ function basin(): BufferGeometry {
     ),
     BLACK,
   );
-  const BARS = 96;
+  const BARS = onPhone(96, 64);
   for (let i = 0; i < BARS; i++) {
     // Un posto libero ogni sei sbarre: lì sta il faretto.
     if (i % (BARS / OUTER_LAMPS) === 0) continue;
     const a = (i / BARS) * TAU;
-    add(new BoxGeometry(0.038, 0.022, 0.4).translate(0, 0.055, 2.84).rotateY(a), GRATE);
+    add(new BoxGeometry(onPhone(0.038, 0.055), 0.022, 0.4).translate(0, 0.055, 2.84).rotateY(a), GRATE);
   }
   return merge(parts);
 }
@@ -246,8 +248,8 @@ function flowing(geometry: BufferGeometry, kind: number, swap = false): BufferGe
 }
 
 /** Un getto d'acqua lungo la curva data; uv.x va dall'ugello alla caduta. */
-export function jetGeometry(curve: QuadraticBezierCurve3, segments = 24): BufferGeometry {
-  return flowing(new TubeGeometry(curve, segments, 0.022, 5, false), 0);
+export function jetGeometry(curve: QuadraticBezierCurve3, segments = onPhone(24, 14)): BufferGeometry {
+  return flowing(new TubeGeometry(curve, segments, 0.022, onPhone(5, 4), false), 0);
 }
 
 /** La bocca dell'ugello numero `j` dei `JETS`, o di un angolo qualsiasi. */
@@ -257,7 +259,7 @@ export const nozzleAt = (angle: number, r = 2.4, y = 0.69): Vector3 =>
 function waterGeometry(jets: boolean): BufferGeometry {
   // Lo specchio per primo: velo e getti si disegnano sopra.
   const parts = [
-    flowing(new CircleGeometry(2.76, 72).rotateX(-Math.PI / 2).translate(0, LEVEL, 0), 2),
+    flowing(new CircleGeometry(2.76, onPhone(72, 48)).rotateX(-Math.PI / 2).translate(0, LEVEL, 0), 2),
     flowing(
       lathe(
         [
@@ -324,11 +326,29 @@ export function buildFountain(
   for (let i = 0; i < INNER_LAMPS; i++) {
     const a = (i / INNER_LAMPS) * TAU;
     const [dx, dz] = [x + Math.sin(a) * 2.08, z + Math.cos(a) * 2.08];
-    glass.add(new TorusGeometry(0.13, 0.035, 4, 14).rotateX(Math.PI / 2), GLOSS, dx, 0.245, dz);
+    glass.add(
+      new TorusGeometry(0.13, 0.035, onPhone(4, 3), onPhone(14, 10)).rotateX(Math.PI / 2),
+      GLOSS,
+      dx,
+      0.245,
+      dz,
+    );
     glow.add(lens(0.11, 0.07), '#4fd8ff', dx, 0.25, dz);
   }
-  glass.add(new TorusGeometry(0.42, 0.06, 4, 32).rotateX(Math.PI / 2), GLOSS, x, 0.25, z);
-  glow.add(new TorusGeometry(0.42, 0.022, 4, 32).rotateX(Math.PI / 2), C.cyan, x, 0.31, z);
+  glass.add(
+    new TorusGeometry(0.42, 0.06, onPhone(4, 3), onPhone(32, 20)).rotateX(Math.PI / 2),
+    GLOSS,
+    x,
+    0.25,
+    z,
+  );
+  glow.add(
+    new TorusGeometry(0.42, 0.022, onPhone(4, 3), onPhone(32, 20)).rotateX(Math.PI / 2),
+    C.cyan,
+    x,
+    0.31,
+    z,
+  );
   // Faretti nella canaletta, puntati sul velo.
   for (let i = 0; i < OUTER_LAMPS; i++) {
     const a = (i / OUTER_LAMPS) * TAU;
