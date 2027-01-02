@@ -2,7 +2,7 @@ import type { NpcDefinition } from '../../contracts';
 
 // Schede delle guide dei corsi (Macchine che non dormono, Da dove arriva la corrente, Mondi che stanno in piedi,
 // Un messaggio nell'aria). Modelli e posti sono provvisori: i Modelli danno i corpi, i Personaggi gli orari
-// e i posti nelle stanze. Le battute le scrive il Progetto: qui non ce ne sono ancora.
+// e i posti nelle stanze. Le battute sono in dialogues/guide.ts e le rilegge il Progetto.
 export default [
   {
     id: 'irene',
@@ -11,6 +11,7 @@ export default [
     modelId: 'npc-lina',
     start: { position: [0, 0, 0], heading: 0 },
     routine: [],
+    dialogueId: 'irene',
   },
   {
     id: 'nives-energia',
@@ -19,6 +20,7 @@ export default [
     modelId: 'npc-miro',
     start: { position: [2, 0, 0], heading: 0 },
     routine: [],
+    dialogueId: 'nives-energia',
   },
   {
     id: 'amal-virtuale',
@@ -27,6 +29,7 @@ export default [
     modelId: 'npc-amal',
     start: { position: [4, 0, 0], heading: 0 },
     routine: [],
+    dialogueId: 'amal-virtuale',
   },
   {
     id: 'tullio-radio',
@@ -35,5 +38,6 @@ export default [
     modelId: 'npc-tullio',
     start: { position: [6, 0, 0], heading: 0 },
     routine: [],
+    dialogueId: 'tullio-radio',
   },
 ] satisfies NpcDefinition[];
