@@ -21,7 +21,7 @@ test('il quartiere in miniatura: il forno lavora col sole e la sera le luci rest
     });
     game.open({ kind: 'play', minigameId: 'sole-e-vento' });
   });
-  await page.getByRole('button', { name: 'Comincia' }).click();
+  await page.getByRole('button', { name: 'Comincia', exact: true }).click();
   const hint = page.locator('.mg-hint');
   await expect(hint).toContainText('È presto');
   await expect(hint).toContainText('Avanza corrente', { timeout: 60_000 });

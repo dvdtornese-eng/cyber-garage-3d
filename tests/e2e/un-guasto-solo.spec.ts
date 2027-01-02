@@ -22,7 +22,7 @@ test('un guasto solo: al primo livello si trova il pezzo con la sola tastiera', 
     });
     void garage.open({ kind: 'play', minigameId: 'un-guasto-solo' });
   });
-  await page.getByRole('button', { name: 'Comincia' }).click();
+  await page.getByRole('button', { name: 'Comincia', exact: true }).click();
   const count = page.locator('.gf-count');
   await expect(count).toContainText('Ricambi: senza fine');
   await page.screenshot({ path: info.outputPath('guasto.png') });

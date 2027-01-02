@@ -19,6 +19,13 @@ test('si cammina, si guarda e si parla con le dita', async ({ page, context }) =
   await page.getByRole('button', { name: 'Nuova partita' }).tap();
   await expect(page.getByText('Preparo l’ambiente…')).toBeHidden({ timeout: 120_000 });
   await expect(page.locator('html')).toHaveAttribute('data-input', 'touch');
+  // La scheda di benvenuto parla di levetta e «Usa», non di tasti; sta intera nello schermo e un tocco la chiude.
+  const welcome = page.locator('.cg-welcome');
+  await expect(welcome).toContainText('levetta');
+  await expect(welcome).not.toContainText('premi E');
+  await expect(welcome.getByRole('button', { name: 'Cominciamo', exact: true })).toBeInViewport({ ratio: 1 });
+  await welcome.tap();
+  await expect(welcome).toHaveCount(0);
   await expect(page.locator('.cg-keys')).toContainText('Levetta', { useInnerText: true });
   await expect(page.locator('.cg-keys-board')).toBeHidden();
 
@@ -54,4 +61,13 @@ test('si cammina, si guarda e si parla con le dita', async ({ page, context }) =
   await page.locator('.cg-touch-use').tap();
   await expect(page.locator('.cg-touch')).toBeHidden({ timeout: 60_000 });
   await expect(page.getByRole('button', { name: /Dove vado/ })).toBeVisible({ timeout: 60_000 });
+});
+
+test('sul telefono il Libretto lascia alla pagina più di metà schermo', async ({ page }) => {
+  await page.goto('/apps/cyber-garage-3d/');
+  await page.getByRole('button', { name: 'Nuova partita' }).tap();
+  await page.locator('.cg-welcome').tap({ timeout: 120_000 });
+  await page.locator('.cg-journal-button').tap();
+  const sheet = (await page.locator('.cg-journal-page').boundingBox())!;
+  expect(sheet.height).toBeGreaterThan(195);
 });

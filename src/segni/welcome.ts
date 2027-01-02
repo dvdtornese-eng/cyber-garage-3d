@@ -58,18 +58,21 @@ export function createWelcome(game: GameContext) {
         return;
       }
       card?.remove();
+      // Dal telefono si parla di levetta e pulsanti, non di tasti.
+      const said = (key: TextKey) =>
+        game.text(document.documentElement.dataset.input === 'touch' ? `${key}.touch` : key);
       card = add(game.overlay, 'section', '', 'cg-welcome');
       card.hidden = true;
       card.setAttribute('aria-labelledby', 'cg-welcome-title');
       add(card, 'h2', game.text('welcome.title')).id = 'cg-welcome-title';
       add(card, 'p', game.text('welcome.where', { place: game.text(definition.nameKey) }));
       const list = add(card, 'ul');
-      for (const key of LINES) add(list, 'li', game.text(key));
+      for (const key of LINES) add(list, 'li', said(key));
       const goal = goalOf(definition.id, game.save.state, game.content);
       const next = add(card, 'p', '', 'cg-welcome-goal');
       add(next, 'strong', game.text('welcome.goal'));
       add(next, 'span', game.text(goal.key, goal.title ? { title: game.text(goal.title) } : {}));
-      const button = add(card, 'button', game.text('welcome.close'));
+      const button = add(card, 'button', said('welcome.close'));
       button.type = 'button';
       card.addEventListener('click', close);
       // Il fuoco resta dov'era: si può già camminare, e nel riquadro del sito la tastiera resta al gioco.

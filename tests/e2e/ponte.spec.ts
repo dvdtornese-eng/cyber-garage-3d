@@ -21,7 +21,7 @@ test('il ponte storto: chi gira il mondo trova il punto da cui i capi si toccano
     });
     game.open({ kind: 'play', minigameId: 'il-ponte-storto' });
   });
-  await page.getByRole('button', { name: 'Comincia' }).click();
+  await page.getByRole('button', { name: 'Comincia', exact: true }).click();
   const hint = page.locator('.mg-hint');
   await expect(hint).toContainText('Trascina il mondo');
   // Si trascina a tratti nello stesso verso: prima o poi i due cerchi si passano sopra, e lasciando si agganciano.

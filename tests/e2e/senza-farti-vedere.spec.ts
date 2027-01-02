@@ -23,7 +23,7 @@ test('senza farti vedere: seguendo la strada buona si esce con il rapporto, con 
     });
     void game.open({ kind: 'play', minigameId: 'senza-farti-vedere' });
   });
-  await page.getByRole('button', { name: 'Comincia' }).click();
+  await page.getByRole('button', { name: 'Comincia', exact: true }).click();
   const count = page.locator('.un-count');
   await expect(count).toHaveAttribute('data-moves', '0');
   await page.screenshot({ path: info.outputPath('senza-farti-vedere.png') });

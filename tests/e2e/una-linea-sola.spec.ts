@@ -21,7 +21,7 @@ test('una linea sola: si tocca il cerchio dov’è disegnato e il robot parte di
     document.querySelector('.debug')?.remove();
     return game.open({ kind: 'play', minigameId: 'una-linea-sola' });
   });
-  await page.getByRole('button', { name: 'Comincia' }).click();
+  await page.getByRole('button', { name: 'Comincia', exact: true }).click();
   const canvas = page.locator('canvas').first();
   await expect(canvas).toHaveAttribute('data-open', /,/);
 

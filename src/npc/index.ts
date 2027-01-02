@@ -243,7 +243,6 @@ interface Character {
   nodAt: number;
   /** Tempo non ancora applicato, per chi è lontano o fuori vista. */
   pending: number;
-  /** Segno arancione sopra la testa: ha un favore da chiedere. */
   /** Fermo per lasciar passare il giocatore, e da quanto. */
   waiting: boolean;
   halted: number;

@@ -47,7 +47,7 @@ test('anelli in volo: si apre dopo il drone montato, e indicando gli anelli col 
   // src/content/unlock.ts): con lo sblocco acceso il gioco è aperto e questa parte non dice nulla.
   if (!OPEN_ALL_CONTENT) {
     await open();
-    await expect(page.getByRole('button', { name: 'Comincia' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Comincia', exact: true })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(page.locator('.mg')).toHaveCount(0);
   }
@@ -76,7 +76,7 @@ test('anelli in volo: si apre dopo il drone montato, e indicando gli anelli col 
 
   await open();
   await page.getByRole('checkbox', { name: 'Più lento' }).check();
-  await page.getByRole('button', { name: 'Comincia' }).click();
+  await page.getByRole('button', { name: 'Comincia', exact: true }).click();
   const state = page.locator('.rg-state');
   await expect(state).toContainText('Anello 1 di 5');
 

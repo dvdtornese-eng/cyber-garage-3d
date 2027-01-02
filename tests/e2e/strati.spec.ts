@@ -23,7 +23,7 @@ test('strato su strato: si trova alla stampante, si posa uno strato, si esce', a
     (window as unknown as Handle).cyberGarage.open({ kind: 'play', minigameId: 'strato-su-strato' }),
   );
   await page.getByRole('checkbox', { name: 'Più lento' }).check();
-  await page.getByRole('button', { name: 'Comincia' }).click();
+  await page.getByRole('button', { name: 'Comincia', exact: true }).click();
   const count = page.locator('.ly-count');
   await expect(count).toHaveText('Strato 1 di 8 · allineati di fila: 0');
 

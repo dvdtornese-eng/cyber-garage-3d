@@ -21,7 +21,7 @@ test('a tempo: chi colpisce quando l’anello si chiude prende quasi tutti i blo
     });
     game.open({ kind: 'play', minigameId: 'a-tempo' });
   });
-  await page.getByRole('button', { name: 'Comincia' }).click();
+  await page.getByRole('button', { name: 'Comincia', exact: true }).click();
   await expect(page.locator('.at-board')).toHaveText('Presi 0 di 16');
   // Il giocatore vive nella pagina: da fuori, su una macchina lenta, arriverebbe sempre tardi.
   await page.evaluate(() => {

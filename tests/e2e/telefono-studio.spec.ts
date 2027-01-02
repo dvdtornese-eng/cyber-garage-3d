@@ -18,7 +18,7 @@ async function open(page: Page, activityId: string): Promise<string[]> {
     (id) => (window as unknown as Handle).cyberGarage.open({ kind: 'activity', activityId: id }),
     activityId,
   );
-  await page.getByRole('button', { name: 'Comincia' }).tap();
+  await page.getByRole('button', { name: 'Comincia', exact: true }).tap();
   return problems;
 }
 
