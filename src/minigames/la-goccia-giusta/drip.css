@@ -1,0 +1,22 @@
+/* La goccia giusta: un solo conto, in basso di fianco, così la scena ha tutta l'altezza. */
+.gg-hud {
+  position: absolute;
+  inset: auto auto 0.6rem 0.6rem;
+  pointer-events: none;
+}
+.gg-hud p {
+  margin: 0;
+  padding: 0.3rem 0.8rem;
+  border-radius: var(--radius-key);
+  background: var(--display);
+}
+/* Telefono di traverso: la targhetta si stringe. */
+@media (max-height: 450px) {
+  .gg-hud {
+    inset: auto auto 0.4rem 0.4rem;
+    font-size: 0.85rem;
+  }
+  .gg-hud p {
+    padding: 0.15rem 0.6rem;
+  }
+}

@@ -214,6 +214,7 @@ export const HOWTO: Readonly<Record<Id, HowTo>> = {
     keys: [['Spazio', 'clic'], ['R'], ['Invio']],
     news: [2, 3, 4, 5, 6],
   },
+  'la-goccia-giusta': { steps: ['hold', 'watch'], keys: [['Spazio'], ['clic']], news: [2, 3, 4, 5, 6] },
   'caccia-al-segnale': {
     steps: ['walk', 'walk', 'key-e'],
     keys: [['W', 'A', 'S', 'D'], ['mouse'], ['E']],

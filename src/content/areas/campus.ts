@@ -80,6 +80,9 @@ export const layout = {
     seedBasket: [19.9, -10.5] as Point,
     /** Il primo totem del viale, quello con la mappa: lo schermo guarda chi arriva. */
     totem: [-5, 12] as Point,
+    /** Il banchetto col vaso di Nives, fuori dal suo giro delle piante, e la quota del piano. */
+    pot: [-11.5, 1.5] as Point,
+    potTable: 0.52,
   },
   /** Rastrelliere con le biciclette: centro, per tre posti lungo X. */
   bikes: [
@@ -142,6 +145,7 @@ const colliders: Collider[] = [
   circle(layout.globe, 3),
   circle(layout.fountain, 3.2),
   circle(layout.secrets.radio, 0.25),
+  box(layout.secrets.pot[0], layout.secrets.pot[1], 0.8, 0.52),
   circle([layout.secrets.antenna[0] - 0.4, layout.secrets.antenna[1]], 0.2),
   circle(layout.secrets.seedBasket, 0.25),
   ...layout.bikes.map(([x, z]) => box(x, z, 2.5, 1.3)),
@@ -311,6 +315,33 @@ export default {
       secret: true,
       requires: [{ kind: 'discovered', discoveryId: 'la-pista-al-neon' }],
       actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'il-labirinto-di-luce' }],
+    },
+    {
+      // Il vaso col sensore. Sta davanti all'altra voce: con tutto aperto è lei che deve rispondere.
+      id: 'nives-pot-drip',
+      labelKey: 'station.nives-pot',
+      position: at(layout.secrets.pot),
+      radius: 1.4,
+      labelHeight: 1.1,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'discovered', discoveryId: 'il-vaso-in-prestito' }],
+      actions: [
+        { labelKey: 'action.play', kind: 'play', minigameId: 'la-goccia-giusta' },
+        { labelKey: 'action.peek', kind: 'discover', discoveryId: 'il-vaso-in-prestito' },
+      ],
+    },
+    {
+      // La prima volta si legge il biglietto di Nives.
+      id: 'nives-pot',
+      labelKey: 'station.nives-pot',
+      position: at(layout.secrets.pot),
+      radius: 1.4,
+      labelHeight: 1.1,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'not', condition: { kind: 'discovered', discoveryId: 'il-vaso-in-prestito' } }],
+      actions: [{ labelKey: 'action.peek', kind: 'discover', discoveryId: 'il-vaso-in-prestito' }],
     },
     {
       id: 'lawn-laptop',
