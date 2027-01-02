@@ -11,6 +11,8 @@ import { createLineView } from './view';
 
 /** Secondi per guardare il disegno prima del risultato. */
 const REST = 1.5;
+/** Secondi per cui resta scritto che c'è stata una sbavatura. */
+const SAY = 2;
 /** Nella prova guidata, mentre si disegna, il cerchio va avanti di tanti centimetri sulla linea. */
 const LEAD = 1.8;
 const ARROWS: Record<string, readonly [number, number]> = {
@@ -40,7 +42,9 @@ const create: ShellFactory = (context: ShellContext) => {
   host.append(hud);
   /** Col dito le istruzioni non parlano di tasti. */
   const finger = matchMedia('(pointer: coarse)').matches;
-  context.hint(t(finger ? 'mg-filo.touch' : 'mg-filo.help'));
+  const how = finger ? 'mg-filo.touch' : 'mg-filo.help';
+  context.hint(t(how));
+  let quiet = 0;
 
   function words(): void {
     blots.textContent = t('mg-filo.smudges', { n: Math.min(SMUDGES, run.smudges.length), of: SMUDGES });
@@ -60,6 +64,7 @@ const create: ShellFactory = (context: ShellContext) => {
         view.blot(next[0], next[1]);
         context.tone(170, 0.14);
         context.hint(t('mg-filo.smudged'));
+        quiet = SAY;
       }
       if (!run.out) view.ink(show.pen[0], show.pen[1], next[0], next[1]);
       show.pen = next;
@@ -68,7 +73,10 @@ const create: ShellFactory = (context: ShellContext) => {
   }
 
   function press(at: Point): void {
-    if (!canStart(run, at)) return context.hint(t('mg-filo.restart'));
+    if (!canStart(run, at)) {
+      quiet = 0;
+      return context.hint(t('mg-filo.restart'));
+    }
     show.down = true;
     show.pen = at;
     touch(run);
@@ -163,6 +171,7 @@ const create: ShellFactory = (context: ShellContext) => {
       keepInView(view.camera, context.canvas, host, view.subject, hud);
       if (show.down && byKeys && run.state === 'playing') advance(delta);
       view.draw(run, show, delta);
+      if (quiet > 0 && (quiet -= delta) <= 0) context.hint(t(how));
       if (over || run.state === 'playing') return;
       rest += delta;
       if (rest < REST) return;

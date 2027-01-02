@@ -16,6 +16,8 @@ const FAR = 2.4;
 const DOOR = 0.3;
 const BELT = 0.82;
 const Z = -0.25;
+/** Il cesto degli scartati: su due gambe davanti al nastro, dove l'inquadratura arriva. `y` è il fondo. */
+const BIN = { x: -1.12, y: 0.46, z: 0.46 };
 
 /** Una mappa di nodi e fili, per gli schermi. */
 const network = (width: number, height: number) =>
@@ -140,6 +142,21 @@ export function createKnockScene(context: Pick<ShellContext, 'environment' | 'mo
   // Il nastro adesivo sopra e sui fianchi corti.
   mesh(new RoundedBoxGeometry(0.464, 0.324, 0.07, 1, 0.02), standard('#a97c46', 0.35), [0, 0.17, 0], box);
 
+  const wicker = standard('#9a7440', 0.85);
+  mesh(new THREE.BoxGeometry(0.6, 0.03, 0.44), wicker, [BIN.x, BIN.y, BIN.z], rig);
+  for (const side of [-1, 1]) {
+    mesh(new THREE.BoxGeometry(0.03, 0.22, 0.44), wicker, [BIN.x + side * 0.3, BIN.y + 0.11, BIN.z], rig);
+    mesh(new THREE.BoxGeometry(0.63, 0.22, 0.03), wicker, [BIN.x, BIN.y + 0.11, BIN.z + side * 0.22], rig);
+    mesh(new THREE.BoxGeometry(0.05, BIN.y, 0.05), dark, [BIN.x + side * 0.24, BIN.y / 2, BIN.z], rig);
+  }
+  // Ciò che è già nel cesto: la stessa scatola, senza etichetta.
+  const thrown = box.clone();
+  thrown.remove(thrown.children[1]!);
+  thrown.position.set(BIN.x, BIN.y + 0.04, BIN.z);
+  thrown.rotation.set(0, 0.3, 0.15);
+  thrown.visible = false;
+  rig.add(thrown);
+
   return {
     scene,
     camera,
@@ -164,11 +181,28 @@ export function createKnockScene(context: Pick<ShellContext, 'environment' | 'mo
     },
     /** Da 0 (lontano a sinistra) a 1 (davanti alla porta). */
     arrive(amount: number): void {
-      box.position.x = -FAR + (WAIT + FAR) * amount;
+      box.visible = true;
+      box.rotation.z = 0;
+      box.position.set(-FAR + (WAIT + FAR) * amount, BELT, 0);
     },
-    /** Dentro: oltre la porta. Fuori: torna indietro. Da 0 a 1. */
+    /** Dentro: oltre la porta. Fuori: torna indietro e cade nel cesto. Da 0 a 1. */
     leave(enters: boolean, amount: number): void {
-      box.position.x = WAIT + ((enters ? FAR : -FAR) - WAIT) * amount;
+      if (enters) {
+        box.position.x = WAIT + (FAR - WAIT) * amount;
+        return;
+      }
+      const along = Math.min(1, amount / 0.5);
+      const down = Math.max(0, amount - 0.5) / 0.5;
+      // Prima scavalca il bordo del nastro, poi scende.
+      box.position.set(
+        WAIT + (BIN.x - WAIT) * along,
+        BELT + (BIN.y + 0.04 - BELT) * down * down + Math.sin(Math.PI * down) * 0.12,
+        BIN.z * Math.sin((down * Math.PI) / 2),
+      );
+      box.rotation.z = down * 0.15;
+      if (amount < 1) return;
+      box.visible = false;
+      thrown.visible = true;
     },
     door(color: 'wait' | 'right' | 'wrong'): void {
       lamp.color.set(color === 'right' ? '#b8ff3a' : color === 'wrong' ? '#ff6a3d' : '#38c6e8');

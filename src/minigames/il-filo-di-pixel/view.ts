@@ -200,6 +200,8 @@ export function createLineView(
     pencil.add(mesh);
   };
   const R = 0.0038;
+  // Dal fusto in su la matita è mezza trasparente: la linea da seguire si vede anche sotto.
+  const through = { transparent: true, opacity: 0.45, depthWrite: false };
   piece(
     new ConeGeometry(R * 0.35, 0.005, 6).rotateX(Math.PI),
     new MeshStandardMaterial({ color: '#2b2e33', metalness: 0.6, roughness: 0.4 }),
@@ -212,15 +214,19 @@ export function createLineView(
   );
   piece(
     new CylinderGeometry(R, R, 0.09, 6),
-    new MeshStandardMaterial({ color: '#f2a93b', emissive: '#6a4508', roughness: 0.4 }),
+    new MeshStandardMaterial({ color: '#f2a93b', emissive: '#6a4508', roughness: 0.4, ...through }),
     0.062,
   );
   piece(
     new CylinderGeometry(R * 1.08, R * 1.08, 0.012, 12),
-    new MeshStandardMaterial({ color: '#c9ced6', metalness: 0.9, roughness: 0.3 }),
+    new MeshStandardMaterial({ color: '#c9ced6', metalness: 0.9, roughness: 0.3, ...through }),
     0.113,
   );
-  piece(new CylinderGeometry(R, R, 0.01, 12), new MeshStandardMaterial({ color: '#d96a7c' }), 0.124);
+  piece(
+    new CylinderGeometry(R, R, 0.01, 12),
+    new MeshStandardMaterial({ color: '#d96a7c', ...through }),
+    0.124,
+  );
   pencil.rotation.set(0.85, 0, -0.7);
   pencil.scale.setScalar(0.75);
   world.add(pencil);
