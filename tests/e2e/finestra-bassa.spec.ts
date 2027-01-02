@@ -18,12 +18,15 @@ test('finestra bassa: nelle attività dello Studio le carte da scegliere si vedo
     ['second-brain', 4],
     ['concept-map', 3],
   ] as const) {
-    await page.evaluate(
-      (id) => (window as unknown as Handle).cyberGarage.open({ kind: 'activity', activityId: id }),
-      activityId,
-    );
     const cards = page.locator('.studio-tray .studio-note:visible');
-    await expect(cards).toHaveCount(count);
+    // Chi chiude mentre si sta ancora aprendo trova il gioco occupato: la richiesta si ripete.
+    await expect(async () => {
+      await page.evaluate(
+        (id) => (window as unknown as Handle).cyberGarage.open({ kind: 'activity', activityId: id }),
+        activityId,
+      );
+      await expect(cards).toHaveCount(count, { timeout: 1000 });
+    }).toPass();
     for (const card of await cards.all()) await expect(card).toBeInViewport({ ratio: 1 });
     await page.getByRole('button', { name: 'Chiudi' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
