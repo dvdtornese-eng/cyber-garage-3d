@@ -1,4 +1,5 @@
 import type {
+  AchievementDefinition,
   ActivityDefinition,
   AreaDefinition,
   CourseDefinition,
@@ -17,6 +18,7 @@ import type {
   SoundDefinition,
 } from '../contracts';
 import { joinRooms } from './join-rooms';
+import { isReady } from './ready-rooms';
 import { OPEN_ALL_CONTENT, unlockedContent } from './unlock';
 
 type Files<T> = Record<string, T | readonly T[]>;
@@ -41,6 +43,10 @@ const found = {
     eager: true,
     import: 'default',
   }) as Files<MinigameDefinition>,
+  achievements: import.meta.glob('./achievements/*.ts', {
+    eager: true,
+    import: 'default',
+  }) as Files<AchievementDefinition>,
   simulations: import.meta.glob('../simulation/*/index.ts', {
     eager: true,
     import: 'default',
@@ -85,7 +91,7 @@ export function mergeTexts(source: Record<string, Record<string, string>>): Read
 export function buildContent(open: boolean): GameContent {
   const files = unlockedContent(found, open);
   // Ordinate per nome del file: la pianta è la stessa a ogni avvio.
-  const rooms = Object.values(files.rooms).flat() as RoomDefinition[];
+  const rooms = (Object.values(files.rooms).flat() as RoomDefinition[]).filter(isReady);
   return {
     areas: new Map(
       [...byId(files.areas)].map(([id, area]) => [
@@ -103,6 +109,7 @@ export function buildContent(open: boolean): GameContent {
     favours: byId(files.favours),
     discoveries: byId(files.discoveries),
     minigames: byId(files.minigames),
+    achievements: byId(files.achievements),
     simulations: byId(files.simulations),
     npcs: byId(files.npcs),
     dialogues: byId(files.dialogues),

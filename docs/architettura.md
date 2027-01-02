@@ -45,7 +45,14 @@ Web app statica: TypeScript, Three.js, Vite. Nessun server, nessuna richiesta fu
 - **Simulazioni** (`simulation.ts`): stato JSON, nessun orologio, nessun caso.
 - **Personaggi e dialoghi** (`npc.ts`): percorso ripetuto, battute ramificate con condizioni.
 - **Interfaccia** (`events.ts`, `runtime.ts`): eventi per dialoghi e notifiche, `game.anchor()` per la posizione a schermo.
-- **Audio** (`audio.ts`): tre canali separati. I moduli chiedono un effetto con l'evento `sound`; parte solo dopo un gesto.
+- **Audio** (`audio.ts`): quattro canali separati. I moduli chiedono un effetto con l'evento `sound`; parte solo dopo un gesto.
+  Ciò che suona in un punto del mondo (voci, porte, oggetti) passa da `sound:world`: distanza e muri li calcola `src/audio`.
+- **Corpo del giocatore** (`acting.ts`): gesti con `player:act`, fine con `player:rest`; li ascolta solo `src/player`. Chi
+  chiede fa succedere la cosa dentro `contact`, quando la mano arriva. I passi escono da `foot:down`, con il pavimento di
+  `AreaInstance.floor`. La bocca di chi parla arriva con `npc:mouth`.
+- **Esito** (`events.ts`): `feedback:touch`, `feedback:success`, `feedback:error`. Un solo annuncio, e suono, scintille e
+  camera rispondono insieme. `camera:impulse` è per tutto il resto, per esempio un atterraggio.
+- **Traguardi** (`achievement.ts`): un file in `src/content/achievements/` con le condizioni; nel salvataggio resta la data.
 - **Salvataggio** (`save.ts`): versione 3, le vecchie si convertono (`src/storage/save.ts`). `visited` ricorda aree e stanze viste. Le attività riprendono sempre dall'inizio del passo corrente.
 - **Modelli** (`assets.ts`): metri, Y in alto, fronte +Z, origine a terra, nomi stabili, limiti di peso. I test aprono i GLB veri.
 
