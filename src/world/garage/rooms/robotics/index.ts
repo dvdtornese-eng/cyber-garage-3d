@@ -21,7 +21,7 @@ const createRobotics: RoomFactory = async (tools) => {
     .set(TEST_BENCH.x + 0.72, 1.32, TEST_BENCH.z - 0.24)
     .add(new Vector3(0, 0, 0.0145).applyEuler(monitor.rotation));
 
-  const { objects, rim, trim, glass, moving } = await bakedRoom(
+  const { objects, rim, trim, glass, pieces, moving } = await bakedRoom(
     tools,
     {
       model: 'room-robotics',
@@ -79,6 +79,7 @@ const createRobotics: RoomFactory = async (tools) => {
     objects: [...objects, screen, monitor, cell, bench],
     rim,
     glass,
+    pieces,
     facade: 'back',
     trim,
     // Illuminano solo i personaggi: dove stanno le lampade vere della stanza.

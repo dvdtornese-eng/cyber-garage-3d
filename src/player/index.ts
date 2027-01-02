@@ -26,8 +26,8 @@ import {
 } from './logic/camera';
 import { keepApart, PLAYER_RADIUS, resolve } from './logic/collision';
 import { fall, jump, STEP, type Vertical } from './logic/jump';
-import { blankFraming, chooseShot, frameSpeaker, type Shot } from './framing';
-import { clearSight } from './sightline';
+import { blankFraming, chooseShot, clutter, frameSpeaker, type Shot } from './framing';
+import { clearSight, surfacesNear } from './sightline';
 import { profiles, type Profile } from './obstacles';
 import { inside, occluders } from './occluders';
 import { createOverview } from './overview';
@@ -46,6 +46,8 @@ const DUCK = 0.5;
 /** Altezza del corpo in piedi e accovacciato: ciò che pende fra le due si passa solo da bassi. */
 const TALL = 1.75;
 const LOW = 1.2;
+/** Fin dove si cerca ciò che può finire davanti a chi parla, in metri. */
+const AROUND_SPEAKER = 2;
 /** Un salto premuto un attimo prima di toccare terra vale lo stesso, in secondi. */
 const BUFFER = 0.12;
 const ZOOM = { min: 2.5, max: 8, start: 4.2 };
@@ -157,15 +159,22 @@ const createPlayer: SystemFactory = (game) => {
     if (!talking || !shot) {
       const walls = area.rooms !== undefined;
       const [room, scene, skip] = [sight, stage, avatar!.root];
-      shot = chooseShot(head, facing, screen, (position, eyes) => {
-        const dx = position[0] - head[0];
-        const dz = position[2] - head[2];
-        const length = Math.hypot(dx, dz);
-        return (
-          clearance(head[0], head[2], dx / length, dz / length, room, walls) >= length &&
-          clearSight(scene, game.camera!, eyes, position, skip)
-        );
-      });
+      const around = surfacesNear(scene, head, AROUND_SPEAKER, skip);
+      shot = chooseShot(
+        head,
+        facing,
+        screen,
+        (position, eyes) => {
+          const dx = position[0] - head[0];
+          const dz = position[2] - head[2];
+          const length = Math.hypot(dx, dz);
+          return (
+            clearance(head[0], head[2], dx / length, dz / length, room, walls) >= length &&
+            clearSight(scene, game.camera!, eyes, position, skip)
+          );
+        },
+        (view) => clutter(around, view, head, screen),
+      );
       frameSpeaker(shown, head, facing, shot, screen);
     }
     frameSpeaker(framing, head, facing, shot, screen);

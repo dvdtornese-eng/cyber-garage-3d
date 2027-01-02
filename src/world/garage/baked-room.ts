@@ -24,7 +24,8 @@ import { capTexture, PHONE_LIGHTMAP_SIDE } from '../../rendering/phone-textures'
 import { withSurfaces } from '../../rendering/surfaces';
 import { windowGlass } from '../../rendering/glass';
 import { lowFirst, type LowFirst } from './low-first';
-import { Batch, type Materials, type RoomTools, type Trim, type Triple, type View } from './kit';
+import { detach, splitMesh } from './pieces';
+import { Batch, type Materials, type Piece, type RoomTools, type Trim, type Triple, type View } from './kit';
 import { wallsOf } from './shell';
 
 /** Bordo dei muri tagliati nella vista dall'alto. */
@@ -73,6 +74,8 @@ export interface BakedRoomFiles {
   /** Carattere della luce: vedi `RoomLook`. */
   contrast: number;
   tint: string;
+  /** Vero per i punti, nelle misure della stanza, di un arredo che a un certo punto qualcuno porta via. */
+  loose?: (x: number, y: number, z: number) => boolean;
 }
 
 export interface WindowPane {
@@ -85,7 +88,7 @@ export interface WindowPane {
 
 export async function bakedRoom(
   { game, room, materials, models }: RoomTools,
-  { model, light, scale, view, eye, gloss, contrast, tint }: BakedRoomFiles,
+  { model, light, scale, view, eye, gloss, contrast, tint, loose }: BakedRoomFiles,
   /** Altri oggetti da vedere nei riflessi. */
   extra: readonly Object3D[] = [],
 ): Promise<{
@@ -93,6 +96,10 @@ export async function bakedRoom(
   rim: Mesh;
   trim: Trim;
   glass: readonly Mesh[];
+  /** Le mesh divise, che arrivano poco dopo l'ingresso: di ogni stanza si disegnano solo i pezzi che la porta scopre. */
+  pieces: readonly Piece[];
+  /** L'arredo scelto con `loose`, che si mostra e si nasconde da solo. */
+  apart: readonly Mesh[];
   moving: ReadonlyMap<string, Mesh>;
 }> {
   const loader = new TextureLoader();
@@ -124,7 +131,9 @@ export async function bakedRoom(
   /** Pezzi che la stanza muove da sé, con il nome dato in Blender. */
   const moving = new Map<string, Mesh>();
   const glass: Mesh[] = [];
-  const lows: ({ mesh: Mesh } & LowFirst)[] = [];
+  /** `from`: una mesh divisa si disegna intera dall'alto e a pezzi da dentro; senza, sempre. */
+  const lows: ({ mesh: Mesh; from?: 'above' | 'inside' } & LowFirst)[] = [];
+  const still: Mesh[] = [];
   root.traverse((node) => {
     if (!(node instanceof Mesh)) return;
     if (node.name.startsWith('vetro')) {
@@ -134,7 +143,7 @@ export async function bakedRoom(
     // Ciò che si muove non ha facce nascoste per sempre: si disegna sempre intero.
     const part = /^vertici-mobile-(.+)-colori$/.exec(node.name)?.[1];
     if (part) moving.set(part, node);
-    else lows.push({ mesh: node, ...lowFirst(node, CUT_HEIGHT) });
+    else still.push(node);
     if (node.name === 'luci') {
       node.material = materials.glow;
       return;
@@ -148,6 +157,13 @@ export async function bakedRoom(
     node.receiveShadow = true;
     baked.push(material);
   });
+  const pieces: Piece[] = [];
+  const apart: Mesh[] = [];
+  for (const mesh of still) {
+    const [rest, away] = (loose && detach(mesh, loose)) ?? [mesh];
+    if (away) apart.push(away);
+    lows.push({ mesh: rest, ...lowFirst(rest, CUT_HEIGHT) });
+  }
 
   const objects: Object3D[] = [root];
   if (view) {
@@ -210,8 +226,10 @@ export async function bakedRoom(
   let shown: View = 'inside';
   const trim: Trim = (view) => {
     shown = view;
-    for (const { mesh, shares } of lows) {
-      const [start, count] = shares[view];
+    const above = view === 'near' || view === 'far';
+    for (const { mesh, shares, from } of lows) {
+      const [start, length] = shares[view];
+      const count = from && (from === 'above') !== above ? 0 : length;
       mesh.visible = count > 0;
       mesh.geometry.setDrawRange(start, count);
     }
@@ -221,7 +239,19 @@ export async function bakedRoom(
   const refine = () => {
     const next = waiting.pop();
     if (!next || !root.parent) return;
-    next.refine();
+    const parts = next.from ? [] : splitMesh(next.mesh);
+    if (parts.length > 1) {
+      // Dall'alto si vede tutta la stanza: a pezzi costerebbe solo più chiamate di disegno.
+      root.add(next.mesh);
+      next.from = 'above';
+      waiting.push(next);
+      for (const mesh of parts) {
+        const low = { mesh, from: 'inside' as const, ...lowFirst(mesh, CUT_HEIGHT) };
+        lows.push(low);
+        waiting.push(low);
+        pieces.push({ mesh, box: new Box3().setFromObject(mesh) });
+      }
+    } else next.refine();
     trim(shown);
     whenIdle(refine);
   };
@@ -233,6 +263,8 @@ export async function bakedRoom(
     rim,
     moving,
     glass,
+    pieces,
+    apart,
     trim,
   };
 }
