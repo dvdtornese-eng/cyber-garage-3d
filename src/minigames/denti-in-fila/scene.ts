@@ -28,8 +28,8 @@ const THICK = 0.05;
 const FRONT = BACK + THICK * 2;
 /** La rastrelliera delle ruote, a destra del pannello, in unità. */
 const RACK = { left: WIDE + 2.7, wide: 6.2, top: TALL + 0.1 };
-/** Pixel occupati in alto dal titolo e in basso dal consiglio. */
-const TAKEN = { top: 82, bottom: 60 };
+/** Pixel lasciati vuoti fra la scena e le scritte del guscio. */
+const MARGIN = 10;
 const FOV = 24;
 
 const TINT: Record<Kind, readonly [string, string]> = {
@@ -235,8 +235,8 @@ function hang(tray: readonly Kind[], sizes: Record<Kind, Radii>): { kind: Kind; 
     let y = RACK.top - spare;
     return rows.flatMap((row) => {
       const wide = row.reduce((sum, { r }) => sum + r * 2 * scale, 0);
-      const between = (RACK.wide - wide) / (row.length + 1);
-      let x = RACK.left;
+      const between = (RACK.wide - 1 - wide) / (row.length + 1);
+      let x = RACK.left + 0.5;
       const middle = y - row[0]!.r * scale;
       y -= row[0]!.r * 2 * scale + spare;
       return row.map(({ kind, r }) => {
@@ -508,16 +508,19 @@ export function createGearScene(
   let fitted = '';
   const fit = () => {
     const height = context.canvas.clientHeight || 562;
-    const name = `${height} ${camera.aspect}`;
+    const open = context.free();
+    const above = open.top + MARGIN;
+    const below = Math.max(0, height - open.bottom) + MARGIN;
+    const name = `${height} ${above} ${below} ${camera.aspect}`;
     if (name === fitted) return;
     fitted = name;
-    const free = Math.max(120, height - TAKEN.top - TAKEN.bottom);
+    const free = Math.max(120, height - above - below);
     const left = worldX(board.goals.some(({ at }) => at[0] < WIDE / 2) ? -3 : -1.1);
     const right = worldX(RACK.left + RACK.wide + 0.5);
     const view = Math.max(((tall + 0.13) * height) / free, (right - left) / camera.aspect);
     const far = view / 2 / Math.tan(THREE.MathUtils.degToRad(FOV) / 2);
     const centre = (left + right) / 2;
-    const lift = middle + ((TAKEN.top - TAKEN.bottom) / 2 / height) * view;
+    const lift = middle + ((above - below) / 2 / height) * view;
     camera.fov = FOV;
     camera.position.set(centre - far * 0.04, lift + far * 0.07, far);
     camera.lookAt(centre, lift, 0);

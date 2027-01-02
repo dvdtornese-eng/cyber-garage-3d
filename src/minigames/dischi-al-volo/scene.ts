@@ -15,8 +15,8 @@ const DISK = { w: 0.43, h: 0.185, d: 0.5 };
 const PITCH = { x: 0.455, y: 0.285 };
 const FLYERS = 4;
 const LIGHTS = 8;
-/** Pixel occupati in alto dal titolo e in basso dal consiglio. */
-const TAKEN = { top: 126, bottom: 62 };
+/** Pixel lasciati vuoti fra la scena e le scritte del guscio. */
+const MARGIN = 10;
 const FOV = 24;
 
 const LIME = new THREE.Color('#b8ff3a');
@@ -353,15 +353,18 @@ export function createDiskScene(context: ShellContext, groups: number) {
   let fitted = '';
   const fit = () => {
     const height = context.canvas.clientHeight || 562;
-    const key = `${height} ${camera.aspect}`;
+    const open = context.free();
+    const above = open.top + MARGIN;
+    const below = Math.max(0, height - open.bottom) + MARGIN;
+    const key = `${height} ${above} ${below} ${camera.aspect}`;
     if (key === fitted) return;
     fitted = key;
-    const free = Math.max(120, height - TAKEN.top - TAKEN.bottom);
+    const free = Math.max(120, height - above - below);
     const need = Math.max(tall + 0.2, 0.8);
     // Ai lati ci stanno l'armadio e il carrello.
     const view = Math.max((need * height) / free, (wide + 1.85) / camera.aspect);
     const far = view / 2 / Math.tan(THREE.MathUtils.degToRad(FOV) / 2);
-    const lift = ((TAKEN.top - TAKEN.bottom) / 2 / height) * view;
+    const lift = ((above - below) / 2 / height) * view;
     camera.fov = FOV;
     camera.position.set(0.16 + far * 0.1, lift + far * 0.1, far);
     camera.lookAt(0.16, lift, 0);
