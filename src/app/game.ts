@@ -50,13 +50,11 @@ import { button, el, openDialog } from './dom';
 import { standingBy } from './places';
 
 const areaFiles = import.meta.glob<AreaFactory>('../world/*/index.ts', { import: 'default' });
-const systemFiles = import.meta.glob<SystemFactory>(
-  '../{player,interaction,npc,ui,audio,voce,segni}/index.ts',
-  {
-    eager: true,
-    import: 'default',
-  },
-);
+// «voce» resta fuori: si parla a fumetti finché non arrivano le voci inventate.
+const systemFiles = import.meta.glob<SystemFactory>('../{player,interaction,npc,ui,audio,segni}/index.ts', {
+  eager: true,
+  import: 'default',
+});
 const experienceFiles = import.meta.glob<ExperienceFactory>(
   '../{explorer,activities,dialogue,minigames}/index.ts',
   {

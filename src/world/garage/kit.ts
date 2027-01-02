@@ -16,6 +16,7 @@ import {
   RepeatWrapping,
   SRGBColorSpace,
   Vector3,
+  type Box3,
   type BufferGeometry,
   type Material,
   type Object3D,
@@ -221,6 +222,8 @@ export function codeTexture(): CanvasTexture {
 /** Come si guarda una stanza: da dentro, attraverso le porte da lontano o da molto lontano, dall'alto da vicino o con tutta la pianta. */
 export type View = 'inside' | 'across' | 'distant' | 'remote' | 'near' | 'far';
 export type Trim = (view: View) => void;
+/** Una parte di stanza e lo spazio che occupa nel mondo. */
+export type Piece = { readonly mesh: Mesh; readonly box: Box3 };
 
 /** Ciò che una stanza mette nella scena, in metri dal centro del suo pavimento. */
 export interface RoomInstance {
@@ -229,6 +232,8 @@ export interface RoomInstance {
   rim: Object3D;
   /** Toglie dal disegno ciò che da lì non si vedrebbe comunque. */
   trim?: Trim;
+  /** I pezzi delle mesh più pesanti: si disegnano solo quelli che la porta scopre. */
+  pieces?: readonly Piece[];
   /** I vetri da cui si vede fuori. */
   glass?: readonly Mesh[];
   /** Da che parte danno: la piazza davanti, se non si dice altro. */
