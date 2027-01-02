@@ -48,6 +48,8 @@ export interface LineView {
   readonly contact: number;
   /** Il punto del foglio sotto lo schermo (da -1 a 1), in centimetri. */
   pick(x: number, y: number): Point;
+  /** Dove sta nella scena un punto del foglio: per la prova guidata. */
+  at(point: Point): Vector3;
   ink(ax: number, ay: number, bx: number, by: number): void;
   blot(x: number, y: number): void;
   draw(run: Run, show: Show, delta: number): void;
@@ -229,6 +231,7 @@ export function createLineView(
   world.add(start);
 
   const ray = new Vector3();
+  const pointer = new Vector3();
   let clock = 0;
   let aspect = 0;
 
@@ -236,6 +239,7 @@ export function createLineView(
     scene,
     camera,
     contact: 0.2,
+    at: ([x, y]) => pointer.set(AT.x + x / 100, AT.y + 0.002, AT.z + y / 100),
     pick(x, y) {
       ray.set(x, y, 0.5).unproject(camera).sub(camera.position);
       ray.multiplyScalar((AT.y - camera.position.y) / ray.y).add(camera.position);

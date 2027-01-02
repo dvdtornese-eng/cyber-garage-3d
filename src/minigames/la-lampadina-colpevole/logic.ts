@@ -7,7 +7,8 @@ export interface Level {
 }
 
 export const LEVELS: readonly Level[] = [
-  { bulbs: 6, tests: 4 },
+  // Al primo livello le prove bastano anche andando una per una: non si può perdere.
+  { bulbs: 6, tests: 5 },
   { bulbs: 10, tests: 5 },
   { bulbs: 16, tests: 5 },
   { bulbs: 24, tests: 6 },
@@ -53,11 +54,11 @@ export const suspects = (run: Run): number => run.high - run.low + 1;
 
 /**
  * Sonda dopo la lampadina `at`: accese le prime `at + 1` se la rotta sta più in là. `null` se non si spende
- * niente: partita chiusa, prove finite, stesso punto di prima o dopo l'ultima (sarebbe tutta la fila).
+ * niente: partita chiusa, prove finite o un punto che non direbbe nulla di nuovo.
  */
 export function probe(run: Run, at: number): Reading | null {
   if (run.picked !== null || left(run) <= 0) return null;
-  if (!Number.isInteger(at) || at < 0 || at >= run.bulbs - 1 || run.probes.includes(at)) return null;
+  if (!Number.isInteger(at) || at < run.low || at >= run.high) return null;
   run.probes.push(at);
   if (run.broken > at) {
     run.low = Math.max(run.low, at + 1);

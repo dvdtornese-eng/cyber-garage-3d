@@ -70,6 +70,8 @@ export interface Smudge {
 
 export interface Run {
   readonly level: Level;
+  /** Il primo disegno non si perde: le sbavature restano segnate e basta. */
+  readonly forgiving: boolean;
   readonly wire: Point[];
   readonly width: number;
   /** L'ultimo punto del filo ripassato. */
@@ -89,6 +91,7 @@ export function startRun(at: number, calm: boolean): Run {
   const spec = LEVELS[Math.min(LEVELS.length - 1, Math.max(0, at))]!;
   return {
     level: spec,
+    forgiving: at === 0,
     wire: wire(at),
     width: spec.width * (calm ? 1.5 : 1),
     tip: 0,
@@ -138,7 +141,7 @@ export function move(run: Run, pen: Point): boolean {
     run.out = true;
     run.streak = 0;
     run.smudges.push({ at: pen, curve: bend(run.wire, near) > 0.35 });
-    if (run.smudges.length > SMUDGES) run.state = 'lost';
+    if (run.smudges.length > SMUDGES && !run.forgiving) run.state = 'lost';
     return false;
   }
   // Rientrati, si conta di nuovo solo se si è tornati bene dentro: sul bordo non si sbava a raffica.

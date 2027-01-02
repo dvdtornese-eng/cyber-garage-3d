@@ -102,6 +102,9 @@ export const soft = (w: number, h: number, d: number, r: number, segments = 2): 
 export const cyl = (top: number, bottom: number, h: number, segments = 10): BufferGeometry =>
   new CylinderGeometry(top, bottom, h, segments);
 
+/** Nome della maglia con tutte le ombre di contatto: chi sgombra la piazza la riconosce. */
+export const CONTACT_SHADE = 'contact-shade';
+
 /** Testa di vite o bullone: larga pochi pixel, bastano 8 triangoli. */
 export const bolt = (r = 0.012): BufferGeometry => new OctahedronGeometry(r * 1.15).scale(1, 0.6, 1);
 
@@ -212,6 +215,7 @@ export class Shade {
       new MeshBasicMaterial({ map, vertexColors: true, transparent: true, depthWrite: false }),
     );
     mesh.renderOrder = 1;
+    mesh.name = CONTACT_SHADE;
     return mesh;
   }
 }

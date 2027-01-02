@@ -28,6 +28,19 @@
 .fg > .fg-print {
   cursor: zoom-in;
 }
+/* Acqua, fuochino, fuoco: la cornice cambia colore avvicinandosi. */
+.fg > .fg-print[data-warmth] {
+  padding: 0.55rem 0.55rem 1.1rem;
+}
+.fg-print[data-warmth='cold'] {
+  background: #8d939c;
+}
+.fg-print[data-warmth='warm'] {
+  background: #ff9a2e;
+}
+.fg-print[data-warmth='hot'] {
+  background: #a8f030;
+}
 /* Ingrandita: mezzo schermo, in mezzo. Un clic, F o un passo la richiudono. */
 .fg-print.fg-big {
   position: fixed;

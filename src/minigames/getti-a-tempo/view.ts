@@ -81,6 +81,8 @@ export interface JetsView {
   readonly camera: PerspectiveCamera;
   readonly contact: number;
   draw(state: JetsState): void;
+  /** Per la prova guidata: la goccia in volo (`drop`), altrimenti l'anello dove arriva. */
+  spot(drop: boolean): Vector3;
   dispose(): void;
 }
 
@@ -131,8 +133,10 @@ export function createJetsView(
   scene.add(stage);
 
   // Anelli sospesi: un cerchio di metallo sottile con il filo di luce dentro.
-  const frameShape = new TorusGeometry(0.33, 0.035, 10, 56);
-  const wireShape = new TorusGeometry(0.29, 0.012, 8, 56);
+  const frameShape = new TorusGeometry(0.46, 0.055, 10, 56);
+  const wireShape = new TorusGeometry(0.39, 0.028, 8, 56);
+  // Il cerchio che si stringe sull'anello mentre la goccia arriva.
+  const closeShape = new TorusGeometry(0.46, 0.016, 8, 56);
   const steel = surface(new MeshStandardMaterial({ color: '#8d94a3', metalness: 0.95, roughness: 0.28 }));
   const rings = (tall ? [LOW, HIGH] : [LOW]).map((height) => {
     const material = surface(new MeshBasicMaterial({ color: CYAN, toneMapped: false }));
@@ -144,13 +148,20 @@ export function createJetsView(
     const shade = new Sprite(
       surface(new SpriteMaterial({ map: halo, color: '#000000', opacity: 0.75, depthWrite: false })),
     );
-    shade.scale.setScalar(1.7);
+    shade.scale.setScalar(2.2);
     shade.position.set(0, height, -0.2);
     stage.add(shade);
-    const aura = light(CYAN, 0.9);
+    const aura = light(CYAN, 1.3);
     aura.position.set(0, height, -0.05);
     aura.material.opacity = 0.35;
-    return { mesh, material, aura, flashed: -1, good: false };
+    const closing = new Mesh(
+      closeShape,
+      surface(new MeshBasicMaterial({ color: '#ffffff', toneMapped: false })),
+    );
+    closing.position.set(0, height, 0.02);
+    closing.visible = false;
+    stage.add(closing);
+    return { mesh, material, aura, closing, flashed: -1, good: false };
   });
   // Il riflesso dell'anello sull'acqua: un cerchio di luce morbido, allungato verso chi guarda.
   const mirror = surface(
@@ -228,6 +239,8 @@ export function createJetsView(
   let nextCrown = 0;
   const seen = chart.jets.map(() => false);
   const point = new Vector3();
+  const pointer = new Vector3();
+  let last = 0;
 
   function burst(crown: (typeof crowns)[number], age: number, height: number): void {
     for (let i = 0; i < DROPS; i++) {
@@ -262,9 +275,21 @@ export function createJetsView(
     scene,
     camera,
     contact: 0.5,
+    spot(drop) {
+      const head = heads[0]!.mesh;
+      return pointer.copy(drop && head.visible ? head.position : rings[0]!.mesh.position).add(stage.position);
+    },
     draw(state) {
       frame();
       const now = state.elapsed;
+      // Il giro è ricominciato: ciò che era già successo si dimentica.
+      if (now < last) {
+        seen.fill(false);
+        for (const ring of rings) ring.flashed = -1;
+        for (const crown of crowns) crown.jet = -1;
+      }
+      last = now;
+      for (const ring of rings) ring.closing.visible = false;
       // I getti fissi della fontana tacciono: parlano solo quelli del gioco.
       piazza.fountain(reducedMotion ? 0 : now, 0);
       crowd.update();
@@ -287,6 +312,13 @@ export function createJetsView(
         const to = Math.ceil(Math.min(1, along) * SEGMENTS);
         const from = Math.floor(Math.max(0, drained) * SEGMENTS);
         flight.water.geometry.setDrawRange(from * PER_SEGMENT, Math.max(0, to - from) * PER_SEGMENT);
+
+        // Il primo getto in arrivo a quell'anello lo stringe; col movimento ridotto non si muove niente.
+        const closing = rings[jet.high ? 1 : 0]!.closing;
+        if (!jet.fake && !reducedMotion && verdict === null && along <= 1 && !closing.visible) {
+          closing.visible = true;
+          closing.scale.setScalar(1 + (1 - along) * 1.4);
+        }
 
         if (!jet.fake && along < 0.3) {
           const lamp = lamps[jet.nozzle]!;
@@ -339,7 +371,7 @@ export function createJetsView(
     },
     dispose() {
       scene.remove(stage);
-      const shapes = new Set<BufferGeometry>([frameShape, wireShape, lampShape, dropShape]);
+      const shapes = new Set<BufferGeometry>([frameShape, wireShape, closeShape, lampShape, dropShape]);
       stage.traverse((node) => {
         if (node instanceof Mesh) shapes.add(node.geometry);
       });

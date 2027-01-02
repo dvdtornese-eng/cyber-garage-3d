@@ -1,5 +1,5 @@
-// La lampadina colpevole: clic su una lampadina per provare la fila fin lì, poi si indica quella rotta.
-// Con la tastiera: frecce, Spazio prova, Invio indica.
+// La lampadina colpevole: un clic prova la fila fin lì; quando ne resta una sola si conferma.
+// Con la tastiera: frecce, poi Spazio o Invio.
 
 import './bulb.css';
 import { key, make } from '../shell/dom';
@@ -28,7 +28,7 @@ function verdict(run: Run, won: boolean, t: ShellContext['t']): string {
 }
 
 const create: ShellFactory = (context: ShellContext) => {
-  const { host, canvas, t, level, calm } = context;
+  const { host, canvas, t, level } = context;
   const run = startRun(level, context.seed);
   const view = createBulbView(
     run.bulbs,
@@ -37,51 +37,42 @@ const create: ShellFactory = (context: ShellContext) => {
     context.reducedMotion,
   );
 
-  const show = { cursor: Math.floor((run.bulbs - 1) / 2), calm, ending: null as boolean | null };
-  let accusing = false;
+  const show = { cursor: middle(), ending: null as boolean | null };
 
-  const where = make('p');
   const tests = make('p');
-  const open = make('p');
-  const probeKey = key(t('mg-bulb.probeKey'), 'bulb-probe', () => mode(false));
-  const accuseKey = key(t('mg-bulb.accuseKey'), 'bulb-accuse', () => mode(true));
+  const confirm = key(t('mg-bulb.accuseKey'), 'bulb-accuse', () => act(run.low), 'cg-btn cg-btn-primary');
   const hud = make('div', 'lb-hud');
-  hud.append(tests, probeKey, accuseKey, where, open);
+  hud.append(tests, confirm);
   host.append(hud);
   context.hint(t('mg-bulb.help'));
 
+  /** A metà di quelle rimaste: lì va il segno dopo ogni prova. */
+  function middle(): number {
+    return Math.floor((run.low + run.high) / 2);
+  }
+
   function words(): void {
-    where.textContent = t('mg-bulb.cursor', { n: show.cursor + 1 });
-    tests.textContent = t('mg-bulb.tests', { n: run.probes.length, total: run.tests });
-    open.textContent = t('mg-bulb.suspects', { n: suspects(run) });
-    probeKey.setAttribute('aria-pressed', String(!accusing));
-    accuseKey.setAttribute('aria-pressed', String(accusing));
-    probeKey.disabled = left(run) === 0 || show.ending !== null;
-    accuseKey.disabled = show.ending !== null;
+    tests.textContent = t('mg-bulb.tests', { n: left(run) });
+    confirm.hidden = suspects(run) > 1 || show.ending !== null;
   }
 
-  function mode(on: boolean): void {
-    accusing = on || left(run) === 0;
-    context.hint(t(accusing ? 'mg-bulb.helpAccuse' : 'mg-bulb.help'));
-    words();
-    host.focus();
-  }
-
-  function test(at: number): void {
+  /** Il gesto unico: prova, oppure indica quando resta una sola o le prove sono finite. */
+  function act(at: number): void {
     if (show.ending !== null) return;
-    if (left(run) === 0) return context.hint(t('mg-bulb.spent'));
-    const reading = probe(run, at);
-    if (reading === null) {
-      if (at === run.bulbs - 1) context.hint(t('mg-bulb.whole'));
+    const inside = at >= run.low && at <= run.high;
+    if (suspects(run) === 1 || left(run) === 0) {
+      if (inside) point(at);
       return;
     }
+    const reading = probe(run, at);
+    if (reading === null) return context.hint(t('mg-bulb.known'));
     context.tone(reading === 'lit' ? 660 : 180, 0.16);
-    context.hint(t(reading === 'lit' ? 'mg-bulb.lit' : 'mg-bulb.dark'));
-    if (left(run) === 0) {
-      accusing = true;
-      context.hint(t('mg-bulb.spent'));
-    }
+    show.cursor = middle();
+    const done = suspects(run) === 1;
+    const next = done ? 'mg-bulb.one' : left(run) === 0 ? 'mg-bulb.spent' : null;
+    context.hint(t(next ?? (reading === 'lit' ? 'mg-bulb.lit' : 'mg-bulb.dark')));
     words();
+    if (done) confirm.focus();
   }
 
   let rest = 0;
@@ -97,8 +88,7 @@ const create: ShellFactory = (context: ShellContext) => {
   }
 
   function move(step: number): void {
-    show.cursor = Math.min(run.bulbs - 1, Math.max(0, show.cursor + step));
-    words();
+    show.cursor = Math.min(run.high, Math.max(run.low, show.cursor + step));
   }
 
   /** La lampadina sotto il mouse, o -1. */
@@ -116,14 +106,12 @@ const create: ShellFactory = (context: ShellContext) => {
     if (at < 0) return;
     event.preventDefault();
     host.focus();
-    move(at - show.cursor);
-    if (accusing) point(at);
-    else test(at);
+    act(at);
   };
   const hover = (event: PointerEvent) => {
     if (show.ending !== null) return;
     const at = under(event);
-    if (at >= 0 && at !== show.cursor) move(at - show.cursor);
+    if (at >= run.low && at <= run.high) show.cursor = at;
   };
   const keyDown = (event: KeyboardEvent) => {
     if (show.ending !== null) return;
@@ -138,8 +126,7 @@ const create: ShellFactory = (context: ShellContext) => {
     event.preventDefault();
     // Un tasto tenuto giù conta una volta.
     if (event.repeat) return;
-    if (event.code === 'Space') test(show.cursor);
-    else point(show.cursor);
+    act(suspects(run) === 1 ? run.low : show.cursor);
   };
   host.addEventListener('pointerdown', down);
   host.addEventListener('pointermove', hover);
@@ -149,6 +136,11 @@ const create: ShellFactory = (context: ShellContext) => {
 
   return {
     view,
+    spot(gesture) {
+      if (gesture === 'watch') return view.at(run.probes.at(-1) ?? show.cursor);
+      if (gesture !== 'click') return null;
+      return confirm.hidden ? view.at(middle()) : confirm;
+    },
     update(delta: number) {
       view.draw(run, show, delta);
       if (over || show.ending === null) return;

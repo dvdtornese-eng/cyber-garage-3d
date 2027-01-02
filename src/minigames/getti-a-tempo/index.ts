@@ -22,9 +22,8 @@ const create: ShellFactory = (context: ShellContext) => {
   );
 
   const count = make('p');
-  const streak = make('p');
   const hud = make('div', 'jt-hud');
-  hud.append(count, streak);
+  hud.append(count);
   host.append(hud);
   context.hint(t('mg-jets.help'));
 
@@ -33,11 +32,12 @@ const create: ShellFactory = (context: ShellContext) => {
   /** I getti in ordine di partenza, per il ticchettio. */
   const leaving = play.jets.map((jet) => jet.leave).sort((a, b) => a - b);
   let quiet = 0;
+  let clock = 0;
+  let rest = 0;
 
   function show(): void {
     view.draw(state);
-    count.textContent = t('mg-jets.count', { hit: state.hits, need: play.need });
-    streak.textContent = t('mg-jets.streak', { n: state.streak });
+    count.textContent = t('mg-jets.count', { hit: Math.min(state.hits, play.need), need: play.need });
   }
 
   function press(): void {
@@ -69,16 +69,22 @@ const create: ShellFactory = (context: ShellContext) => {
 
   return {
     view,
+    spot: (gesture) => (gesture === 'watch' || gesture === 'click' ? view.spot(gesture === 'watch') : null),
     update(delta: number) {
       if (over) return;
       tickJets(play, state, delta);
+      // Il giro è ricominciato: anche il ticchettio riparte da capo.
+      if (state.elapsed < clock) departed = 0;
+      clock = state.elapsed;
       while (departed < leaving.length && state.elapsed >= leaving[departed]!) {
         context.tone(departed % 4 === 0 ? 262 : 196, 0.06);
         departed += 1;
       }
       if (quiet > 0 && (quiet -= delta) <= 0) context.hint(t('mg-jets.help'));
       show();
-      if (state.elapsed < play.end) return;
+      // Dove non si perde, bastano le prese che servono: un attimo per l'ultima corona, e fine.
+      if (play.retry && state.hits >= play.need) rest += delta;
+      if (state.elapsed < play.end && rest < SAY) return;
       over = true;
       const won = state.hits >= play.need;
       context.finish({

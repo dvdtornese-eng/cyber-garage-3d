@@ -46,8 +46,8 @@ export interface Bulbs {
   readonly group: Group;
   /** Il centro di ogni ampolla. */
   readonly points: readonly Vector3[];
-  /** Accende o spegne: non crea niente. */
-  set(index: number, lit: boolean): void;
+  /** Accende o spegne: non crea niente. `glass` dà un altro colore al vetro. */
+  set(index: number, lit: boolean, glass?: Color): void;
   dispose(): void;
 }
 
@@ -96,9 +96,9 @@ export function buildBulbs(count: number, size = 1): Bulbs {
   return {
     group,
     points,
-    set(index, lit) {
+    set(index, lit, tint) {
       const color = lit ? ON : OFF;
-      glass.setColorAt(index, color.glass);
+      glass.setColorAt(index, tint ?? color.glass);
       filament.setColorAt(index, color.wire);
       glass.instanceColor!.needsUpdate = true;
       filament.instanceColor!.needsUpdate = true;
