@@ -1,0 +1,22 @@
+/* Schermi bassi (telefono di traverso): i tasti si stringono e lasciano vedere il banco. */
+@media (max-height: 34rem) {
+  .bench-controls.wave-controls {
+    gap: 0.3rem 0.6rem;
+    padding: 0.35rem;
+  }
+  .wave-controls .bench-row {
+    justify-content: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+  }
+  .wave-controls .bench-label {
+    width: 100%;
+    text-align: center;
+    line-height: 1.1;
+  }
+  .wave-controls .cg-btn {
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    padding: 0.2rem 0.5rem;
+  }
+}

@@ -63,7 +63,7 @@
   flex-direction: column;
   gap: 0.75em;
   flex: 1 1 auto;
-  min-height: 6.5em;
+  min-height: 4.5em;
   overflow-y: auto;
   padding: 0.2em 0.4em 0.2em 0.2em;
   overscroll-behavior: contain;
@@ -100,7 +100,7 @@
   flex-direction: column;
   padding: 0 0.3em;
   font-family: var(--font-title);
-  font-size: 0.95em;
+  font-size: 1em;
   line-height: 1.3;
 }
 .cg-dialogue .cg-mine .cg-who {
@@ -108,7 +108,6 @@
 }
 .cg-dialogue .cg-who span {
   color: var(--cg-soft);
-  font-size: 0.9em;
 }
 .cg-dialogue .cg-say {
   padding: 0.65em 0.95em;
@@ -127,26 +126,44 @@
 }
 .cg-dialogue .cg-choices {
   display: flex;
-  flex-wrap: wrap;
-  flex: 0 1 auto;
-  gap: 0.6em;
-  min-height: 3.4em;
+  flex-direction: column;
+  /* Area fissa in fondo: si stringe il registro, non le risposte. Scorre solo se non ci stanno. */
+  flex: none;
+  gap: 0.5em;
+  max-height: calc(100vh - 13.5rem);
   overflow-y: auto;
   padding: 4px;
   margin: -4px;
 }
 .cg-dialogue button {
-  --key-hi: var(--case-hi);
-  --key-lo: var(--case-lo);
-  --key-side: var(--case-edge);
-  --key-glint: rgb(255 255 255 / 0.45);
-  --on-key: var(--on-case);
+  /* Tasti neri con il testo crema: l'arancione pieno è solo per la scelta che fa succedere qualcosa. */
+  --key-glint: rgb(255 255 255 / 0.18);
+  --on-key: var(--on-slab);
+  flex: none;
   justify-content: flex-start;
-  max-width: 100%;
+  width: 100%;
+  min-height: 44px;
   margin: 0;
   padding: 0.5em 1em;
   text-align: left;
   overflow-wrap: anywhere;
+}
+/* L'azione che fa succedere qualcosa: arancione pieno con il contorno lime. */
+.cg-dialogue .cg-choice-main {
+  --key-hi: var(--case-hi);
+  --key-lo: var(--case-lo);
+  --key-side: var(--case-edge);
+  --on-key: var(--on-case);
+  outline: 2px solid var(--accent-hi);
+  outline-offset: 0;
+}
+.cg-dialogue .cg-choice-main .cg-number {
+  background: var(--on-case);
+  color: var(--case);
+}
+/* «Ciao, a dopo» sta in fondo, più discreto. */
+.cg-dialogue .cg-choice-bye {
+  --on-key: var(--on-slab-soft);
 }
 .cg-dialogue button:focus-visible,
 .cg-dialogue .cg-log:focus-visible {
@@ -160,14 +177,12 @@
   min-width: 1.6em;
   height: 1.6em;
   border-radius: 0.4em;
-  background: var(--accent-main);
-  color: var(--on-accent);
-  font-size: 0.85em;
+  background: var(--case);
+  color: var(--on-case);
   font-weight: 800;
 }
 .cg-dialogue .cg-tip {
   color: var(--cg-soft);
-  font-size: 0.8em;
 }
 /* Finestre basse: meno aria, così restano in vista la battuta e le risposte. */
 @media (max-height: 600px) {
@@ -178,9 +193,22 @@
   .cg-dialogue .cg-choices {
     gap: 0.4em;
   }
+  .cg-dialogue .cg-choices button {
+    min-height: 36px;
+  }
   .cg-dialogue button {
-    min-height: 2.2em;
     padding: 0.25em 0.75em;
+  }
+  /* Il ruolo sotto il nome e il volto piccolo lasciano spazio alla battuta. */
+  .cg-dialogue .cg-who span {
+    display: none;
+  }
+  .cg-dialogue .cg-faced {
+    padding-left: 3.2rem;
+  }
+  .cg-dialogue .cg-faced .cg-mascot {
+    width: 2.6rem;
+    height: 2.6rem;
   }
   .cg-dialogue .cg-tip {
     display: none;
@@ -195,4 +223,47 @@
 .cg-dialogue.cg-still * {
   animation: none !important;
   transition: none !important;
+}
+
+/* Sul telefono in orizzontale (poca altezza, dito): le risposte in due colonne, tutte in vista, e la battuta
+   ha lo spazio per le sue righe. Sul computer resta la colonna unica di sopra. */
+@media (pointer: coarse) and (max-height: 600px) {
+  .cg-dialogue .cg-choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    max-height: calc(100vh - 10.5rem);
+  }
+  .cg-dialogue .cg-choices button {
+    min-height: 40px;
+  }
+}
+
+/* Telefono in orizzontale con poca altezza (anche con le barre di Safari): la finestra è più larga, così la battuta
+   prende meno righe; il nome e il volto stanno già nella testata della finestra; la battuta scorre solo se proprio non ci sta. */
+@media (pointer: coarse) and (max-height: 420px) {
+  .cg-dialogue {
+    width: min(40rem, calc(100% - 2.4rem));
+    gap: 0.45em;
+    padding: 0.7em 0.9em;
+    font: 500 calc(14px * var(--cg-scale, 1)) / 1.4 var(--font-ui);
+  }
+  .cg-dialogue .cg-faced {
+    padding-left: 0;
+  }
+  .cg-dialogue .cg-faced .cg-mascot,
+  .cg-dialogue .cg-who {
+    display: none;
+  }
+  .cg-dialogue .cg-say {
+    max-height: 32vh;
+    overflow-y: auto;
+    padding: 0.45em 0.7em;
+  }
+  .cg-dialogue .cg-choices {
+    gap: 0.3em;
+    max-height: calc(100vh - 9rem);
+  }
+  .cg-dialogue .cg-choices button {
+    min-height: 36px;
+  }
 }
