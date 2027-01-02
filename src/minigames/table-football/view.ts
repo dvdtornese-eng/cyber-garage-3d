@@ -4,9 +4,12 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { isTouch } from '../../explorer/touch';
 import { disposeTree } from '../../rendering/dispose';
 import { surfaced, withSurfaces, type SurfaceKind } from '../../rendering/surfaces';
 import type { ShellContext } from '../shell/types';
+import { fitToHost } from '../strato-su-strato/fit';
+import { keepInView, onScreen } from '../strato-su-strato/inview';
 import { BALL_RADIUS, FIELD, GOALS_TO_WIN, GOAL_HALF, KICK_TIME, RODS, type Match } from './logic';
 
 // Stessi colori e stesse superfici del tavolo costruito per la stanza (scripts/stanze/pausa.py).
@@ -25,7 +28,7 @@ const COLOR = {
   legs: '#2a2f38',
   /** Il legno che affiora dove la vernice è consumata. */
   worn: '#d2b48c',
-  ball: '#f2efe6',
+  ball: '#ffd23a',
   /** Ciò che muove il giocatore ha le manopole arancioni, come tutto ciò che si usa. */
   mine: '#ff9a2e',
   /** Il pavimento dell'area pausa (pausa.py). */
@@ -139,7 +142,49 @@ export interface Table {
   dispose(): void;
 }
 
-export function createTable({ quality, environment, canvas, reducedMotion }: ShellContext): Table {
+/** Lunghezza di una stecca, da una punta all'altra delle aste. */
+const ROD_REACH = FIELD.width + 0.34;
+
+/** Fin dove arrivano le manopole con le stecche a fine corsa, e i bordi del tavolo. */
+export function extremes(): THREE.Vector3[] {
+  const points: THREE.Vector3[] = [];
+  for (const { x, side, travel } of RODS) {
+    const end = side === 0 ? 1 : -1;
+    const tip = ROD_REACH / 2 + 0.03 + 0.05;
+    for (const slide of [-travel, travel])
+      for (const y of [ROD_HEIGHT - 0.019, ROD_HEIGHT + 0.019])
+        points.push(new THREE.Vector3(x, y, end * tip + slide));
+  }
+  for (const x of [-1, 1])
+    for (const z of [-1, 1])
+      points.push(
+        new THREE.Vector3(
+          x * (FIELD.length / 2 + WALL.thick),
+          WALL.height,
+          z * (FIELD.width / 2 + WALL.thick),
+        ),
+      );
+  return points;
+}
+
+/** La palla si disegna più grande di come urta: a misura vera si perde di vista. */
+const BALL_SEEN = 1.4;
+
+/** Dall'alto e un po' dal proprio lato: lontano quanto basta perché il tavolo stia nel riquadro. */
+export function pose(camera: THREE.PerspectiveCamera, ratio: number, touch: boolean): void {
+  const look = new THREE.Vector3(0, 0, touch ? 0.1 : 0.03);
+  const from = new THREE.Vector3(0, 1, 0.62).normalize();
+  camera.aspect = ratio;
+  const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  const distance = Math.max(0.86 / (tangent * ratio), (touch ? 0.58 : 0.66) / tangent);
+  camera.position.copy(from).multiplyScalar(distance).add(look);
+  camera.lookAt(look);
+  camera.updateProjectionMatrix();
+}
+
+export function createTable({ quality, environment, canvas, host, reducedMotion }: ShellContext): Table {
+  // Col dito la scena sta nel riquadro e attorno si vede di più: si guarda più da vicino.
+  const touch = isTouch();
   const scene = new THREE.Scene();
   const detail = quality.level !== 'low';
   scene.environment = environment('studio');
@@ -254,10 +299,11 @@ export function createTable({ quality, environment, canvas, reducedMotion }: She
     }
 
   // Sotto, il pavimento a doghe e il tappeto del salotto, in penombra.
-  for (let row = 0; row < 24; row++) {
-    const z = -1.68 + row * 0.14;
-    const start = -3 + ((row * 0.618) % 1) * 1.2;
-    for (let i = 0; i < 5; i++)
+  const [rows, first, planks] = [36, -3.36, 10];
+  for (let row = 0; row < rows; row++) {
+    const z = first + row * 0.14;
+    const start = -6 + ((row * 0.618) % 1) * 1.2;
+    for (let i = 0; i < planks; i++)
       // Doghe accostate, quasi dello stesso tono: il pavimento non deve rubare l'occhio al campo.
       box(
         'wood',
@@ -299,7 +345,7 @@ export function createTable({ quality, environment, canvas, reducedMotion }: She
     const group = new THREE.Group();
     group.position.set(rod.x, ROD_HEIGHT, 0);
     const end = rod.side === 0 ? 1 : -1;
-    const reach = width + 0.34;
+    const reach = ROD_REACH;
     const parts = [
       piece(
         new THREE.CylinderGeometry(0.0065, 0.0065, reach, 12).rotateX(Math.PI / 2),
@@ -360,7 +406,7 @@ export function createTable({ quality, environment, canvas, reducedMotion }: She
   }
 
   const ball = add(
-    new THREE.SphereGeometry(BALL_RADIUS, 24, 16),
+    new THREE.SphereGeometry(BALL_RADIUS * BALL_SEEN, 24, 16),
     new THREE.MeshStandardMaterial({ color: COLOR.ball, roughness: 0.35 }),
     0,
     0,
@@ -379,22 +425,17 @@ export function createTable({ quality, environment, canvas, reducedMotion }: She
     );
   });
 
-  // Dall'alto e un po' dal proprio lato: lontano quanto basta perché il tavolo stia nel riquadro.
   const camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.05, 20);
-  const look = new THREE.Vector3(0, 0, 0.03);
-  const from = new THREE.Vector3(0, 1, 0.62).normalize();
   let aspect = 0;
   function frame(): void {
-    const ratio = canvas.clientHeight ? canvas.clientWidth / canvas.clientHeight : camera.aspect;
+    const ratio = !touch && canvas.clientHeight ? canvas.clientWidth / canvas.clientHeight : camera.aspect;
     if (ratio === aspect) return;
-    aspect = camera.aspect = ratio;
-    const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-    const distance = Math.max(0.86 / (tangent * ratio), 0.66 / tangent);
-    camera.position.copy(from).multiplyScalar(distance).add(look);
-    camera.lookAt(look);
-    camera.updateProjectionMatrix();
+    pose(camera, (aspect = ratio), touch);
   }
   frame();
+  const unfit = fitToHost(scene, camera, canvas, host, frame);
+  const points = extremes();
+  const unkeep = keepInView(scene, camera, canvas, host, (base) => onScreen(base, points));
 
   return {
     view: { scene, camera, contact: 0.05 },
@@ -410,12 +451,14 @@ export function createTable({ quality, environment, canvas, reducedMotion }: She
         group.rotation.z = (rod.side === 0 ? 1 : -1) * swing * 0.9;
       }
       line();
-      ball.position.set(match.x, BALL_RADIUS, match.z);
+      ball.position.set(match.x, BALL_RADIUS * BALL_SEEN, match.z);
       if (!reducedMotion) ball.rotation.z -= (match.vx * delta) / BALL_RADIUS;
       for (let team = 0; team < 2; team++)
         for (let i = 0; i < GOALS_TO_WIN; i++) beads[team]![i]!.visible = i < match.goals[team]!;
     },
     dispose() {
+      unfit();
+      unkeep();
       // Gli ambienti sono del gioco: si staccano, non si liberano.
       scene.environment = null;
       for (const squad of squads) squad.dispose();

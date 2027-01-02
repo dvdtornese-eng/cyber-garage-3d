@@ -2,8 +2,13 @@
 
 import * as THREE from 'three';
 import { disposeTree } from '../../rendering/dispose';
+import { compactScreen } from '../bench';
 import {
   currentPath,
+  distanceTo,
+  FINGER_HOLE,
+  FINGER_REACH,
+  snapToMarked,
   halfRow,
   moveCursor,
   partnerOf,
@@ -135,6 +140,8 @@ export function createBench(options: BenchOptions): BenchView {
   let boardAge = DROP;
   let time = 0;
   let marked: THREE.Object3D[] = [];
+  // I punti indicati adesso: col dito il tocco ci si aggancia.
+  let wanted: Terminal[] = [];
   let flow: THREE.CurvePath<THREE.Vector3> | null = null;
   const dots = flowDots(DOTS);
   group.add(dots);
@@ -254,13 +261,20 @@ export function createBench(options: BenchOptions): BenchView {
       if (node.userData.terminal) return { type: 'terminal', terminal: node.userData.terminal as Terminal };
     }
     // Sui fori si aggancia al più vicino, anche se si tocca appena di lato.
-    if (!breadboard.visible || !raycaster.ray.intersectPlane(floor, point)) return null;
+    if (!raycaster.ray.intersectPlane(floor, point)) return null;
+    const finger = event.pointerType !== 'mouse';
+    if (finger) {
+      if (Math.hypot(point.x - SWITCH.x, point.z - SWITCH.z) < FINGER_REACH) return { type: 'switch' };
+      const twoLegs = drag?.from === 'tray' && (tool === 'led' || tool === 'resistor');
+      const marked = snapToMarked(wanted, point.x, point.z, twoLegs);
+      if (marked) return { type: 'terminal', terminal: marked };
+    }
+    if (!breadboard.visible) return null;
     let best: Terminal | null = null;
-    let distance = 0.3;
+    let distance = finger ? FINGER_HOLE : 0.3;
     for (const terminal of TERMINALS) {
-      if (terminal.startsWith('pin-')) continue;
-      const [x, , z] = terminalPoint(terminal);
-      const away = Math.hypot(point.x - x, point.z - z);
+      if (!finger && terminal.startsWith('pin-')) continue;
+      const away = distanceTo(terminal, point.x, point.z);
       if (away < distance) [best, distance] = [terminal, away];
     }
     return best ? { type: 'terminal', terminal: best } : null;
@@ -305,9 +319,10 @@ export function createBench(options: BenchOptions): BenchView {
     options.holdCamera(false);
     if (!drag) return;
     const { from } = drag;
-    drag = null;
     setGhost(null, null);
+    // Prima di lasciare la presa: col dito il punto scelto dipende da dove si è partiti.
     const hit = hitAt(event);
+    drag = null;
     if (hit?.type !== 'terminal') return;
     for (const terminal of picksFor(from, hit.terminal, tool, first)) intents.pickTerminal(terminal);
   }
@@ -354,6 +369,16 @@ export function createBench(options: BenchOptions): BenchView {
   element.addEventListener('pointerdown', onDown, { signal, capture: true });
   element.addEventListener('pointermove', onMove, { signal });
   element.addEventListener('pointerleave', onLeave, { signal });
+  // Un gesto interrotto dal telefono (una notifica, un bordo) non lascia il pezzo a mezz'aria.
+  window.addEventListener(
+    'pointercancel',
+    () => {
+      options.holdCamera(false);
+      drag = null;
+      setGhost(null, null);
+    },
+    { signal },
+  );
   window.addEventListener('pointerup', onUp, { signal });
   element.addEventListener('keydown', onKey, { signal });
 
@@ -362,9 +387,17 @@ export function createBench(options: BenchOptions): BenchView {
     ledLight.intensity = led ? level * 3.2 : 0;
   };
 
+  // Sul telefono si stringe sul banco: fori e scomparti diventano più grandi, e ci sta tutta la larghezza.
+  const bounds = compactScreen()
+    ? new THREE.Sphere(
+        new THREE.Vector3(-0.45, 0.3, 1.05),
+        Math.max(3.4, (5.6 * element.clientHeight) / element.clientWidth),
+      )
+    : new THREE.Sphere(new THREE.Vector3(-0.45, 0.3, 0.75), 5);
+
   return {
     group,
-    bounds: new THREE.Sphere(new THREE.Vector3(-0.45, 0.3, 0.75), 5),
+    bounds,
     setState(next, brightness, highlights, picking) {
       const animate = state !== null;
       if (next.breadboard && !state?.breadboard) boardAge = animate && !reducedMotion ? 0 : DROP;
@@ -416,6 +449,7 @@ export function createBench(options: BenchOptions): BenchView {
       if (first) place(firstRing, first);
       else firstRing.visible = false;
       mark(highlights.filter((id) => id !== first));
+      wanted = highlights.filter((id) => id !== first && TERMINALS.includes(id));
       organiser.choose(
         TRAY.findIndex((item) => item.tool === tool && (item.ohms === undefined || item.ohms === ohms)),
       );

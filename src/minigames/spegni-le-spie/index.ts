@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 import { make } from '../shell/dom';
 import type { ShellFactory } from '../shell/types';
-import { count, createGame, HELP_AFTER, helpAt, press, touched, type Game } from './logic';
+import { count, createGame, HELP_AFTER, helpAt, nearest, press, touched, type Game } from './logic';
 import { createLightsScene } from './scene';
+import '../anelli-in-volo/sides.css';
 import './view.css';
 
 const STEPS: Readonly<Record<string, readonly [row: number, col: number]>> = {
@@ -19,7 +20,8 @@ const create: ShellFactory = (context) => {
   const game: Game = createGame(level, seed);
   const { rows, cols, moves: least } = game.level;
   const view = createLightsScene(context, game.level);
-  const counter = make('p', 'lo-count');
+  const counter = make('p', 'lo-count mg-aside');
+  host.classList.add('mg-sides');
   host.append(counter);
 
   let cursor = 0;
@@ -83,7 +85,17 @@ const create: ShellFactory = (context) => {
       -((event.clientY - box.top) / box.height) * 2 + 1,
     );
     ray.setFromCamera(pointer, view.camera);
-    return view.pick(ray);
+    const hit = view.pick(ray);
+    if (hit >= 0 || event.pointerType !== 'touch') return hit;
+    // Il dito è più largo del tasto: vale il più vicino, se non è oltre mezzo passo.
+    const pixels = Array.from({ length: rows * cols }, (_, at) => {
+      view.keyAt(at, spotAt).project(view.camera);
+      return [
+        box.left + ((spotAt.x + 1) / 2) * box.width,
+        box.top + ((1 - spotAt.y) / 2) * box.height,
+      ] as const;
+    });
+    return nearest(pixels, event.clientX, event.clientY);
   };
   const onDown = (event: PointerEvent) => {
     const at = under(event);

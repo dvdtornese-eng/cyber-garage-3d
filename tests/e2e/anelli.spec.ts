@@ -13,15 +13,17 @@ function onScreen(
   x: number,
   y: number,
   z: number,
+  [scale, lift]: readonly number[],
 ) {
   const length = Math.hypot(5.5, -0.45);
   const [fx, fy] = [5.5 / length, -0.45 / length];
   const [dx, dy] = [x + 1.9, y - 2.05];
   const ahead = dx * fx + dy * fy;
   const half = Math.tan((21 * Math.PI) / 180) * ahead;
+  // Il gioco può rimpicciolire e far scorrere la scena per non finire sotto le scritte.
   return [
-    box.x + (box.width / 2) * (1 + z / (half * (box.width / box.height))),
-    box.y + (box.height / 2) * (1 - (dy * fx - dx * fy) / half),
+    box.x + (box.width / 2) * (1 + (scale! * z) / (half * (box.width / box.height))),
+    box.y + (box.height / 2) * (1 - (scale! * (dy * fx - dx * fy)) / half + 2 * lift!),
   ] as const;
 }
 
@@ -79,7 +81,8 @@ test('anelli in volo: si apre dopo il drone montato, e indicando gli anelli col 
   const rings = ringsOf(0);
   let from = depth(0);
   for (const [index, ring] of rings.entries()) {
-    await page.mouse.move(...onScreen(box, from, ring.y, ring.z));
+    const shift = await page.locator('canvas').first().getAttribute('data-shift');
+    await page.mouse.move(...onScreen(box, from, ring.y, ring.z, (shift ?? '1 0').split(' ').map(Number)));
     if (index === 1) await page.screenshot({ path: info.outputPath('anelli.png') });
     if (index < rings.length - 1) await expect(state).toContainText(`Anello ${index + 2} di 5`);
     else await expect(page.locator('.mg-result')).toBeVisible();

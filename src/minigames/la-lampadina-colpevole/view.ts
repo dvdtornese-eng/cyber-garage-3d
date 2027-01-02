@@ -35,7 +35,10 @@ const ORANGE = '#ff9a2e';
 const WARM = new Color('#ff9d33').multiplyScalar(1.5);
 // Le sospette hanno il vetro quasi bianco e un alone freddo: spente si devono vedere bene contro il cielo.
 const SUSPECT = new Color('#7f9fd8').multiplyScalar(0.6);
-const PALE = new Color('#eef5ff').multiplyScalar(1.15);
+const PALE = new Color('#a9b6d6');
+// Le assolte senza corrente: vetro scuro e nessun alone, così non si confondono con le sospette.
+const CLEARED = new Color('#17181c');
+const NONE = new Color('#000000');
 
 function haloTexture() {
   return canvasTexture(64, 64, (paint) => {
@@ -135,6 +138,8 @@ export function createBulbView(
   const eye = new Mesh(new SphereGeometry(0.03, 10, 8), answer);
   eye.position.set(-0.055, 0.03, 0);
   clip.add(jaw, eye);
+  // La sonda si deve vedere anche su una fila lunga.
+  clip.scale.setScalar(2.5);
   clip.visible = false;
 
   const pegs = new InstancedMesh(
@@ -158,11 +163,12 @@ export function createBulbView(
 
   // 0 sospetta, 1 accesa perché già assolta.
   const state = new Int8Array(count).fill(-1);
-  const light = (index: number, next: 0 | 1): void => {
+  /** 0 sospetta, 1 accesa, 2 assolta ma spenta: in serie, oltre il guasto non arriva corrente. */
+  const light = (index: number, next: 0 | 1 | 2): void => {
     if (state[index] === next) return;
     state[index] = next;
-    bulbs.set(index, next === 1, next === 0 ? PALE : undefined);
-    halos.setColorAt(index, next === 1 ? WARM : SUSPECT);
+    bulbs.set(index, next === 1, next === 1 ? undefined : next === 2 ? CLEARED : PALE);
+    halos.setColorAt(index, next === 1 ? WARM : next === 2 ? NONE : SUSPECT);
     halos.instanceColor!.needsUpdate = true;
   };
   for (let i = 0; i < count; i++) light(i, 0);
@@ -202,12 +208,12 @@ export function createBulbView(
       }
       people.update();
 
-      // Si accende ciò che è già assolto, di qua e di là: spente restano le sospette. Trovata la colpevole
-      // si ripara e va tutto; sbagliando si vede fin dove arrivava davvero.
+      // Si accende ciò che riceve corrente: le assolte prima del guasto. Quelle assolte di là restano spente
+      // e si fanno scure. Trovata la colpevole si ripara e va tutto; sbagliando si vede fin dove arrivava.
       const want = ending === null ? run.low : ending ? count : run.broken;
       const last = run.probes[run.probes.length - 1];
       flow = reducedMotion ? want : Math.min(want, flow + FLOW * delta);
-      for (let i = 0; i < count; i++) light(i, i < flow || (ending === null && i > run.high) ? 1 : 0);
+      for (let i = 0; i < count; i++) light(i, i < flow ? 1 : ending === null && i > run.high ? 2 : 0);
 
       if (run.probes.length !== probed) {
         probed = run.probes.length;

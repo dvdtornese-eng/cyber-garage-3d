@@ -6,6 +6,7 @@ export default {
   'mg.basket.place': 'Area pausa',
   'mg.basket.record': 'Il tuo record: {n} di fila',
   'mg.basket.start': 'Tira indietro la pallina, mira con i puntini, lascia.',
+  'how.canestro-di-carta.1.touch': 'Appoggia il dito dove vuoi e tira indietro.',
   'mg.basket.start-wind': 'Il ventilatore soffia contro: tira un po’ più forte.',
   'mg.basket.aim': 'Dentro: {made}. Ne servono 3. Pallina {ball} di 6.',
   'mg.basket.in': 'Dentro! Sono {made}.',

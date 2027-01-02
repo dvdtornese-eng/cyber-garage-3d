@@ -10,6 +10,9 @@ const UP = new Set(['ArrowUp', 'KeyW']);
 const DOWN = new Set(['ArrowDown', 'KeyS']);
 /** Che frazione dell'altezza del riquadro porta le stecche da un capo all'altro. */
 const MOUSE_SPAN = 0.28;
+/** Entro tanti pixel il dito ha solo toccato. */
+const TAP = 8;
+const clamp = (slide: number) => Math.max(-1, Math.min(1, slide));
 
 /** Il risultato in parole: chi vince davanti. */
 export function resultOf(match: Match): { won: boolean; score: number; first: number; second: number } {
@@ -80,15 +83,39 @@ const create: ShellFactory = (context) => {
     },
     { signal },
   );
+  /** Il dito che muove le stecche, e da dove è partito. */
+  let finger: { id: number; y: number; slide: number; moved: boolean } | null = null;
   context.host.addEventListener(
     'pointermove',
     (event) => {
       const box = context.host.getBoundingClientRect();
-      input.slide = (event.clientY - box.top - box.height / 2) / (box.height * MOUSE_SPAN);
+      if (event.pointerType !== 'touch') {
+        input.slide = (event.clientY - box.top - box.height / 2) / (box.height * MOUSE_SPAN);
+        return;
+      }
+      // Col dito conta lo spostamento: le stecche non saltano dove ci si appoggia, e il tocco calcia soltanto.
+      if (finger?.id !== event.pointerId) return;
+      finger.moved ||= Math.abs(event.clientY - finger.y) > TAP;
+      if (finger.moved)
+        input.slide = clamp(finger.slide + (event.clientY - finger.y) / (box.height * MOUSE_SPAN));
     },
     { signal },
   );
-  context.host.addEventListener('pointerdown', () => (input.kick = true), { signal });
+  context.host.addEventListener(
+    'pointerdown',
+    (event) => {
+      input.kick = true;
+      // Un secondo dito calcia mentre il primo muove.
+      if (event.pointerType === 'touch' && !finger)
+        finger = { id: event.pointerId, y: event.clientY, slide: match.teams[0].slide, moved: false };
+    },
+    { signal },
+  );
+  const lift = (event: PointerEvent) => {
+    if (finger?.id === event.pointerId) finger = null;
+  };
+  context.host.addEventListener('pointerup', lift, { signal });
+  context.host.addEventListener('pointercancel', lift, { signal });
 
   function tell(happened: Happening): void {
     if (happened === 'kick') context.tone(190, 0.07);
@@ -97,6 +124,13 @@ const create: ShellFactory = (context) => {
     else if (happened === 'goal-mine' || happened === 'goal-theirs') {
       context.tone(happened === 'goal-mine' ? 520 : 260, 0.25);
       showScore();
+      // Un gol si festeggia per un secondo, in grande.
+      const cheer = make('p', happened === 'goal-mine' ? 'tf-goal' : 'tf-goal tf-goal-theirs');
+      cheer.setAttribute('aria-hidden', 'true');
+      cheer.textContent = context.t('mg.football.cheer');
+      cheer.addEventListener('animationend', () => cheer.remove());
+      context.host.querySelector('.tf-goal')?.remove();
+      context.host.append(cheer);
       context.hint(
         context.t(`mg.football.${happened}`, { mine: match.goals[0], theirs: match.goals[1], name }),
       );

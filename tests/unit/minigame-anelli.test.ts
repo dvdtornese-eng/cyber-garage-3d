@@ -105,10 +105,10 @@ describe('Anelli in volo', () => {
 
   it('senza andare avanti non si incontra nessun anello', () => {
     const flight = createFlight(0);
-    for (let i = 0; i < 300; i++) fly(flight, { z: 2, y: 3 }, 1 / 30, 0);
+    for (let i = 0; i < 300; i++) fly(flight, { z: 1.5, y: 3 }, 1 / 30, 0);
     expect(flight.s).toBe(0);
     expect(flight.next).toBe(0);
-    expect(flight.z).toBeCloseTo(2, 2);
+    expect(flight.z).toBeCloseTo(1.5, 2);
   });
 
   it('con «Più lento» il drone va avanti da solo, solo più piano', () => {

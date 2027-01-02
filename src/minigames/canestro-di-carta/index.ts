@@ -1,12 +1,15 @@
 // Canestro di carta: si trascina indietro e si lascia andare. Da tastiera: su e giù per l'angolo,
 // Spazio tenuto premuto per la forza.
 
+import { isTouch } from '../../explorer/touch';
 import type { ShellFactory } from '../shell/types';
 import { ANGLE, BALLS, NEEDED, advance, advice, createGame, isOver, launch, type Flight } from './logic';
 import { createScene } from './view';
 
 /** Che frazione dell'altezza del riquadro va trascinata per la forza massima. */
 const DRAG_SPAN = 0.4;
+/** Col dito la forza massima vuole almeno tanti pixel: su uno schermo basso si dosa meglio. */
+const FINGER_SPAN = 150;
 /** Secondi di Spazio per la forza massima. */
 const CHARGE = 1.5;
 const ANGLE_STEP = 2;
@@ -43,6 +46,7 @@ const create: ShellFactory = (context) => {
     drag = null;
     if (busy()) return;
     if (shot.force >= WEAKEST && launch(game, shot.angle, shot.force)) {
+      scene.thrown(shot);
       scene.aim(null);
       context.tone(240, 0.05);
     } else shot.force = 0;
@@ -84,7 +88,8 @@ const create: ShellFactory = (context) => {
       // Si tira all'indietro: a sinistra e in basso.
       const back = drag.x - event.clientX;
       const down = event.clientY - drag.y;
-      const span = context.host.clientHeight * DRAG_SPAN || 1;
+      const tall = context.host.clientHeight * DRAG_SPAN || 1;
+      const span = isTouch() ? Math.max(tall, FINGER_SPAN) : tall;
       shot.force = back <= 0 && down <= 0 ? 0 : clamp(Math.hypot(back, down) / span, 0, 1);
       if (shot.force > 0) shot.angle = clamp((Math.atan2(down, back) * 180) / Math.PI, ANGLE.min, ANGLE.max);
       aiming();

@@ -1,0 +1,13 @@
+/* Il pannello è nella scena: sopra restano solo i conti, in un angolo. */
+.gf-count {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.6rem;
+  margin: 0;
+  padding: 0.3rem 0.7rem;
+  border-radius: 8px;
+  background: rgb(12 16 6 / 0.9);
+  color: #b8ff3a;
+  font-family: var(--font-mono);
+  pointer-events: none;
+}

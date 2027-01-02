@@ -9,7 +9,8 @@ import { PRINTER } from '../../content/rooms/garage-printing';
 import { addRoom } from '../shell/room';
 import { createStage, keepWidth } from '../shell/stage';
 import type { ShellContext } from '../shell/types';
-import type { Drop, Game } from './logic';
+import { keepInView, onScreen } from './inview';
+import { LEVELS, REACH, type Drop, type Game } from './logic';
 
 /** Una larghezza del gioco, in metri; altezza di uno strato. */
 const UNIT = 0.5;
@@ -34,6 +35,46 @@ const SHAPES: readonly {
   { color: '#d8322a', sides: 32, profile: (k) => (k < 0.72 ? 0.85 : 0.85 * (1 - (k - 0.72) / 0.36)) },
 ];
 
+/** La camera al tavolo, dopo `placed` strati: l'inquadratura sale con il pezzo. */
+export function pose(camera: THREE.PerspectiveCamera, placed: number): void {
+  const height = placed * THICK;
+  camera.position.set(0.3, 1.5 + height * 0.4, 2.5);
+  camera.lookAt(0, 0.2 + height * 0.45, 0);
+}
+
+/** Dove arrivano strato e ugello agli estremi del carro, a ogni altezza del livello `at`, visti da `base`. */
+export function extremes(base: THREE.PerspectiveCamera, at: number): THREE.Vector3[] {
+  const camera = base.clone();
+  const shape = SHAPES[at]!;
+  const { layers } = LEVELS[at]!;
+  const radius = (shape.sides === 4 ? Math.SQRT1_2 : 0.54) * UNIT;
+  const seen: THREE.Vector3[] = [];
+  for (let placed = 0; placed < layers; placed++) {
+    pose(camera, placed);
+    const wide = radius * shape.profile(placed / Math.max(1, layers - 1));
+    const top = BASE + (placed + 1) * THICK;
+    const points: THREE.Vector3[] = [];
+    for (const [x, z] of [
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1],
+    ] as const) {
+      const cx = x * REACH * UNIT;
+      const cz = z * REACH * UNIT;
+      // L'ugello con il suo carrello.
+      points.push(new THREE.Vector3(cx, top + 0.19, cz));
+      for (let i = 0; i < 8; i++) {
+        const angle = (i * Math.PI) / 4;
+        for (const y of [top - THICK, top])
+          points.push(new THREE.Vector3(cx + Math.cos(angle) * wide, y, cz + Math.sin(angle) * wide));
+      }
+    }
+    seen.push(...onScreen(camera, points));
+  }
+  return seen;
+}
+
 export function createLayerScene(
   context: Pick<ShellContext, 'environment' | 'models' | 'quality' | 'reducedMotion'>,
   at: number,
@@ -41,8 +82,7 @@ export function createLayerScene(
 ) {
   const stage = createStage(context, true);
   const { scene, camera, mesh, standard, keep } = stage;
-  camera.position.set(0.8, 1.5, 2.45);
-  camera.lookAt(0, 0.2, 0);
+  pose(camera, 0);
   camera.near = 1.2;
   camera.updateProjectionMatrix();
   keepWidth(scene, camera, 1.35);
@@ -105,6 +145,13 @@ export function createLayerScene(
     material.color.offsetHSL(0, 0, -darker);
     return material;
   });
+  // Lo strato in volo è più chiaro della pila: si vede quanto è allineato.
+  const flying = filament.map((material) => {
+    const light = keep(material.clone());
+    light.emissive.copy(material.color);
+    light.emissiveIntensity = 0.3;
+    return light;
+  });
 
   /** Uno strato: il gruppo fa le larghezze, la forma dentro può girare. */
   const slab = () => {
@@ -166,19 +213,21 @@ export function createLayerScene(
   return {
     scene,
     camera,
+    /** Da chiamare quando il resto dell'inquadratura è a posto. Torna come si smette. */
+    keep: (canvas: HTMLElement, host: HTMLElement) =>
+      keepInView(scene, camera, canvas, host, (base) => extremes(base, at)),
     /** Lo strato in volo, sopra l'ultimo posato. */
     show(game: Game, offset: number): void {
-      // L'inquadratura sale con il pezzo.
-      const height = game.placed * THICK;
-      camera.position.y = 1.5 + height * 0.4;
-      camera.lookAt(0, 0.2 + height * 0.45, 0);
+      pose(camera, game.placed);
       const piece = stack[game.placed];
       head.visible = !!piece;
-      guide.visible = !!piece && game.calm;
+      // Nei primi due livelli la riga guida c'è sempre.
+      guide.visible = !!piece && (game.calm || at < 2);
       if (!piece) return;
       const x = game.x.center + (game.axis === 'x' ? offset : 0);
       const z = game.z.center + (game.axis === 'z' ? offset : 0);
       place(piece, game.placed, x, game.x.width, z, game.z.width);
+      piece.solid.material = flying[game.placed % 2]!;
       head.position.set(x * UNIT, BASE + (game.placed + 1) * THICK, z * UNIT);
       guide.rotation.y = game.axis === 'x' ? 0 : Math.PI / 2;
       guide.position.set(game.x.center * UNIT, BASE + 0.004, game.z.center * UNIT);
