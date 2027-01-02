@@ -71,3 +71,29 @@ body:has(.cg-bigmap:not([hidden])) :is(.walk, .fg-big) {
     flex: none;
   }
 }
+
+/* Schermo basso con la prova in corso: la stampa si stringe e la frase «adesso» resta intera. */
+@media (min-height: 421px) and (max-height: 600px) {
+  .mg-trying .fg > .fg-print {
+    width: 82%;
+  }
+}
+
+/* Telefono con la prova in corso: il cartello del passo sta su una riga, senza disegno dei tasti. */
+@media (max-height: 420px) {
+  .walk .mg-trying .mg-bar {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+  }
+  .walk .mg-trying .mg-bar .bf-trial {
+    flex: 1;
+    padding: 0.2rem 0.5rem;
+    font-size: 0.85rem;
+  }
+  .walk .mg-trying .mg-bar .bf-trial > :not(.bf-trial-text) {
+    display: none;
+  }
+  .walk .mg-trying .fg > .fg-print {
+    flex: 0 1 7rem;
+  }
+}

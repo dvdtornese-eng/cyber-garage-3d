@@ -4,9 +4,9 @@ import type { GameContext } from '../../src/contracts';
 type Handle = { cyberGarage: GameContext };
 
 // I giochi della piazza sul telefono in orizzontale, solo col dito. La prova guidata dice dove toccare.
-const { defaultBrowserType: _, ...phone } = devices['iPhone 13 landscape'];
+const { viewport, userAgent, isMobile, hasTouch } = devices['iPhone 13 landscape'];
 // Senza scheda grafica i tre pixel per punto del telefono vero rallenterebbero troppo.
-test.use({ ...phone, deviceScaleFactor: 1 });
+test.use({ viewport, userAgent, isMobile, hasTouch, deviceScaleFactor: 1 });
 
 async function trial(page: Page, id: string, discoveryId?: string) {
   await page.goto('/apps/cyber-garage-3d/?debug');
