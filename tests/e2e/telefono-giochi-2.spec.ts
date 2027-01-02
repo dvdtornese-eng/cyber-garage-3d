@@ -79,8 +79,11 @@ test('telefono: nel calcio balilla il dito muove le stecche e calcia', async ({ 
   await touch.move([120, 180], [120, 270]);
   await touch.up();
   await expect(page.locator('.bf-trial')).toContainText('(2/2)');
-  await touch.tap([700, 220]);
-  await expect(page.getByRole('button', { name: 'Ora si gioca' })).toBeVisible();
+  // Un tocco dato mentre la stecca sta ancora arrivando non calcia: si riprova.
+  await expect(async () => {
+    await touch.tap([700, 220]);
+    await expect(page.getByRole('button', { name: 'Ora si gioca' })).toBeVisible({ timeout: 5_000 });
+  }).toPass();
 });
 
 test('telefono: i cavi si spostano trascinando', async ({ page }) => {
