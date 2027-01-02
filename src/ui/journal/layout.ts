@@ -12,7 +12,7 @@ export interface Lot {
 
 export const MAP_SIZE = { width: 1200, height: 640 };
 
-export const LOTS: Readonly<Partial<Record<Subject, Lot>>> = {
+export const LOTS: Readonly<Record<Subject, Lot>> = {
   electronics: {
     slots: [
       [

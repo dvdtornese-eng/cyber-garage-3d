@@ -142,8 +142,6 @@ export function createJournal(game: GameContext): Journal {
     board.append(image, shade);
     for (const { subject, buildings, loose } of all) {
       const lot = LOTS[subject];
-      // Una materia senza quartiere disegnato non ha posto sulla mappa.
-      if (!lot) continue;
       const items = [...buildings.flatMap((building) => building.windows), ...loose];
       const unknown = items.every((item) => item.state === 'closed');
       if (unknown)

@@ -13,13 +13,6 @@ export const SUBJECTS = [
   'ideas',
   'workshop',
   'nature',
-  // Il piano di sotto.
-  'security',
-  'forensics',
-  'servers',
-  'radio',
-  'energy',
-  'virtual',
 ] as const;
 export type Subject = (typeof SUBJECTS)[number];
 

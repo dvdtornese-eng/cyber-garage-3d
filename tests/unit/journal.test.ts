@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '../../src/content';
 import { newMinigame } from '../../src/contracts/minigame';
-import { newSave, SUBJECTS, type ActivityProgress } from '../../src/contracts';
+import { newSave, type ActivityProgress } from '../../src/contracts';
 import { continueWith, diary, districts, favoursWon, opensAfter } from '../../src/ui/journal/model';
 
 const done = (lastAt: number | null): ActivityProgress => ({
@@ -25,7 +25,7 @@ describe('Libretto', () => {
       objectId: 'electronics-board',
     });
     const all = districts(save, content);
-    expect(all).toHaveLength(SUBJECTS.length);
+    expect(all).toHaveLength(8);
     expect(all.flatMap((district) => district.loose)).toEqual([]);
   });
 

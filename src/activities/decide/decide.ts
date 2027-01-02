@@ -1,7 +1,7 @@
 // Banco «Decidi»: si legge, si sceglie, si vede che cosa succede. Le regole stanno nella simulazione.
 
 import type { ExperienceInstance, GameContext, Id, SimAction, TextKey } from '../../contracts';
-import { currentRound, type DecideState } from '../../simulation/decide';
+import type { DecideState } from '../../simulation/decide';
 import { commands, createBench, row } from '../bench';
 import { group, make } from '../logic/dom';
 import { createGuide, type Guide } from '../logic/guide';
@@ -26,10 +26,8 @@ export function createDecide(body: HTMLElement, game: GameContext, activityId: I
       const { center, radius, direction } = scene.focus();
       bench.stage.frame(center, radius, direction);
     }
-    // A giri si vede solo quello di adesso.
-    const { readings, choices } = currentRound(state);
     // Sullo schermo, ciò che si è letto: senza il nome, che è già nella frase.
-    const screen = readings.map((item) =>
+    const screen = state.readings.map((item) =>
       state.seen.includes(item.id) ? t(item.valueKey) : `${t(item.nameKey)}: ${t('decide.unread')}`,
     );
     scene.set(state.mood, screen, state.seen);
@@ -43,7 +41,7 @@ export function createDecide(body: HTMLElement, game: GameContext, activityId: I
       parts.push(
         row(
           t('decide.readings'),
-          ...readings.map((item) =>
+          ...state.readings.map((item) =>
             command(t(item.nameKey), `read-${item.id}`, { type: 'read', id: item.id }),
           ),
         ),
@@ -52,7 +50,7 @@ export function createDecide(body: HTMLElement, game: GameContext, activityId: I
       parts.push(
         row(
           t('decide.choices'),
-          ...choices.map((item) => {
+          ...state.choices.map((item) => {
             const node = command(t(item.nameKey), `choose-${item.id}`, { type: 'choose', id: item.id });
             node.setAttribute('aria-pressed', String(state.chosen === item.id));
             return node;

@@ -37,15 +37,6 @@ export default {
   'leddrawer.learned.1': 'riconoscere il colore di un LED anche da spento.',
   'leddrawer.learned.2': 'trovare il più guardando la gamba lunga.',
 
-  'lock.max': 'Di più non ci stanno.',
-  'lock.min': 'Almeno tre rotelle.',
-
-  'copy.why.unblocked': 'Prima accendi il blocco: anche solo aprire può cambiare qualcosa.',
-  'copy.why.copied': 'La copia c’è già.',
-  'copy.why.nocopy': 'Prima fai la copia.',
-  'copy.why.noprints': 'Servono tutte e due le impronte.',
-  'copy.why.original': 'L’originale non si tocca: le prove si fanno sulla copia.',
-
   'decide.scene': 'Banco per decidere',
   'decide.keys': 'Leggi, poi scegli. Si fa anche con Tab e Invio.',
   'decide.readings': 'Leggi',
