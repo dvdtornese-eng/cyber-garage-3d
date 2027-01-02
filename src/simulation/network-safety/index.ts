@@ -50,11 +50,8 @@ export function strangers({ router }: Pick<NetState, 'router'>): number {
   return open + (router.password === 'factory' ? 1 : 0);
 }
 
-const secured = ({ router }: NetState) =>
-  router.password === 'strong' &&
-  router.protection === 'new' &&
-  router.updates === 'on' &&
-  router.guest === 'on';
+const keyed = ({ router }: NetState) => router.password === 'strong';
+const secured = (state: NetState) => keyed(state) && state.router.protection === 'new';
 
 function apply(state: NetState, action: SimAction): SimResult<NetState> {
   const no = (feedbackKey?: string): SimResult<NetState> => ({
@@ -121,6 +118,7 @@ const GOALS: Record<string, (state: NetState) => boolean> = {
   delivered: (s) => s.reached === NODES.length,
   looked: (s) => LINKS.every((link) => s.inspected.includes(link)),
   sealed: (s) => s.sealed,
+  keyed,
   secured,
   strong: (s) => s.password !== '' && STRENGTH[s.password] === 2 && s.second,
   spotted: (s) => CLUES.every((clue) => s.found.includes(clue)),

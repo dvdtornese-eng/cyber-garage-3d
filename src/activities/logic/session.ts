@@ -43,10 +43,12 @@ export function currentPosition(activity: ActivityDefinition, session: Session):
   );
 }
 
-/** Primo passo mai completato: oltre non si può saltare. */
+/** Primo passo mai completato: oltre non si può saltare. Un modulo finito resta finito anche se ha passi nuovi. */
 export function frontier(activity: ActivityDefinition, progress: ActivityProgress): number {
   const all = positions(activity);
-  const index = all.findIndex((p) => !(keyOf(p) in progress.completionMode));
+  const index = all.findIndex(
+    (p) => !(keyOf(p) in progress.completionMode) && !progress.completedModules.includes(p.module.id),
+  );
   return index < 0 ? all.length : index;
 }
 

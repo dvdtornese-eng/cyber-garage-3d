@@ -29,7 +29,7 @@ const fly = (command: string): SimAction => ({ type: 'fly', command });
 
 export default {
   id: 'drone-build',
-  version: 1,
+  version: 2,
   subject: 'drones',
   titleKey: 'drone.title',
   summaryKey: 'drone.summary',
@@ -37,6 +37,8 @@ export default {
   level: 'basic',
   minutes: 12,
   simulationId: 'drone-build',
+  // La prima riga della rotta è già scritta.
+  setup: { program: SOLUTION.slice(0, 1) },
   safetyKeys: ['drone.safety.props', 'drone.safety.field', 'drone.safety.battery'],
   modules: [
     module('parti', [
@@ -45,34 +47,28 @@ export default {
     ]),
     module('eliche', [step('monta', 'mounted', mounts, ['mount', 'unmount'])]),
     module('controlli', [
-      step(
-        'banco',
-        'bench',
-        [{ type: 'unmount' }, { type: 'check', item: 'frame' }, { type: 'check', item: 'cell' }],
-        ['unmount', 'check'],
-      ),
-      step(
-        'motori',
-        'motors',
-        [{ type: 'radio' }, { type: 'battery', on: true }, { type: 'motors' }],
-        ['radio', 'battery', 'motors'],
-      ),
-      step('rimonta', 'ready', [{ type: 'battery', on: false }, ...mounts], ['battery', 'mount', 'unmount']),
+      step('banco', 'stripped', [{ type: 'unmount' }], ['unmount']),
+      step('struttura', 'frame', [{ type: 'check', item: 'frame' }], ['check']),
+      step('cella', 'bench', [{ type: 'check', item: 'cell' }], ['check']),
+      step('motori', 'radio', [{ type: 'radio' }], ['radio']),
+      step('attacca', 'powered', [{ type: 'battery', on: true }], ['battery']),
+      step('prova', 'motors', [{ type: 'motors' }], ['motors']),
+      step('rimonta', 'unplugged', [{ type: 'battery', on: false }], ['battery']),
+      step('rimetti', 'ready', mounts, ['mount', 'unmount']),
     ]),
     module('comandi', [
-      step(
-        'decollo',
-        'airborne',
-        [{ type: 'field' }, { type: 'battery', on: true }, fly('up')],
-        ['field', 'battery', 'fly'],
-      ),
-      step('muovi', 'hopped', [fly('left'), fly('forward'), fly('down')], ['fly']),
+      step('decollo', 'field', [{ type: 'field' }], ['field']),
+      step('collega', 'powered', [{ type: 'battery', on: true }], ['battery']),
+      step('sali', 'airborne', [fly('up')], ['fly']),
+      step('muovi', 'turned', [fly('left')], ['fly']),
+      step('avanti', 'moved', [fly('forward')], ['fly']),
+      step('atterra', 'hopped', [fly('down')], ['fly']),
     ]),
     module('rotta', [
       step(
         'programma',
         'route',
-        [...SOLUTION.map((command) => ({ type: 'add', command })), { type: 'run' }],
+        [...SOLUTION.slice(1).map((command) => ({ type: 'add', command })), { type: 'run' }],
         ['add', 'remove', 'run'],
       ),
     ]),
