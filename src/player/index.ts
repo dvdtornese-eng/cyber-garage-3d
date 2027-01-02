@@ -326,6 +326,16 @@ const createPlayer: SystemFactory = (game) => {
     point.z = stood.z;
     stood = null;
   };
+  game.events.on('player:stand', standUp);
+  /** La spinta di un colpo: la camera trema un attimo e torna ferma. */
+  const jolt = { strength: 0, age: 0, x: 0, z: 1 };
+  game.events.on('camera:impulse', ({ strength, from }) => {
+    if (game.reducedMotion) return;
+    const dx = from ? camera.position.x - from[0] : 0;
+    const dz = from ? camera.position.z - from[2] : 1;
+    const length = Math.hypot(dx, dz) || 1;
+    Object.assign(jolt, { strength: Math.min(1, strength), age: 0, x: dx / length, z: dz / length });
+  });
   game.events.on('player:sit', ({ position, heading: facing, view }) => {
     if (!area) return;
     stood ??= { x: point.x, z: point.z };
@@ -597,6 +607,14 @@ const createPlayer: SystemFactory = (game) => {
     const backZ = dz * reach + sideZ;
     const kept = insideWalls(focus.x, focus.z, focus.x + backX, focus.z + backZ, walls);
     camera.position.set(focus.x + backX * kept, y + nearby.lift, focus.z + backZ * kept);
+    if (jolt.strength > 0.002) {
+      jolt.age += delta;
+      jolt.strength *= Math.exp(-9 * delta);
+      const push = Math.cos(jolt.age * 38) * jolt.strength * 0.07;
+      camera.position.x += jolt.x * push;
+      camera.position.y += push * 0.5;
+      camera.position.z += jolt.z * push;
+    }
     // Guardare un poco sopra la testa lascia il giocatore in basso e mostra cosa c'è davanti.
     const ahead = y + Math.min(0.2, reach * 0.05) - nearby.drop;
     const onX = focus.x + sideX - dx * nearby.push;
