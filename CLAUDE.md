@@ -10,7 +10,8 @@ Gioco 3D educativo per computer: campus esplorabile, oggetti da smontare, attivi
 
 ## Regole di prodotto
 
-- Solo computer: mouse e tastiera. Niente lavoro su touch.
+- Computer (mouse e tastiera) e telefono dal browser (tocco): ciò che si fa con l'uno si fa anche con l'altro.
+  Sul tocco il documento ha `data-input="touch"`; i comandi del corpo stanno in `src/player/touch.ts`.
 - Gratis: niente account, pubblicità, tracciamento, server o AI durante il gioco.
 - Nessuna richiesta fuori dalla cartella del gioco, nessun WebAssembly, nessuno script nell'HTML.
 - Parole dell'interfaccia: mappa, moduli, sfide, attività, casi, favori (chiesti dalle persone), giochi (arcade nascosti). Mai «missioni».
