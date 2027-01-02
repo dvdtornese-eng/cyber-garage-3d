@@ -40,13 +40,16 @@ export default {
   colliders: [VAULT, LOCK_BENCH, NET_TABLE, DESK, PADLOCKS, CABINET].map(box),
   interactables: [
     {
-      // La parete dei lucchetti: il favore di Vera, che compare quando lo chiede.
+      // La parete dei lucchetti: per ora il favore di Vera. Quando entra il portachiavi l'etichetta si vede sempre.
       id: 'padlock-wall',
       labelKey: 'station.padlock-wall',
       position: [-1.4, 0, 2.85],
       radius: 2,
       availability: 'ready',
-      requires: [{ kind: 'favour-offered', favourId: 'il-lucchetto-di-nessuno' }],
+      requires: [
+        { kind: 'favour-offered', favourId: 'il-lucchetto-di-nessuno' },
+        { kind: 'not', condition: { kind: 'activity-completed', activityId: 'il-lucchetto-di-nessuno' } },
+      ],
       actions: [
         { labelKey: 'station.padlock-wall.open', kind: 'activity', activityId: 'il-lucchetto-di-nessuno' },
       ],

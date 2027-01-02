@@ -45,7 +45,10 @@ export default {
       position: [-1.4, 0, 2.55],
       radius: 2,
       availability: 'ready',
-      requires: [{ kind: 'favour-offered', favourId: 'il-cassetto-sbagliato' }],
+      requires: [
+        { kind: 'favour-offered', favourId: 'il-cassetto-sbagliato' },
+        { kind: 'not', condition: { kind: 'activity-completed', activityId: 'il-cassetto-sbagliato' } },
+      ],
       actions: [
         { labelKey: 'station.card-drawers.open', kind: 'activity', activityId: 'il-cassetto-sbagliato' },
       ],
