@@ -15,6 +15,7 @@ import {
   type Packet,
 } from './logic';
 import { createKnockScene } from './scene';
+import '../anelli-in-volo/sides.css';
 import './view.css';
 
 /** Secondi: arrivo, uscita, errore da leggere, avviso di metà partita. */
@@ -56,6 +57,7 @@ const create: ShellFactory = (context) => {
   const keys = make('div', 'kn-keys');
   keys.append(out, errors, into);
   host.append(card, tag, keys);
+  host.classList.add('mg-sides');
 
   let phase: Phase = 'arrive';
   let time = 0;

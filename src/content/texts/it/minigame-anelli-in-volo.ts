@@ -4,13 +4,15 @@ export default {
   'mg-rings.place': 'La gabbia di volo, ai Droni',
   'mg-rings.record': 'Record: {n} anelli di fila',
 
-  'mg-rings.how': 'Indica il punto col mouse, oppure frecce. Il drone continua: frena prima.',
+  'mg-rings.how': 'Indica il punto col mouse, oppure frecce. Fermati un po’ prima: il drone scivola.',
   'mg-rings.how.calm': 'Il drone va più piano. Indica il punto col mouse, oppure frecce.',
+  'mg-rings.how.touch': 'Tocca dove vuoi che vada. Fermati un po’ prima: il drone scivola.',
+  'mg-rings.how.calm.touch': 'Il drone va più piano. Tocca o trascina dove vuoi che vada.',
   'mg-rings.count': 'Anello {ring} di {rings} · mancati {misses} su {allowed}',
 
   'mg-rings.line': '{n} anelli su {rings}. Gino prende appunti.',
   'mg-rings.line.clean': '{rings} anelli di fila. Gino chiede se dai lezioni.',
-  'mg-rings.lost.fast': 'Sei arrivato largo al {ordinal}: comincia a frenare un anello prima.',
+  'mg-rings.lost.fast': 'Sei arrivato largo al {ordinal}: fermati un po’ prima, già dall’anello precedente.',
   'mg-rings.lost.late': 'Al {ordinal} non ci sei arrivato: muovi il punto appena passi quello prima.',
   'mg-rings.nth.1': 'primo',
   'mg-rings.nth.2': 'secondo',

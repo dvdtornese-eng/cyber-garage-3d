@@ -95,3 +95,22 @@ export function helpAt(game: Game): number {
   const presses = solve(game.level, game.lit);
   return presses > 0 ? 31 - Math.clz32(presses & -presses) : -1;
 }
+
+/**
+ * Il tasto più vicino a un dito, fra i centri sullo schermo (fila dopo fila): vale fino a poco più di mezzo
+ * passo, misurato fra i primi due. Altrove -1.
+ */
+export function nearest(centres: readonly (readonly [x: number, y: number])[], x: number, y: number): number {
+  const [first, second] = centres;
+  if (!first || !second) return -1;
+  let best = -1;
+  let distance = Math.hypot(second[0] - first[0], second[1] - first[1]) * 0.6;
+  centres.forEach(([cx, cy], at) => {
+    const away = Math.hypot(cx - x, cy - y);
+    if (away <= distance) {
+      best = at;
+      distance = away;
+    }
+  });
+  return best;
+}

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createKit, type Kit } from '../../explorer/kit';
 import { grayTexture } from '../../explorer/textures';
+import { isTouch } from '../../explorer/touch';
 import { terminalPoint, TOP } from './layout';
 import { createCoil, createLed, createResistor, WIRE_COLORS } from './pieces';
 import { fuse, groundShadow, hitBox, printTexture } from './surfaces';
@@ -71,7 +72,8 @@ function cards(entries: readonly TrayEntry[], z: number): THREE.Mesh<THREE.Buffe
       paint.lineWidth = scale * 0.014;
       paint.strokeRect(i * w + scale * 0.025, scale * 0.025, w - scale * 0.05, h - scale * 0.05);
       paint.fillStyle = '#14100a';
-      paint.font = `800 ${scale * 0.26}px system-ui, sans-serif`;
+      // Col dito il cartellino è piccolo: la scritta più grande.
+      paint.font = `800 ${scale * (isTouch() ? 0.32 : 0.26)}px system-ui, sans-serif`;
       paint.fillText(entry.label, (i + 0.5) * w, h / 2 + scale * 0.008, w * 0.92);
     });
   });

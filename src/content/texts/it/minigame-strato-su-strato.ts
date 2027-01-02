@@ -5,6 +5,9 @@ export default {
   'mg-layers.record': '{n} allineati di fila',
   'mg-layers.count': 'Strato {n} di {total} · allineati di fila: {streak}',
   'mg-layers.wait': 'Premi Spazio o il mouse per posare lo strato.',
+  'mg-layers.wait.touch': 'Tocca lo schermo per posare lo strato.',
+  'how.strato-su-strato.2.touch': 'Tocca quando è sopra l’altro.',
+  'how.strato-su-strato.now.touch': 'Tocca quando è sopra l’altro.',
   'mg-layers.perfect': 'Allineato.',
   'mg-layers.cut': 'Ciò che sporgeva è caduto. Resta il {pct} per cento della larghezza.',
   'mg-layers.turn': 'Il pezzo ha girato: ora il carro va avanti e indietro.',
@@ -18,5 +21,6 @@ export default {
   'mg-layers.line': '{thing}, dal primo strato alla punta. Neanche un filo fuori posto.',
   'mg-layers.line.cut': '{thing}. Quello che è caduto sul piatto non lo conta nessuno.',
   'mg-layers.lose.late': 'Hai fermato quasi sempre un attimo dopo: premi un poco prima.',
+  'mg-layers.lose.late.touch': 'Hai fermato quasi sempre un attimo dopo: tocca un poco prima.',
   'mg-layers.lose.early': 'Hai fermato quasi sempre un attimo prima: aspetta che sia sopra.',
 };

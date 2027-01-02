@@ -1,6 +1,14 @@
 // Il drone: comandi del banco e del campo di volo, scena e pannello guidato. Le regole stanno nella simulazione.
 
-import type { ExperienceInstance, GameContext, Id, ModelScope, SimAction, TextKey } from '../../contracts';
+import {
+  demoActions,
+  type ExperienceInstance,
+  type GameContext,
+  type Id,
+  type ModelScope,
+  type SimAction,
+  type TextKey,
+} from '../../contracts';
 import {
   COMMANDS,
   CORNERS,
@@ -10,10 +18,12 @@ import {
   type DroneState,
   type Spin,
 } from '../../simulation/drone-build';
-import { commands, createBench, program, row } from '../bench';
+import { isTouch, touchKey } from '../../explorer/touch';
+import { commands, compactScreen, createBench, program, row } from '../bench';
 import { button, group, make } from '../logic/dom';
 import { createGuide, type Guide } from '../logic/guide';
 import { createDroneScene, type Mode } from './scene';
+import './drone.css';
 
 export function actionTargets(action: SimAction): string[] {
   switch (action.type) {
@@ -48,8 +58,11 @@ export async function createDrone(
   models: ModelScope,
 ): Promise<ExperienceInstance> {
   const [drone, person] = await Promise.all([models.load('object-drone'), models.load('npc-tullio')]);
-  const t = (key: TextKey) => game.text(key);
+  const t = (key: TextKey) => game.text(touchKey(game, key));
   const bench = createBench(body, game, 'drone.scene');
+  bench.view.parentElement!.classList.add('bench-drone');
+  /** Sul telefono di traverso la scena è bassa: si guarda più da vicino. */
+  const low = compactScreen();
   const scene = createDroneScene(
     game.quality.level === 'low' ? 'low' : 'high',
     drone,
@@ -71,7 +84,12 @@ export async function createDrone(
   function draw(state: DroneState, highlights: readonly string[]): void {
     const types = offered();
     const moduleId = guide.step() ? currentModule : undefined;
-    const mode: Mode = types.some((type) => ['field', 'fly', 'add'].includes(type)) ? 'field' : 'bench';
+    // La batteria si collega al banco oppure, controllato il campo, sul tappeto di volo.
+    const mode: Mode =
+      types.some((type) => ['field', 'fly', 'add'].includes(type)) ||
+      (types.includes('battery') && state.field)
+        ? 'field'
+        : 'bench';
     const open = types.includes('touch');
     const key = `${mode}/${open}`;
     const command = commands(act, highlights);
@@ -110,7 +128,9 @@ export async function createDrone(
       parts.push(off);
     }
     if (types.includes('check'))
-      for (const item of ['frame', 'cell'] as const) {
+      // Un controllo per volta: quello che il passo chiede.
+      for (const action of demoActions(guide.step()?.demo ?? [])) {
+        const item = action.item as 'frame' | 'cell';
         const node = command(t(`drone.check.${item}.do`), `check-${item}`, { type: 'check', item });
         node.setAttribute('aria-pressed', String(state[item]));
         parts.push(node);
@@ -161,7 +181,8 @@ export async function createDrone(
       );
     }
     bench.show(...parts);
-    help.hidden = !types.includes('fly');
+    // Col dito i tasti non ci sono.
+    help.hidden = isTouch() || !types.includes('fly');
     bench.view.dataset.mode = mode;
     bench.view.setAttribute(
       'aria-label',
@@ -179,7 +200,9 @@ export async function createDrone(
     if (key !== framed) {
       framed = key;
       const { center, radius, direction } = scene.focus(mode, open);
-      bench.stage.frame(center, radius, direction);
+      // Più lontano con i pezzi separati e sul campo, che toccano i bordi.
+      const near = mode === 'field' ? 0.85 : open ? 0.9 : 0.75;
+      bench.stage.frame(center, low ? radius * near : radius, direction);
     }
   }
 
