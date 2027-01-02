@@ -1,6 +1,7 @@
 export default {
   'ui.hud.label': 'Informazioni sul gioco',
   'ui.keys': 'Frecce o WASD: cammina · Maiusc: corri · Spazio: salta · C: accovacciati',
+  'ui.keys.touch': 'Levetta: cammina · Dito sulla scena: guarda',
   'ui.prompt.hint': 'Premi E per interagire',
   'ui.prompt.again': 'Premi E per guardare ancora',
   'ui.prompt.play': 'Premi E per giocare',
