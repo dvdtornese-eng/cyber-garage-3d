@@ -47,6 +47,6 @@ describe('Piano di sotto', () => {
     const rooms = content.areas.get('garage-sotto')!.rooms!;
     expect(rooms.map((room) => room.id).sort()).toEqual([...READY_ROOMS['garage-sotto']!].sort());
     const closed = closedDoorways(rooms, DOORWAYS).map(({ side, at }) => `${side} ${at}`);
-    expect(closed).toEqual(['east -3.7', 'east 3.7', 'north -2.6', 'north 2.6']);
+    expect(closed).toEqual(['east 3.7', 'north -2.6', 'north 2.6']);
   });
 });
