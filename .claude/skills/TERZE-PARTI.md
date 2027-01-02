@@ -42,3 +42,9 @@ Ogni cartella porta in cima a `SKILL.md` la riga «Cyber Garage» con ciò che c
 
 Solo se nessuna copre già il caso. Leggere ogni script, controllare licenza e commit, togliere ciò che scarica o invia dati,
 aggiungere la riga qui, provarla.
+
+## Codice nel gioco
+
+| Pezzo | Origine | Commit | Licenza | Che cosa è cambiato |
+| --- | --- | --- | --- | --- |
+| `src/voce/babble/engine.js` (voci inventate) | [wrongfloor-dev/babble-engine](https://github.com/wrongfloor-dev/babble-engine), versione 1.5.1 | `4a1458d` | MIT (`src/voce/babble/LICENSE`) | Codice invariato; si aggiungono l'intestazione con origine e commit, il blocco per ESLint e la formattazione di Prettier (solo layout). Si usano gli stili `sim`, `droid` e `bark`. |

@@ -277,7 +277,7 @@ describe('sistema audio', () => {
   it('abbassa musica e ambiente mentre qualcuno parla', async () => {
     const t = setup();
     await t.gesture();
-    const [music, , ambience, duckMusic, duckAmbience] = t.gains;
+    const [music, , ambience, , duckMusic, duckAmbience] = t.gains;
     const levels = () => [duckMusic!.gain.value, duckAmbience!.gain.value];
     await t.emit('dialogue:line', { npcId: 'x', dialogueId: 'x', nodeId: 'x' });
     expect(levels()).toEqual([DUCK.music, DUCK.ambience]);
@@ -320,7 +320,7 @@ describe('sistema audio', () => {
     t.save.minigames['radio-tuner'] = { ...newMinigame(), reached: 1 };
     await t.emit('experience:closed', {} as GameEvents['experience:closed']);
     expect(t.bed('ambience-radio')).toBeDefined();
-    const duckMusic = t.gains[3]!;
+    const duckMusic = t.gains[4]!;
     const near = duckMusic.gain.value;
     expect(near).toBeCloseTo(0.25);
     t.player.position = [6, 0, 30];
