@@ -80,6 +80,8 @@ export interface JetsView {
   readonly scene: Scene;
   readonly camera: PerspectiveCamera;
   readonly contact: number;
+  /** Ciò che non deve mai uscire dallo schermo. */
+  readonly subject: readonly Vector3[];
   draw(state: JetsState): void;
   /** Per la prova guidata: la goccia in volo (`drop`), altrimenti l'anello dove arriva. */
   spot(drop: boolean): Vector3;
@@ -275,6 +277,13 @@ export function createJetsView(
     scene,
     camera,
     contact: 0.5,
+    subject: [
+      ...rings.flatMap(({ mesh }) => {
+        const { y } = mesh.position;
+        return [new Vector3(fx - 0.6, y + 0.6, fz), new Vector3(fx + 0.6, y - 0.6, fz)];
+      }),
+      ...lamps.map((_, i) => nozzleAt(ANGLES[i]!, 2.62, 0.6).add(stage.position)),
+    ],
     spot(drop) {
       const head = heads[0]!.mesh;
       return pointer.copy(drop && head.visible ? head.position : rings[0]!.mesh.position).add(stage.position);

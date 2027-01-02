@@ -56,3 +56,18 @@
 body:has(.cg-bigmap:not([hidden])) :is(.walk, .fg-big) {
   visibility: hidden;
 }
+/* Telefono in orizzontale: stampa e tasto affiancati, così il tasto resta in vista. */
+@media (max-height: 420px) {
+  .fg {
+    flex-direction: row;
+    gap: 0.5rem;
+  }
+  .fg > .fg-print {
+    flex: 1;
+    min-width: 0;
+    padding: 0.25rem 0.25rem 0.5rem;
+  }
+  .fg > .cg-btn {
+    flex: none;
+  }
+}

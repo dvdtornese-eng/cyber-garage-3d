@@ -12,3 +12,10 @@
 .lm-goal[hidden] {
   display: none;
 }
+/* Telefono in orizzontale: lo schermo è basso, le targhette si stringono. */
+@media (max-height: 420px) {
+  .lm-goal {
+    padding: 0.05rem 0.4rem;
+    font-size: 0.75rem;
+  }
+}

@@ -61,6 +61,8 @@ export interface BulbView {
   readonly camera: PerspectiveCamera;
   readonly contact: number;
   /** La lampadina più vicina al punto dello schermo (da -1 a 1), o -1 se si è lontani dalla fila. */
+  /** Ciò che non deve mai uscire dallo schermo. */
+  readonly subject: readonly Vector3[];
   pick(x: number, y: number): number;
   /** Il posto di una lampadina: per la prova guidata. */
   at(index: number): Vector3;
@@ -182,6 +184,10 @@ export function createBulbView(
     scene,
     camera,
     contact: 0.3,
+    subject: bulbs.points.flatMap((point) => [
+      point.clone().setY(point.y + 0.2),
+      point.clone().setY(point.y - 0.2),
+    ]),
     at: (index) => bulbs.points[index]!,
     pick(x, y) {
       let best = -1;

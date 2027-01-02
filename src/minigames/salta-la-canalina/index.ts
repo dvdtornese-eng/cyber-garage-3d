@@ -35,7 +35,10 @@ const create: ShellFactory = (context: ShellContext) => {
   const hud = make('div', 'sc-hud');
   if (!run.retry) hud.append(trips);
   host.append(hud);
-  context.hint(t(from > 0 ? 'mg-drain.half' : 'mg-drain.help'));
+  /** Col dito le istruzioni non parlano di tasti. */
+  const finger = matchMedia('(pointer: coarse)').matches;
+  const how = finger ? 'mg-drain.touch' : 'mg-drain.help';
+  context.hint(t(from > 0 ? 'mg-drain.half' : how));
 
   let rest = 0;
   let over = false;
@@ -87,6 +90,9 @@ const create: ShellFactory = (context: ShellContext) => {
   host.addEventListener('pointercancel', up);
   host.addEventListener('keydown', keyDown);
   host.addEventListener('keyup', keyUp);
+  // Col dito tenuto giù il telefono non deve aprire il suo menu.
+  const menu = (event: Event) => event.preventDefault();
+  host.addEventListener('contextmenu', menu);
   show(0);
 
   return {
@@ -108,7 +114,7 @@ const create: ShellFactory = (context: ShellContext) => {
         context.hint(t('mg-drain.pause'));
         quiet = 0;
       }
-      if (quiet > 0 && (quiet -= delta) <= 0) context.hint(t('mg-drain.help'));
+      if (quiet > 0 && (quiet -= delta) <= 0) context.hint(t(how));
       show(delta);
       if (!state.sitting && !state.arrived) return;
       rest += delta;
@@ -127,6 +133,7 @@ const create: ShellFactory = (context: ShellContext) => {
       host.removeEventListener('pointercancel', up);
       host.removeEventListener('keydown', keyDown);
       host.removeEventListener('keyup', keyUp);
+      host.removeEventListener('contextmenu', menu);
       view.dispose();
     },
   };

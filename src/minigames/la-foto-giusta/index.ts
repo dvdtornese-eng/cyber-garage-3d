@@ -6,7 +6,9 @@ import { aligned, eyes, judge, LEVELS, warmth, type Verdict } from './logic';
 
 const create: ShellFactory = ({ level, calm, host, walker, t, hint, sound, tone, finish }) => {
   const shot = LEVELS[level]!;
-  const how = t('mg-photo.how');
+  /** Col dito le istruzioni non parlano di tasti. */
+  const finger = matchMedia('(pointer: coarse)').matches;
+  const how = t(finger ? 'mg-photo.touch' : 'mg-photo.how');
   let tries = 0;
   let over = false;
   /** La direzione giusta, già detta (solo «Senza fretta»). */
@@ -24,7 +26,7 @@ const create: ShellFactory = ({ level, calm, host, walker, t, hint, sound, tone,
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'cg-btn cg-btn-primary';
-  button.textContent = t('mg-photo.here');
+  button.textContent = t(finger ? 'mg-photo.here.touch' : 'mg-photo.here');
   box.append(print, button);
   host.append(box);
   hint(how);

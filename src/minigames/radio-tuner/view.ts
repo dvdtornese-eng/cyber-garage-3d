@@ -121,6 +121,8 @@ export interface RadioView {
   /** Centro della manopola in punti della finestra: per girarla col mouse. */
   /** La manopola o lo schermo tondo, nella scena: per la prova guidata. */
   at(part: 'knob' | 'scope'): Vector3;
+  /** Ciò che non deve mai uscire dallo schermo. */
+  readonly subject: readonly Vector3[];
   knob(): { x: number; y: number };
   draw(level: RadioLevel, state: RadioState, relaxed: boolean, tuned: boolean): void;
   dispose(): void;
@@ -369,6 +371,7 @@ export function createRadioView(screenCanvas: HTMLCanvasElement, reflections: Te
     scene,
     camera,
     contact: 0.25,
+    subject: [-1.3, 1.3].flatMap((x) => [-0.8, 0.75].map((y) => new Vector3(x, y, 0.38))),
     at: (part) => (part === 'knob' ? KNOB : SCOPE),
     knob() {
       camera.updateMatrixWorld();

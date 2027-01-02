@@ -3,6 +3,7 @@
 
 import './line.css';
 import { make } from '../shell/dom';
+import { keepInView } from '../../world/campus/stage';
 import type { ShellContext, ShellFactory } from '../shell/types';
 import type { Point } from './figures';
 import { canStart, clean, hand, lift, move, SMUDGES, startRun, steer, STEP, touch, worst } from './logic';
@@ -37,7 +38,9 @@ const create: ShellFactory = (context: ShellContext) => {
   // Un contatore solo, e solo dove le sbavature contano.
   if (!run.forgiving) hud.append(blots);
   host.append(hud);
-  context.hint(t('mg-filo.help'));
+  /** Col dito le istruzioni non parlano di tasti. */
+  const finger = matchMedia('(pointer: coarse)').matches;
+  context.hint(t(finger ? 'mg-filo.touch' : 'mg-filo.help'));
 
   function words(): void {
     blots.textContent = t('mg-filo.smudges', { n: Math.min(SMUDGES, run.smudges.length), of: SMUDGES });
@@ -119,6 +122,9 @@ const create: ShellFactory = (context: ShellContext) => {
   window.addEventListener('pointercancel', up);
   host.addEventListener('keydown', keyDown);
   host.addEventListener('keyup', keyUp);
+  // Col dito tenuto giù il telefono non deve aprire il suo menu.
+  const menu = (event: Event) => event.preventDefault();
+  host.addEventListener('contextmenu', menu);
   words();
   view.draw(run, show, 0);
 
@@ -154,6 +160,7 @@ const create: ShellFactory = (context: ShellContext) => {
       return view.at(run.wire[Math.min(run.wire.length - 1, ahead)]!);
     },
     update(delta: number) {
+      keepInView(view.camera, context.canvas, host, view.subject, hud);
       if (show.down && byKeys && run.state === 'playing') advance(delta);
       view.draw(run, show, delta);
       if (over || run.state === 'playing') return;
@@ -172,6 +179,7 @@ const create: ShellFactory = (context: ShellContext) => {
       window.removeEventListener('pointercancel', up);
       host.removeEventListener('keydown', keyDown);
       host.removeEventListener('keyup', keyUp);
+      host.removeEventListener('contextmenu', menu);
       view.dispose();
     },
   };
