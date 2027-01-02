@@ -49,7 +49,7 @@ const createHangar: RoomFactory = async (tools) => {
   );
   wave.position.set(0.6, 1.98, -7.985);
 
-  const { objects, rim, trim, glass } = await bakedRoom(
+  const { objects, rim, trim, glass, pieces } = await bakedRoom(
     tools,
     {
       model: 'room-hangar',
@@ -94,6 +94,7 @@ const createHangar: RoomFactory = async (tools) => {
     rim,
     trim,
     glass,
+    pieces,
     // Illuminano solo i personaggi: dove stanno le lampade vere della stanza.
     lights: [
       { color: '#f1f5ff', intensity: 9, distance: 9, at: [2, 3, -3.4] },

@@ -54,7 +54,7 @@ function rotors(): Mesh {
 
 const createDrones: RoomFactory = async (tools) => {
   const monitors = screens();
-  const { objects, rim, trim, glass, moving } = await bakedRoom(
+  const { objects, rim, trim, glass, pieces, moving } = await bakedRoom(
     tools,
     {
       model: 'room-drones',
@@ -94,6 +94,7 @@ const createDrones: RoomFactory = async (tools) => {
     objects: [...objects, monitors, drone, bench],
     rim,
     glass,
+    pieces,
     facade: 'back',
     trim(view) {
       trim(view);
