@@ -91,6 +91,11 @@ export const HOWTO: Readonly<Record<Id, HowTo>> = {
     keys: [['clic'], ['1', '2', '3', '4']],
     news: [2, 3, 4, 5, 6],
   },
+  'somma-le-onde': {
+    steps: ['drag', 'watch'],
+    keys: [['trascina'], ['←', '→'], ['↑', '↓']],
+    news: [2, 3, 4, 5, 6],
+  },
   'spegni-le-spie': { steps: ['click', 'click'], keys: [['clic'], ['←', '↑', '→', '↓'], ['Spazio']] },
   'strato-su-strato': { steps: ['watch', 'space'], keys: [['Spazio'], ['clic']], news: [2, 3, 4, 5, 6] },
   'table-football': { steps: ['move', 'click'], keys: [['mouse'], ['↑', '↓'], ['clic', 'Spazio']] },
