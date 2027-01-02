@@ -228,12 +228,36 @@ const createPlayer: SystemFactory = (game) => {
   /** Il gesto chiesto, subito o, se il corpo non c'è ancora, con la mano già arrivata. */
   let acted = false;
   let chose = false;
+  /** Da che parte girarsi per il gesto chiesto, stando fermi. */
+  let turnTo: number | null = null;
   game.events.on('player:act', (request) => {
     acted = true;
+    if (request.at) {
+      const dx = request.at[0] - feet[0];
+      const dz = request.at[2] - feet[2];
+      if (Math.hypot(dx, dz) > 0.1) turnTo = Math.atan2(dx, dz);
+    }
     if (avatar && area) avatar.act(request);
     else request.contact?.();
   });
   game.events.on('player:rest', () => avatar?.rest());
+  // Riuscita o no, il corpo lo dice: subito se si gioca a piedi, altrimenti appena la finestra si chiude.
+  let mood: 'cheer' | 'surprised' | null = null;
+  const react = () => {
+    if (mood && game.mode === 'world') {
+      avatar?.act({ act: mood });
+      mood = null;
+    }
+  };
+  game.events.on('minigame:finished', ({ won }) => {
+    mood = won ? 'cheer' : 'surprised';
+    react();
+  });
+  game.events.on('activity:completed', () => {
+    mood = 'cheer';
+    react();
+  });
+  game.events.on('experience:closed', react);
   game.events.on('player:hold', ({ item }) => avatar?.hold(item as Object3D | null));
   // Ogni «Usa» si vede: se nessuno chiede un gesto suo, la mano va avanti; a chi si incontra si fa un cenno.
   let greet = false;
@@ -831,6 +855,8 @@ const createPlayer: SystemFactory = (game) => {
 
       if (route) heading += angleDiff(mover.heading, heading) * damp(12, delta);
       if (length > 0) heading += angleDiff(Math.atan2(wx, wz), heading) * damp(12, delta);
+      if (length > 0 || route) turnTo = null;
+      else if (turnTo !== null) heading += angleDiff(turnTo, heading) * damp(12, delta);
       blend += ((moving ? 1 : 0) - blend) * damp(10, delta);
 
       sinceDrag = drag === null ? sinceDrag + delta : 0;
