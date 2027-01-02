@@ -40,5 +40,5 @@ export default {
     { kind: 'circle' as const, center: [FLYWHEEL.x, FLYWHEEL.z] as const, radius: FLYWHEEL.radius },
   ],
   interactables: [],
-  npcIds: [],
+  npcIds: ['nives-energia'],
 } satisfies RoomDefinition;

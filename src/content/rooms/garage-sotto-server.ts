@@ -37,5 +37,5 @@ export default {
   doors: [{ to: 'nodo', side: 'south', at: 2.3, width: 2.2 }],
   colliders: [...[ROW_WEST, ROW_EAST, CABLES, GRANNY, DESK].map(box)],
   interactables: [],
-  npcIds: [],
+  npcIds: ['irene'],
 } satisfies RoomDefinition;

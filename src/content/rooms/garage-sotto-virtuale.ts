@@ -37,5 +37,5 @@ export default {
     { kind: 'circle' as const, center: [RING.x, RING.z] as const, radius: RING.radius },
   ],
   interactables: [],
-  npcIds: [],
+  npcIds: ['amal-virtuale'],
 } satisfies RoomDefinition;

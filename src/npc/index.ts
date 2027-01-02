@@ -40,6 +40,7 @@ import { allowForPoses } from '../animation/pose-bounds';
 import { figureRanges, type Range } from '../rendering/coarse';
 import { POSTS as CAMPUS_POSTS } from '../content/npcs/campus';
 import { POSTS as GARAGE_POSTS, STYLES } from '../content/npcs/garage';
+import { POSTS as GUIDE_POSTS } from '../content/npcs/guide';
 import { CARRIES, POSTS as SOTTO_POSTS } from '../content/npcs/sotto';
 import { SEATS } from '../content/rooms/garage-break';
 import { CLEARANCE, createNavigator, type Navigator } from '../navigation';
@@ -168,7 +169,7 @@ const COMPANY = 2;
 /** Oltre questa distanza dalla camera una persona si disegna con meno triangoli, in metri. */
 const SKETCH = 16;
 const PLAYER: AnchorTarget = { kind: 'player' };
-const POSTS: readonly Post[] = [...CAMPUS_POSTS, ...GARAGE_POSTS, ...SOTTO_POSTS];
+const POSTS: readonly Post[] = [...CAMPUS_POSTS, ...GARAGE_POSTS, ...SOTTO_POSTS, ...GUIDE_POSTS];
 
 /** Ciò che di un personaggio resta anche passando da un'area all'altra. */
 interface Memory {

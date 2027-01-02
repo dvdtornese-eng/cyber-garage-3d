@@ -40,5 +40,5 @@ export default {
     { kind: 'circle' as const, center: [DISH.x, DISH.z] as const, radius: DISH.radius },
   ],
   interactables: [],
-  npcIds: [],
+  npcIds: ['tullio-radio'],
 } satisfies RoomDefinition;
