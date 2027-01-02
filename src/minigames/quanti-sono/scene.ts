@@ -2,9 +2,9 @@
 
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mergeStill } from '../shell/merge';
 import { createStage, painted, scatter } from '../shell/stage';
+import { tinted } from '../shell/tinted';
 import type { ShellContext } from '../shell/types';
 import { CELLS, INSIDE, rowPlace, type Crate, type Kind, type Level } from './logic';
 
@@ -126,24 +126,6 @@ const tape = (top: number) => {
     }
   });
 };
-
-/** Una forma con il suo colore scritto nei vertici: bulloni e pile hanno più colori e un disegno solo. */
-function tinted(parts: [THREE.BufferGeometry, string][]): THREE.BufferGeometry {
-  const ready = parts.map(([source, color]) => {
-    const part = source.index ? source.toNonIndexed() : source;
-    const tint = new THREE.Color(color);
-    const many = part.getAttribute('position').count;
-    const colors = new Float32Array(many * 3);
-    for (let i = 0; i < many; i++) tint.toArray(colors, i * 3);
-    part.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    part.deleteAttribute('uv');
-    if (part !== source) source.dispose();
-    return part;
-  });
-  const merged = mergeGeometries(ready)!;
-  for (const part of ready) part.dispose();
-  return merged;
-}
 
 /** Un anello a sei o più lati, sdraiato, con il foro tondo. */
 function ring(corners: readonly [number, number][], hole: number, thick: number, bevel: number) {
