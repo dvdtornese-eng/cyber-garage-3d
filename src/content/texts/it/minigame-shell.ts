@@ -3,7 +3,7 @@ export default {
   'mg.level': 'Livello {n} di {total}',
   'mg.levels': 'Scegli il livello',
   'mg.start': 'Comincia',
-  'mg.calm': 'Senza fretta',
+  'mg.calm': 'Più lento',
   'mg.go-level': 'Livello {n}',
   'mg.again': 'Ancora',
   'mg.retry': 'Riprova',

@@ -163,8 +163,16 @@ export function createBrain(body: HTMLElement, game: GameContext, activityId: Id
       onStep() {
         picked = null;
       },
-      onView({ state: shown, highlights, step }) {
+      onView({ state: shown, highlights, untouched, step }) {
         const state = shown as BrainState;
+        // Appese o tirate a scelta: si indica tutto ciò che si tocca, mai la risposta.
+        const type = untouched && !picked ? step?.actionTypes[0] : undefined;
+        const touchable =
+          type === 'collect'
+            ? TRAY.filter((id) => !onBoard(state).includes(id))
+            : type === 'link'
+              ? onBoard(state)
+              : [];
         const followed = new Set(state.path.slice(1).map((note, i) => linkId(state.path[i]!, note)));
         board.render({
           cards: cardsOf(state),
@@ -173,7 +181,7 @@ export function createBrain(body: HTMLElement, game: GameContext, activityId: Id
             return { a, b, followed: followed.has(id) };
           }),
           linking: step ? step.actionTypes.includes('link') : true,
-          highlights,
+          highlights: [...highlights, ...touchable],
           marked: picked ? [picked] : state.path,
         });
       },

@@ -50,8 +50,9 @@ test('i minigiochi: si trovano, si vince da tastiera, si esce senza lasciare nie
       if (text) seen.push(text);
     }).observe(document.querySelector('.mg-hint')!, { childList: true, characterData: true, subtree: true });
   });
-  await page.keyboard.press('Enter');
-  await expect(hint).toHaveText('Tocca a te: clic o frecce.');
+  await page.getByRole('button', { name: 'Comincia' }).press('Enter');
+  await expect(hint).toHaveText('Tocca a te.');
+  await expect(page.getByRole('button', { name: 'Fammela rivedere' })).toBeVisible();
   const arrows: Record<string, string> = {
     sole: 'ArrowUp',
     goccia: 'ArrowRight',
@@ -59,7 +60,7 @@ test('i minigiochi: si trovano, si vince da tastiera, si esce senza lasciare nie
     stella: 'ArrowLeft',
   };
   const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen);
-  const lights = seen.filter((text) => text in arrows);
+  const lights = seen.map((text) => text.split(' ').pop()!).filter((word) => word in arrows);
   expect(lights).toHaveLength(3);
   for (const light of lights) await page.keyboard.press(arrows[light]!);
   await expect(page.getByText('Hai appena eseguito un programma di tre passi.')).toBeVisible();
@@ -71,7 +72,7 @@ test('i minigiochi: si trovano, si vince da tastiera, si esce senza lasciare nie
 
   // I cavi: si apre, si prende e si rimette con Esc senza chiudere il gioco.
   await play('untangle');
-  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Comincia' }).press('Enter');
   await expect(hint).toContainText('Cavi intrecciati');
   // Un gioco con una scena sua si disegna: è la sua, molto più piccola del mondo.
   const board = await drawn();
@@ -91,9 +92,9 @@ test('i minigiochi: si trovano, si vince da tastiera, si esce senza lasciare nie
 
   // L'atterraggio: un tasto solo; chiuso a metà non resta niente.
   await play('soft-landing');
-  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Comincia' }).press('Enter');
   await page.keyboard.down('Space');
-  await expect(hint).toContainText(/Il drone va avanti|Quota/);
+  await expect(hint).toContainText(/Il drone va avanti|piazzola/);
   await page.keyboard.up('Space');
   await shot('atterraggio');
   await page.keyboard.press('Escape');

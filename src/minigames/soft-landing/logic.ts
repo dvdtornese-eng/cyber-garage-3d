@@ -79,6 +79,11 @@ export const padAt = (level: LandingLevel, attempt: Attempt, time: number): numb
 export const windAt = (level: LandingLevel, attempt: Attempt, time: number): number =>
   level.wind * Math.sin(time * 0.7 + attempt.phase);
 
+/** Come si sta scendendo: piano, quasi troppo, troppo forte. */
+export type Descent = 'soft' | 'near' | 'hard';
+export const descent = (level: LandingLevel, vy: number): Descent =>
+  -vy <= level.maxDown * 0.75 ? 'soft' : -vy <= level.maxDown ? 'near' : 'hard';
+
 export type Outcome = 'flying' | 'landed' | 'hard' | 'missed' | 'tree' | 'away';
 
 /** Un passo di `STEP` secondi. A terra, `flight.vy` resta la velocità del tocco. */

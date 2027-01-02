@@ -11,13 +11,14 @@
   color: #e9ffd0;
   font-family: var(--font-mono);
 }
+/* Le regole stanno grandi accanto alla scatola che aspetta. */
 .kn-rules {
   position: absolute;
-  top: 0.6rem;
+  top: 26%;
   left: 0.6rem;
-  max-width: 19rem;
+  max-width: 26rem;
   padding: 0.6rem 0.9rem;
-  font-size: 0.95rem;
+  font-size: 1.25rem;
 }
 .kn-rules ol {
   margin: 0.3rem 0;
@@ -35,6 +36,10 @@
 }
 .kn-changed {
   border-color: #ff6a3d;
+}
+.kn-example {
+  margin: 0.4rem 0 0;
+  color: #fff;
 }
 .kn-head,
 .kn-first,
@@ -103,6 +108,11 @@
 }
 /* Con le regole lunghe e poco spazio, il cartellino del pacchetto sta a destra delle regole. */
 @media (max-width: 1180px) {
+  .kn-rules {
+    top: 0.6rem;
+    max-width: 19rem;
+    font-size: 0.95rem;
+  }
   .kn-tag {
     align-self: flex-end;
     min-width: 0;

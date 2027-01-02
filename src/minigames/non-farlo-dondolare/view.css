@@ -11,3 +11,19 @@
   color: #b8ff3a;
   font-family: var(--font-mono);
 }
+/* Il pallino ripete il colore del cavo. */
+.sw-count::before {
+  content: '';
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.5em;
+  border-radius: 50%;
+  background: #b8ff3a;
+}
+.sw-count[data-swing='near']::before {
+  background: #ff9d1f;
+}
+.sw-count[data-swing='far']::before {
+  background: #ff4638;
+}

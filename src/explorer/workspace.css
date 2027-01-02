@@ -26,3 +26,18 @@
   translate: -50%;
   flex-wrap: nowrap;
 }
+/* La scena tiene il fuoco per i tasti: non si incornicia, basta un segno in un angolo. */
+.workspace-surface:focus-visible {
+  outline: none;
+}
+.workspace-surface:focus-visible::after {
+  content: '';
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #b8ff3a;
+  box-shadow: 0 0 8px #b8ff3a;
+}

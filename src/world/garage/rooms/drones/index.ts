@@ -1,14 +1,22 @@
 // Droni: la stanza arriva intera da Blender, con la sua luce (scripts/stanze/droni.py).
 // Qui il drone arancione vola dentro gli anelli e gli schermi mostrano la sua rotta.
 
-import { CircleGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
+import {
+  CircleGeometry,
+  DoubleSide,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  PlaneGeometry,
+  TorusGeometry,
+} from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import lightUrl from '../../../../assets/rooms/drones-light.webp?url';
 import light from '../../../../assets/rooms/drones-light.json';
 import { BUILD_BENCH, CONSOLE } from '../../../../content/rooms/garage-drones';
 import { bakedRoom } from '../../baked-room';
 import type { RoomFactory } from '../../kit';
-import { createFlight, flyAt } from './flight';
+import { createFlight, flyAt, HOOP_RADIUS, HOOPS } from './flight';
 import { routeTexture } from './screen';
 
 /** Dove droni.py lascia il drone, appoggiato sulle zampe, e quanto distano i motori dal centro. */
@@ -87,11 +95,24 @@ const createDrones: RoomFactory = async (tools) => {
   };
   place(0);
 
+  // Dopo il primo drone montato il primo anello resta acceso.
+  const [first] = HOOPS;
+  const lit = new Mesh(
+    new TorusGeometry(HOOP_RADIUS * 0.86, 0.022, 8, 48),
+    new MeshBasicMaterial({ color: '#9dee2a', toneMapped: false }),
+  );
+  lit.position.set(...first.at);
+  lit.rotation.y = first.turn + Math.PI / 2;
+  const watch = (): void => {
+    lit.visible = 'l-anello-acceso' in tools.game.save.state.discoveries;
+  };
+  watch();
+
   const bench = new Group();
   bench.name = 'drone-bench';
   bench.position.set(BUILD_BENCH.x, 0, BUILD_BENCH.z);
   return {
-    objects: [...objects, monitors, drone, bench],
+    objects: [...objects, monitors, drone, lit, bench],
     rim,
     glass,
     pieces,
@@ -106,6 +127,7 @@ const createDrones: RoomFactory = async (tools) => {
       { color: '#f0f4ff', intensity: 9, distance: 9, at: [-3.2, 3.3, 1.5] },
       { color: '#e4eeff', intensity: 6, distance: 8, at: [-0.6, 3.1, 0] },
     ],
+    watch,
     animate: place,
   };
 };

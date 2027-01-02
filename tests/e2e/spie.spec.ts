@@ -24,9 +24,9 @@ test('spegni le spie: seguendo il consiglio si arriva al buio con la sola tastie
   await page.evaluate(() =>
     (window as unknown as Handle).cyberGarage.open({ kind: 'play', minigameId: 'spegni-le-spie' }),
   );
-  await page.getByRole('checkbox', { name: 'Senza fretta' }).check();
+  await page.getByRole('checkbox', { name: 'Più lento' }).check();
   await page.getByRole('button', { name: 'Comincia' }).click();
-  await expect(page.locator('.lo-count')).toContainText('mosse: 0');
+  await expect(page.locator('.lo-count')).toHaveAttribute('data-moves', '0');
   await page.screenshot({ path: info.outputPath('spie.png') });
 
   // Al primo livello bastano due mosse: si va al tasto consigliato con le frecce.
@@ -34,7 +34,7 @@ test('spegni le spie: seguendo il consiglio si arriva al buio con la sola tastie
   let row = 1;
   let col = 1;
   // Senza aver toccato i tasti la riga dice come si gioca, non dove si è.
-  await expect(hint).toContainText('Clicca un tasto, oppure frecce e Spazio.');
+  await expect(hint).toContainText('Spegni tutto: ogni tasto cambia anche i vicini.');
   for (let move = 0; move < 2; move++) {
     await expect(hint).toContainText('Prova la riga');
     const [, toRow, toCol] = /Prova la riga (\d), colonna (\d)/
@@ -45,7 +45,7 @@ test('spegni le spie: seguendo il consiglio si arriva al buio con la sola tastie
     for (; col < toCol!; col++) await page.keyboard.press('ArrowRight');
     for (; col > toCol!; col--) await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('Space');
-    await expect(page.locator('.lo-count')).toContainText(`mosse: ${move + 1}`);
+    await expect(page.locator('.lo-count')).toHaveAttribute('data-moves', `${move + 1}`);
   }
   await expect(page.getByText('2 mosse, buio completo.', { exact: false })).toBeVisible();
   await page.keyboard.press('Escape');

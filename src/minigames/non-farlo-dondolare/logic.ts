@@ -78,6 +78,11 @@ export const weightX = (rig: Rig, rules: Rules) => rig.x + rules.cable * Math.si
 export const swing = (rig: Rig, rules: Rules) =>
   degrees(Math.hypot(rig.angle, rig.spin * Math.sqrt(rules.cable / GRAVITY)));
 
+/** Fermo abbastanza da posare, ancora un po' in giro, o tanto da urtare il passaggio. */
+export type Steady = 'still' | 'near' | 'far';
+export const steadiness = (rules: Rules, size: number): Steady =>
+  size < rules.still ? 'still' : rules.gate && size > GATE_LIMIT ? 'far' : 'near';
+
 /** Dove si vuole il carrello (`to`, col mouse) o in che verso spingerlo (`push`, con le frecce). */
 export type Drive = { to: number } | { push: -1 | 0 | 1 };
 
