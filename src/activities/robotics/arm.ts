@@ -5,6 +5,8 @@ import './arm.css';
 import * as THREE from 'three';
 import type { ExperienceInstance, GameContext, Id, SimAction, TextKey } from '../../contracts';
 import { createWorkspace } from '../../explorer/workspace';
+import { touchKey } from '../../explorer/touch';
+import { compactScreen } from '../bench';
 import {
   COMMANDS,
   LIMITS,
@@ -38,6 +40,26 @@ export function actionTargets(action: SimAction): string[] {
   }
 }
 
+const NS = 'http://www.w3.org/2000/svg';
+
+/** Un piccolo disegno per comando: la freccia del movimento, o le due dita della pinza. */
+const DRAWINGS: Record<Joint | 'grip', string> = {
+  shoulder: 'M16 4v24M9 11l7-7 7 7M9 21l7 7 7-7',
+  elbow: 'M4 16h24M11 9l-7 7 7 7M21 9l7 7-7 7',
+  grip: 'M16 3v8M7 29V17l9-6 9 6v12M7 29h4M25 29h-4',
+};
+
+function drawing(name: Joint | 'grip'): SVGSVGElement {
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 32 32');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'robot-drawing');
+  const line = document.createElementNS(NS, 'path');
+  line.setAttribute('d', DRAWINGS[name]);
+  svg.append(line);
+  return svg;
+}
+
 /** Ciò che il disegno mostra in un istante. */
 type Frame = Pose & Pick<ArmState, 'closed' | 'piece'>;
 
@@ -50,7 +72,7 @@ const FREE: readonly string[] = ['add'];
 const MARKS: Record<string, keyof typeof POSES> = { over: 'sopra', holding: 'pezzo', placed: 'supporto' };
 
 export function createArm(body: HTMLElement, game: GameContext, activityId: Id): ExperienceInstance {
-  const t = (key: TextKey) => game.text(key);
+  const t = (key: TextKey) => game.text(touchKey(game, key));
   const space = createWorkspace(body, t('robot.scene'));
   const act = (action: SimAction) => guide.act(action);
   /** Finita l'attività resta il programma; i giunti si riprovano riaprendo un modulo. */
@@ -180,6 +202,18 @@ export function createArm(body: HTMLElement, game: GameContext, activityId: Id):
     return node;
   }
 
+  /** Un comando del braccio: il suo disegno, il suo nome e i tasti. */
+  function control(name: Joint | 'grip', ...keys: HTMLButtonElement[]): HTMLElement {
+    const node = group(
+      'robot-control',
+      group('robot-name', drawing(name), make('span', '', t(`robot.control.${name}`))),
+      group('robot-pair', ...keys),
+    );
+    node.setAttribute('role', 'group');
+    node.setAttribute('aria-label', t(`robot.control.${name}`));
+    return node;
+  }
+
   function jointKeys(state: ArmState, joint: Joint, highlights: readonly string[]): HTMLElement {
     const keys = (['up', 'down'] as const).map((way) => {
       const by = way === 'up' ? STEP : -STEP;
@@ -193,7 +227,7 @@ export function createArm(body: HTMLElement, game: GameContext, activityId: Id):
       node.disabled = next < LIMITS[joint][0] || next > LIMITS[joint][1];
       return node;
     });
-    return group('robot-pair', ...keys);
+    return control(joint, ...keys);
   }
 
   function program(state: ArmState, highlights: readonly string[]): HTMLElement {
@@ -231,6 +265,9 @@ export function createArm(body: HTMLElement, game: GameContext, activityId: Id):
     if (types.includes('clear')) {
       const clear = command(t('robot.tool'), 'tool', { type: 'clear' }, highlights);
       clear.hidden = state.cleared;
+      parts.push(clear);
+    }
+    if (types.includes('speed')) {
       const speed = group(
         'robot-pair',
         ...(['slow', 'fast'] as const).map((value) => {
@@ -246,17 +283,20 @@ export function createArm(body: HTMLElement, game: GameContext, activityId: Id):
       );
       speed.setAttribute('role', 'group');
       speed.setAttribute('aria-label', t('robot.speed'));
-      parts.push(clear, speed);
+      parts.push(speed);
     }
     if (types.includes('joint')) {
       parts.push(jointKeys(state, 'shoulder', highlights), jointKeys(state, 'elbow', highlights));
       if (types.includes('grip'))
         parts.push(
-          command(
-            t(state.closed ? 'robot.grip.open' : 'robot.grip.close'),
+          control(
             'grip',
-            { type: 'grip', closed: !state.closed },
-            highlights,
+            command(
+              t(state.closed ? 'robot.grip.open' : 'robot.grip.close'),
+              'grip',
+              { type: 'grip', closed: !state.closed },
+              highlights,
+            ),
           ),
         );
     }
@@ -313,14 +353,12 @@ export function createArm(body: HTMLElement, game: GameContext, activityId: Id):
         if (moduleIndex < 1) return null;
         const type = guide.step()?.actionTypes[0];
         const state = seenState(value as ArmState, type === 'add');
+        const pose = game.text('robot.readout.pose', { shoulder: state.shoulder, elbow: -state.elbow });
+        // Dove sta il pezzo si vede sempre; spalla, gomito e gradi solo per chi li cerca.
         return group(
           'cg-activity-readout',
-          make(
-            'span',
-            '',
-            game.text('robot.readout.pose', { shoulder: state.shoulder, elbow: -state.elbow }),
-          ),
           make('span', '', t(`robot.readout.${state.piece}`)),
+          guide.more('pose', t('activity.more'), make('p', '', pose)),
         );
       },
       selfControls(step) {
@@ -370,7 +408,12 @@ export function createArm(body: HTMLElement, game: GameContext, activityId: Id):
   );
   guide.start();
   // Si inquadra l'area di lavoro, un poco di lato e dall'alto.
-  stage.frame(new THREE.Vector3(2.7 * SCALE, 2.95 * SCALE, 0), 4 * SCALE, new THREE.Vector3(0.22, 0.3, 1));
+  const reach = compactScreen() ? 3.3 : 4;
+  stage.frame(
+    new THREE.Vector3(2.7 * SCALE, 2.95 * SCALE, 0),
+    reach * SCALE,
+    new THREE.Vector3(0.22, 0.3, 1),
+  );
 
   return {
     view: { scene: stage.scene, camera: stage.camera },

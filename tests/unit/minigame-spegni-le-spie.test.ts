@@ -5,12 +5,25 @@ import {
   HELP_AFTER,
   helpAt,
   LEVELS,
+  nearest,
   press,
   solve,
   touched,
 } from '../../src/minigames/spegni-le-spie/logic';
 
 describe('Spegni le spie', () => {
+  it('col dito vale il tasto più vicino, fino a poco più di mezzo passo', () => {
+    const centres = [
+      [100, 100],
+      [150, 100],
+      [100, 150],
+    ] as const;
+    expect(nearest(centres, 124, 100)).toBe(0);
+    expect(nearest(centres, 127, 100)).toBe(1);
+    expect(nearest(centres, 100, 178)).toBe(2);
+    expect(nearest(centres, 100, 200)).toBe(-1);
+  });
+
   it('ogni livello parte da una figura che si spegne con le mosse scritte, non meno', () => {
     LEVELS.forEach((board, level) => {
       for (let seed = 1; seed <= 60; seed++) {

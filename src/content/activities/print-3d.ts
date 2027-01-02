@@ -24,14 +24,15 @@ const module = (id: string, steps: ActivityStep[]) => ({
 });
 
 const view = (layer: number): SimAction => ({ type: 'view', layer });
-const defect = (where: string, how: string): SimAction[] => [
-  { type: 'spot', where },
-  { type: 'fix', how },
+/** Un difetto in due passi: prima si tocca il punto, poi si sceglie la correzione. */
+const defect = (id: string, goalId: string, where: string, how: string) => [
+  step(id, `${goalId}-found`, [{ type: 'spot', where }], ['spot']),
+  step(`${id}-fix`, goalId, [{ type: 'fix', how }], ['fix']),
 ];
 
 export default {
   id: 'print-3d',
-  version: 1,
+  version: 2,
   subject: 'printing',
   titleKey: 'print.title',
   summaryKey: 'print.summary',
@@ -54,7 +55,7 @@ export default {
       step('avvia', 'printed', [{ type: 'start' }], ['start']),
       step('togli', 'removed', [{ type: 'cool' }, { type: 'take' }], ['cool', 'take']),
     ]),
-    module('angoli', [step('angoli', 'warp', defect('corners', 'bed'), ['spot', 'fix'])]),
-    module('fili', [step('fili', 'strings', defect('gap', 'cooler'), ['spot', 'fix'])]),
+    module('angoli', defect('angoli', 'warp', 'corners', 'bed')),
+    module('fili', defect('fili', 'strings', 'gap', 'cooler')),
   ],
 } satisfies ActivityDefinition;

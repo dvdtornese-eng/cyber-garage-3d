@@ -27,7 +27,7 @@ const set = (setting: string, value: string): SimAction => ({ type: 'router', se
 
 export default {
   id: 'network-safety',
-  version: 1,
+  version: 2,
   subject: 'network',
   titleKey: 'net.title',
   summaryKey: 'net.summary',
@@ -43,12 +43,8 @@ export default {
       step('chiudi', 'sealed', [{ type: 'seal' }], ['seal', 'inspect']),
     ]),
     module('rete', [
-      step(
-        'proteggi',
-        'secured',
-        [set('password', 'strong'), set('protection', 'new'), set('updates', 'on'), set('guest', 'on')],
-        ['router'],
-      ),
+      step('proteggi', 'keyed', [set('password', 'strong')], ['router']),
+      step('protezione', 'secured', [set('protection', 'new')], ['router']),
     ]),
     module('password', [
       step(

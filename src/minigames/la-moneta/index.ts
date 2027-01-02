@@ -2,7 +2,8 @@
 // Da tastiera: sinistra e destra per scegliere, Spazio o Invio per lasciarla cadere.
 
 import './moneta.css';
-import { key } from '../shell/dom';
+import { isTouch } from '../../explorer/touch';
+import { key, make } from '../shell/dom';
 import type { ShellFactory } from '../shell/types';
 import { createGame, drop, isOver, restart, type Drop, type Game } from './logic';
 import { CUP, MOUTH, createScene, laneX, rowY } from './view';
@@ -85,16 +86,49 @@ const create: ShellFactory = (context) => {
     },
     { signal },
   );
+  /** Il dito che sta mirando: tenendolo giù si vede la strada, alzandolo la moneta cade. */
+  let aiming: number | null = null;
   context.host.addEventListener(
     'pointerdown',
     (event) => {
       const at = scene.pick(event.clientX, event.clientY, game.slots);
       if (at < 0 || busy()) return;
-      slot = at;
+      if (event.pointerType !== 'touch') {
+        slot = at;
+        release();
+        return;
+      }
+      aiming = event.pointerId;
+      choose(at);
+    },
+    { signal },
+  );
+  context.host.addEventListener(
+    'pointerup',
+    (event) => {
+      if (aiming !== event.pointerId) return;
+      aiming = null;
+      // Trascinato fuori dal pannello: si è cambiata idea.
+      const at = scene.pick(event.clientX, event.clientY, game.slots);
+      if (at < 0) return;
+      choose(at);
       release();
     },
     { signal },
   );
+  context.host.addEventListener('pointercancel', () => (aiming = null), { signal });
+
+  // Col dito le fessure sono strette: si scelgono anche con due tasti grandi, e si lascia con il terzo.
+  const pad = make('div', 'mg-pad');
+  if (isTouch()) {
+    const left = key('‹', 'coin-left', () => choose(slot - 1));
+    const right = key('›', 'coin-right', () => choose(slot + 1));
+    left.setAttribute('aria-label', context.t('mg.coin.left'));
+    right.setAttribute('aria-label', context.t('mg.coin.right'));
+    pad.append(left, right, key(context.t('mg.coin.drop'), 'coin-drop', release, 'cg-btn cg-btn-primary'));
+    pad.addEventListener('pointerdown', (event) => event.stopPropagation(), { signal });
+    context.host.append(pad);
+  }
 
   /** Dov'è la moneta: dalla fessura a ogni levetta, poi nel vano. */
   function place(at: NonNullable<typeof fall>, t: number): void {
@@ -177,6 +211,7 @@ const create: ShellFactory = (context) => {
     dispose() {
       listeners.abort();
       reset.remove();
+      pad.remove();
       scene.dispose();
     },
   };
