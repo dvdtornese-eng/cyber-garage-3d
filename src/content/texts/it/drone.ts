@@ -201,6 +201,7 @@ export default {
   'drone.act.battery.how': 'Usa il comando qui sotto.',
   'drone.act.field.how': 'Usa il comando qui sotto.',
   'drone.act.fly.how': 'Usa i tasti di volo o la tastiera.',
+  'drone.act.fly.how.touch': 'Tocca i comandi di volo qui sotto.',
   'drone.act.add.how': 'Tocca un comando per aggiungerlo in fondo al programma.',
   'drone.keys': 'Freccia su: avanti. Frecce sinistra e destra: gira. S: sali. A: atterra.',
   'drone.name.radio': 'Radiocomando',
@@ -212,4 +213,5 @@ export default {
   'drone.name.camera': 'Telecamera',
   'drone.name.frame': 'Struttura',
   'drone.readout.keys': 'Tasti di volo',
+  'drone.readout.keys.touch': 'Comandi di volo',
 } as const;

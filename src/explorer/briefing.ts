@@ -5,6 +5,7 @@ import './briefing.css';
 import { HOWTO, type Gesture, type HowTo } from '../content/howto';
 import type { Id, TextKey } from '../contracts';
 import { picture } from './pictures';
+import { shownGesture } from './touch';
 
 type Text = (key: TextKey, values?: Readonly<Record<string, string | number>>) => string;
 
@@ -22,7 +23,7 @@ function stepList(id: Id, howto: HowTo, t: Text): HTMLOListElement {
   howto.steps.forEach((gesture, i) => {
     const item = make('li', 'bf-step');
     item.append(
-      picture(gesture),
+      picture(shownGesture(gesture)),
       make('span', 'bf-number', `${i + 1}`),
       make('span', '', t(`how.${id}.${i + 1}`)),
     );
@@ -111,7 +112,7 @@ export function createTrial(
       make('strong', '', `${t('how.try-now')} (${at + 1}/${howto.steps.length})`),
       make('span', '', t(`how.${id}.${at + 1}`)),
     );
-    panel.replaceChildren(picture(gesture), text);
+    panel.replaceChildren(picture(shownGesture(gesture)), text);
     if (gesture === 'watch' || gesture === 'wait') timer = window.setTimeout(next, 3500);
   }
 
@@ -120,9 +121,10 @@ export function createTrial(
     show();
   }
 
+  /** Conta il gesto del passo, o quello che col dito lo sostituisce. */
   const did = (...gestures: Gesture[]) => {
     const now = howto.steps[at];
-    if (now && gestures.includes(now)) next();
+    if (now && (gestures.includes(now) || gestures.includes(shownGesture(now)))) next();
   };
 
   const listeners = new AbortController();

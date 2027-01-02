@@ -1,10 +1,11 @@
-// «Passa dentro gli anelli, uno dopo l'altro.» Il mouse indica il punto, oppure le frecce lo spostano.
+// «Passa dentro gli anelli, uno dopo l'altro.» Il mouse (o il dito) indica il punto, oppure le frecce lo spostano.
 
 import * as THREE from 'three';
 import { make } from '../shell/dom';
 import type { ShellFactory } from '../shell/types';
 import { AIM, ALLOWED, CALM_PACE, createFlight, fly, won } from './logic';
 import { createRingScene } from './scene';
+import './sides.css';
 import './view.css';
 
 /** Metri al secondo del punto indicato, tenendo premuta una freccia. */
@@ -20,7 +21,8 @@ const create: ShellFactory = (context) => {
   const { level, calm, host, canvas, t, sound, hint, finish, tone } = context;
   const flight = createFlight(level);
   const view = createRingScene(context, flight);
-  const chip = make('p', 'rg-state');
+  const chip = make('p', 'rg-state mg-aside');
+  host.classList.add('mg-sides');
   host.append(chip);
 
   const aim = { z: flight.z, y: flight.y };

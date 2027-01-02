@@ -77,3 +77,49 @@
 .bench-side .bench-row {
   justify-content: flex-end;
 }
+
+/* Telefono di traverso: comandi su righe basse a tutta larghezza, il resto è della scena. */
+@media (pointer: coarse) and (max-height: 560px) {
+  .bench {
+    inset: 0.25rem 0 0.25rem 0.25rem;
+    gap: 0.25rem;
+  }
+  .bench .bench-controls {
+    gap: 0.3rem;
+    padding: 0.35rem;
+  }
+  .bench-row {
+    gap: 0.25rem;
+    width: 100%;
+  }
+  .bench-label {
+    flex: none;
+    max-width: 4.2rem;
+    font-size: 0.75rem;
+    line-height: 1.15;
+  }
+  .bench .bench-controls button {
+    min-height: 44px;
+    padding: 0.15rem 0.25rem;
+    font-size: 0.8rem;
+    line-height: 1.1;
+  }
+  /* I pulsanti di una riga si dividono lo spazio e non vanno a capo. */
+  .bench-row > button {
+    flex: 1 1 0;
+    min-width: 44px;
+  }
+  .bench-program {
+    max-height: 6.5rem;
+    font-size: 0.75rem;
+  }
+  .bench-screen {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    margin: 0;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.8rem;
+    line-height: 1.25;
+  }
+}

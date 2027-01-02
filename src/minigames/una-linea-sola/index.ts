@@ -39,11 +39,13 @@ const create: ShellFactory = (context: ShellContext) => {
   let rest = 0;
   let finished = false;
   let over = false;
+  let told = false;
 
   /** Dopo ogni mossa: che cosa si può fare e che cosa si vede. */
   function refresh(): void {
     marks.open = finished ? [] : choices(map, state);
     if (!marks.open.includes(marks.aim)) marks.aim = -1;
+    told = false;
     // I primi due livelli consigliano da dove partire; poi si sceglie, e dopo tre giri bloccati tornano le luci.
     const lit = !state.path.length && (level <= 1 || calm || state.stuck >= 3);
     marks.hints = lit ? map.odd : [];
@@ -151,6 +153,11 @@ const create: ShellFactory = (context: ShellContext) => {
     update(delta: number) {
       keepInView(view.camera, context.canvas, host, view.subject, hud);
       view.draw(state, marks, delta);
+      if (!told) {
+        told = true;
+        // Dove sono sulla tela gli incroci aperti, per le prove nel browser.
+        context.canvas.dataset.open = marks.open.map((i) => view.onScreen(i).join()).join(' ');
+      }
       if (!finished || over || view.riding) return;
       rest += delta;
       if (rest < REST) return;
