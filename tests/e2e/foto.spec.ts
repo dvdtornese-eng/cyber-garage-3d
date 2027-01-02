@@ -75,11 +75,17 @@ test('la foto giusta: si cammina, da lontano dice che cosa non torna, dal punto 
 
   // Anche «Portami lì» verso un altro posto chiude il riquadro: la stampa è della piazza.
   await open();
-  await page.evaluate(() =>
-    (window as unknown as Handle).cyberGarage.goTo({ kind: 'activity', activityId: 'led-circuit' }),
-  );
+  // La notizia resta pochi secondi e il primo disegno del posto nuovo può durare di più: la si annota quando compare.
+  await page.evaluate(() => {
+    new MutationObserver((_, watch) => {
+      if (!document.body.textContent?.includes('Gioco chiuso: si riprende dal suo posto.')) return;
+      document.body.dataset.told = 'si';
+      watch.disconnect();
+    }).observe(document.body, { subtree: true, childList: true });
+    return (window as unknown as Handle).cyberGarage.goTo({ kind: 'activity', activityId: 'led-circuit' });
+  });
   await expect(page.locator('.walk')).toHaveCount(0);
-  await expect(page.getByText('Gioco chiuso: si riprende dal suo posto.')).toBeVisible();
+  await expect(page.locator('body')).toHaveAttribute('data-told', 'si');
   expect(problems).toEqual([]);
 });
 
