@@ -31,15 +31,16 @@ const create: ShellFactory = (context: ShellContext) => {
   let byKeys = false;
 
   const blots = make('p');
-  const length = make('p');
   const hud = make('div', 'fp-hud');
-  hud.append(blots, length);
+  // Un contatore solo, e solo dove le sbavature contano.
+  if (!run.forgiving) hud.append(blots);
   host.append(hud);
   context.hint(t('mg-filo.help'));
 
   function words(): void {
     blots.textContent = t('mg-filo.smudges', { n: Math.min(SMUDGES, run.smudges.length), of: SMUDGES });
-    length.textContent = t('mg-filo.clean', { n: clean(run) });
+    // Quanto si è fatto non si scrive: lo si vede sul foglio. Resta leggibile per le prove.
+    hud.dataset.clean = String(clean(run));
   }
 
   /** La punta va fino a `to` a piccoli passi, così un gesto veloce non salta pezzi di filo. */

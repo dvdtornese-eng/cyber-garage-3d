@@ -10,7 +10,6 @@ export default {
   'mg-filo.restart': 'Riparti dalla punta: è il cerchio arancione.',
   'mg-filo.smudged': 'Sbavatura. Guarda avanti sulla linea, non la punta.',
   'mg-filo.smudges': 'Sbavature: {n} di {of}',
-  'mg-filo.clean': 'Pulito: {n} cm',
   'mg-filo.won': 'PIXEL approva: {n} cm senza una sbavatura.',
   'mg-filo.won.last': 'Un metro e mezzo, mai staccato. PIXEL l’ha appeso. Un po’ storto.',
   'mg-filo.lifted': 'Hai staccato la matita. Questo disegno si fa con un tratto solo.',

@@ -30,7 +30,7 @@ const createNetworkRoom: RoomFactory = async (tools) => {
   screen.position.set(0.4, 3, -3.985);
   const desks = deskScreens();
 
-  const { objects, rim, trim, glass } = await bakedRoom(
+  const { objects, rim, trim, glass, pieces } = await bakedRoom(
     tools,
     {
       model: 'room-network',
@@ -63,6 +63,7 @@ const createNetworkRoom: RoomFactory = async (tools) => {
     objects: [...objects, screen, desks, padlock.object, servers.mesh, bench],
     rim,
     glass,
+    pieces,
     facade: 'back',
     trim(view) {
       trim(view);

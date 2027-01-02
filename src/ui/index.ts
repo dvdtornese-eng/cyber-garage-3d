@@ -24,6 +24,8 @@ interface Bubble {
   left: number;
   shown: boolean;
   tail: number;
+  /** Battuta di conversazione fra persone: si vede anche col cartellino «Premi E». */
+  talking: boolean;
 }
 
 /** Scrive la posizione solo quando cambia. */
@@ -91,6 +93,7 @@ function createHud(game: GameContext) {
       left: 0,
       shown: false,
       tail: 0,
+      talking: false,
     };
   });
   const bubbleAt = bubbles.map(() => ({ x: NaN, y: NaN }));
@@ -443,6 +446,7 @@ function createHud(game: GameContext) {
       bubbles.reduce((best, item) => (item.left < best.left ? item : best));
     const text = t(textKey);
     bubble.target.id = npcId;
+    bubble.talking = textKey.startsWith('conv.');
     bubble.left = readingSeconds(text, 3, 8);
     bubble.element.textContent = text;
     bubble.element.hidden = false;
@@ -587,6 +591,7 @@ function createHud(game: GameContext) {
         distance: at ? Math.hypot(at[0] - player.x, at[2] - player.z) : Infinity,
         above,
         prompted,
+        talking: bubble.talking,
       });
       if (visible !== bubble.shown) {
         bubble.shown = visible;
