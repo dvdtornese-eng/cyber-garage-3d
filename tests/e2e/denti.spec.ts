@@ -19,7 +19,7 @@ test('denti in fila: la ruota grande porta il giro al carico, solo con i tasti',
     });
     game.open({ kind: 'play', minigameId: 'denti-in-fila' });
   });
-  await page.getByRole('button', { name: 'Comincia' }).click();
+  await page.getByRole('button', { name: 'Comincia', exact: true }).click();
   const board = page.locator('.df-board');
   await expect(board).toHaveAttribute('data-loads', 'still');
   // La prima della rastrelliera è la grande; presa, arriva in mezzo al pannello e la calamita fa il resto.

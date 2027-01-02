@@ -12,8 +12,8 @@ import { across, HALF, ISLAND, toward, type Spot, type View, type World } from '
 /** Quanto sta lontana la telecamera, e quanti metri di mondo devono stare nella parte libera dello schermo. */
 const FAR = 34;
 const FRAME = { near: 1.5, side: 2.3 };
-/** Pixel occupati in alto dal titolo e in basso dal consiglio. */
-const TAKEN = { top: 126, bottom: 62 };
+/** Pixel lasciati vuoti fra la scena e le scritte del guscio. */
+const MARGIN = 10;
 const SKY = 2;
 const WIDTH = 0.17;
 /** Una stoffa per ponte: i due capi dello stesso ponte hanno la stessa. */
@@ -480,13 +480,16 @@ export function createBridgeScene(context: ShellContext, world: World) {
   camera.far = FAR + 6;
   const fit = () => {
     const height = context.canvas.clientHeight || 562;
-    const key = `${height} ${camera.aspect} ${size.toFixed(3)}`;
+    const open = context.free();
+    const above = open.top + MARGIN;
+    const below = Math.max(0, height - open.bottom) + MARGIN;
+    const key = `${height} ${above} ${below} ${camera.aspect} ${size.toFixed(3)}`;
     if (key === fitted) return;
     fitted = key;
-    const free = Math.max(120, height - TAKEN.top - TAKEN.bottom);
+    const free = Math.max(120, height - above - below);
     const tall = Math.max((size * height) / free, (size * FRAME.side) / FRAME.near / camera.aspect);
     camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(tall / 2 / FAR));
-    camera.position.set(0, ((TAKEN.top - TAKEN.bottom) / 2 / height) * tall, FAR);
+    camera.position.set(0, ((above - below) / 2 / height) * tall, FAR);
     camera.updateProjectionMatrix();
   };
   camera.rotation.set(0, 0, 0);

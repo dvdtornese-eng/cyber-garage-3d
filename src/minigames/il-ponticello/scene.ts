@@ -17,8 +17,8 @@ const SIDES = [-SIDE, SIDE];
 const MIDDLE = [0];
 /** Quanto sono lunghe le sponde, in caselle. */
 const BANK = 2.1;
-/** Pixel occupati in alto dal titolo e in basso dal consiglio. */
-const TAKEN = { top: 128, low: 88, bottom: 58 };
+/** Pixel lasciati vuoti fra la scena e le scritte del guscio. */
+const MARGIN = 10;
 const FOV = 24;
 const PARTS = 44;
 
@@ -423,15 +423,17 @@ export function createBridgeScene(context: ShellContext, level: Level, title: st
   let fitted = '';
   const fit = () => {
     const height = context.canvas.clientHeight || 562;
-    const name = `${height} ${camera.aspect}`;
+    const open = context.free();
+    const above = open.top + MARGIN;
+    const below = Math.max(0, height - open.bottom) + MARGIN;
+    const name = `${height} ${above} ${below} ${camera.aspect}`;
     if (name === fitted) return;
     fitted = name;
-    const above = height < 480 ? TAKEN.low : TAKEN.top;
-    const free = Math.max(120, height - above - TAKEN.bottom);
+    const free = Math.max(120, height - above - below);
     const high = worldY(level.high ? 1.45 : 1.15);
     const view = Math.max(((high + 0.05) * height) / free, ((wide + BANK * 1.55) * U) / camera.aspect);
     const far = view / 2 / Math.tan(THREE.MathUtils.degToRad(FOV) / 2);
-    const lift = high / 2 + ((above - TAKEN.bottom) / 2 / height) * view;
+    const lift = high / 2 + ((above - below) / 2 / height) * view;
     camera.fov = FOV;
     camera.position.set(-far * 0.1, lift + far * 0.13, far);
     camera.lookAt(0, lift, 0);
