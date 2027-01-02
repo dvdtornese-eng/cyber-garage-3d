@@ -1,16 +1,29 @@
 // Ciò che si vede sullo schermo del portatile: la piazza di notte, in arancione e lime.
 
 import './view.css';
-import { FIELD, padAt, step, TREE, windAt, type Attempt, type Flight, type LandingLevel } from './logic';
+import {
+  descent,
+  FIELD,
+  padAt,
+  step,
+  TREE,
+  windAt,
+  type Attempt,
+  type Descent,
+  type Flight,
+  type LandingLevel,
+} from './logic';
 
 const K = 10;
-const GROUND = 520;
-const W = FIELD.width * K;
-const H = 560;
+export const GROUND = 520;
+export const W = FIELD.width * K;
+export const H = 560;
 const LIME = '#b6ff3a';
 const ORANGE = '#fa9f0b';
-const px = (x: number) => x * K;
-const py = (y: number) => GROUND - y * 8.6;
+export const px = (x: number) => x * K;
+export const py = (y: number) => GROUND - y * 8.6;
+/** La luce del drone, in rosso verde blu: verde va bene, arancione quasi, rossa troppo forte. */
+const LAMP: Readonly<Record<Descent, string>> = { soft: '182 255 58', near: '250 159 11', hard: '255 70 56' };
 
 function layer(shift: number, every: number, draw: (x: number, i: number) => void): void {
   for (let i = -1; i * every < W + every; i++) draw(i * every - (shift % every), i);
@@ -109,7 +122,26 @@ function pad(c: CanvasRenderingContext2D, x: number, half: number, time: number)
   }
 }
 
-/** `ground`: quanto è più in basso la terra, nelle misure del drone. */
+/** La freccia che indica la piazzola. */
+function arrow(c: CanvasRenderingContext2D, x: number, lift: number): void {
+  const tip = GROUND - 34 - lift;
+  c.fillStyle = LIME;
+  c.strokeStyle = '#0a0c08';
+  c.lineWidth = 4;
+  c.beginPath();
+  c.moveTo(x, tip);
+  c.lineTo(x - 22, tip - 26);
+  c.lineTo(x - 9, tip - 26);
+  c.lineTo(x - 9, tip - 54);
+  c.lineTo(x + 9, tip - 54);
+  c.lineTo(x + 9, tip - 26);
+  c.lineTo(x + 22, tip - 26);
+  c.closePath();
+  c.stroke();
+  c.fill();
+}
+
+/** `ground`: quanto è più in basso la terra, nelle misure del drone; `lamp`: il colore della luce. */
 function drone(
   c: CanvasRenderingContext2D,
   x: number,
@@ -117,12 +149,13 @@ function drone(
   thrusting: boolean,
   spin: number,
   ground: number,
+  lamp: string,
 ): void {
   const floor = y + ground;
   // La luce che scende a terra.
   const beam = c.createLinearGradient(0, y, 0, floor);
-  beam.addColorStop(0, 'rgb(182 255 58 / 0.28)');
-  beam.addColorStop(1, 'rgb(182 255 58 / 0)');
+  beam.addColorStop(0, `rgb(${lamp} / 0.55)`);
+  beam.addColorStop(1, `rgb(${lamp} / 0.08)`);
   c.fillStyle = beam;
   c.beginPath();
   c.moveTo(x - 4, y - 4);
@@ -133,6 +166,11 @@ function drone(
   c.fillStyle = 'rgb(0 0 0 / 0.6)';
   c.beginPath();
   c.ellipse(x, floor - 6, 24, 4, 0, 0, Math.PI * 2);
+  c.fill();
+  // L'alone intorno: il colore si vede anche da lontano.
+  c.fillStyle = `rgb(${lamp} / 0.3)`;
+  c.beginPath();
+  c.ellipse(x, y - 14, 46, 30, 0, 0, Math.PI * 2);
   c.fill();
   // Quattro eliche: due davanti, due dietro più piccole.
   const rotor = (dx: number, dy: number, size: number, turn: number, tint: string) => {
@@ -162,9 +200,9 @@ function drone(
   c.fill();
   c.fillStyle = '#1d1a16';
   c.fillRect(x - 9, y - 18, 18, 4);
-  c.fillStyle = LIME;
+  c.fillStyle = `rgb(${lamp})`;
   c.beginPath();
-  c.arc(x + 11, y - 11, 3, 0, Math.PI * 2);
+  c.arc(x, y - 7, 7, 0, Math.PI * 2);
   c.fill();
   c.strokeStyle = '#fff6e2';
   c.lineWidth = 2;
@@ -185,31 +223,18 @@ function drone(
   }
 }
 
-function gauge(
-  c: CanvasRenderingContext2D,
-  x: number,
-  label: string,
-  value: number,
-  full: number,
-  limit: number | null,
-): void {
+/** La pila: una barra che scende, senza numeri. */
+function battery(c: CanvasRenderingContext2D, x: number, label: string, part: number): void {
   const top = 70;
   const height = 200;
   c.fillStyle = 'rgb(0 0 0 / 0.7)';
   c.fillRect(x - 6, top - 6, 24, height + 12);
-  const part = Math.max(0, Math.min(1, value / full));
-  const over = limit !== null && value > limit;
-  c.fillStyle = over ? '#ff6a55' : LIME;
-  c.fillRect(x, top + height * (1 - part), 12, height * part);
-  if (limit !== null) {
-    c.fillStyle = '#fff';
-    c.fillRect(x - 10, top + height * (1 - limit / full) - 1, 32, 3);
-  }
+  const full = Math.max(0, Math.min(1, part));
+  c.fillStyle = full > 0.5 ? LIME : full > 0.25 ? ORANGE : '#ff4638';
+  c.fillRect(x, top + height * (1 - full), 12, height * full);
   c.fillStyle = '#fff6e2';
   c.textAlign = 'center';
-  c.font = '700 18px "CG Share Tech Mono", monospace';
-  c.fillText(String(Math.round(value)), x + 6, top + height + 28);
-  c.font = '14px "CG Share Tech Mono", monospace';
+  c.font = '16px "CG Share Tech Mono", monospace';
   c.fillText(label, x + 6, top - 14);
 }
 
@@ -228,7 +253,7 @@ export function createScreen() {
       flight: Flight,
       level: LandingLevel,
       attempt: Attempt,
-      view: { thrusting: boolean; spin: number; forecast: boolean; names: readonly [string, string, string] },
+      view: { thrusting: boolean; spin: number; forecast: boolean; bob: number; battery: string },
     ): void {
       if (!c) return;
       scenery(c, flight.x * K);
@@ -247,7 +272,9 @@ export function createScreen() {
         }
         c.stroke();
       }
-      pad(c, px(padAt(level, attempt, flight.time)), level.half, flight.time);
+      const target = px(padAt(level, attempt, flight.time));
+      pad(c, target, level.half, flight.time);
+      arrow(c, target, Math.abs(Math.sin(view.bob * 3)) * 12);
       if (view.forecast && flight.time > 0) {
         Object.assign(ghost, flight);
         c.setLineDash([6, 8]);
@@ -267,12 +294,11 @@ export function createScreen() {
       c.save();
       c.translate(px(flight.x), py(flight.y));
       c.scale(2, 2);
-      drone(c, 0, 0, view.thrusting, view.spin, (GROUND - py(flight.y)) / 2);
+      const lamp = LAMP[descent(level, flight.vy)];
+      drone(c, 0, 0, view.thrusting, view.spin, (GROUND - py(flight.y)) / 2, lamp);
       c.restore();
-      // Le barre stanno tutte a destra: a sinistra il drone parte.
-      gauge(c, W - 108, view.names[0], flight.y, FIELD.height, null);
-      gauge(c, W - 40, view.names[1], Math.max(0, -flight.vy), level.maxDown * 2, level.maxDown);
-      if (level.battery) gauge(c, W - 176, view.names[2], flight.fuel, level.battery, null);
+      // La barra sta a destra: a sinistra il drone parte.
+      if (level.battery) battery(c, W - 40, view.battery, flight.fuel / level.battery);
     },
   };
 }

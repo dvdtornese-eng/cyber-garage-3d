@@ -5,9 +5,12 @@ import { pickTerminal, toolFor, type Picking } from '../../src/activities/logic/
 import {
   currentPosition,
   fits,
+  moduleEntry,
+  nextTouch,
   openModule,
   perform,
   positions,
+  restart,
   solve,
   startSession,
   stateBefore,
@@ -33,6 +36,33 @@ const advanceTo = (stepId: string) => {
   return s;
 };
 const lit = (s: Session) => simulateState(s.state as ElectronicsState).brightness;
+
+describe('attività a cui sono stati aggiunti passi', () => {
+  test.each(['robot-arm', 'drone-build', 'print-3d', 'network-safety'])(
+    '%s: chi l’aveva finita la ritrova finita, con tutti i moduli aperti',
+    (id) => {
+      const now = content.activities.get(id)!;
+      const sim = content.simulations.get(now.simulationId)!;
+      // Il salvataggio di prima: un passo per modulo, versione 1.
+      const saved = {
+        ...startSession(now, sim).progress,
+        activityVersion: 1,
+        completed: true,
+        times: 1,
+        completedModules: now.modules.map((module) => module.id),
+        completionMode: Object.fromEntries(
+          now.modules.map((m) => [`${m.id}/${m.steps[0]!.id}`, 'self' as const]),
+        ),
+        current: null,
+      };
+      const { progress } = startSession(now, sim, saved);
+      expect(progress).toMatchObject({ completed: true, times: 1, current: null });
+      expect(progress.completedModules).toEqual(saved.completedModules);
+      for (const module of now.modules)
+        expect(moduleEntry(now, progress, module.id), module.id).not.toBeNull();
+    },
+  );
+});
 
 describe('le tre modalità', () => {
   test.each([
@@ -175,4 +205,39 @@ describe('dimostrazione e tocchi', () => {
       null,
     ]);
   });
+});
+
+test('la cosa da toccare si indica finché non la si tocca, anche dopo un tocco sbagliato', () => {
+  const start = startSession(activity, simulation);
+  const pointed = (s: Session) => nextTouch(simulation, s.state, step(s));
+  expect(pointed(start)).toEqual({ type: 'select-part', part: 'processor' });
+  const wrong = perform(activity, simulation, start, { type: 'select-part', part: 'power' }).session;
+  expect(pointed(wrong)).toEqual({ type: 'select-part', part: 'processor' });
+  expect(pointed(advanceTo('led'))).toMatchObject({ type: 'place-led', anode: 'c5', cathode: 'c6' });
+});
+
+test('dove c’è da scegliere non si indica la risposta, e ciò che è fatto non si indica più', () => {
+  const pointedTypes = (id: string) => {
+    const other = content.activities.get(id)!;
+    const rules = content.simulations.get(other.simulationId)!;
+    return positions(other).map((at) => {
+      const before = stateBefore(other, rules, at.index);
+      const after = stateBefore(other, rules, at.index + 1);
+      expect(nextTouch(rules, after, at.step)?.type).not.toBe('router');
+      return nextTouch(rules, before, at.step)?.type ?? null;
+    });
+  };
+  expect(pointedTypes('network-safety')).toEqual(['hop', 'inspect', 'seal', null, null, null, null, null]);
+  expect(pointedTypes('robot-arm')).toEqual(['clear', 'speed', null, null, null, null]);
+});
+
+test('«Ricomincia da capo» torna al primo passo senza togliere ciò che è fatto', () => {
+  const done = playAll(bySelf);
+  const again = restart(activity, simulation, done);
+  expect(step(again).id).toBe('processore');
+  expect(again.state).toEqual(startSession(activity, simulation).state);
+  expect(again.progress.completionMode).toEqual(done.progress.completionMode);
+  expect(again.progress.completed).toBe(true);
+  const end = all.reduce((s) => bySelf(s), again);
+  expect(end.progress.current).toBeNull();
 });

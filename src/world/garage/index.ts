@@ -1,15 +1,22 @@
 import { Box3, Color, Group, Mesh, Plane, Scene, Vector3 } from 'three';
-import { CUT_HEIGHT, roomAt, type AreaFactory } from '../../contracts';
+import {
+  CUT_HEIGHT,
+  roomAt,
+  WALL_THICKNESS,
+  type AreaFactory,
+  type PlacedRoom,
+  type RoomSide,
+} from '../../contracts';
 import { createSight } from './sight';
 import { createMaterials, type RoomFactory, type View } from './kit';
 import { buildLights } from './lights';
-import { createShutter } from './shutter';
+import { createPanel, createShutter } from './shutter';
 import { createLookout, outerWalls, panesOf, placeOutside } from './windows';
 import { underTheSun } from '../../rendering/daylight';
 import { SUN } from '../campus/sky';
 import createOutlook from '../outlook';
 
-const files = import.meta.glob<RoomFactory>('./rooms/*/index.ts', { import: 'default' });
+const upper = import.meta.glob<RoomFactory>('./rooms/*/index.ts', { import: 'default' });
 /** Sopra ogni soffitto: non taglia niente. */
 const WHOLE = 20;
 /** Oltre queste distanze dalla camera i puntini, e poi i dettagli, di una stanza non si distinguono, in metri. */
@@ -25,7 +32,45 @@ const CLEAR = 14;
 /** Oltre l'orizzonte che si vede dalle finestre, in metri. */
 const OUTSIDE = 130;
 
-const createGarage: AreaFactory = async ({ game, definition, models }) => {
+/** Un varco che le stanze dichiareranno un giorno: finché non c'è, una parete di pannelli. */
+export interface Doorway {
+  /** Stanza e lato in cui si apre. */
+  room: string;
+  side: RoomSide;
+  /** Centro lungo il muro, in coordinate dell'area. */
+  at: number;
+  width: number;
+}
+
+export interface GarageOptions {
+  /** Le scene delle stanze, dal glob delle cartelle in `rooms`. */
+  files: Record<string, () => Promise<RoomFactory>>;
+  /** Con le finestre fuori si vedono piazza e cielo. */
+  windows: boolean;
+  /** La scena di una stanza che non ha un file suo. Assente: è un errore. */
+  plain?: RoomFactory;
+  doorways?: readonly Doorway[];
+}
+
+export function garageArea({ files, windows, plain, doorways = [] }: GarageOptions): AreaFactory {
+  return (context) => build(context, files, windows, plain, doorways);
+}
+
+/** I varchi senza una stanza dietro: le stanze che ci sono li hanno già fra le loro aperture. */
+export function closedDoorways(rooms: readonly PlacedRoom[], doorways: readonly Doorway[]): Doorway[] {
+  return doorways.filter(({ room, side, at }) => {
+    const found = rooms.find((candidate) => candidate.id === room);
+    return found && !found.openings.some((o) => o.side === side && Math.abs(o.at - at) < o.width / 2);
+  });
+}
+
+async function build(
+  { game, definition, models }: Parameters<AreaFactory>[0],
+  files: GarageOptions['files'],
+  windows: boolean,
+  plain: RoomFactory | undefined,
+  doorways: readonly Doorway[],
+): ReturnType<AreaFactory> {
   const scene = new Scene();
   scene.background = new Color('#1d1a16');
   scene.environment = game.environment('workshop');
@@ -36,12 +81,16 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
   scene.add(...lights.objects);
 
   const places = definition.rooms ?? [];
+  const closed = closedDoorways(places, doorways);
   const rooms = await Promise.all(
     places.map(async (room) => {
       const load = files[`./rooms/${room.id}/index.ts`];
-      if (!load) throw new Error(`Manca src/world/garage/rooms/${room.id}/index.ts`);
-      const create = await load();
-      const instance = await create({ game, definition, room, materials, models });
+      const create = load ? await load() : plain;
+      if (!create) throw new Error(`Manca src/world/${definition.id}/rooms/${room.id}/index.ts`);
+      // La scena semplice lascia il buco anche dove la stanza non c'è ancora: lo chiude la parete di pannelli.
+      const missing = closed.filter((door) => door.room === room.id).map((door) => ({ ...door, to: '' }));
+      const shape = load || !missing.length ? room : { ...room, openings: [...room.openings, ...missing] };
+      const instance = await create({ game, definition, room: shape, materials, models });
       const center = [(room.min[0] + room.max[0]) / 2, (room.min[1] + room.max[1]) / 2] as const;
       const group = new Group().add(...instance.objects);
       group.name = `room-${room.id}`;
@@ -64,6 +113,29 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
     scene.add(object);
     return { object, requires };
   });
+  if (closed.length) {
+    const panel = createPanel();
+    for (const { room, side, at, width } of closed) {
+      const { min, max } = places.find((place) => place.id === room)!;
+      // A metà del muro.
+      const line =
+        side === 'north'
+          ? min[1] - WALL_THICKNESS / 2
+          : side === 'south'
+            ? max[1] + WALL_THICKNESS / 2
+            : side === 'west'
+              ? min[0] - WALL_THICKNESS / 2
+              : max[0] + WALL_THICKNESS / 2;
+      const turned = side === 'east' || side === 'west';
+      const object = panel({
+        kind: 'box',
+        center: turned ? [line, at] : [at, line],
+        size: turned ? [WALL_THICKNESS, width] : [width, WALL_THICKNESS],
+      });
+      object.name = `parete-${side}-${at}`;
+      scene.add(object);
+    }
+  }
 
   const cutaway = new Plane(new Vector3(0, -1, 0), WHOLE);
   scene.traverse((node) => {
@@ -72,17 +144,8 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
   });
 
   // Dopo il piano di taglio, che non lo riguarda: nella vista dall'alto non si disegna affatto.
-  const outlook = await createOutlook(game);
-  // Un gradino sotto i pavimenti.
-  outlook.object.position.y = -0.1;
-  const place = placeOutside(outlook.object, places);
-  const walls = outerWalls(places);
-  underTheSun(walls, SUN);
-  const outside = new Group().add(outlook.object, walls);
-  // Dopo le stanze: si dipinge solo ciò che i vetri lasciano vedere.
-  outside.renderOrder = 1;
-  scene.add(outside);
-  const lookout = createLookout();
+  const outside = windows ? await createOutside(game, places) : undefined;
+  if (outside) scene.add(outside.group);
 
   const sight = createSight(places, (id) => game.meets(places.find((place) => place.id === id)?.requires));
   let time = 0;
@@ -91,7 +154,7 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
   return {
     scene,
     cutaway,
-    reach: OUTSIDE,
+    ...(outside ? { reach: OUTSIDE } : {}),
     sees: (x, z) =>
       !seen ||
       places.some(
@@ -108,6 +171,9 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
       const cut = cutaway.constant <= CUT_HEIGHT + 0.05;
       lights.cover(cut || !here ? undefined : here);
       seen = cut ? null : sight.look(game.camera);
+      // Con la camera dietro un muro della stanza, che da lì non si disegna, le porte non limitano più la vista.
+      const { x, z } = game.camera.position;
+      const narrowed = seen && here && roomAt([here], x, z);
       // A qualità bassa ciò che non è nella stanza si semplifica a metà distanza.
       const coarse = game.quality.level === 'low' ? 2 : 1;
       for (const room of rooms) {
@@ -129,19 +195,51 @@ const createGarage: AreaFactory = async ({ game, definition, models }) => {
         room.rim.visible = cut;
         for (const glass of room.glass ?? []) glass.visible = !cut;
         room.group.visible = !seen || seen.has(room.id);
+        if (room.group.visible)
+          for (const { mesh, box } of room.pieces ?? [])
+            mesh.visible = mesh.geometry.drawRange.count > 0 && (!narrowed || sight.through(room.id, box));
       }
-      const { distance, facade } = lookout(game.camera, rooms, sight.through);
-      outside.visible = !cut && distance < Infinity;
-      outlook.details.visible = coarse * distance < CLEAR;
-      if (outside.visible) place(facade);
+      outside?.look(game.camera, rooms, sight.through, cut, coarse);
       for (const { object, requires } of gates) object.visible = !game.meets(requires);
       for (const room of rooms) room.watch?.();
       if (game.reducedMotion) return;
       time += delta;
-      if (outside.visible) outlook.update?.(time);
+      outside?.animate(time);
       for (const room of rooms) room.animate?.(time);
     },
   };
-};
+}
 
-export default createGarage;
+/** La piazza e il cielo che si vedono dalle finestre, con la faccia esterna dei muri. */
+async function createOutside(game: Parameters<AreaFactory>[0]['game'], places: readonly PlacedRoom[]) {
+  const outlook = await createOutlook(game);
+  // Un gradino sotto i pavimenti.
+  outlook.object.position.y = -0.1;
+  const place = placeOutside(outlook.object, places);
+  const walls = outerWalls(places);
+  underTheSun(walls, SUN);
+  const group = new Group().add(outlook.object, walls);
+  // Dopo le stanze: si dipinge solo ciò che i vetri lasciano vedere.
+  group.renderOrder = 1;
+  const lookout = createLookout();
+  return {
+    group,
+    look(
+      camera: Parameters<typeof lookout>[0],
+      rooms: Parameters<typeof lookout>[1],
+      through: Parameters<typeof lookout>[2],
+      cut: boolean,
+      coarse: number,
+    ) {
+      const { distance, facade } = lookout(camera, rooms, through);
+      group.visible = !cut && distance < Infinity;
+      outlook.details.visible = coarse * distance < CLEAR;
+      if (group.visible) place(facade);
+    },
+    animate(time: number) {
+      if (group.visible) outlook.update?.(time);
+    },
+  };
+}
+
+export default garageArea({ files: upper, windows: true });

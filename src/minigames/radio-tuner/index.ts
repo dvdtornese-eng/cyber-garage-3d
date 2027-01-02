@@ -2,6 +2,7 @@
 
 import './radio.css';
 import { make } from '../shell/dom';
+import { keepInView } from '../../world/campus/stage';
 import type { ShellContext, ShellFactory } from '../shell/types';
 import { hidden, levels, signal, startRadio, station, tickRadio, turnDial, type RadioState } from './logic';
 import { createRadioView } from './view';
@@ -30,11 +31,14 @@ const create: ShellFactory = (context: ShellContext) => {
   const fill = make('span');
   bar.append(fill);
   const meter = make('div', 'rt-meter');
+  // La posizione della manopola si vede sulla scena: il numero resta solo per chi usa un lettore di schermo.
   meter.append(dial, make('span', '', t('mg-radio.signal')), bar);
   const hud = make('div', 'rt-hud');
   hud.append(info, meter);
   host.append(hud);
-  context.hint(t('mg-radio.help'));
+  /** Col dito le istruzioni non parlano di tasti. */
+  const finger = matchMedia('(pointer: coarse)').matches;
+  context.hint(t(finger ? 'mg-radio.touch' : 'mg-radio.help'));
 
   let tunedBefore = false;
   let coveredBefore = false;
@@ -92,7 +96,6 @@ const create: ShellFactory = (context: ShellContext) => {
     fill.style.width = `${percent}%`;
     bar.setAttribute('aria-valuenow', percent);
     dial.setAttribute('aria-valuenow', String(Math.round(state.dial)));
-    dial.textContent = String(Math.round(state.dial));
     const number = t('mg-radio.station', {
       n: Math.min(state.found + 1, level.stations.length),
       total: level.stations.length,
@@ -113,7 +116,13 @@ const create: ShellFactory = (context: ShellContext) => {
 
   return {
     view,
+    spot(gesture) {
+      if (gesture === 'drag') return view.at('knob');
+      if (gesture === 'watch') return view.at('scope');
+      return gesture === 'wait' ? bar : null;
+    },
     update(delta: number) {
+      keepInView(view.camera, context.canvas, host, view.subject, hud);
       if (state.outcome !== 'listening') return;
       const before = state.found;
       state = tickRadio(level, state, delta, calm);

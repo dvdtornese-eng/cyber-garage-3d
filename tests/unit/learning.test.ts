@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { perform, startSession } from '../../src/activities/logic/session';
 import { standingBy } from '../../src/app/places';
-import { content } from '../../src/content';
+// Le prove degli sblocchi usano le regole vere, anche con lo sblocco acceso.
+import { lockedContent as content } from '../../src/content';
 import { validateContent } from '../../src/content/validate';
 import {
   activitiesAt,
@@ -100,13 +101,15 @@ describe('condizioni nuove', () => {
     expect(meets({ kind: 'any', conditions: [on] }, newSave(), example)).toBe(false);
   });
 
-  it('conta casi, favori e scoperte', () => {
+  it('conta casi, favori, scoperte e minigiochi', () => {
     const save = saveWith((s) => {
       s.activities['lamp-is-off'] = done();
       s.activities['light-the-lamp'] = done();
       s.discoveries['under-the-table'] = 1;
+      s.minigames.blink = { reached: 1, best: [3], plays: 2 };
+      s.minigames.sway = { reached: 0, best: [], plays: 4 };
     });
-    for (const of of ['case', 'favour', 'discovery'] as const) {
+    for (const of of ['case', 'favour', 'discovery', 'minigame'] as const) {
       expect(meets({ kind: 'count', of, atLeast: 1 }, save, example), of).toBe(true);
       expect(meets({ kind: 'count', of, atLeast: 2 }, save, example), of).toBe(false);
       expect(meets({ kind: 'count', of, atLeast: 1 }, newSave(), example), of).toBe(false);

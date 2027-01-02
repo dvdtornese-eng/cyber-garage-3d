@@ -8,9 +8,7 @@ import {
   Frustum,
   Matrix4,
   Mesh,
-  MeshBasicMaterial,
   MeshStandardMaterial,
-  OctahedronGeometry,
   PropertyBinding,
   Quaternion,
   Sphere,
@@ -29,12 +27,13 @@ import {
   type Id,
   type NpcDefinition,
   type SystemFactory,
-  isDone,
   roomAt,
   type Vec3,
 } from '../contracts';
-import { gaitScale, gaitSpeed } from '../animation/gait';
-import { createGesturer, type Gesturer, type Post } from '../animation/gesture';
+import { gaitScale, gaitSpeed, gaitTrack } from '../animation/gait';
+import { createCarriage, type Carriage } from '../animation/carriage';
+import { createGesturer, type GestureName, type Gesturer, type Post } from '../animation/gesture';
+import { HABIT, MANNERS } from './bearing';
 import { crossfade, takeOver } from '../animation/crossfade';
 import { allowForPoses } from '../animation/pose-bounds';
 import { figureRanges, type Range } from '../rendering/coarse';
@@ -57,6 +56,7 @@ import {
   type Steps,
 } from './logic/crowd';
 import { createKeepsakes } from './keepsakes';
+import { createTalks } from './talk';
 import { CAMPUS_KEY, NEWS_FLAG, campusFlags, evolve, readCampus } from './logic/campus';
 import {
   WALK_SPEED,
@@ -113,6 +113,9 @@ const PIVOT = { full: 0.6, stop: 1.8, least: 0.15 };
 /** Chi ha il giocatore davanti, entro questi metri, ogni tanto lo guarda passare. */
 const GLANCE = { within: 3.5, front: 1.2, seconds: 1.4, every: 9 };
 
+/** Più piano di così (m/s), per più di questi secondi, si sta fermi. */
+const STALL = { speed: 0.1, after: 0.3 };
+
 const angle = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 /** Prima dell'inquadratura chi parla finisce il passo e si gira: entro quanto, e al massimo quando. */
 const FACING = 0.2;
@@ -143,7 +146,6 @@ const POSTS: readonly Post[] = [...CAMPUS_POSTS, ...GARAGE_POSTS];
 interface Memory {
   manners: Manners;
   greetings: number;
-  chats: number;
   /** L'attività finita per cui deve ancora complimentarsi. */
   cheer: Id | null;
 }
@@ -163,6 +165,13 @@ interface Character {
   gaze: Gaze | null;
   /** Le mani al lavoro. */
   gesturer: Gesturer | null;
+  carriage: Carriage | null;
+  /** Il passo legato alla strada fatta, e da quanto chi «cammina» non va avanti. */
+  track: ReturnType<typeof gaitTrack>;
+  stalled: number;
+  /** Ciò che fa ogni tanto da fermo, e dove è arrivato il suo orologio. */
+  habit: GestureName | null;
+  idle: number;
   posts: readonly Post[];
   clips: readonly AnimationClip[];
   /** Quanto dura la dissolvenza in corso. */
@@ -178,8 +187,6 @@ interface Character {
   /** Tempo non ancora applicato, per chi è lontano o fuori vista. */
   pending: number;
   /** Segno arancione sopra la testa: ha un favore da chiedere. */
-  mark: Mesh;
-  asking: boolean;
   /** Fermo per lasciar passare il giocatore, e da quanto. */
   waiting: boolean;
   halted: number;
@@ -210,6 +217,8 @@ interface Character {
 export default ((game) => {
   const characters = new Map<Id, Character>();
   const keepsakes = createKeepsakes(game);
+  /** La conversazione in corso fra due persone. */
+  const talks = createTalks(game);
   /** Copie ricolorate, da liberare uscendo. */
   const paints: Material[] = [];
   const memories = new Map<Id, Memory>();
@@ -239,26 +248,14 @@ export default ((game) => {
   const body = new Sphere(new Vector3(), 1.2);
   /** Dove guarda chi osserva il giocatore. */
   const watched = new Vector3();
-  const markShape = new OctahedronGeometry(0.075);
-  const markPaint = new MeshBasicMaterial({ color: '#ff9d14', toneMapped: false });
   const canShape = new CylinderGeometry(0.033, 0.033, 0.12, 12);
   const canPaint = new MeshStandardMaterial({ color: '#c8463a', metalness: 0.6, roughness: 0.35 });
-
-  /** Chi ha qualcosa da chiedere si riconosce da lontano. */
-  function updateMarks(): void {
-    for (const c of characters.values()) c.asking = false;
-    for (const favour of game.content.favours.values()) {
-      const c = characters.get(favour.npcId);
-      if (c && !game.save.state.favours.includes(favour.id) && !isDone(favour.target, game.save.state))
-        c.asking = true;
-    }
-  }
 
   const has = (key: string) => game.content.texts.has(key);
 
   function memoryOf(id: Id): Memory {
     let memory = memories.get(id);
-    if (!memory) memories.set(id, (memory = { manners: newManners(), greetings: 0, chats: 0, cheer: null }));
+    if (!memory) memories.set(id, (memory = { manners: newManners(), greetings: 0, cheer: null }));
     return memory;
   }
 
@@ -402,6 +399,7 @@ export default ((game) => {
   function pose(c: Character): void {
     c.gaze?.restore();
     c.gesturer?.restore();
+    c.carriage?.restore();
     if (c.playing) crossfade(c.actions, c.playing, SIT_FADE, SIT_FADE);
     c.mixer.update(FADE);
   }
@@ -563,7 +561,6 @@ export default ((game) => {
     showSpeaker(npcId);
   });
   game.events.on('dialogue:ended', () => (talkingTo = speaker = null));
-  game.events.on('favour:offered', updateMarks);
   // Chi tiene a una scoperta fatta lì vicino la commenta.
   game.events.on('discovery:found', ({ discoveryId }) => {
     for (const c of characters.values()) {
@@ -713,9 +710,6 @@ export default ((game) => {
     // Le stanze sono tante: si disegnano solo i più vicini, quanti ne regge la qualità.
     c.root.visible =
       closer(c, distance) < game.quality.maxNpcs && (place?.sees?.(c.walker.x, c.walker.z) ?? true);
-    // Con un gioco o un dialogo aperto il segno passerebbe davanti alla camera, enorme.
-    c.mark.visible = c.asking && game.mode === 'world' && !game.walking;
-    if (c.mark.visible && !game.reducedMotion) c.mark.rotation.y += delta * 1.5;
     const seen = c.root.visible && inView(c);
     if (seen) sketch(c);
     c.pending += delta;
@@ -732,18 +726,27 @@ export default ((game) => {
     c.waiting = inTheWay;
     if (inTheWay) c.halted += elapsed;
     if (!talking) meet(c);
+    const chatting = characters.get(talks.partnerOf(c.definition.id) ?? '');
     const partner = c.meetLeft > 0 ? characters.get(c.meetWith!) : undefined;
     let animation: string;
     let heading = c.walker.heading;
     /** Il posto di lavoro, quando nessuno lo distrae. */
     let post: Post | undefined;
 
-    if (talking || c.waveLeft > 0 || inTheWay) {
+    if (talking || c.waveLeft > 0 || (inTheWay && !chatting)) {
       // La routine aspetta. Chi è seduto resta seduto e non si gira.
       if (sitting) animation = talking && lineAnimation !== 'idle' ? 'sit-talk' : 'sit';
       else animation = talking ? lineAnimation : c.waveLeft > 0 ? 'wave' : 'idle';
       if (!sitting && player) heading = headingTo(player[0] - c.walker.x, player[2] - c.walker.z);
       c.waveLeft = Math.max(0, c.waveLeft - elapsed);
+    } else if (chatting) {
+      // A turno: chi dice la battuta muove la bocca, l'altro ascolta girato verso di lui.
+      const says = talks.speaks(c.definition.id);
+      if (sitting) animation = says ? 'sit-talk' : 'sit';
+      else {
+        animation = says ? 'talk' : 'idle';
+        heading = headingTo(chatting.walker.x - c.walker.x, chatting.walker.z - c.walker.z);
+      }
     } else if (partner) {
       animation = 'talk';
       heading = headingTo(partner.walker.x - c.walker.x, partner.walker.z - c.walker.z);
@@ -774,6 +777,10 @@ export default ((game) => {
 
     const turn = angle(c.root.rotation.y, heading) * Math.min(1, elapsed * TURN_SPEED);
     c.root.rotation.y += Math.max(-TURN_MOST * elapsed, Math.min(TURN_MOST * elapsed, turn));
+    const walked = Math.hypot(c.walker.x - c.root.position.x, c.walker.z - c.root.position.z);
+    // Chi è bloccato non marcia sul posto.
+    c.stalled = animation === 'walk' && walked < STALL.speed * elapsed ? c.stalled + elapsed : 0;
+    if (c.stalled > STALL.after) animation = 'idle';
     c.root.position.set(c.walker.x, 0, c.walker.z);
     const from = c.playing?.getClip().name ?? '';
     play(c, animation);
@@ -786,35 +793,73 @@ export default ((game) => {
     // Si rimette a posto al contrario di come si è aggiunto.
     c.gaze?.restore();
     c.gesturer?.restore();
+    c.carriage?.restore();
     if (to !== from) c.fade = to.startsWith('sit') || from.startsWith('sit') ? SIT_FADE : FADE;
     if (c.playing) crossfade(c.actions, c.playing, elapsed, c.fade);
+    const stride = c.actions.get('walk');
+    if (c.track && stride?.isScheduled()) {
+      const length = stride.getClip().duration;
+      stride.time = c.track(stride.time / length, walked) * length;
+    }
     c.mixer.update(elapsed);
-    c.gesturer?.apply(elapsed, game.reducedMotion ? null : (post?.gesture ?? null));
+    // Seduti si sta come la sedia comanda.
+    if (stride && !sitting)
+      c.carriage?.apply(stride.getEffectiveWeight(), stride.time / stride.getClip().duration);
+    // Il vizio: solo da fermi e liberi, ogni tanto.
+    c.idle = animation === 'idle' && !post && !talking ? c.idle + elapsed : 0;
+    const habit = c.idle % HABIT.every > HABIT.every - HABIT.seconds ? c.habit : null;
+    c.gesturer?.apply(elapsed, game.reducedMotion ? null : (post?.gesture ?? habit));
     // Chi ascolta guarda da dove sta la camera del dialogo; dopo un'attività, chi è vicino guarda il giocatore.
     let target = talking ? (game.camera?.position ?? null) : null;
-    if (!talking) glance(c, distance);
+    if (!talking && !chatting) glance(c, distance);
     if (!talking && c.lookLeft > 0) {
       c.lookLeft = Math.max(0, c.lookLeft - elapsed);
       if (player) target = watched.set(player[0], LOOK_HEIGHT, player[2]);
+    } else if (!talking && chatting) {
+      const head = chatting.root.getObjectByName('head');
+      target = head
+        ? head.getWorldPosition(watched)
+        : watched.set(chatting.walker.x, LOOK_HEIGHT, chatting.walker.z);
     }
     c.gaze?.apply(elapsed, target);
   }
 
-  /** Due che stanno insieme, a turno, si fanno sentire da chi passa. */
-  function chatter(): void {
+  /** Chi può mettersi a chiacchierare adesso: visibile, libero, fermo o fermato dall'incontro. */
+  const free = (c: Character): boolean =>
+    c.root.visible &&
+    c.waveLeft === 0 &&
+    talkingTo !== c.definition.id &&
+    (c.walker.animation !== 'walk' || c.meetLeft > 0);
+
+  /** Due che si sono fermati incrociandosi: solo fra loro. */
+  const meeting = (a: Character, b: Character): boolean =>
+    a.meetLeft > 0 && a.meetWith === b.definition.id && b.meetWith === a.definition.id;
+
+  /** Due che stanno insieme si parlano a turno, se chi passa li può sentire. */
+  function chatter(delta: number): void {
+    const pair = talks.pair;
+    if (pair) {
+      const a = characters.get(pair[0]);
+      const b = characters.get(pair[1]);
+      // Con una finestra aperta, o se il giocatore se ne va, si lascia perdere.
+      const heard = a && b && Math.min(distanceTo(a), distanceTo(b)) <= CHAT_HEARING + 2;
+      if (game.mode !== 'world' || !heard) talks.stop(clock);
+      else if (talks.update(delta, clock, talkingTo) === 'line') lastBark = clock;
+      if (!talks.pair) nextChat = clock + CHAT_EVERY;
+      return;
+    }
     if (clock < nextChat || game.mode !== 'world' || !canBark()) return;
     for (const a of characters.values()) {
-      if (a.walker.animation !== 'talk' || talkingTo === a.definition.id || distanceTo(a) > CHAT_HEARING)
-        continue;
+      if (!free(a) || distanceTo(a) > CHAT_HEARING) continue;
       for (const b of characters.values()) {
-        if (a === b || b.walker.animation === 'walk' || talkingTo === b.definition.id) continue;
+        if (a === b || !free(b)) continue;
+        if ((a.walker.animation === 'walk' || b.walker.animation === 'walk') && !meeting(a, b)) continue;
         if (Math.hypot(a.walker.x - b.walker.x, a.walker.z - b.walker.z) > COMPANY) continue;
-        const speaker = a.memory.chats <= b.memory.chats ? a : b;
-        const line = lineFor(has, `npc.${speaker.definition.id}.chat`, speaker.memory.chats++);
-        if (line) {
-          bark(speaker, line);
-          nextChat = clock + CHAT_EVERY;
-        }
+        if (!talks.start(a.definition.id, b.definition.id, clock)) continue;
+        // La sosta dell'incontro lascia il posto alla conversazione.
+        a.meetLeft = b.meetLeft = 0;
+        a.metAt = b.metAt = clock;
+        lastBark = clock;
         return;
       }
     }
@@ -867,12 +912,6 @@ export default ((game) => {
           root.position.set(walker.x, 0, walker.z);
           root.rotation.y = walker.heading;
           instance.scene.add(root);
-          const mark = new Mesh(markShape, markPaint);
-          mark.name = 'favour-mark';
-          mark.scale.y = 1.5;
-          mark.position.y = (Number.isFinite(height) && height > 0 ? height : 1.7) + 0.17;
-          mark.visible = false;
-          root.add(mark);
           const mixer = new AnimationMixer(root);
           const character: Character = {
             definition: npc,
@@ -885,6 +924,12 @@ export default ((game) => {
             playing: null,
             gaze: createGaze(root),
             gesturer: null,
+            carriage: null,
+            track: null,
+            stalled: 0,
+            habit: MANNERS[npc.modelId]?.habit ?? null,
+            // Non tutti insieme: ognuno comincia il conto da un punto suo.
+            idle: (characters.size * 4.7) % HABIT.every,
             posts: POSTS.filter((item) => item.npc === npc.id),
             clips: model.animations,
             fade: FADE,
@@ -894,8 +939,6 @@ export default ((game) => {
             lookLeft: 0,
             glanceAt: 0,
             pending: 0,
-            mark,
-            asking: false,
             waiting: false,
             halted: 0,
             body: { x: walker.x, z: walker.z, gap: NPC_GAP },
@@ -914,11 +957,16 @@ export default ((game) => {
             fill,
             lit: 0,
           };
+          const manner = MANNERS[npc.modelId];
+          if (manner) walker.speed = manner.speed;
           const stride = model.animations.find((clip) => clip.name === 'walk');
-          if (stride)
-            character.actions
-              .get('walk')!
-              .setEffectiveTimeScale(gaitScale(WALK_SPEED, gaitSpeed(root, stride)));
+          if (stride) {
+            character.track = gaitTrack(root, stride);
+            // Con la traccia il passo lo porta avanti la strada; senza, va a tempo.
+            const pace = character.track ? 0 : gaitScale(walker.speed ?? WALK_SPEED, gaitSpeed(root, stride));
+            character.actions.get('walk')!.setEffectiveTimeScale(pace);
+          }
+          character.carriage = manner ? createCarriage(root, manner) : null;
           character.gesturer = createGesturer(
             root,
             character.posts.some((item) => item.gesture === 'sip') ? can(root) : undefined,
@@ -930,17 +978,16 @@ export default ((game) => {
       if (current !== generation) return;
       lend();
       for (const c of characters.values()) pose(c);
-      updateMarks();
     },
 
     areaLeaving() {
       keepsakes.leaving();
+      talks.stop(clock);
       generation++;
       talkingTo = speaker = null;
       for (const c of characters.values()) {
         c.mixer.stopAllAction();
         c.root.removeFromParent();
-        c.mark.removeFromParent();
       }
       characters.clear();
       for (const paint of paints) paint.dispose();
@@ -974,7 +1021,7 @@ export default ((game) => {
       }
       aim(delta);
       clearView();
-      chatter();
+      chatter(delta);
     },
   };
 }) satisfies SystemFactory;

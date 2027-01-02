@@ -22,6 +22,28 @@
   display: flex;
   gap: 0.4rem;
 }
+.robot-control {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--on-slab);
+}
+.robot-name {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
+}
+.robot-drawing {
+  width: 1.9rem;
+  height: 1.9rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .robot [aria-pressed='true'] {
   outline: 3px solid var(--accent-hi);
   outline-offset: 2px;

@@ -26,11 +26,12 @@ import {
 } from './logic/camera';
 import { keepApart, PLAYER_RADIUS, resolve } from './logic/collision';
 import { fall, jump, STEP, type Vertical } from './logic/jump';
-import { blankFraming, chooseShot, frameSpeaker, type Shot } from './framing';
-import { clearSight } from './sightline';
+import { blankFraming, chooseShot, clutter, frameSpeaker, type Screen, type Shot } from './framing';
+import { clearSight, surfacesNear } from './sightline';
 import { profiles, type Profile } from './obstacles';
 import { inside, occluders } from './occluders';
 import { createOverview } from './overview';
+import { createTouch } from './touch';
 import { REACH as CLEAR, seeThrough, thinScene } from '../rendering/see-through';
 import { glance, type Glance } from './stations';
 
@@ -46,6 +47,8 @@ const DUCK = 0.5;
 /** Altezza del corpo in piedi e accovacciato: ciò che pende fra le due si passa solo da bassi. */
 const TALL = 1.75;
 const LOW = 1.2;
+/** Fin dove si cerca ciò che può finire davanti a chi parla, in metri. */
+const AROUND_SPEAKER = 2;
 /** Un salto premuto un attimo prima di toccare terra vale lo stesso, in secondi. */
 const BUFFER = 0.12;
 const ZOOM = { min: 2.5, max: 8, start: 4.2 };
@@ -122,6 +125,15 @@ const createPlayer: SystemFactory = (game) => {
   /** Da quanto la camera non è alle spalle, per lo stacco. */
   let astray = 0;
   let drag: number | null = null;
+  /** Le dita sulla scena, dove sono: una guarda, due avvicinano. */
+  const fingers = new Map<number, { x: number; y: number }>();
+  let gap = 0;
+  const spread = () => {
+    const [a, b] = [...fingers.values()];
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+  };
+  /** Sotto i piedi della levetta: per quale direzione si è fissato l'avanti. */
+  let pushed: number | null = null;
   const overview = createOverview(camera);
   let navigator: Navigator | null = null;
   /** Percorso scelto dall'alto con un clic. */
@@ -148,24 +160,42 @@ const createPlayer: SystemFactory = (game) => {
   let talking = false;
   /** 0 camera alle spalle, 1 su chi parla. */
   let close = 0;
-  const screen = { width: 1280, height: 720, wide };
+  const screen: Screen = { width: 1280, height: 720, wide };
+  /** Col dito il riquadro cambia posto e misura da schermo a schermo: si guarda dov'è davvero. */
+  const measurePanel = () => {
+    screen.panel = screen.below = undefined;
+    if (document.documentElement.dataset.input !== 'touch') return;
+    const box = document.querySelector('.cg-dialogue')?.getBoundingClientRect();
+    if (!box?.height) return;
+    // Largo quasi quanto lo schermo: sta sotto. Altrimenti di fianco.
+    if (box.left < screen.width * 0.15) screen.below = screen.height - box.top;
+    else screen.panel = screen.width - box.left;
+  };
   game.events.on('dialogue:framing', ({ head, heading: facing }) => {
     if (!area || !sight || !stage) return;
     screen.width = globalThis.innerWidth || 1280;
     screen.height = globalThis.innerHeight || 720;
+    measurePanel();
     // La parte si sceglie una volta sola, all'inizio: poi si segue soltanto la testa.
     if (!talking || !shot) {
       const walls = area.rooms !== undefined;
       const [room, scene, skip] = [sight, stage, avatar!.root];
-      shot = chooseShot(head, facing, screen, (position, eyes) => {
-        const dx = position[0] - head[0];
-        const dz = position[2] - head[2];
-        const length = Math.hypot(dx, dz);
-        return (
-          clearance(head[0], head[2], dx / length, dz / length, room, walls) >= length &&
-          clearSight(scene, game.camera!, eyes, position, skip)
-        );
-      });
+      const around = surfacesNear(scene, head, AROUND_SPEAKER, skip);
+      shot = chooseShot(
+        head,
+        facing,
+        screen,
+        (position, eyes) => {
+          const dx = position[0] - head[0];
+          const dz = position[2] - head[2];
+          const length = Math.hypot(dx, dz);
+          return (
+            clearance(head[0], head[2], dx / length, dz / length, room, walls) >= length &&
+            clearSight(scene, game.camera!, eyes, position, skip)
+          );
+        },
+        (view) => clutter(around, view, head, screen),
+      );
       frameSpeaker(shown, head, facing, shot, screen);
     }
     frameSpeaker(framing, head, facing, shot, screen);
@@ -292,6 +322,8 @@ const createPlayer: SystemFactory = (game) => {
   const release = () => {
     held.clear();
     drag = null;
+    fingers.clear();
+    touch.release();
   };
 
   const setOverview = (open: boolean) => {
@@ -333,9 +365,19 @@ const createPlayer: SystemFactory = (game) => {
   };
 
   /** Salto e accovacciata: un colpo per pressione, solo mentre si cammina. */
+  const moving = () => area !== null && active() && !talking && !overview.open;
+  const act = (code: string) => {
+    if (!moving()) return;
+    route = null;
+    if (stood) return standUp();
+    if (code === 'KeyC') {
+      if (crouched) stand();
+      else crouched = true;
+    } else if (stand()) wanted = BUFFER;
+  };
+  const touch = createTouch(game, act);
   const gesture = (event: KeyboardEvent) => {
-    if (!area || !active() || talking || overview.open || event.ctrlKey || event.metaKey || event.altKey)
-      return;
+    if (!moving() || event.ctrlKey || event.metaKey || event.altKey) return;
     const target = event.target;
     // Su un pulsante la barra spaziatrice resta del pulsante.
     if (
@@ -344,13 +386,7 @@ const createPlayer: SystemFactory = (game) => {
     )
       return;
     event.preventDefault();
-    if (event.repeat) return;
-    route = null;
-    if (stood) return standUp();
-    if (event.code === 'KeyC') {
-      if (crouched) stand();
-      else crouched = true;
-    } else if (stand()) wanted = BUFFER;
+    if (!event.repeat) act(event.code);
   };
 
   addEventListener('keydown', (event) => {
@@ -376,27 +412,59 @@ const createPlayer: SystemFactory = (game) => {
   canvas.addEventListener('contextmenu', (event) => event.preventDefault());
   canvas.addEventListener('pointerdown', (event) => {
     if ((event.button !== 0 && event.button !== 2) || !active()) return;
+    if (event.pointerType === 'touch') {
+      fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      canvas.setPointerCapture(event.pointerId);
+      if (fingers.size > 1) {
+        gap = spread();
+        press = drag = null;
+        return;
+      }
+    }
     drag = event.pointerId;
     press = event.button === 0 ? { x: event.offsetX, y: event.offsetY } : null;
     canvas.setPointerCapture(event.pointerId);
   });
+  /** La rotella, o due dita che si stringono o si allargano. */
+  const closer = (factor: number) => {
+    if (overview.open) return overview.zoom(factor);
+    zoom = Math.min(ZOOM.max, Math.max(ZOOM.min, zoom * factor));
+  };
   canvas.addEventListener('pointermove', (event) => {
+    const finger = fingers.get(event.pointerId);
+    let { movementX, movementY } = event;
+    if (finger) {
+      // Col dito lo spostamento si misura qui: non tutti i browser lo danno.
+      movementX = event.clientX - finger.x;
+      movementY = event.clientY - finger.y;
+      finger.x = event.clientX;
+      finger.y = event.clientY;
+      if (fingers.size > 1 && active()) {
+        const now = spread();
+        if (gap && now) closer(gap / now);
+        gap = now;
+        return;
+      }
+    }
     if (drag !== event.pointerId || !active()) return;
     if (event.buttons === 0) return void (drag = null);
-    if (press && Math.hypot(event.offsetX - press.x, event.offsetY - press.y) >= 5) press = null;
+    // Un dito che tocca si muove sempre un poco: gli serve più margine di un clic.
+    const slack = finger ? 12 : 5;
+    if (press && Math.hypot(event.offsetX - press.x, event.offsetY - press.y) >= slack) press = null;
     if (overview.open) {
-      if (!press) overview.pan(event.movementX, event.movementY, canvas.clientHeight);
+      if (!press) overview.pan(movementX, movementY, canvas.clientHeight);
       return;
     }
     // A mano comanda chi guarda: la visuale porta con sé anche la direzione dei tasti.
-    yaw -= event.movementX * 0.005;
-    basis -= event.movementX * 0.005;
+    yaw -= movementX * 0.005;
+    basis -= movementX * 0.005;
     returning = false;
-    pitch = Math.min(PITCH.max, Math.max(PITCH.min, pitch + event.movementY * 0.004));
+    pitch = Math.min(PITCH.max, Math.max(PITCH.min, pitch + movementY * 0.004));
     sinceDrag = 0;
   });
   const endDrag = () => (drag = null);
-  canvas.addEventListener('pointerup', () => {
+  canvas.addEventListener('pointerup', (event) => {
+    fingers.delete(event.pointerId);
     const at = press;
     press = null;
     endDrag();
@@ -407,7 +475,10 @@ const createPlayer: SystemFactory = (game) => {
     route = points.length ? { points, index: 0 } : null;
     if (route) game.events.emit('sound', { cue: 'ui-select' });
   });
-  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('pointercancel', (event) => {
+    fingers.delete(event.pointerId);
+    endDrag();
+  });
   canvas.addEventListener(
     'wheel',
     (event) => {
@@ -415,8 +486,7 @@ const createPlayer: SystemFactory = (game) => {
       event.preventDefault();
       // deltaMode 1: righe invece di pixel.
       const pixels = event.deltaY * (event.deltaMode === 1 ? 33 : 1);
-      if (overview.open) return overview.zoom(Math.exp(pixels * 0.001));
-      zoom = Math.min(ZOOM.max, Math.max(ZOOM.min, zoom * Math.exp(pixels * 0.001)));
+      closer(Math.exp(pixels * 0.001));
     },
     { passive: false },
   );
@@ -592,6 +662,11 @@ const createPlayer: SystemFactory = (game) => {
         else if (action === 'left') side -= 1;
         else run = true;
       }
+      // La levetta, se è toccata, vale al posto dei tasti: quanto la si spinge, tanto si va.
+      touch.update(enabled && !talking && !overview.open, crouched);
+      const amount = Math.hypot(touch.push.forward, touch.push.side);
+      if (amount > 0) ({ forward, side } = touch.push);
+      run ||= touch.run;
       // Si resta seduti finché non si sceglie di muoversi.
       if (forward !== 0 || side !== 0 || route) standUp();
       // Un tasto di movimento riprende la guida.
@@ -599,10 +674,21 @@ const createPlayer: SystemFactory = (game) => {
         route = null;
         setOverview(false);
       }
-      const keys = `${forward},${side}`;
-      if (keys !== pressed) {
-        pressed = keys;
-        basis = yaw;
+      if (amount > 0) {
+        // Un dito trema: l'avanti si rifà solo quando la direzione cambia davvero.
+        const toward = Math.atan2(side, forward);
+        if (pushed === null || Math.abs(angleDiff(toward, pushed)) > 0.35) {
+          pushed = toward;
+          basis = yaw;
+        }
+        pressed = '';
+      } else {
+        pushed = null;
+        const keys = `${forward},${side}`;
+        if (keys !== pressed) {
+          pressed = keys;
+          basis = yaw;
+        }
       }
       // Avanti è dove guardava la camera; la destra dello schermo è (-cos, sin).
       let wx = Math.sin(basis) * forward - Math.cos(basis) * side;
@@ -610,8 +696,9 @@ const createPlayer: SystemFactory = (game) => {
       const length = Math.hypot(wx, wz);
       const max = crouched ? SNEAK : run ? RUN : WALK;
       if (length > 0) {
-        wx *= max / length;
-        wz *= max / length;
+        const pace = (max * (amount || 1)) / length;
+        wx *= pace;
+        wz *= pace;
       }
       // Per aria la spinta resta quella dello stacco, con poca correzione.
       const t = damp(!body.grounded ? 2 : length > 0 ? 9 : 14, delta);

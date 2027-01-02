@@ -16,6 +16,7 @@ async function open(page: Page, activityId: string): Promise<string[]> {
     (id) => (window as unknown as Handle).cyberGarage.open({ kind: 'activity', activityId: id }),
     activityId,
   );
+  await page.getByRole('button', { name: 'Comincia' }).click();
   return problems;
 }
 
@@ -70,7 +71,7 @@ test('Decidi: il basilico, con una scelta sbagliata e poi quella giusta', async 
 test('«Completalo per me» ripremuto mentre stampa salta alla fine senza andare avanti', async ({ page }) => {
   const problems = await open(page, 'print-3d');
   const help = page.locator('[data-key="mode-assisted"]');
-  const removing = page.getByText('Lascia raffreddare, poi togli il pezzo.').first();
+  const removing = page.getByText('Aspetta che si raffreddi, poi prendi il gancio.').first();
   // Sei passi: il sesto avvia la stampa, che cresce strato per strato.
   for (let i = 0; i < 6; i++) await help.click();
   await expect(removing).toBeVisible();

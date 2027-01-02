@@ -319,6 +319,8 @@ export interface ArmScene {
   showHit(hit: Hit | null, closed: boolean): void;
   /** Un segno a terra sotto il cacciavite, quando è la cosa da toccare. */
   hintTool(on: boolean): void;
+  /** Fa pulsare quel segno. */
+  breathe(delta: number): void;
 }
 
 export function createArmScene(detail: Detail): ArmScene {
@@ -386,6 +388,7 @@ export function createArmScene(detail: Detail): ArmScene {
   mark.scale.set(1.15, 1, 0.55);
   mark.position.set(2.2 * SCALE, 0.02, 0.85 * SCALE);
   mark.visible = false;
+  let beat = 0;
 
   const wall = createWall(detail);
   wall.position.set(2.9 * SCALE, -0.15, -2.9);
@@ -431,6 +434,12 @@ export function createArmScene(detail: Detail): ArmScene {
     },
     hintTool(on) {
       mark.visible = on;
+    },
+    breathe(delta) {
+      if (!mark.visible) return;
+      beat = (beat + delta * 5) % (Math.PI * 2);
+      const pulse = 1 + Math.sin(beat) * 0.18;
+      mark.scale.set(1.15 * pulse, 1, 0.55 * pulse);
     },
   };
 }

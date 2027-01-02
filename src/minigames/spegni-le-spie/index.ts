@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { make } from '../shell/dom';
 import type { ShellFactory } from '../shell/types';
-import { count, createGame, HELP_AFTER, helpAt, press, type Game } from './logic';
+import { count, createGame, HELP_AFTER, helpAt, press, touched, type Game } from './logic';
 import { createLightsScene } from './scene';
 import './view.css';
 
@@ -26,12 +26,17 @@ const create: ShellFactory = (context) => {
   let over = false;
   /** La posizione si dice solo a chi si muove coi tasti: col mouse si vede già. */
   let keys = false;
+  /** Il tasto da premere adesso, per la prova guidata. */
+  let next = -1;
+  const spotAt = new THREE.Vector3();
 
   const place = (at: number) => ({ row: Math.floor(at / cols) + 1, col: (at % cols) + 1 });
   const suggestion = () => (calm || game.moves >= least + HELP_AFTER ? helpAt(game) : -1);
 
   function show(): void {
-    counter.textContent = t('mg-lights.count', { lit: count(game.lit), moves: game.moves });
+    next = helpAt(game);
+    counter.textContent = t('mg-lights.count', { lit: count(game.lit) });
+    counter.dataset.moves = String(game.moves);
     view.light(game.lit);
     view.suggest(suggestion());
   }
@@ -44,6 +49,12 @@ const create: ShellFactory = (context) => {
     hint(help < 0 ? words : `${words} ${t('mg-lights.help', place(help))}`);
   }
 
+  /** Il cursore su un tasto, e i bordi su quelli che cambierebbero; -1: nessuno. */
+  function aim(at: number): void {
+    view.cursor(at);
+    view.preview(at < 0 ? 0 : touched(game.level, at));
+  }
+
   function push(at: number): void {
     if (over) return;
     press(game, at);
@@ -53,7 +64,7 @@ const create: ShellFactory = (context) => {
     show();
     if (game.lit) return say();
     over = true;
-    view.cursor(-1);
+    aim(-1);
     const line = t(game.moves === least ? 'mg-lights.line' : 'mg-lights.line.more', {
       n: game.moves,
       min: least,
@@ -79,12 +90,12 @@ const create: ShellFactory = (context) => {
     if (event.button !== 0 || at < 0) return;
     keys = false;
     cursor = at;
-    view.cursor(-1);
+    aim(at);
     push(at);
   };
   const onMove = (event: PointerEvent) => {
     const at = under(event);
-    if (!over) view.cursor(at);
+    if (!over) aim(at);
     if (at >= 0) cursor = at;
   };
   const onKeyDown = (event: KeyboardEvent) => {
@@ -100,7 +111,7 @@ const create: ShellFactory = (context) => {
       cursor = row * cols + col;
       say();
     } else if (!event.repeat) push(cursor);
-    if (!over) view.cursor(cursor);
+    if (!over) aim(cursor);
   };
   host.addEventListener('pointerdown', onDown);
   host.addEventListener('pointermove', onMove);
@@ -111,6 +122,7 @@ const create: ShellFactory = (context) => {
 
   return {
     view: { scene: view.scene, camera: view.camera },
+    spot: (gesture) => (gesture === 'click' && !over && next >= 0 ? view.keyAt(next, spotAt) : null),
     update(delta) {
       view.update(delta);
     },

@@ -24,23 +24,25 @@ test('chi ha bussato: si legge il cartellino, si risponde con le frecce, l’err
   await page.evaluate(() =>
     (window as unknown as Handle).cyberGarage.open({ kind: 'play', minigameId: 'chi-ha-bussato' }),
   );
-  await page.getByRole('checkbox', { name: 'Senza fretta' }).check();
+  await page.getByRole('checkbox', { name: 'Più lento' }).check();
   await page.getByRole('button', { name: 'Comincia' }).click();
 
   const count = page.locator('.kn-count');
   // Al primo livello c'è una regola sola: ha il bollino CASA o resta fuori.
   for (let n = 1; n <= 10; n++) {
-    await expect(count).toHaveText(`Pacchetto ${n} di 10`);
+    await expect(count).toHaveText(`Scatola ${n} di 10`);
     const right = (await page.locator('.kn-tag dd').textContent()) === 'CASA';
     // Il primo si sbaglia apposta: la riga che decideva resta sottolineata.
     const answer = n === 1 ? !right : right;
     await page.keyboard.press(answer ? 'ArrowRight' : 'ArrowLeft');
     if (n > 1) continue;
-    await expect(count).toContainText(/Poteva entrare|Era senza bollino/);
+    await expect(count).toContainText(/Poteva entrare|Non c’era scritto CASA/);
     await expect(page.locator('.kn-decided')).toHaveCount(1);
     await page.screenshot({ path: info.outputPath('errore.png') });
+    // Al primo livello non si perde: la stessa scatola aspetta la risposta giusta.
+    await page.keyboard.press(right ? 'ArrowRight' : 'ArrowLeft');
   }
-  await expect(page.getByText('10 pacchetti, uno solo sbagliato. Ha detto che torna.')).toBeVisible();
+  await expect(page.getByText('10 scatole al posto giusto. Ha detto che torna.')).toBeVisible();
   const saved = await page.evaluate(
     () => (window as unknown as Handle).cyberGarage.save.state.minigames['chi-ha-bussato'],
   );

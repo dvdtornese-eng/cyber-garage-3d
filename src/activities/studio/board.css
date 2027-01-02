@@ -333,3 +333,23 @@
     font-size: 0.85em;
   }
 }
+/* Finestra bassa: bacheca e cassetto si stringono, così le carte da scegliere restano tutte in vista. */
+@media (max-height: 42rem) {
+  .studio-board {
+    font-size: 13px;
+    min-height: 24em;
+  }
+  .studio-tray {
+    gap: 0.5rem;
+    margin-top: 0;
+    padding: 0.4rem;
+  }
+  .studio-tray .studio-card {
+    width: clamp(6.6rem, 21cqw, 11.5rem);
+  }
+  .studio-tray .studio-note {
+    min-height: 3.4rem;
+    padding: 0.7rem 0.6rem 0.5rem;
+    font-size: 0.85rem;
+  }
+}

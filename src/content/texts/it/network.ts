@@ -29,34 +29,39 @@ export default {
   'net.module.truffa.title': 'Il messaggio che mette fretta',
   'net.module.truffa.goal': 'Riconoscere i segnali e sapere cosa fare.',
 
-  'net.step.segui.task': 'Porta il messaggio fino al server, una tappa alla volta.',
+  'net.step.segui.task': 'Tocca le tappe, dal computer al server.',
   'net.step.segui.look': 'Dal computer il messaggio va prima all’apparecchio più vicino.',
   'net.step.segui.why':
     'Il router di casa lo passa a internet, che lo porta al computer del sito: il server.',
   'net.step.segui.done': 'Messaggio arrivato.',
 
-  'net.step.guarda.task': 'Guarda i tre tratti: dove si legge il messaggio?',
+  'net.step.guarda.task': 'Tocca i fili: in quale si legge il messaggio?',
   'net.step.guarda.look': 'Tocca ogni tratto fra un apparecchio e l’altro.',
   'net.step.guarda.why': 'La password del Wi-Fi protegge solo il primo pezzo di strada.',
   'net.step.guarda.done': 'Trovato: dopo il router il messaggio viaggia in chiaro.',
 
-  'net.step.chiudi.task': 'Chiudi il messaggio per tutta la strada.',
+  'net.step.chiudi.task': 'Metti il lucchetto al messaggio.',
   'net.step.chiudi.look': 'Serve la connessione cifrata del sito: quella con il lucchetto.',
   'net.step.chiudi.why': 'Il messaggio si chiude nel computer e si riapre solo nel server.',
   'net.step.chiudi.done': 'Ora lungo la strada si vedono solo segni senza senso.',
 
-  'net.step.proteggi.task': 'Sistema il router finché nella rete restano solo le persone giuste.',
-  'net.step.proteggi.look': 'Password di fabbrica e protezione vecchia lasciano entrare altri.',
-  'net.step.proteggi.why':
-    'Password nuova, protezione recente, aggiornamenti e una rete a parte per gli ospiti.',
-  'net.step.proteggi.done': 'La rete è al sicuro.',
+  'net.step.proteggi.task': 'Cambia la password del router.',
+  'net.step.proteggi.look': 'La password di fabbrica la conoscono in molti.',
+  'net.step.proteggi.why': 'Una password nuova e lunga non si indovina.',
+  'net.step.proteggi.done': 'Password cambiata.',
 
-  'net.step.scegli.task': 'Scegli la password che regge di più e aggiungi il secondo controllo.',
+  'net.step.protezione.task': 'Scegli la protezione giusta.',
+  'net.step.protezione.look': 'La protezione vecchia si supera: cerca quella recente.',
+  'net.step.protezione.why':
+    'Con la protezione recente chi passa non entra. Aiutano anche gli aggiornamenti e una rete per gli ospiti.',
+  'net.step.protezione.done': 'La rete è al sicuro.',
+
+  'net.step.scegli.task': 'Scegli la password più lunga, poi il secondo controllo.',
   'net.step.scegli.look': 'Lunga e senza legami con te batte corta e complicata.',
   'net.step.scegli.why': 'Con il secondo controllo, chi scopre la password non entra lo stesso.',
   'net.step.scegli.done': 'Accesso ben protetto.',
 
-  'net.step.segnali.task': 'Tocca le parti del messaggio che non ti convincono.',
+  'net.step.segnali.task': 'Tocca le cose strane in questo messaggio.',
   'net.step.segnali.look':
     'Chi scrive davvero? Dove porta il collegamento? Che cosa ti chiede, e con quanta fretta?',
   'net.step.segnali.why': 'Indirizzo strano, urgenza, richiesta di password, collegamento che porta altrove.',
@@ -71,7 +76,7 @@ export default {
   'net.act.hop.how': 'Tocca l’apparecchio successivo.',
   'net.act.inspect.how': 'Tocca un tratto per guardare che cosa si vede.',
   'net.act.seal.how': 'Attiva la connessione cifrata con l’interruttore.',
-  'net.act.router.how': 'Cambia le voci del router e guarda chi resta collegato.',
+  'net.act.router.how': 'Scegli qui sotto e guarda chi resta collegato.',
   'net.act.password.how': 'Tocca un esempio, poi il secondo controllo.',
   'net.act.flag.how': 'Tocca le parti sospette.',
   'net.act.reply.how': 'Scegli che cosa fare.',
