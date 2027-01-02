@@ -20,4 +20,11 @@ export default {
   'telefono.room.garage.printing': 'Stampa',
   'telefono.room.garage.drones': 'Droni',
   'telefono.room.garage.break': 'Pausa',
+  'telefono.room.sotto.nodo': 'Nodo',
+  'telefono.room.sotto.sicurezza': 'Sicurezza',
+  'telefono.room.sotto.indagini': 'Indagini',
+  'telefono.room.sotto.energia': 'Energia',
+  'telefono.room.sotto.radio': 'Radio',
+  'telefono.room.sotto.server': 'Server',
+  'telefono.room.sotto.virtuale': 'Virtuale',
 };
