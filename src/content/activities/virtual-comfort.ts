@@ -1,8 +1,8 @@
 import type { ActivityDefinition } from '../../contracts';
 
 export default {
-  id: 'virtual-comfort',
   stationId: 'vr-ring',
+  id: 'virtual-comfort',
   version: 1,
   subject: 'virtual',
   titleKey: 'mondi-che-stanno-in-piedi.virtual-comfort.title',
@@ -11,7 +11,7 @@ export default {
   minutes: 5,
   simulationId: 'decide',
   setup: {
-    look: 'bag',
+    look: 'dizzy',
     mood: 'start',
     readings: [
       {

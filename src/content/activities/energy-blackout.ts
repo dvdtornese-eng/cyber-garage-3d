@@ -1,8 +1,8 @@
 import type { ActivityDefinition } from '../../contracts';
 
 export default {
-  id: 'energy-blackout',
   stationId: 'flywheel',
+  id: 'energy-blackout',
   version: 1,
   kind: 'trial',
   subject: 'energy',
@@ -12,7 +12,7 @@ export default {
   minutes: 6,
   simulationId: 'decide',
   setup: {
-    look: 'sign',
+    look: 'blackout',
     mood: 'start',
     readings: [
       {

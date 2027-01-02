@@ -1,8 +1,8 @@
 import type { ActivityDefinition } from '../../contracts';
 
 export default {
-  id: 'server-backup',
   stationId: 'cable-board',
+  id: 'server-backup',
   version: 1,
   subject: 'servers',
   titleKey: 'macchine-che-non-dormono.server-backup.title',
@@ -14,24 +14,24 @@ export default {
     bins: [
       {
         id: 'casa',
-        picture: 'archive',
+        picture: 'home',
         nameKey: 'macchine-che-non-dormono.server-backup.bin.casa',
       },
       {
         id: 'fuori',
-        picture: 'shield',
+        picture: 'away',
         nameKey: 'macchine-che-non-dormono.server-backup.bin.fuori',
       },
       {
         id: 'no',
-        picture: 'bin',
+        picture: 'cross',
         nameKey: 'macchine-che-non-dormono.server-backup.bin.no',
       },
     ],
     items: [
       {
         id: 'disco',
-        picture: 'vault',
+        picture: 'drive',
         bin: 'casa',
         look: 'card',
         color: '#37a86a',
@@ -40,7 +40,7 @@ export default {
       },
       {
         id: 'chiavetta',
-        picture: 'file',
+        picture: 'stick',
         bin: 'casa',
         look: 'card',
         color: '#37a86a',
@@ -49,7 +49,7 @@ export default {
       },
       {
         id: 'amica',
-        picture: 'person',
+        picture: 'friend',
         bin: 'fuori',
         look: 'card',
         color: '#3f7fd1',
@@ -58,7 +58,7 @@ export default {
       },
       {
         id: 'rete',
-        picture: 'links',
+        picture: 'cloud',
         bin: 'fuori',
         look: 'card',
         color: '#3f7fd1',
@@ -67,7 +67,7 @@ export default {
       },
       {
         id: 'cartella',
-        picture: 'archive',
+        picture: 'folders',
         bin: 'no',
         look: 'card',
         color: '#d1543f',
@@ -76,7 +76,7 @@ export default {
       },
       {
         id: 'specchio',
-        picture: 'same',
+        picture: 'mirror',
         bin: 'no',
         look: 'card',
         color: '#d1543f',

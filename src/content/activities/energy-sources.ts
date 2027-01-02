@@ -1,8 +1,8 @@
 import type { ActivityDefinition } from '../../contracts';
 
 export default {
-  id: 'energy-sources',
   stationId: 'batteries',
+  id: 'energy-sources',
   version: 1,
   subject: 'energy',
   titleKey: 'da-dove-arriva-la-corrente.energy-sources.title',
@@ -14,24 +14,24 @@ export default {
     bins: [
       {
         id: 'fa',
-        picture: 'renew',
+        picture: 'bolt',
         nameKey: 'da-dove-arriva-la-corrente.energy-sources.bin.fa',
       },
       {
         id: 'tiene',
-        picture: 'vault',
+        picture: 'battery',
         nameKey: 'da-dove-arriva-la-corrente.energy-sources.bin.tiene',
       },
       {
         id: 'usa',
-        picture: 'bolt',
+        picture: 'plug',
         nameKey: 'da-dove-arriva-la-corrente.energy-sources.bin.usa',
       },
     ],
     items: [
       {
         id: 'pannello',
-        picture: 'sheet',
+        picture: 'panel',
         bin: 'fa',
         look: 'card',
         color: '#e0a82e',
@@ -40,7 +40,7 @@ export default {
       },
       {
         id: 'pala',
-        picture: 'renew',
+        picture: 'turbine',
         bin: 'fa',
         look: 'card',
         color: '#e0a82e',
@@ -49,7 +49,7 @@ export default {
       },
       {
         id: 'batteria',
-        picture: 'vault',
+        picture: 'battery',
         bin: 'tiene',
         look: 'card',
         color: '#37a86a',
@@ -58,7 +58,7 @@ export default {
       },
       {
         id: 'volano',
-        picture: 'hourglass',
+        picture: 'flywheel',
         bin: 'tiene',
         look: 'card',
         color: '#37a86a',
@@ -67,7 +67,7 @@ export default {
       },
       {
         id: 'bollitore',
-        picture: 'mug',
+        picture: 'kettle',
         bin: 'usa',
         look: 'card',
         color: '#3f7fd1',
@@ -76,7 +76,7 @@ export default {
       },
       {
         id: 'lampada',
-        picture: 'bolt',
+        picture: 'bulb',
         bin: 'usa',
         look: 'card',
         color: '#3f7fd1',

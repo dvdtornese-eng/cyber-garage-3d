@@ -1,8 +1,8 @@
 import type { ActivityDefinition } from '../../contracts';
 
 export default {
-  id: 'server-night',
   stationId: 'granny',
+  id: 'server-night',
   version: 1,
   kind: 'trial',
   subject: 'servers',
@@ -12,7 +12,7 @@ export default {
   minutes: 6,
   simulationId: 'decide',
   setup: {
-    look: 'login',
+    look: 'fault',
     mood: 'start',
     readings: [
       {
