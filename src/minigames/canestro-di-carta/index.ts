@@ -19,7 +19,7 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 
 const create: ShellFactory = (context) => {
   const game = createGame(context.level);
-  const scene = createScene(context);
+  const scene = createScene(context, game.level);
   const listeners = new AbortController();
   const { signal } = listeners;
   const shot = { angle: 50, force: 0 };
@@ -34,13 +34,7 @@ const create: ShellFactory = (context) => {
 
   /** La riga in basso, solo quando cambia qualcosa che si legge. */
   function aiming(): void {
-    const line = context.t('mg.basket.aim', {
-      angle: Math.round(shot.angle),
-      // A passi di 5: chi usa la tastiera deve vedere che cosa ha cambiato.
-      force: Math.round(shot.force * 20) * 5,
-      ball: game.thrown + 1,
-      made: game.made,
-    });
+    const line = context.t('mg.basket.aim', { ball: game.thrown + 1, made: game.made });
     if (line !== told) context.hint((told = line));
   }
 
@@ -103,27 +97,14 @@ const create: ShellFactory = (context) => {
   function landed(flight: Flight): void {
     const inside = flight.result === 'in';
     context.tone(inside ? 620 : 150, inside ? 0.18 : 0.08);
-    const off = (flight.miss ?? 0) * 100;
-    const key = inside ? 'in' : off > 0 ? 'long' : 'short';
-    const line = context.t(`mg.basket.${key}`, {
-      cm: Math.max(1, Math.round(Math.abs(off))),
-      made: game.made,
-    });
-    context.hint(
-      !inside && game.level.wind > 0
-        ? `${line} ${context.t(off > 0 ? 'mg.basket.wind-long' : 'mg.basket.wind-short')}`
-        : line,
-    );
+    const key = inside ? 'in' : (flight.miss ?? 0) > 0 ? 'long' : 'short';
+    context.hint(context.t(`mg.basket.${key}`, { made: game.made }));
     told = '';
     shot.force = 0;
     breath = isOver(game) ? BREATH * 1.5 : BREATH;
   }
 
-  context.hint(
-    context.t(game.level.wind ? 'mg.basket.start-wind' : 'mg.basket.start', {
-      wind: game.level.wind.toLocaleString('it'),
-    }),
-  );
+  context.hint(context.t(game.level.wind ? 'mg.basket.start-wind' : 'mg.basket.start'));
   scene.sync(game, 0);
   scene.aim(shot);
 
