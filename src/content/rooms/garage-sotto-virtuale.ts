@@ -45,6 +45,14 @@ export default {
       availability: 'ready',
       actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'il-ponte-storto' }],
     },
+    {
+      id: 'visore-appeso',
+      labelKey: 'station.vr-wall',
+      position: STATIONS['vr-wall'],
+      radius: 0.9,
+      availability: 'ready',
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'a-tempo' }],
+    },
   ],
   npcIds: [],
 } satisfies RoomDefinition;
