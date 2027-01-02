@@ -135,7 +135,9 @@ function createHud(game: GameContext) {
   overviewBar.hidden = roomLayer.hidden = true;
 
   // Comandi del corpo, in basso a sinistra: solo mentre si cammina.
-  const keys = el('p', 'cg-keys', t('ui.keys'));
+  // Uno per la tastiera e uno per il tocco: quale si vede lo dice `data-input` sul documento.
+  const keys = el('p', 'cg-keys');
+  keys.append(el('span', 'cg-keys-board', t('ui.keys')), el('span', 'cg-keys-touch', t('ui.keys.touch')));
   game.events.on('dialogue:line', () => (keys.hidden = true));
   game.events.on('dialogue:ended', () => (keys.hidden = false));
 
