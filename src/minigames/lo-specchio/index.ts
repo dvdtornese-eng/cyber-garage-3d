@@ -86,7 +86,7 @@ const create: ShellFactory = (context) => {
     const missing = left(game);
     seconds = timeLeft(game);
     const line = t(missing < 0 ? 'extra' : 'left', { n: Math.abs(missing) });
-    counter.textContent = seconds === null ? line : `${line} · \n${t('time', { n: seconds })}`;
+    counter.textContent = seconds === null ? line : `${line}\n${t('time', { n: seconds })}`;
     const next = nextCell(game);
     root.dataset.next = next < 0 ? '' : `c-${next}`;
   }
@@ -102,11 +102,15 @@ const create: ShellFactory = (context) => {
     drawing.textContent = now ? t('covered') : words;
   }
 
+  /** Col mezzo giro non c'è nessuno specchio: la frase di sempre direbbe il falso. */
+  const usual = kind === 'turn' ? t('turn-now') : '';
+  if (usual) context.hint(usual);
+
   function settle(): void {
     if (!doubting) return;
     doubting = false;
     for (const i of open) view.tremble(i, false);
-    context.hint('');
+    context.hint(usual);
   }
 
   function turn(i: number): void {
