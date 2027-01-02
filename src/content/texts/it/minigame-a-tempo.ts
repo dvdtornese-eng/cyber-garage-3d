@@ -1,8 +1,8 @@
 export default {
-  'station.vr-stage': 'Pedana del visore',
+  'station.vr-wall': 'Visore appeso',
   'mg-tempo.title': 'A tempo',
   'mg-tempo.rule': 'Colpisci ogni blocco quando l’anello si chiude: cade sempre sul battito della musica.',
-  'mg-tempo.place': 'La pedana, in Realtà virtuale',
+  'mg-tempo.place': 'Il visore appeso alla parete, in Realtà virtuale',
   'mg-tempo.record': '{n} blocchi presi di fila',
   'mg-tempo.count': 'Presi {n} di {of}',
   'mg-tempo.wait': 'Mettiti comodo: parte la musica.',
