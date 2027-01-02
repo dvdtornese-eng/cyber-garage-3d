@@ -8,7 +8,8 @@ import { disposeTree } from '../../rendering/dispose';
 import { addBreakRoom } from '../break-room';
 import type { ShellContext } from '../shell/types';
 import { fitToHost } from '../strato-su-strato/fit';
-import { preview, type Game } from './logic';
+import { keepInView, onScreen } from '../strato-su-strato/inview';
+import { LEVELS, preview, type Game } from './logic';
 
 const COLOR = {
   night: '#16110e',
@@ -47,6 +48,25 @@ export const coinRadius = (rows: number, slots: number): number =>
   Math.min(BOARD.w / slots, (TOP - BOTTOM) / rows) * 0.27;
 export { CUP, MOUTH };
 
+/** Le monete che restano stanno in colonna accanto al pannello: la striscia del livello non le copre. */
+const SHELF = { x: BOARD.x - BOARD.w / 2 - 0.05, y: 1.06, step: 0.06 } as const;
+
+/** Dove si vedono la moneta in mano, la lattina, i numeri e le monete in attesa, nel livello `level`. */
+export function extremes(level: number): THREE.Vector3[] {
+  const { rows, slots, need } = LEVELS[level]!;
+  const radius = coinRadius(rows, slots);
+  const z = BOARD.z + 0.04;
+  const points: THREE.Vector3[] = [];
+  for (const slot of [0, slots - 1])
+    for (const side of [-1, 1]) {
+      const x = laneX(slot, slots) + side * radius;
+      points.push(new THREE.Vector3(x, MOUTH + 0.055 + radius, z), new THREE.Vector3(x, CUP - 0.15, z));
+    }
+  for (const y of [SHELF.y - 0.03, SHELF.y + (need * 2 - 1) * SHELF.step + 0.03])
+    points.push(new THREE.Vector3(SHELF.x - 0.03, y, z));
+  return points;
+}
+
 /** I numeri delle corsie, tutti su una striscia sola. */
 function numbers(slots: number, width: number): THREE.Mesh {
   // Col dito la vetrina si vede più piccola: i numeri si fanno più grandi per restare leggibili.
@@ -73,6 +93,19 @@ function numbers(slots: number, width: number): THREE.Mesh {
     new THREE.PlaneGeometry(width, height),
     new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false }),
   );
+}
+
+/** La camera davanti alla vetrina, per una finestra larga `ratio` volte l'altezza. */
+export function pose(camera: THREE.PerspectiveCamera, ratio: number, touch: boolean): void {
+  // Col dito le proporzioni sono quelle del riquadro: il pannello lo riempie, dalle fessure ai numeri.
+  const look = new THREE.Vector3(BOARD.x, touch ? 1.1 : 1.22, BOARD.z);
+  camera.aspect = ratio;
+  const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  // Il pannello deve starci tutto, con le righe di testo sopra e sotto.
+  const distance = Math.max((touch ? 0.66 : 0.92) / tangent, 0.6 / (tangent * ratio));
+  camera.position.set(look.x, look.y + distance * 0.06, look.z + distance);
+  camera.lookAt(look);
+  camera.updateProjectionMatrix();
 }
 
 export interface Scene {
@@ -219,13 +252,11 @@ export function createScene(
   // La moneta in mano, sopra la fessura scelta, che si accende.
   const held = coin(radius);
   const lit = add(box(lane * 0.66, 0.012, 0.044), glow, BOARD.x, MOUTH - 0.024, face + 0.008);
-  // Le monete che restano, in colonna accanto al pannello: la striscia del livello non le copre.
-  const shelfX = BOARD.x - BOARD.w / 2 - 0.05;
-  const shelfY = 1.06;
+  const { x: shelfX, y: shelfY } = SHELF;
   const waiting = many(disc(0.026), gold, game.coins);
   const waitingRim = many(rim(0.026), brass, game.coins);
   for (let i = 0; i < game.coins; i++) {
-    place.makeTranslation(shelfX, shelfY + i * 0.06, face + 0.03);
+    place.makeTranslation(shelfX, shelfY + i * SHELF.step, face + 0.03);
     waiting.setMatrixAt(i, place);
     waitingRim.setMatrixAt(i, place);
   }
@@ -235,23 +266,18 @@ export function createScene(
   const dots = many(new THREE.SphereGeometry(0.01, 8, 6), way, rows * 3 + 3);
 
   const camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.05, 30);
-  // Col dito le proporzioni sono quelle del riquadro: il pannello lo riempie, dalle fessure ai numeri.
   const touch = isTouch();
-  const look = new THREE.Vector3(BOARD.x, touch ? 1.1 : 1.22, BOARD.z);
   let aspect = 0;
   function frame(): void {
     const ratio = !touch && canvas.clientHeight ? canvas.clientWidth / canvas.clientHeight : camera.aspect;
     if (ratio === aspect) return;
-    aspect = camera.aspect = ratio;
-    const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-    // Il pannello deve starci tutto, con le righe di testo sopra e sotto.
-    const distance = Math.max((touch ? 0.66 : 0.92) / tangent, 0.6 / (tangent * ratio));
-    camera.position.set(look.x, look.y + distance * 0.06, look.z + distance);
-    camera.lookAt(look);
-    camera.updateProjectionMatrix();
+    pose(camera, (aspect = ratio), touch);
   }
   frame();
   const unfit = fitToHost(scene, camera, canvas, host, frame);
+  const level = LEVELS.findIndex((each) => each.rows === rows && each.need === game.need);
+  const points = extremes(level);
+  const unkeep = keepInView(scene, camera, canvas, host, (base) => onScreen(base, points));
 
   const ray = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
@@ -312,6 +338,7 @@ export function createScene(
     },
     dispose() {
       unfit();
+      unkeep();
       // Gli ambienti sono del gioco: si staccano, non si liberano.
       for (const material of [plate, steel, brass, gold]) material.envMap = null;
       for (const node of scene.children) if (node instanceof THREE.InstancedMesh) node.dispose();

@@ -46,6 +46,7 @@ const create: ShellFactory = (context) => {
     drag = null;
     if (busy()) return;
     if (shot.force >= WEAKEST && launch(game, shot.angle, shot.force)) {
+      scene.thrown(shot);
       scene.aim(null);
       context.tone(240, 0.05);
     } else shot.force = 0;

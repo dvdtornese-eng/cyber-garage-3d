@@ -7,6 +7,7 @@ import { isTouch } from '../../explorer/touch';
 import { LAMP, TABLE, WALL_MAP } from '../../content/rooms/garage-ideas';
 import { mapTexture } from '../../world/garage/rooms/ideas/screens';
 import { addRoom } from '../shell/room';
+import { keepInView, onScreen } from '../strato-su-strato/inview';
 import { createStage, keepWidth } from '../shell/stage';
 import type { ShellContext } from '../shell/types';
 import type { Pose, Solid } from './logic';
@@ -29,23 +30,46 @@ const LOOKS: Record<Look, [color: string, roughness: number, metalness: number]>
   wood: ['#b8875a', 0.6, 0],
 };
 
+/** La camera di chi gira l'oggetto. `low`: telefono di traverso, la sagoma finirebbe sotto la testata. */
+export function pose(camera: THREE.PerspectiveCamera, low: boolean): void {
+  camera.position.set(2.7, 1.78, -0.08);
+  camera.lookAt(-4.5, 1.1, -0.42);
+  if (low) {
+    camera.zoom = 0.95;
+    camera.setViewOffset(camera.aspect, 1, 0, -0.11, camera.aspect, 1);
+    camera.updateProjectionMatrix();
+  }
+}
+
+/** Fin dove arrivano l'ombra sul telo e l'oggetto girando: `reach` è quanto l'oggetto sporge dal centro. */
+export function extremes(reach: number): THREE.Vector3[] {
+  const points: THREE.Vector3[] = [];
+  // Il quadrato dell'ombra sul telo è largo 1,56 m (vedi shadow.ts).
+  const wide = 0.779 / 1.03;
+  const radius = reach / 1.03;
+  for (let i = 0; i < 16; i++) {
+    const cos = Math.cos((i * Math.PI) / 8);
+    const sin = Math.sin((i * Math.PI) / 8);
+    points.push(
+      new THREE.Vector3(SILHOUETTE.x, SILHOUETTE.y + sin * wide, SILHOUETTE.z + cos * wide),
+      new THREE.Vector3(AT.x, AT.y + sin * radius, AT.z + cos * radius),
+    );
+  }
+  return points;
+}
+
 export function createShadowScene(
-  context: Pick<ShellContext, 'environment' | 'models' | 'quality' | 't'>,
+  context: Pick<ShellContext, 'environment' | 'models' | 'quality' | 't' | 'canvas' | 'host'>,
   parts: readonly Part[],
   shape: Solid,
   target: Pose,
 ) {
   const stage = createStage(context, true);
   const { scene, camera, mesh, standard, keep } = stage;
-  camera.position.set(2.7, 1.78, -0.08);
-  camera.lookAt(-4.5, 1.1, -0.42);
-  // Telefono di traverso: la sagoma in alto finirebbe sotto la testata, la scena scende.
-  if (isTouch() && window.innerHeight <= 560) {
-    camera.zoom = 0.95;
-    camera.setViewOffset(camera.aspect, 1, 0, -0.11, camera.aspect, 1);
-    camera.updateProjectionMatrix();
-  }
+  pose(camera, isTouch() && window.innerHeight <= 560);
   keepWidth(scene, camera);
+  const points = extremes(shape.reach);
+  const unkeep = keepInView(scene, camera, context.canvas, context.host, (base) => onScreen(base, points));
   const removeRoom = addRoom(scene, context.models, {
     model: 'room-ideas',
     light: lightUrl,
@@ -224,6 +248,7 @@ export function createShadowScene(
       marks.tilt.visible = axis === 'tilt';
     },
     dispose(): void {
+      unkeep();
       removeRoom();
       shadow.dispose();
       map.dispose();

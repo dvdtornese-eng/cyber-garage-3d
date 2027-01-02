@@ -4,7 +4,9 @@
   cursor: pointer;
 }
 .ly-count {
-  margin: 0 0 0.6rem;
+  /* In un angolo: in mezzo, in basso, arriva lo strato. */
+  align-self: flex-start;
+  margin: 0 0 0.6rem 0.6rem;
   padding: 0.3rem 0.8rem;
   border-radius: 6px;
   background: rgb(12 16 6 / 0.85);

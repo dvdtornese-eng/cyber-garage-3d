@@ -7,9 +7,10 @@ import light from '../../assets/rooms/robotics-light.json';
 import { isTouch } from '../../explorer/touch';
 import { CELL } from '../../content/rooms/garage-robotics';
 import { addRoom } from '../shell/room';
+import { keepInView, onScreen } from '../strato-su-strato/inview';
 import { createStage, keepWidth, painted } from '../shell/stage';
 import type { ShellContext } from '../shell/types';
-import { steadiness, type Rules } from './logic';
+import { MAX_SWING, steadiness, travel, type Rules } from './logic';
 
 const RAIL = 2.35;
 const RIM = 0.36;
@@ -34,25 +35,52 @@ const stripes = () =>
     }
   });
 
+/** La camera davanti al binario. `low`: telefono di traverso, il carrello non deve finire sotto il livello. */
+export function pose(camera: THREE.PerspectiveCamera, low: boolean): void {
+  camera.position.set(0, 1.95, 7.8);
+  camera.lookAt(0, 1.4, 0);
+  if (low) {
+    camera.zoom = 0.85;
+    camera.setViewOffset(camera.aspect, 1, 0, -0.09, camera.aspect, 1);
+    camera.updateProjectionMatrix();
+  }
+}
+
+/** Carrello a fine corsa, peso che dondola quanto può, e le due casse: tutto questo resta in vista. */
+export function extremes(rules: Rules): THREE.Vector3[] {
+  const points: THREE.Vector3[] = [];
+  const length = Math.min(LONGEST, rules.cable);
+  for (const side of [-1, 1]) {
+    const cart = side * travel(rules);
+    points.push(new THREE.Vector3(cart + side * 0.23, RAIL + 0.27, 0.17));
+    // Il peso pende 22 cm sotto il gancio ed è largo altrettanto.
+    for (const swing of [-MAX_SWING, -MAX_SWING / 2, 0, MAX_SWING / 2, MAX_SWING]) {
+      const x = cart + Math.sin(swing) * (length + 0.22);
+      const y = RAIL - Math.cos(swing) * (length + 0.22);
+      for (const edge of [-0.22, 0.22])
+        points.push(new THREE.Vector3(x + edge, y, 0), new THREE.Vector3(x, y + edge, 0));
+    }
+    const crate = (side * rules.distance) / 2 + side * (rules.margin + 0.2);
+    points.push(new THREE.Vector3(crate, 0, 0.29), new THREE.Vector3(crate, RIM, 0.29));
+  }
+  return points;
+}
+
 export function createSwayScene(
-  context: Pick<ShellContext, 'environment' | 'models' | 'quality'>,
+  context: Pick<ShellContext, 'environment' | 'models' | 'quality' | 'canvas' | 'host'>,
   rules: Rules,
 ) {
   const stage = createStage(context, true);
   const { scene, camera, mesh, standard, keep } = stage;
-  camera.position.set(0, 1.95, 7.8);
-  camera.lookAt(0, 1.4, 0);
-  // Telefono di traverso: il carrello, in alto, non deve finire sotto il livello: la scena si allontana e scende.
-  if (isTouch() && window.innerHeight <= 560) {
-    camera.zoom = 0.85;
-    camera.setViewOffset(camera.aspect, 1, 0, -0.09, camera.aspect, 1);
-  }
+  pose(camera, isTouch() && window.innerHeight <= 560);
   // Ciò che sta fra la camera e il gioco (il muro della porta, uno sgabello) non si disegna. Nelle finestre
   // strette si vede più pavimento, e il taglio arretra.
   camera.near = camera.position.z - CLEAR;
   keepWidth(scene, camera, 1.35, (narrow) => {
     camera.near = camera.position.z - (narrow ? CLEAR + 1 : CLEAR);
   });
+  const points = extremes(rules);
+  const unkeep = keepInView(scene, camera, context.canvas, context.host, (base) => onScreen(base, points));
   // Dietro c'è la cella del braccio: il carrello sta appena fuori dalla barriera.
   const removeRoom = addRoom(scene, context.models, {
     model: 'room-robotics',
@@ -211,6 +239,7 @@ export function createSwayScene(
       pointer.visible = false;
     },
     dispose(): void {
+      unkeep();
       removeRoom();
       stage.dispose();
     },

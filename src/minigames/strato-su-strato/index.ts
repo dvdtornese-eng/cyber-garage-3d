@@ -18,6 +18,7 @@ const create: ShellFactory = (context) => {
   const count = make('p', 'ly-count');
   host.append(count);
   const unfit = fitToHost(view.scene, view.camera, context.canvas, host);
+  const unkeep = view.keep(context.canvas, host);
   let breath = BREATH;
   let told = false;
 
@@ -95,6 +96,7 @@ const create: ShellFactory = (context) => {
       host.removeEventListener('keydown', onKeyDown);
       host.removeEventListener('pointerdown', onPointer);
       unfit();
+      unkeep();
       view.dispose();
     },
   };

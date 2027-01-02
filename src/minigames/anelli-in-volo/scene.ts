@@ -8,9 +8,10 @@ import { isTouch } from '../../explorer/touch';
 import { disposeTree } from '../../rendering/dispose';
 import { HOOPS } from '../../world/garage/rooms/drones/flight';
 import { addRoom } from '../shell/room';
+import { keepInView, onScreen } from '../strato-su-strato/inview';
 import { createStage, keepWidth } from '../shell/stage';
 import type { ShellContext } from '../shell/types';
-import { depth, heightAt, windAt, type Flight } from './logic';
+import { depth, FAR, heightAt, NEAR, NET, windAt, type Flight, type Level, type Ring } from './logic';
 
 /** Quanto è largo il drone in volo, in metri: passa anche nell'anello più stretto. */
 const SPAN = 0.46;
@@ -32,22 +33,47 @@ function inTheWay({ x, y, z }: THREE.Vector3): boolean {
   return y < 3.6 && HOOPS.some(({ at }) => Math.hypot(x - at[0], z - at[2]) < 0.85);
 }
 
-export function createRingScene(
-  context: Pick<ShellContext, 'environment' | 'models' | 'quality' | 'reducedMotion'>,
-  flight: Flight,
-) {
-  const stage = createStage(context, true);
-  const { scene, camera, mesh, standard, keep } = stage;
+/** La camera di chi pilota. `low`: telefono di traverso, in alto c'è la testata: la scena si allontana e scende. */
+export function pose(camera: THREE.PerspectiveCamera, low: boolean): void {
   camera.fov = 42;
   camera.position.set(-1.9, 2.05, 0);
   camera.lookAt(3.6, 1.6, 0);
-  // Telefono di traverso: in alto c'è la testata, la scena si allontana e scende.
-  if (isTouch() && window.innerHeight <= 560) {
+  if (low) {
     camera.zoom = 0.8;
     camera.setViewOffset(camera.aspect, 1, 0, -0.07, camera.aspect, 1);
   }
   camera.updateProjectionMatrix();
+}
+
+/** Fin dove arrivano il drone e gli anelli: tutto questo deve restare in vista. */
+export function extremes(level: Level, rings: readonly Ring[]): THREE.Vector3[] {
+  const points: THREE.Vector3[] = [];
+  for (const x of [NEAR, (NEAR + FAR) / 2, FAR])
+    for (const y of [NET.y[0] - 0.08, NET.y[1] + 0.08])
+      for (const side of [-1, 0, 1]) points.push(new THREE.Vector3(x, y, side * (NET.z[1] + SPAN / 2)));
+  const radius = level.width / 2 + 0.07;
+  for (const ring of rings) {
+    const lift = ring.moving ? 0.45 : 0;
+    points.push(
+      new THREE.Vector3(ring.x, ring.y + lift + radius, ring.z),
+      new THREE.Vector3(ring.x, ring.y - lift - radius, ring.z),
+      new THREE.Vector3(ring.x, ring.y, ring.z - radius),
+      new THREE.Vector3(ring.x, ring.y, ring.z + radius),
+    );
+  }
+  return points;
+}
+
+export function createRingScene(
+  context: Pick<ShellContext, 'environment' | 'models' | 'quality' | 'reducedMotion' | 'canvas' | 'host'>,
+  flight: Flight,
+) {
+  const stage = createStage(context, true);
+  const { scene, camera, mesh, standard, keep } = stage;
+  pose(camera, isTouch() && window.innerHeight <= 560);
   keepWidth(scene, camera);
+  const points = extremes(flight.level, flight.rings);
+  const unkeep = keepInView(scene, camera, context.canvas, context.host, (base) => onScreen(base, points));
   const removeRoom = addRoom(scene, context.models, {
     model: 'room-drones',
     light: lightUrl,
@@ -264,6 +290,7 @@ export function createRingScene(
     },
     dispose(): void {
       gone = true;
+      unkeep();
       if (model) disposeTree(model);
       removeRoom();
       stage.dispose();
