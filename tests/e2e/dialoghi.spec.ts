@@ -35,10 +35,8 @@ const outside = (page: Page, id: string) =>
     const panel = document.querySelector('.cg-dialogue')?.getBoundingClientRect();
     if (!panel) return ['il riquadro non c’è'];
     const top = document.querySelector('dialog header')?.getBoundingClientRect().bottom ?? 0;
-    // I robot hanno la testa più grande: arriva fin sotto il segno dei favori.
-    const mark = person.getObjectByName('favour-mark')!;
-    const robot = id === 'byte' || id === 'pixel';
-    const crown = robot ? person.position.y + mark.position.y - 0.17 - head.y : 0.28;
+    // I robot hanno la testa più grande.
+    const crown = id === 'byte' || id === 'pixel' ? 0.5 : 0.28;
     const out: string[] = [];
     for (const dx of [-0.1, 0.1])
       for (const dz of [-0.1, 0.1])
