@@ -6,6 +6,7 @@
 import type { GameContext, Id } from '../contracts';
 import campus from '../content/conversations/campus';
 import garage from '../content/conversations/garage';
+import sotto from '../content/conversations/sotto';
 import {
   advanceTalk,
   isSpeaking,
@@ -19,7 +20,7 @@ import {
 /** Prima che gli stessi due ricomincino, in secondi. */
 export const PAIR_REST = 60;
 
-const ALL = [...campus, ...garage];
+const ALL = [...campus, ...garage, ...sotto];
 
 export function createTalks(game: Pick<GameContext, 'events' | 'text' | 'meets'>) {
   let talk: Talk | null = null;

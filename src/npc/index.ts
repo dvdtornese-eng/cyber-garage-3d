@@ -2,6 +2,7 @@
 
 import {
   AnimationMixer,
+  BoxGeometry,
   Box3,
   Color,
   CylinderGeometry,
@@ -39,6 +40,7 @@ import { allowForPoses } from '../animation/pose-bounds';
 import { figureRanges, type Range } from '../rendering/coarse';
 import { POSTS as CAMPUS_POSTS } from '../content/npcs/campus';
 import { POSTS as GARAGE_POSTS, STYLES } from '../content/npcs/garage';
+import { CARRIES, POSTS as SOTTO_POSTS } from '../content/npcs/sotto';
 import { SEATS } from '../content/rooms/garage-break';
 import { CLEARANCE, createNavigator, type Navigator } from '../navigation';
 import { createGaze, type Gaze } from './gaze';
@@ -166,7 +168,7 @@ const COMPANY = 2;
 /** Oltre questa distanza dalla camera una persona si disegna con meno triangoli, in metri. */
 const SKETCH = 16;
 const PLAYER: AnchorTarget = { kind: 'player' };
-const POSTS: readonly Post[] = [...CAMPUS_POSTS, ...GARAGE_POSTS];
+const POSTS: readonly Post[] = [...CAMPUS_POSTS, ...GARAGE_POSTS, ...SOTTO_POSTS];
 
 /** Ciò che di un personaggio resta anche passando da un'area all'altra. */
 interface Memory {
@@ -213,6 +215,8 @@ interface Character {
   /** Il collega che si sta guardando; null: il giocatore. */
   lookAt: Character | null;
   posts: readonly Post[];
+  /** Il foglio in mano e fin dove lo porta. */
+  carried: { prop: Object3D; to: Vec3 } | null;
   clips: readonly AnimationClip[];
   /** Quanto dura la dissolvenza in corso. */
   fade: number;
@@ -296,6 +300,9 @@ export default ((game) => {
   const watched = new Vector3();
   const canShape = new CylinderGeometry(0.033, 0.033, 0.12, 12);
   const canPaint = new MeshStandardMaterial({ color: '#c8463a', metalness: 0.6, roughness: 0.35 });
+  // Il foglio che si porta in mano da un posto all'altro.
+  const sheetShape = new BoxGeometry(0.003, 0.297, 0.21);
+  const sheetPaint = new MeshStandardMaterial({ color: '#efe9da', roughness: 0.9 });
 
   const has = (key: string) => game.content.texts.has(key);
 
@@ -533,25 +540,43 @@ export default ((game) => {
   }
 
   /** La lattina di chi beve: sta nella mano destra e si vede solo mentre la usa. */
-  function can(root: Object3D): Object3D | undefined {
+  /** Un oggetto nella mano destra, nascosto finché non serve. Senza mano o dita non si dà. */
+  function inHand(root: Object3D, mesh: Mesh): Object3D | undefined {
     const hand = root.getObjectByName('hand_r');
     const finger = hand?.getObjectByName('middle_01_r');
     if (!hand || !finger) return undefined;
-    const mesh = new Mesh(canShape, canPaint);
-    mesh.name = 'drink-can';
     mesh.position.copy(finger.position).multiplyScalar(0.9);
-    // Pende un poco in avanti nella posa di partenza: a braccio piegato sta dritta, alla bocca è coricata.
+    // Orientato come il corpo nella posa di partenza.
     hand.updateWorldMatrix(true, false);
-    hand
-      .getWorldQuaternion(mesh.quaternion)
-      .invert()
-      .multiply(root.getWorldQuaternion(new Quaternion()))
-      .multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.7));
+    hand.getWorldQuaternion(mesh.quaternion).invert().multiply(root.getWorldQuaternion(new Quaternion()));
     const scale = hand.getWorldScale(new Vector3());
     mesh.scale.set(1 / scale.x, 1 / scale.y, 1 / scale.z);
     mesh.visible = false;
     hand.add(mesh);
     return mesh;
+  }
+
+  function can(root: Object3D): Object3D | undefined {
+    const mesh = new Mesh(canShape, canPaint);
+    mesh.name = 'drink-can';
+    const held = inHand(root, mesh);
+    // Pende un poco in avanti nella posa di partenza: a braccio piegato sta dritta, alla bocca è coricata.
+    held?.quaternion.multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.7));
+    return held;
+  }
+
+  /** Il foglio pende dalle dita: la mano lo tiene per il bordo alto. */
+  function sheet(root: Object3D): Object3D | undefined {
+    const mesh = new Mesh(sheetShape, sheetPaint);
+    mesh.name = 'paper-sheet';
+    const held = inHand(root, mesh);
+    if (!held) return undefined;
+    const hand = held.parent!;
+    const at = hand.localToWorld(held.position.clone());
+    // Un poco in fuori, perché non entri nella camicia.
+    at.add(new Vector3(-0.05, -0.12, 0.03).applyQuaternion(root.getWorldQuaternion(new Quaternion())));
+    held.position.copy(hand.worldToLocal(at));
+    return held;
   }
 
   /** Il posto di lavoro in cui si trova adesso, se è fermo lì. */
@@ -952,6 +977,12 @@ export default ((game) => {
     c.stalled = animation === 'walk' && walked < STALL.speed * elapsed ? c.stalled + elapsed : 0;
     if (c.stalled > STALL.after) animation = 'idle';
     c.root.position.set(c.walker.x, 0, c.walker.z);
+    if (c.carried) {
+      // Il foglio si vede solo lungo la strada per dove va appeso.
+      const step = c.routine[c.walker.index % c.routine.length];
+      const { prop, to } = c.carried;
+      prop.visible = step?.kind === 'walk' && step.to[0] === to[0] && step.to[2] === to[2];
+    }
     const from = c.playing?.getClip().name ?? '';
     play(c, animation);
     const to = c.playing?.getClip().name ?? '';
@@ -1126,6 +1157,7 @@ export default ((game) => {
             lookAt: null,
             nodAt: 0,
             posts: POSTS.filter((item) => item.npc === npc.id),
+            carried: null,
             clips: model.animations,
             fade: FADE,
             height: (Number.isFinite(height) && height > 0 ? height : 1.7) + 0.25,
@@ -1169,6 +1201,9 @@ export default ((game) => {
             root,
             character.posts.some((item) => item.gesture === 'sip') ? can(root) : undefined,
           );
+          const carry = CARRIES.find((item) => item.npc === npc.id);
+          const prop = carry && sheet(root);
+          if (carry && prop) character.carried = { prop, to: carry.to };
           play(character, walker.animation);
           characters.set(npc.id, character);
         }),

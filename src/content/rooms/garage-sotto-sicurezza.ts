@@ -39,5 +39,5 @@ export default {
   doors: [{ to: 'nodo', side: 'east', at: 0, width: 2.2 }],
   colliders: [VAULT, LOCK_BENCH, NET_TABLE, DESK, PADLOCKS, CABINET].map(box),
   interactables: [],
-  npcIds: [],
+  npcIds: ['vera'],
 } satisfies RoomDefinition;

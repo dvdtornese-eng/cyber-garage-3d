@@ -38,5 +38,5 @@ export default {
   doors: [{ to: 'nodo', side: 'east', at: 0, width: 2.2 }],
   colliders: [LIGHT_TABLE, BOARD, COPY_BENCH, PAPER_DESK, DRAWERS].map(box),
   interactables: [],
-  npcIds: [],
+  npcIds: ['elio'],
 } satisfies RoomDefinition;
