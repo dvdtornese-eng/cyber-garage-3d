@@ -1,10 +1,11 @@
 // «Tieni premuto per salire, lascia per scendere, e posati piano sulla piazzola.» Tre atterraggi per livello.
 
+import { Vector3 } from 'three';
 import { make } from '../shell/dom';
 import type { ShellFactory } from '../shell/types';
 import { createLaptopScene } from './scene';
-import { createAttempts, LANDINGS, LEVELS, step, STEP, takeoff, type Outcome } from './logic';
-import { createScreen } from './view';
+import { createAttempts, descent, LANDINGS, LEVELS, padAt, step, STEP, takeoff, type Outcome } from './logic';
+import { createScreen, GROUND, H, px, py, W } from './view';
 
 /** Senza fretta, tutto a metà velocità. */
 const CALM = 0.5;
@@ -21,8 +22,10 @@ const create: ShellFactory = (context) => {
   const count = make('p', 'sl-count');
   host.append(count);
 
-  const names = [t('mg-land.height'), t('mg-land.speed'), t('mg-land.battery')] as const;
-  const view = { thrusting: false, spin: 0, forecast: calm, names };
+  const view = { thrusting: false, spin: 0, forecast: calm, bob: 0, battery: t('mg-land.battery') };
+  const point = new Vector3();
+  /** Al primo livello dopo un tentativo mancato la piazzola resta dov'era. */
+  let again = false;
   let held = false;
   let started = false;
   let rest = 0;
@@ -74,17 +77,18 @@ const create: ShellFactory = (context) => {
     started = false;
     held = false;
     rest = REST;
+    again = level === 0 && outcome !== 'landed';
     if (outcome === 'landed') {
       done++;
       softest = Math.min(softest, speed);
       sound('part-place');
-      hint(t('mg-land.landed', { speed }));
+      hint(t('mg-land.landed'));
     } else {
       sound('try-again');
-      hint(t(`mg-land.${outcome}`, { speed, max: rules.maxDown }));
+      hint(t(`mg-land.${outcome}`));
     }
     tally();
-    if (done === LANDINGS) finish({ won: true, score: softest, line: t('mg-land.line', { speed: softest }) });
+    if (done === LANDINGS) finish({ won: true, score: softest, line: t('mg-land.line') });
   }
 
   tally();
@@ -93,18 +97,29 @@ const create: ShellFactory = (context) => {
 
   return {
     view: { scene: laptop.scene, camera: laptop.camera },
+    // Nella prova: prima la piazzola da cercare, poi il drone da tenere su.
+    spot(gesture) {
+      if (done === LANDINGS) return null;
+      if (gesture === 'watch')
+        return laptop.point(px(padAt(rules, attempt, flight.time)) / W, (GROUND - 6) / H, point);
+      if (gesture !== 'hold') return null;
+      return laptop.point(px(flight.x) / W, (py(flight.y) - 24) / H, point);
+    },
     update(delta) {
       if (rest > 0) {
         rest -= delta;
         if (rest > 0) return;
         // Si riaccende: nessuna esplosione, solo un'altra partenza.
-        attempt = nextAttempt();
+        if (!again) attempt = nextAttempt();
         flight = takeoff(rules);
         pending = 0;
         hint(t('mg-land.wait'));
       }
       view.thrusting = started && held && flight.fuel > 0;
-      if (!reducedMotion) view.spin += delta * (view.thrusting ? 38 : 16);
+      if (!reducedMotion) {
+        view.spin += delta * (view.thrusting ? 38 : 16);
+        view.bob += delta;
+      }
       if (started) {
         pending += Math.min(delta, 0.1) * (calm ? CALM : 1);
         while (pending >= STEP && started) {
@@ -119,13 +134,13 @@ const create: ShellFactory = (context) => {
         tone(84 + Math.max(0, flight.vy) * 2, 0.12);
       }
       noise(rules.wind && started ? 0.25 : 0);
-      // Chi non vede lo schermo sente quota e velocità.
+      // Chi non vede lo schermo, o i colori, legge come si scende e dov'è la piazzola.
       spoken += delta;
       if (started && spoken > 1.2) {
         spoken = 0;
-        hint(
-          t('mg-land.where', { height: Math.round(flight.y), speed: Math.round(Math.max(0, -flight.vy)) }),
-        );
+        const away = padAt(rules, attempt, flight.time) - flight.x;
+        const where = Math.abs(away) <= rules.half ? 'below' : away > 0 ? 'ahead' : 'behind';
+        hint(`${t(`mg-land.${descent(rules, flight.vy)}.now`)} ${t(`mg-land.pad.${where}`)}`);
       }
       paint();
     },

@@ -15,6 +15,7 @@ test('sicurezza e reti: viaggio, tratti in chiaro, router, password e truffa', a
   await page.evaluate(() =>
     (window as unknown as Handle).cyberGarage.open({ kind: 'activity', activityId: 'network-safety' }),
   );
+  await page.getByRole('button', { name: 'Comincia' }).click();
 
   const key = (id: string) => page.locator(`.net [data-key="${id}"]`);
   const done = (text: string) => expect(page.getByText(text)).toBeVisible();
@@ -33,9 +34,14 @@ test('sicurezza e reti: viaggio, tratti in chiaro, router, password e truffa', a
   await key('seal').click();
   await done('segni senza senso');
 
-  await key('router-protection-new').click();
+  // Una scelta per volta: prima la password, poi la protezione.
+  await expect(key('router-protection-new')).toHaveCount(0);
   await shot('router');
-  for (const id of ['password-strong', 'updates-on', 'guest-on']) await key(`router-${id}`).click();
+  await key('router-password-strong').click();
+  await done('Password cambiata');
+  await expect(key('router-password-strong')).toHaveCount(0);
+  await shot('protezione');
+  await key('router-protection-new').click();
   await done('La rete è al sicuro');
 
   await key('password-simboli').click();

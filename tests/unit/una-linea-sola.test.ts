@@ -3,6 +3,7 @@ import {
   choices,
   go,
   LEVELS,
+  nextMove,
   puzzle,
   restart,
   solvableFrom,
@@ -11,6 +12,17 @@ import {
 } from '../../src/minigames/una-linea-sola/logic';
 
 describe('Una linea sola', () => {
+  it('seguendo il suggerimento della prova si fanno tutte le strade', () => {
+    LEVELS.forEach((_, level) => {
+      for (let seed = 1; seed <= 10; seed++) {
+        const map = puzzle(level, seed);
+        const state = startLine(map);
+        while (!state.used.every(Boolean)) expect(go(map, state, nextMove(map, state))).not.toBeNull();
+        expect(state.stuck).toBe(0);
+      }
+    });
+  });
+
   it('ogni percorso ha gli incroci e le strade del livello, due incroci dispari e una soluzione', () => {
     LEVELS.forEach((rules, level) => {
       for (let seed = 1; seed <= 40; seed++) {

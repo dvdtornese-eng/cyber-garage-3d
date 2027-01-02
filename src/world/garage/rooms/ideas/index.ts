@@ -56,7 +56,7 @@ const createIdeas: RoomFactory = async (tools) => {
     );
   const tall = side.mesh(new MeshBasicMaterial({ map: code, vertexColors: true }));
 
-  const { objects, rim, trim, glass } = await bakedRoom(
+  const { objects, rim, trim, glass, pieces } = await bakedRoom(
     tools,
     {
       model: 'room-ideas',
@@ -104,6 +104,7 @@ const createIdeas: RoomFactory = async (tools) => {
     rim,
     trim,
     glass,
+    pieces,
     // Illuminano solo i personaggi: dove stanno le lampade vere della stanza.
     lights: [
       { color: '#ffeacb', intensity: 8, distance: 8, at: [TABLE.x, 2.9, TABLE.z] },

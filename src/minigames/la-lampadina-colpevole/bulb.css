@@ -18,7 +18,16 @@
 .lb-hud button {
   pointer-events: auto;
 }
-.lb-hud button[aria-pressed='true'] {
-  outline: 2px solid var(--accent-main);
-  outline-offset: 2px;
+.lb-hud button[hidden] {
+  display: none;
+}
+/* Telefono in orizzontale: lo schermo è basso, le targhette si stringono. */
+@media (max-height: 420px) {
+  .lb-hud {
+    bottom: 0.2rem;
+    font-size: 0.8rem;
+  }
+  .lb-hud p {
+    padding: 0.1rem 0.6rem;
+  }
 }

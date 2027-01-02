@@ -25,7 +25,7 @@ import { clearPeople, dimPiazza, piazzaStage } from '../../world/campus/stage';
 import type { LineState, Puzzle } from './logic';
 
 const LIME = '#a8f030';
-const ROAD = '#9fc6e8';
+const ROAD = '#d6ebff';
 const AMBER = '#ffb63d';
 /** Secondi perché il robot percorra una strada. */
 const RIDE = 0.45;
@@ -39,7 +39,11 @@ export interface LineView {
   /** Vero mentre il robot è ancora per strada. */
   readonly riding: boolean;
   /** Dove finisce sullo schermo un incrocio, in frazioni del riquadro (0..1). */
+  /** Ciò che non deve mai uscire dallo schermo. */
+  readonly subject: readonly Vector3[];
   onScreen(junction: number): readonly [number, number];
+  /** Dove sta nella scena un incrocio: per la prova guidata. */
+  at(junction: number): Vector3;
   draw(state: LineState, marks: Marks, delta: number): void;
   dispose(): void;
 }
@@ -180,6 +184,7 @@ export function createLineView(
   rover.visible = false;
   stage.add(rover);
 
+  const pointer = new Vector3();
   const point = new Vector3();
   /** Incroci già raggiunti dal robot, e da quale sta partendo. */
   let reached: number[] = [];
@@ -188,6 +193,8 @@ export function createLineView(
 
   /** Stringe il campo finché tutti gli incroci stanno fra il cartellino in alto e i tasti in basso. */
   function frame(): void {
+    // L'inquadratura si calcola sullo schermo intero; poi la si stringe, se serve.
+    camera.clearViewOffset();
     framed = camera.aspect;
     let narrow = 24;
     let wide = 70;
@@ -214,8 +221,13 @@ export function createLineView(
     scene,
     camera,
     contact: 0.3,
+    subject: map.junctions.map(([x, z]) => new Vector3(x, UP, z)),
     get riding() {
       return ride < 1;
+    },
+    at(junction) {
+      const [x, z] = map.junctions[junction]!;
+      return pointer.set(x, UP, z);
     },
     onScreen(junction) {
       const [x, z] = map.junctions[junction]!;
@@ -269,16 +281,18 @@ export function createLineView(
         for (const mesh of arrows) mesh.material = material;
       }
       const here = state.path.at(-1) ?? -1;
-      const pulse = reducedMotion ? 1 : 1 + Math.sin(clock * 5) * 0.07;
+      const pulse = reducedMotion ? 1.1 : 1.12 + Math.sin(clock * 6) * 0.2;
       for (let i = 0; i < spots.length; i++) {
         const spot = spots[i]!;
         const open = marks.open.includes(i);
         const lit = marks.hints.includes(i);
         spot.ring.material = i === here ? done : open || lit ? next : reached.includes(i) ? passed : dim;
-        spot.halo.visible = lit || i === marks.aim;
+        // Dopo il primo clic si vede dove si può andare: un cerchio che pulsa.
+        const near = open && length > 0;
+        spot.halo.visible = lit || near || i === marks.aim;
         spot.halo.material = i === marks.aim ? done : next;
-        spot.halo.scale.setScalar(i === marks.aim ? pulse : 1);
-        spot.ring.scale.setScalar(open && length ? pulse : 1);
+        spot.halo.scale.setScalar(near || i === marks.aim ? pulse : 1);
+        spot.ring.scale.setScalar(near ? pulse : 1);
       }
     },
     dispose() {

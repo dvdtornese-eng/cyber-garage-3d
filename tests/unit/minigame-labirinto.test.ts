@@ -4,6 +4,7 @@ import {
   fewest,
   generate,
   LEVELS,
+  nextFlip,
   nextMirror,
   solved,
   startRun,
@@ -25,6 +26,16 @@ function answers(puzzle: Puzzle): Mirror[][] {
 }
 
 describe('il labirinto di luce', () => {
+  it('seguendo il suggerimento della prova si arriva sempre al nodo', () => {
+    for (let level = 0; level < LEVELS.length; level++) {
+      for (let seed = 0; seed < 10; seed++) {
+        const run = startRun(level, seed);
+        for (let i = 0; i < run.turned.length && !run.done; i++) turn(run, nextFlip(run));
+        expect(run.done).toBe(true);
+      }
+    }
+  });
+
   it('ogni livello ha le misure giuste, si può risolvere e non parte risolto', () => {
     LEVELS.forEach((spec, level) => {
       for (let seed = 0; seed < 40; seed++) {

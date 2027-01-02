@@ -1,7 +1,8 @@
-import { PerspectiveCamera, Vector3 } from 'three';
+import { BoxGeometry, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, Scene, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Vec3 } from '../../src/contracts';
-import { blankFraming, chooseShot, frameSpeaker, type Framing } from '../../src/player/framing';
+import { blankFraming, chooseShot, clutter, frameSpeaker, type Framing } from '../../src/player/framing';
+import { surfacesNear } from '../../src/player/sightline';
 
 const SCREENS = [
   { width: 1000, height: 562, wide: 55 },
@@ -57,6 +58,27 @@ describe('l’inquadratura di chi parla', () => {
       }
   });
 
+  it('col telefono in verticale chi parla sta al centro e sopra il riquadro', () => {
+    const screen = { width: 390, height: 844, wide: 55 };
+    for (const head of HEADS) {
+      const eyes = onScreen(frame(head, 0, screen), 390 / 844, [head[0], head[1] + EYES, head[2]]);
+      expect(eyes.x).toBeCloseTo(0, 4);
+      expect(eyes.y).toBeCloseTo(0.47, 2);
+    }
+  });
+
+  it('con il riquadro misurato sotto, gli occhi stanno nella parte che resta libera', () => {
+    const screen = { width: 667, height: 290, wide: 55, below: 170 };
+    const eyes = onScreen(frame(HEADS[0]!, 0, screen), 667 / 290, [
+      HEADS[0]![0],
+      HEADS[0]![1] + EYES,
+      HEADS[0]![2],
+    ]);
+    // In pixel dall'alto: sopra il riquadro, che comincia a 120.
+    expect(((1 - eyes.y) / 2) * 290).toBeLessThan(90);
+    expect(eyes.x).toBeCloseTo(0, 4);
+  });
+
   it('dal petto in su: la vita resta fuori', () => {
     const [head] = HEADS as [Vec3];
     const shot = frame(head, 0, SCREENS[1]!);
@@ -83,5 +105,37 @@ describe('l’inquadratura di chi parla', () => {
     const { fov } = frameSpeaker(blankFraming(), head, 0, tight, screen);
     expect(fov).toBeGreaterThan(35);
     expect(fov).toBeLessThanOrEqual(55);
+  });
+
+  it('non si mette dietro a una cosa che copre l’inquadratura, anche se il viso si vede', () => {
+    const [head] = HEADS as [Vec3];
+    const screen = SCREENS[1]!;
+    const first = frame(head, 0, screen);
+    // Un paralume fra la camera e chi parla, di fianco e sotto il viso: lo sguardo passa.
+    const scene = new Scene();
+    const shade = new Mesh(new BoxGeometry(0.3, 0.3, 0.3), new MeshBasicMaterial());
+    shade.position.set(
+      head[0] + (first.position[0] - head[0]) * 0.55 + 0.15,
+      head[1] - 0.15,
+      head[2] + (first.position[2] - head[2]) * 0.55,
+    );
+    scene.add(shade);
+    const around = surfacesNear(scene, head, 2, new Object3D());
+    expect(clutter(around, first, head, screen)).toBeGreaterThan(0.1);
+
+    const shot = chooseShot(head, 0, screen, open, (view) => clutter(around, view, head, screen));
+    const moved = frameSpeaker(blankFraming(), head, 0, shot, screen);
+    expect(clutter(around, moved, head, screen)).toBeLessThanOrEqual(0.05);
+  });
+
+  it('ciò che sta dietro a chi parla non conta', () => {
+    const [head] = HEADS as [Vec3];
+    const screen = SCREENS[1]!;
+    const wall = new Mesh(new BoxGeometry(4, 3, 0.1), new MeshBasicMaterial());
+    wall.position.set(head[0], head[1], head[2] - 0.6);
+    const scene = new Scene().add(wall);
+    const around = surfacesNear(scene, head, 2, new Object3D());
+    expect(around.length).toBeGreaterThan(0);
+    expect(clutter(around, frame(head, 0, screen), head, screen)).toBe(0);
   });
 });

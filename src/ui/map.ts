@@ -63,6 +63,18 @@ export interface NameBox {
   y: number;
 }
 
+/** Va a capo fra le parole quando il nome è più largo di `width`. Una parola sola resta intera. */
+export function wrapName(text: string, width: number, fontSize: number): string[] {
+  const lines: string[] = [];
+  for (const word of text.split(' ')) {
+    const last = lines.at(-1);
+    if (last !== undefined && nameWidth(`${last} ${word}`, fontSize) <= width)
+      lines[lines.length - 1] = `${last} ${word}`;
+    else lines.push(word);
+  }
+  return lines;
+}
+
 export const nameWidth = (text: string, fontSize: number): number => text.length * fontSize * 0.58;
 
 /**
@@ -71,15 +83,37 @@ export const nameWidth = (text: string, fontSize: number): number => text.length
  */
 export function placeNames(
   spots: ReadonlyArray<{ x: number; y: number; text: string }>,
-  view: Pick<Projection, 'width'>,
+  view: Pick<Projection, 'width'> & { height?: number },
   fontSize: number,
   reserved: ReadonlyArray<NameBox> = [],
+  /** Oltre a sopra e sotto, prova più lontano e ai fianchi del segno. */
+  sideways = false,
 ): Array<{ x: number; y: number } | null> {
   const taken: NameBox[] = [...reserved];
   return spots.map((spot) => {
     const half = nameWidth(spot.text, fontSize) / 2;
-    const x = Math.max(half, Math.min(spot.x, view.width - half));
-    for (const y of [spot.y - 6.5, spot.y + 6.5 + fontSize * 0.8]) {
+    const inside = (x: number) => Math.max(half, Math.min(x, view.width - half));
+    const [above, below] = [spot.y - 6.5, spot.y + 6.5 + fontSize * 0.8];
+    const places = [
+      [spot.x, above],
+      [spot.x, below],
+    ];
+    if (sideways)
+      places.push(
+        [spot.x + half + 5, spot.y + fontSize * 0.35],
+        [spot.x - half - 5, spot.y + fontSize * 0.35],
+        [spot.x, above - fontSize * 1.2],
+        [spot.x, below + fontSize * 1.2],
+        [spot.x + half + 2, above],
+        [spot.x - half - 2, above],
+        [spot.x, above - fontSize * 2.4],
+        [spot.x + half + 2, below],
+        [spot.x - half - 2, below],
+      );
+    for (const [at, y] of places as [number, number][]) {
+      // Fuori dal disegno il nome sparirebbe.
+      if (view.height !== undefined && sideways && (y < 0 || y > view.height + 3)) continue;
+      const x = inside(at);
       const box = { left: x - half, right: x + half, y };
       if (taken.some((t) => Math.abs(t.y - y) < fontSize && t.left < box.right && box.left < t.right))
         continue;

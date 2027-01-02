@@ -228,3 +228,26 @@
 .vibe-room {
   font-size: min(1rem, max(13px, 2.6cqw));
 }
+
+/* Finestra bassa: cartello e posti si stringono, così le carte da scegliere restano tutte in vista. */
+@media (max-height: 42rem) {
+  .vibe {
+    grid-template-rows: minmax(19rem, 1fr) auto;
+    gap: 0.5rem;
+  }
+  .vibe-room,
+  .vibe-sign {
+    gap: 0.4rem;
+    padding: 0.5rem;
+  }
+  .vibe-lamp {
+    padding: 0.4rem;
+    font-size: 1.3em;
+  }
+  .vibe-cards .studio-card {
+    width: clamp(9rem, 28cqw, 13rem);
+  }
+  :root:not([data-contrast='high']) .mirrored .vibe-seat {
+    min-height: 5.2rem;
+  }
+}

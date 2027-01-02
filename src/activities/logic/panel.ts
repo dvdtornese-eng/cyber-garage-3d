@@ -11,6 +11,8 @@ import { pickTerminal, toolFor, type Picking, type Tool } from './pick';
 export interface ActivityScene {
   state: ElectronicsState;
   highlights: string[];
+  /** La dimostrazione sta indicando; altrimenti `highlights` è la cosa da toccare. */
+  demo: boolean;
   view: 'board' | 'bench';
   tool: Tool;
   ohms: number;
@@ -71,7 +73,8 @@ export function createActivityPanel(
       onView({ state: shown, highlights, moduleId, demo }) {
         onScene({
           state: shown as ElectronicsState,
-          highlights: demo ? highlights : picking.first ? [picking.first] : [],
+          highlights: picking.first && !demo ? [...highlights, picking.first] : highlights,
+          demo,
           view: moduleId === activity.modules[0]?.id ? 'board' : 'bench',
           tool: picking.tool,
           ohms: picking.ohms,

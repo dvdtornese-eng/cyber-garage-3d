@@ -13,3 +13,13 @@
   border-radius: var(--radius-key);
   background: var(--display);
 }
+/* Telefono in orizzontale: lo schermo è basso, le targhette si stringono. */
+@media (max-height: 420px) {
+  .ul-hud {
+    bottom: 0.2rem;
+    font-size: 0.8rem;
+  }
+  .ul-hud p {
+    padding: 0.1rem 0.6rem;
+  }
+}

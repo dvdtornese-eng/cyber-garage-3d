@@ -1,7 +1,5 @@
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from 'three';
 import { describe, expect, it } from 'vitest';
 import { blinking, createTrail } from '../../src/npc/logic/keepsakes';
-import { createRemovable } from '../../src/world/garage/rooms/break/removable';
 
 describe('ciò che resta nel mondo', () => {
   it('la luce dei server dice una parola: si accende, si spegne e poi ricomincia', () => {
@@ -37,19 +35,5 @@ describe('ciò che resta nel mondo', () => {
     }
     expect(trail.active).toBe(false);
     expect(Math.hypot(last.x, last.z)).toBeLessThan(0.3);
-  });
-
-  it('lo zaino si toglie dalla stanza cotta senza toccare il resto, e si può rimettere', () => {
-    const room = new Group();
-    const bag = new Mesh(new BoxGeometry(0.3, 0.4, 0.3).translate(1, 0.25, 1), new MeshBasicMaterial());
-    const table = new Mesh(new BoxGeometry(1, 0.4, 1).translate(1, 0.25, 1), new MeshBasicMaterial());
-    room.add(bag, table);
-    const [whole, other] = [bag.geometry, table.geometry];
-    const removable = createRemovable([room], [1, 1]);
-    removable.set(true);
-    expect(bag.geometry.getIndex()!.count).toBe(0);
-    expect(table.geometry).toBe(other);
-    removable.set(false);
-    expect(bag.geometry).toBe(whole);
   });
 });

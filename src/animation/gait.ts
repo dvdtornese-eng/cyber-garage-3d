@@ -28,19 +28,14 @@ export function soleBones(root: Object3D): Object3D[] {
   return balls.length === 2 ? balls : footBones(root);
 }
 
-/**
- * Metri al secondo coperti dal corpo quando l'animazione va a velocità 1: quanto il piede d'appoggio
- * arretra rispetto al modello. 0 se il modello non ha piedi riconoscibili o l'animazione non li muove.
- */
-export function gaitSpeed(
+/** Dove stanno le due suole in `SAMPLES` momenti del giro. Null senza piedi riconoscibili. */
+function soles(
   root: Object3D,
   clip: AnimationClip,
-  /** Una piega del corpo applicata sopra l'animazione: accovacciati il passo è diverso. */
   pose?: { apply(): void; restore(): void },
-): number {
+): Vector3[][] | null {
   const feet = soleBones(root);
-  if (feet.length !== 2 || clip.duration <= 0) return 0;
-
+  if (feet.length !== 2 || clip.duration <= 0) return null;
   const mixer = new AnimationMixer(root);
   mixer.clipAction(clip).play();
   const samples = Array.from({ length: SAMPLES + 1 }, (_, i) => {
@@ -53,6 +48,32 @@ export function gaitSpeed(
   pose?.restore();
   mixer.stopAllAction();
   mixer.uncacheRoot(root);
+  return samples;
+}
+
+/** A che altezza, sopra la base del corpo, sta ogni suola quando è a terra nei movimenti detti. */
+export function gaitFloors(root: Object3D, clips: readonly AnimationClip[], names: string[]): number[] {
+  const floors = [Infinity, Infinity];
+  for (const clip of clips) {
+    if (!names.includes(clip.name)) continue;
+    for (const pair of soles(root, clip) ?? [])
+      for (const foot of [0, 1]) floors[foot] = Math.min(floors[foot]!, pair[foot]!.y);
+  }
+  return floors.map((floor) => (floor === Infinity ? 0 : floor));
+}
+
+/**
+ * Metri al secondo coperti dal corpo quando l'animazione va a velocità 1: quanto il piede d'appoggio
+ * arretra rispetto al modello. 0 se il modello non ha piedi riconoscibili o l'animazione non li muove.
+ */
+export function gaitSpeed(
+  root: Object3D,
+  clip: AnimationClip,
+  /** Una piega del corpo applicata sopra l'animazione: accovacciati il passo è diverso. */
+  pose?: { apply(): void; restore(): void },
+): number {
+  const samples = soles(root, clip, pose);
+  if (!samples) return 0;
 
   const step = clip.duration / SAMPLES;
   const backwards: number[] = [];
@@ -71,6 +92,50 @@ export function gaitSpeed(
   const planted = backwards[Math.floor(backwards.length / 2)] ?? 0;
   // Di riserva: un giro di passi copre due volte la massima distanza fra i piedi.
   return planted > MEANINGFUL ? planted : (2 * stride) / clip.duration;
+}
+
+/**
+ * Il giro legato alla strada: a che punto deve arrivare il passo dopo `metres` metri percorsi. Il piede a terra
+ * resta fermo anche se nel movimento non arretra sempre alla stessa velocità, e segue chi rallenta o si scansa.
+ */
+export function gaitTrack(
+  root: Object3D,
+  clip: AnimationClip,
+): ((phase: number, metres: number) => number) | null {
+  const samples = soles(root, clip);
+  if (!samples) return null;
+  const floors = [0, 1].map((foot) => Math.min(...samples.map((s) => s[foot]!.y)));
+  // Quanto arretra, in ogni tratto, il piede che sta a terra (se ce ne sono due, quello che spinge di più).
+  const planted = Array.from({ length: SAMPLES }, (_, i) => {
+    let most: number | null = null;
+    for (const foot of [0, 1]) {
+      const [now, next] = [samples[i]![foot]!, samples[i + 1]![foot]!];
+      if (Math.max(now.y, next.y) > floors[foot]! + CONTACT) continue;
+      most = Math.max(most ?? -Infinity, now.z - next.z);
+    }
+    return most;
+  });
+  const known = planted.filter((value) => value !== null && value > 0).sort((a, b) => a! - b!);
+  const usual = known[Math.floor(known.length / 2)];
+  if (!usual) return null;
+  /** La strada fatta all'inizio di ogni tratto; in volo, o se il piede si posa, vale il passo solito. */
+  const road = [0];
+  for (const value of planted) road.push(road.at(-1)! + Math.max(usual / 4, value ?? usual));
+  const round = road[SAMPLES]!;
+  return (phase, metres) => {
+    const at = (((phase % 1) + 1) % 1) * SAMPLES;
+    const i = Math.floor(at);
+    const walked = road[i]! + (road[i + 1]! - road[i]!) * (at - i) + metres;
+    const left = walked % round;
+    let low = 0;
+    let high = SAMPLES;
+    while (high - low > 1) {
+      const middle = (low + high) >> 1;
+      if (road[middle]! <= left) low = middle;
+      else high = middle;
+    }
+    return (low + (left - road[low]!) / (road[low + 1]! - road[low]!)) / SAMPLES;
+  };
 }
 
 /**
