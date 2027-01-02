@@ -12,6 +12,7 @@ import { AMBIENCE_LOOPS } from '../../src/audio/ambience-loops';
 import { HEADPHONES_DISCOVERY, HEADPHONES_SECONDS, renderHeadphones } from '../../src/audio/headphones';
 import { LOOPS } from '../../src/audio/loops';
 import { channelVolume, cueVariants, decodeDataUrl, musicFor, pickVariant } from '../../src/audio/logic';
+import { LIMIT, loudness, walled } from '../../src/audio/world';
 import { createAudioSystem, DUCK, type AudioEnvironment } from '../../src/audio/system';
 
 const sounds = content.sounds;
@@ -392,5 +393,95 @@ describe('le cuffie dello Studio', () => {
     expect(ducks()).toContain(0);
     (tune.onended as () => void)();
     expect(ducks()).not.toContain(0);
+  });
+});
+
+describe('suoni nel mondo', () => {
+  /** Dentro un'area, con l'audio sbloccato, pronto a dire che cosa succede a un suono messo a `x` metri. */
+  const ready = async () => {
+    const game = setup();
+    await game.enter('campus');
+    await game.gesture();
+    const say = async (x: number) => {
+      const started = vi.fn();
+      const ended = vi.fn();
+      const before = game.sources.length;
+      await game.emit('sound:world', {
+        samples: new Float32Array(2400),
+        rate: 24000,
+        at: [x, 0, 0],
+        reach: 10,
+        started,
+        ended,
+      });
+      return { started, ended, source: game.sources[before] };
+    };
+    return { ...game, say };
+  };
+
+  it('vicino si sente: parte, e la fine arriva una volta sola', async () => {
+    const { say } = await ready();
+    const voice = await say(2);
+    expect(voice.started).toHaveBeenCalledOnce();
+    expect(voice.source!.start).toHaveBeenCalledOnce();
+    (voice.source!.onended as () => void)();
+    (voice.source!.onended as () => void)?.();
+    voice.started.mock.calls[0]![0].stop();
+    expect(voice.ended.mock.calls).toEqual([[true]]);
+  });
+
+  it('lontano o col volume delle voci a zero resta il testo', async () => {
+    const { say, save } = await ready();
+    const far = await say(30);
+    expect(far.source).toBeUndefined();
+    expect(far.ended.mock.calls).toEqual([[false]]);
+    save.settings.volumes.voices = 0;
+    const muted = await say(2);
+    expect(muted.started).not.toHaveBeenCalled();
+    expect(muted.ended.mock.calls).toEqual([[false]]);
+  });
+
+  it('sono pochi insieme e vincono i più vicini', async () => {
+    const { say } = await ready();
+    const near = [];
+    for (let i = 0; i < LIMIT; i++) near.push(await say(2 + i));
+    const farther = await say(9);
+    expect(farther.ended.mock.calls).toEqual([[false]]);
+    const closer = await say(1);
+    expect(closer.started).toHaveBeenCalledOnce();
+    expect(near.at(-1)!.ended.mock.calls).toEqual([[true]]);
+    expect(near[0]!.ended).not.toHaveBeenCalled();
+  });
+
+  it('cambiando area tacciono', async () => {
+    const { say, enter } = await ready();
+    const voice = await say(2);
+    await enter('garage');
+    expect(voice.ended.mock.calls).toEqual([[true]]);
+  });
+
+  it('il tocco di un oggetto fa il suo suono, e col muto no', async () => {
+    const { emit, sources, save } = await ready();
+    const before = sources.length;
+    await emit('feedback:touch', { at: [1, 0, 0], strength: 0.3 });
+    expect(sources.length).toBe(before + 1);
+    save.settings.muted = true;
+    await emit('feedback:touch', { at: [1, 0, 0], strength: 0.3 });
+    expect(sources.length).toBe(before + 1);
+  });
+
+  it('più lontano è più piano, e un muro in mezzo si riconosce', () => {
+    expect(loudness(1, 10)).toBe(1);
+    expect(loudness(4, 10)).toBeGreaterThan(loudness(7, 10));
+    expect(loudness(10, 10)).toBe(0);
+    const wall = {
+      wall: true as const,
+      kind: 'box' as const,
+      center: [2, 0] as const,
+      size: [0.2, 4] as const,
+    };
+    expect(walled([wall], [0, 0, 0], [4, 0, 0])).toBe(true);
+    expect(walled([wall], [0, 0, 0], [1, 0, 0])).toBe(false);
+    expect(walled([wall], [0, 0, 3], [4, 0, 3])).toBe(false);
   });
 });

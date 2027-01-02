@@ -25,7 +25,7 @@ test('chi ha bussato: si legge il cartellino, si risponde con le frecce, l’err
     (window as unknown as Handle).cyberGarage.open({ kind: 'play', minigameId: 'chi-ha-bussato' }),
   );
   await page.getByRole('checkbox', { name: 'Più lento' }).check();
-  await page.getByRole('button', { name: 'Comincia' }).click();
+  await page.getByRole('button', { name: 'Comincia', exact: true }).click();
 
   const count = page.locator('.kn-count');
   // Al primo livello c'è una regola sola: ha il bollino CASA o resta fuori.

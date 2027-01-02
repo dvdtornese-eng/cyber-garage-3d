@@ -18,7 +18,7 @@ async function open(page: Page) {
     document.querySelector('.debug')?.remove();
     return game.open({ kind: 'play', minigameId: 'i-conti-non-tornano' });
   });
-  await page.getByRole('button', { name: 'Comincia' }).tap();
+  await page.getByRole('button', { name: 'Comincia', exact: true }).tap();
 }
 
 /** La coppia che si smentisce, letta dalle carte del primo livello: stessa persona e ora, posti diversi. */

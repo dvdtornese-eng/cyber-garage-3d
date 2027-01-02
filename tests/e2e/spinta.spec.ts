@@ -19,7 +19,7 @@ test('il volano: chi preme mentre il pedale scende lo fa dondolare fino al verde
     });
     game.open({ kind: 'play', minigameId: 'la-spinta-giusta' });
   });
-  await page.getByRole('button', { name: 'Comincia' }).click();
+  await page.getByRole('button', { name: 'Comincia', exact: true }).click();
   const count = page.locator('.sg-count');
   await expect(count).toContainText('Lancetta sul verde');
 

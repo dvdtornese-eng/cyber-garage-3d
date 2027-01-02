@@ -16,7 +16,7 @@ test('il drone: pezzi, eliche, controlli al banco, volo e rotta programmata', as
   await page.evaluate(() =>
     (window as unknown as Handle).cyberGarage.open({ kind: 'activity', activityId: 'drone-build' }),
   );
-  await page.getByRole('button', { name: 'Comincia' }).click();
+  await page.getByRole('button', { name: 'Comincia', exact: true }).click();
 
   const key = (id: string) => page.locator(`.bench [data-key="${id}"]`);
   const scene = page.getByRole('application', { name: 'Banco del drone' });

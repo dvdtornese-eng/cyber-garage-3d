@@ -73,3 +73,20 @@
     transform: none;
   }
 }
+/* Sul telefono steso sta tutta nello schermo, in mezzo: i comandi sotto le dita restano ai lati. */
+@media (pointer: coarse) and (max-height: 560px) {
+  .cg-welcome {
+    top: 50%;
+    bottom: auto;
+    left: 50%;
+    width: min(34rem, calc(100% - 2rem));
+    padding: 0.7rem 1rem;
+    transform: translate(-50%, -50%);
+    font-size: 0.85em;
+  }
+  .cg-welcome h2,
+  .cg-welcome p,
+  .cg-welcome ul {
+    margin-bottom: 0.35em;
+  }
+}

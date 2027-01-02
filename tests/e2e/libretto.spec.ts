@@ -60,6 +60,8 @@ test('«Portami lì» porta davanti al banco, e una copia della partita si ripre
 });
 
 test('«Portami lì» lascia pronta la postazione chiesta, anche con qualcuno più vicino', async ({ page }) => {
+  // Le postazioni sono decine e si visitano tutte.
+  test.setTimeout(240_000);
   await page.goto(ADDRESS);
   await page.getByRole('button', { name: 'Nuova partita' }).click();
   await expect(page.locator('.cg-minimap')).toBeVisible({ timeout: 90_000 });

@@ -50,7 +50,7 @@ test('l’ombra giusta: il giro del tavolo scopre la lampada, e con le frecce si
   await page.evaluate(() =>
     (window as unknown as Handle).cyberGarage.open({ kind: 'play', minigameId: 'l-ombra-giusta' }),
   );
-  await page.getByRole('button', { name: 'Comincia' }).click();
+  await page.getByRole('button', { name: 'Comincia', exact: true }).click();
   const state = page.locator('.sh-state');
   await expect(state).toContainText('lontana');
   await page.screenshot({ path: info.outputPath('ombra.png') });

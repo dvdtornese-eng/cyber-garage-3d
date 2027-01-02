@@ -22,4 +22,9 @@ export default {
   'welcome.goal.sign': 'Avvicinati a un segno arancione.',
   'welcome.goal.step': '«{title}»',
   'welcome.close': 'Cominciamo (Invio)',
+  'welcome.move.touch': 'Cammina con la levetta; col dito sullo schermo guardi intorno.',
+  'welcome.sign.touch': 'Avvicinati a un segno luminoso e tocca «Usa».',
+  'welcome.journal.touch': '«Libretto» ha corsi e progressi.',
+  'welcome.map.touch': 'Tocca la mappa per aprirla.',
+  'welcome.close.touch': 'Cominciamo',
 };

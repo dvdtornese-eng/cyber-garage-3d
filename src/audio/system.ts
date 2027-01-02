@@ -1,10 +1,11 @@
 // Il sistema audio. Tutto ciò che viene dal browser arriva da AudioEnvironment, così si prova in node.
-import type { Id, InteractionTarget, SoundDefinition } from '../contracts';
-import type { SoundCue } from '../contracts/audio';
+import type { Feedback, Id, InteractionTarget, SoundDefinition } from '../contracts';
+import type { SoundCue, WorldSound } from '../contracts/audio';
 import { meets } from '../contracts/conditions';
 import { AUDIO_CHANNELS, type AudioChannel } from '../contracts/audio';
 import type { GameContext, GameSystem } from '../contracts/runtime';
 import type { AreaDefinition } from '../contracts/world';
+import { createWorldSounds, TAP_SOURCE } from './world';
 import { bedLevel, bedsFor, type Bed } from './ambience';
 import { AMBIENCE_LOOPS } from './ambience-loops';
 import { HEADPHONES_DISCOVERY, HEADPHONES_RATE, renderHeadphones } from './headphones';
@@ -75,6 +76,16 @@ export function createAudioSystem(
   /** Fra le voci e il volume scelto dall'utente: qui si abbassa quando si parla. */
   const ducks = new Map<AudioChannel, GainNode>();
   let disposed = false;
+  /** Cambia con l'area: un suono arrivato tardi non si sente nel posto dopo. */
+  let place = 0;
+  const world = createWorldSounds({
+    position: () => game.locate({ kind: 'player' }),
+    right() {
+      const axis = game.camera?.matrixWorld.elements;
+      return axis ? [axis[0]!, axis[2]!] : null;
+    },
+    walls: () => area?.colliders ?? [],
+  });
 
   const hidden = () => env.document.visibilityState === 'hidden';
   const warn = (id: Id) => (error: unknown) => console.warn(`Audio «${id}» non disponibile`, error);
@@ -340,6 +351,41 @@ export function createAudioSystem(
     }, warn(sound.id));
   }
 
+  /** Un suono che nasce in un punto: campioni fatti dal gioco (di norma una voce) o un file. */
+  function playAt(sound: WorldSound, volume = 1, channel: AudioChannel = 'voices'): void {
+    const target = context;
+    const file = 'soundId' in sound ? sounds.get(sound.soundId) : undefined;
+    const line = file?.channel ?? channel;
+    const missing = 'soundId' in sound && !file;
+    if (!target || hidden() || missing || channelVolume(game.save.state.settings, line) === 0)
+      return sound.ended?.(false);
+    const output = channels.get(line)!;
+    if ('samples' in sound) {
+      const buffer = target.createBuffer(1, sound.samples.length, sound.rate);
+      buffer.getChannelData(0).set(sound.samples);
+      world.play(target, output, sound, buffer, volume);
+      return;
+    }
+    const asked = place;
+    cached(effects, target, file!).then(
+      (buffer) => {
+        if (disposed || asked !== place) return sound.ended?.(false);
+        world.play(target, output, sound, buffer, volume * (file!.gain ?? 1));
+      },
+      (error: unknown) => {
+        warn(file!.id)(error);
+        sound.ended?.(false);
+      },
+    );
+  }
+
+  /** Un oggetto toccato risponde piano, da dove sta. Dentro un'esperienza il punto è di un'altra scena. */
+  const tap = ({ at, strength }: Feedback) => {
+    const here = game.locate({ kind: 'player' });
+    const spot = experience === null && at ? at : here;
+    if (spot) playAt({ ...TAP_SOURCE, at: spot, reach: 16 }, 0.5 + strength / 2, 'effects');
+  };
+
   const takeOff = () => {
     headphones?.stop();
   };
@@ -403,6 +449,8 @@ export function createAudioSystem(
       syncAmbience();
     }),
     game.events.on('sound', ({ cue }) => play(cue)),
+    game.events.on('sound:world', (sound) => playAt(sound)),
+    game.events.on('feedback:touch', tap),
     game.events.on('discovery:found', ({ discoveryId }) => {
       if (discoveryId === HEADPHONES_DISCOVERY) wearHeadphones();
     }),
@@ -415,13 +463,18 @@ export function createAudioSystem(
   return {
     areaEntered(_instance, definition) {
       // Uscendo dal posto le cuffie restano sul loro supporto.
-      if (area && area.id !== definition.id) takeOff();
+      if (area && area.id !== definition.id) {
+        takeOff();
+        place++;
+        if (context) world.stop(context);
+      }
       area = definition;
       syncMusic();
       syncAmbience();
     },
     update() {
       if (!context) return;
+      world.update(context);
       let moved = false;
       for (const voice of beds.values()) {
         if (!voice.bed.at) continue;
@@ -437,6 +490,7 @@ export function createAudioSystem(
       if (disposed) return;
       disposed = true;
       subscriptions.forEach((off) => off());
+      if (context) world.stop(context);
       for (const type of GESTURES) env.window.removeEventListener(type, unlock, true);
       env.document.removeEventListener('visibilitychange', onVisibility);
       env.document.removeEventListener('click', onKey, true);

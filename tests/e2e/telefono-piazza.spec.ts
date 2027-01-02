@@ -62,8 +62,11 @@ test('col dito: una linea sola si percorre', async ({ page }) => {
   await expect(page.getByText('Strade 0 di 7')).toBeVisible();
   await tapSpot(page);
   await expect(page.getByText('Ora tocca quello vicino.')).toBeVisible();
-  await tapSpot(page);
-  await expect(page.getByText('Strade 1 di 7')).toBeVisible();
+  // Il cerchio si sposta al fotogramma dopo: un tocco partito prima si ripete.
+  await expect(async () => {
+    await tapSpot(page);
+    await expect(page.getByText('Strade 1 di 7')).toBeVisible({ timeout: 1_000 });
+  }).toPass();
 });
 
 test('col dito: i getti si prendono', async ({ page }) => {
