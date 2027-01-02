@@ -24,6 +24,7 @@ import { disposeTree } from '../../rendering/dispose';
 import { withSurfaces } from '../../rendering/surfaces';
 import { buildFountain, buildGlobe } from './features';
 import { buildBanners, buildFurniture } from './furniture';
+import { CONTACT_SHADE } from './furniture-kit';
 import { buildGarage } from './building';
 import { buildGround } from './ground';
 import { Batch } from './kit';
@@ -149,6 +150,20 @@ export function setAside(scene: Scene, spots: readonly Spot[]): (away: boolean) 
       }
       return;
     }
+    // Le ombre di contatto stanno in una maglia sola, quattro vertici l'una: va via intera quella
+    // che ha il centro nella zona, o sotto una panchina tolta resta la sua macchia.
+    if (node.name === CONTACT_SHADE) {
+      const attribute = node.geometry.getAttribute('position');
+      const at: number[] = [];
+      for (let i = 0; i + 3 < attribute.count; i += 4) {
+        const quad = [i, i + 1, i + 2, i + 3];
+        const x = quad.reduce((sum, k) => sum + attribute.getX(k), 0) / 4;
+        const z = quad.reduce((sum, k) => sum + attribute.getZ(k), 0) / 4;
+        if (inside(x, z)) at.push(...quad);
+      }
+      if (at.length) sunk.push({ attribute, at, y: at.map((i) => attribute.getY(i)) });
+      return;
+    }
     box.setFromObject(node);
     if (box.max.y < 0.12) return;
     const corners = [box.min, box.max];
@@ -163,8 +178,11 @@ export function setAside(scene: Scene, spots: readonly Spot[]): (away: boolean) 
     const attribute = node.geometry.getAttribute('position');
     const at: number[] = [];
     const y: number[] = [];
+    // Dove ci sono arredi alti, anche le cose basse sono loro (piedini, bulloni, copricavo). Le maglie
+    // tutte raso terra sono il pavimento, e non si toccano.
+    const floor = box.max.y > 1 ? 0.004 : 0.12;
     for (let i = 0; i < attribute.count; i++) {
-      if (attribute.getY(i) + e[13]! < 0.12) continue;
+      if (attribute.getY(i) + e[13]! < floor) continue;
       if (!inside(attribute.getX(i) + e[12]!, attribute.getZ(i) + e[14]!)) continue;
       at.push(i);
       y.push(attribute.getY(i));
