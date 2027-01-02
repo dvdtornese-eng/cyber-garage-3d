@@ -10,6 +10,9 @@ import { CUP, MOUTH, createScene, laneX, rowY } from './view';
 /** Secondi per scendere di una riga, e pausa prima del risultato. */
 const STEP = 0.3;
 const BREATH = 0.9;
+/** Dopo la vittoria: la bibita scende nella bocchetta, poi la si guarda. */
+const FALL = 0.45;
+const SERVED = 1.2;
 /** Nei primi livelli i puntini mostrano in anticipo la strada della moneta. */
 const SHOWN_LEVELS = 3;
 const ORDINALS = ['prima', 'seconda', 'terza', 'quarta', 'quinta', 'sesta'];
@@ -26,6 +29,7 @@ const create: ShellFactory = (context) => {
   let leans = leansOf(game);
   let fall: (Drop & { time: number; row: number }) | null = null;
   let breath = 0;
+  let served = false;
   let over = false;
   const shown = context.calm || context.level < SHOWN_LEVELS;
 
@@ -52,7 +56,9 @@ const create: ShellFactory = (context) => {
     restart(game);
     fall = null;
     breath = 0;
+    served = false;
     leans = leansOf(game);
+    scene.serve(0);
     scene.coin(null);
     say('restart');
     context.host.focus();
@@ -120,7 +126,7 @@ const create: ShellFactory = (context) => {
     else if (done.turned)
       say('turned', { ...values, row: ORDINALS[done.turned.row]!, coin: done.turned.coin });
     else say('out', values);
-    breath = isOver(game) ? BREATH * 1.6 : 0;
+    breath = isOver(game) ? (game.won ? SERVED : BREATH * 1.6) : 0;
   }
 
   function finish(done: Drop): void {
@@ -170,6 +176,14 @@ const create: ShellFactory = (context) => {
         if (fall) place(fall, fall.time / step);
       } else if (breath > 0) {
         breath -= delta;
+        if (game.won) {
+          const down = context.reducedMotion ? 1 : Math.min(1, (SERVED - breath) / FALL);
+          scene.serve(down);
+          if (down === 1 && !served) {
+            served = true;
+            context.tone(140, 0.25);
+          }
+        }
         if (breath <= 0) finish(last!);
       }
       scene.sync(game, leans, fall || breath > 0 ? -1 : slot, shown, delta);

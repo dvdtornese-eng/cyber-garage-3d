@@ -17,13 +17,15 @@ import {
 import { createKnockScene } from './scene';
 import './view.css';
 
-/** Secondi: arrivo, uscita, errore da leggere, avviso di metà partita. */
+/** Secondi: arrivo, uscita (nel cesto ci vuole di più), errore, metà partita, ultima scatola. */
 const ARRIVE = 0.45;
 const LEAVE = 0.4;
+const DROP = 0.6;
 const EXPLAIN = 1.6;
 const NOTICE = 3;
+const REST = 1.2;
 
-type Phase = 'arrive' | 'wait' | 'explain' | 'leave' | 'notice';
+type Phase = 'arrive' | 'wait' | 'explain' | 'leave' | 'notice' | 'done';
 
 const create: ShellFactory = (context) => {
   const { level, seed, calm, host, t, sound, hint, finish, tone } = context;
@@ -158,7 +160,6 @@ const create: ShellFactory = (context) => {
         : game.errors === 0
           ? t('mg-knock.line', { n })
           : t(game.errors === 1 ? 'mg-knock.line.one' : 'mg-knock.line.two', { n });
-    out.disabled = into.disabled = true;
     finish({ won, score: game.best, line });
   }
 
@@ -200,13 +201,18 @@ const create: ShellFactory = (context) => {
           time = 0;
         }
       } else if (phase === 'leave') {
-        view.leave(enters, Math.min(1, time / LEAVE));
-        if (time < LEAVE) return;
+        const long = enters ? LEAVE : DROP;
+        view.leave(enters, Math.min(1, time / long));
+        if (time < long) return;
         if (isOver(game)) {
-          phase = 'notice';
-          time = -Infinity;
-          finished();
+          phase = 'done';
+          time = 0;
+          out.disabled = into.disabled = true;
         } else next();
+      } else if (phase === 'done') {
+        if (time < REST) return;
+        time = -Infinity;
+        finished();
       } else if (time >= NOTICE) {
         card.classList.remove('kn-changed');
         bring();

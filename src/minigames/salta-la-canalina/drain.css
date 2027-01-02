@@ -20,3 +20,21 @@
   border-radius: var(--radius-key);
   background: var(--display);
 }
+.sc-hud .sc-way {
+  align-self: center;
+  width: min(14rem, 35%);
+  height: 0.6rem;
+  overflow: hidden;
+  border: 2px solid var(--on-display);
+  border-radius: var(--radius-key);
+  background: var(--display);
+}
+.sc-way span {
+  display: block;
+  height: 100%;
+  background: var(--on-display);
+}
+/* L'esito sta in alto: BYTE seduto accanto al vuoto resta in vista. */
+.mg-view:has(.sc-hud) > .mg-result {
+  inset: 0.5rem 0 auto;
+}

@@ -111,7 +111,8 @@ export function chart(level: number, calm: boolean, seed: number): Chart {
     reach: Math.max(window, Math.min(REACH * (calm ? 2 : 1), closest / 2)),
     need: rules.need,
     total: rules.jets,
-    end: order[order.length - 1]! + beat * 1.5,
+    // Dopo l'ultimo getto c'è il tempo di vedere com'è andata.
+    end: order[order.length - 1]! + Math.max(beat * 1.5, 1.2),
     retry: rules.retry === true,
   };
 }

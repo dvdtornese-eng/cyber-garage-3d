@@ -89,4 +89,11 @@ describe('getti a tempo', () => {
     expect(state.verdict).toContain('fake');
     expect(state.best).toBeLessThan(levelChart.total);
   });
+
+  it('dopo l’ultimo getto restano almeno 1,2 secondi prima del risultato', () => {
+    for (let level = 0; level < LEVELS.length; level++) {
+      const { jets, end } = chart(level, false, 7);
+      expect(end - Math.max(...jets.map((jet) => jet.at))).toBeGreaterThanOrEqual(1.2 - 1e-9);
+    }
+  });
 });

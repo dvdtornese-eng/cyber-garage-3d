@@ -10,6 +10,8 @@ import { createRadioView } from './view';
 /** Un giro intero della manopola vale tanti punti di scala. */
 const PER_TURN = 50;
 const NOTES = [392, 494, 587];
+/** Secondi per guardare com'è finita prima del risultato. */
+const REST = 1.2;
 
 const create: ShellFactory = (context: ShellContext) => {
   const { host, t, calm } = context;
@@ -114,6 +116,9 @@ const create: ShellFactory = (context: ShellContext) => {
   }
   show();
 
+  let rest = 0;
+  let over = false;
+
   return {
     view,
     spot(gesture) {
@@ -123,7 +128,21 @@ const create: ShellFactory = (context: ShellContext) => {
     },
     update(delta: number) {
       keepInView(view.camera, context.canvas, host, view.subject, hud);
-      if (state.outcome !== 'listening') return;
+      if (over) return;
+      if (state.outcome !== 'listening') {
+        rest += delta;
+        if (rest < REST) return;
+        over = true;
+        const won = state.outcome === 'won';
+        // Al primo livello Tullio dice anche che cosa si è imparato.
+        const line = !won
+          ? t('mg-radio.battery')
+          : context.level === 0
+            ? `${t('mg-radio.won')} ${t('mg-radio.learned')}`
+            : t('mg-radio.won');
+        context.finish({ won, score: won ? Math.round(state.elapsed) : 0, line });
+        return;
+      }
       const before = state.found;
       state = tickRadio(level, state, delta, calm);
       speaking -= delta;
@@ -135,15 +154,7 @@ const create: ShellFactory = (context: ShellContext) => {
         tunedBefore = coveredBefore = false;
       }
       show();
-      if (state.outcome === 'listening') return;
-      const won = state.outcome === 'won';
-      // Al primo livello Tullio dice anche che cosa si è imparato.
-      const line = !won
-        ? t('mg-radio.battery')
-        : context.level === 0
-          ? `${t('mg-radio.won')} ${t('mg-radio.learned')}`
-          : t('mg-radio.won');
-      context.finish({ won, score: won ? Math.round(state.elapsed) : 0, line });
+      if (state.outcome === 'battery') context.hint(t('mg-radio.battery'));
     },
     dispose() {
       host.removeEventListener('pointerdown', down);
