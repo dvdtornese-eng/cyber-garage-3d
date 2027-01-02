@@ -15,7 +15,7 @@ export default {
   'mg-bulb.record': 'Prove avanzate: {n}',
   'mg-bulb.help': 'Tocca una lampadina: ti dico se il guasto è prima o dopo.',
   'mg-bulb.lit': 'Il guasto è dopo: quelle accese sono a posto.',
-  'mg-bulb.dark': 'Il guasto è prima: quelle accese sono a posto.',
+  'mg-bulb.dark': 'Il guasto è prima. Quelle più avanti, scure, sono a posto.',
   'mg-bulb.known': 'Quella la sai già: clicca fra quelle rimaste.',
   'mg-bulb.one': 'Ne resta una sola.',
   'mg-bulb.spent': 'Prove finite: clicca quella che secondo te è rotta.',

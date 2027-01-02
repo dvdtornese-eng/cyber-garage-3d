@@ -38,7 +38,7 @@ const SHAPES: readonly {
 /** La camera al tavolo, dopo `placed` strati: l'inquadratura sale con il pezzo. */
 export function pose(camera: THREE.PerspectiveCamera, placed: number): void {
   const height = placed * THICK;
-  camera.position.set(0.8, 1.5 + height * 0.4, 2.45);
+  camera.position.set(0.3, 1.5 + height * 0.4, 2.5);
   camera.lookAt(0, 0.2 + height * 0.45, 0);
 }
 
@@ -145,6 +145,13 @@ export function createLayerScene(
     material.color.offsetHSL(0, 0, -darker);
     return material;
   });
+  // Lo strato in volo è più chiaro della pila: si vede quanto è allineato.
+  const flying = filament.map((material) => {
+    const light = keep(material.clone());
+    light.emissive.copy(material.color);
+    light.emissiveIntensity = 0.3;
+    return light;
+  });
 
   /** Uno strato: il gruppo fa le larghezze, la forma dentro può girare. */
   const slab = () => {
@@ -214,11 +221,13 @@ export function createLayerScene(
       pose(camera, game.placed);
       const piece = stack[game.placed];
       head.visible = !!piece;
-      guide.visible = !!piece && game.calm;
+      // Nei primi due livelli la riga guida c'è sempre.
+      guide.visible = !!piece && (game.calm || at < 2);
       if (!piece) return;
       const x = game.x.center + (game.axis === 'x' ? offset : 0);
       const z = game.z.center + (game.axis === 'z' ? offset : 0);
       place(piece, game.placed, x, game.x.width, z, game.z.width);
+      piece.solid.material = flying[game.placed % 2]!;
       head.position.set(x * UNIT, BASE + (game.placed + 1) * THICK, z * UNIT);
       guide.rotation.y = game.axis === 'x' ? 0 : Math.PI / 2;
       guide.position.set(game.x.center * UNIT, BASE + 0.004, game.z.center * UNIT);

@@ -14,14 +14,17 @@ import type { ShellContext } from '../shell/types';
 import { depth, FAR, heightAt, NEAR, NET, windAt, type Flight, type Level, type Ring } from './logic';
 
 /** Quanto è largo il drone in volo, in metri: passa anche nell'anello più stretto. */
-const SPAN = 0.46;
+const SPAN = 0.55;
 
 /** Il pilone da gara a metà gabbia: starebbe in mezzo alla rotta. */
 const PYLON = [3.75, -0.1] as const;
+const PARKED = [6.1, -2.55] as const;
 
 /** Ciò che nella stanza starebbe fra chi pilota e il volo: pilone, anelli fermi, montanti e varco della rete. */
 function inTheWay({ x, y, z }: THREE.Vector3): boolean {
   if (y > 0.008 && y < 2.2 && Math.hypot(x - PYLON[0], z - PYLON[1]) < 0.75) return true;
+  // Un secondo drone fermo sulla piazzola si confonde col proprio quando si vola basso.
+  if (y > 0.08 && y < 0.6 && Math.hypot(x - PARKED[0], z - PARKED[1]) < 0.6) return true;
   if (y < 0.08) return false;
   if (
     x > 0.3 &&
@@ -90,10 +93,23 @@ export function createRingScene(
   const colours = { now: led('#ff9d1f'), next: led('#5d6a72'), hit: led('#9dee2a'), miss: led('#ff3d2e') };
 
   // Due anelli bastano: quello da passare e, spento, quello che viene dopo.
-  const hoop = () => {
+  // Quello dopo è in trasparenza: si capisce quale è più vicino.
+  const faint = (material: THREE.MeshStandardMaterial) => {
+    const copy = keep(material.clone());
+    copy.transparent = true;
+    copy.opacity = 0.35;
+    copy.depthWrite = false;
+    return copy;
+  };
+  const ghost = { alloy: faint(alloy), dark: faint(dark) };
+  colours.next.transparent = true;
+  colours.next.opacity = 0.45;
+  const hoop = (far = false) => {
+    const metal = far ? ghost.alloy : alloy;
+    const base = far ? ghost.dark : dark;
     const group = new THREE.Group();
     const ring = new THREE.Group();
-    mesh(new THREE.TorusGeometry(radius + 0.04, 0.03, 10, 64).rotateY(Math.PI / 2), alloy, [0, 0, 0], ring);
+    mesh(new THREE.TorusGeometry(radius + 0.04, 0.03, 10, 64).rotateY(Math.PI / 2), metal, [0, 0, 0], ring);
     const strip = mesh(
       new THREE.TorusGeometry(radius, 0.016, 8, 64).rotateY(Math.PI / 2),
       colours.next,
@@ -101,8 +117,8 @@ export function createRingScene(
       ring,
     );
     strip.castShadow = false;
-    const pole = mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 10), alloy, [0, 0, 0], group);
-    const foot = mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.05, 24), dark, [0, 0.025, 0], group);
+    const pole = mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 10), metal, [0, 0, 0], group);
+    const foot = mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.05, 24), base, [0, 0.025, 0], group);
     group.add(ring);
     scene.add(group);
     return {
@@ -118,7 +134,7 @@ export function createRingScene(
       },
     };
   };
-  const hoops = [hoop(), hoop()];
+  const hoops = [hoop(), hoop(true)];
   /** L'anello appena passato resta un attimo, verde o rosso. */
   const passed = hoop();
   let flash = 0;
