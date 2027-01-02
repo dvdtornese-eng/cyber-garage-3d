@@ -1,13 +1,10 @@
-// Sostituisce src/content/dialogues/sotto.ts quando entrano i favori Vera ed Elio (vedi LEGGIMI.md).
 import type { Condition } from '../../contracts';
-import { favourTalk } from '../../npc/logic/favours';
 import { answer, conversation } from './topics';
 
 const flag = (name: string): Condition => ({ kind: 'flag', flag: name });
 const met = (id: string) => [{ kind: 'set-flag' as const, flag: `met-${id}`, value: true }];
-const completata = (activityId: string): Condition => ({ kind: 'activity-completed', activityId });
 
-// Vera ed Elio: le battute stanno in esperienza/corsi/vera-ed-elio.md. Il favore si chiede con favourTalk.
+// Vera ed Elio: le battute stanno in esperienza/corsi/vera-ed-elio.md. Il favore e le attività arrivano con i corsi.
 const vera = conversation({
   id: 'vera',
   entries: [{ nodeId: 'again', when: [flag('met-vera')] }, { nodeId: 'hello' }],
@@ -16,7 +13,6 @@ const vera = conversation({
   waves: ['hello'],
   where: [{ node: 'where' }],
   hint: [{ node: 'hint' }],
-  favour: favourTalk('vera', 'lucchetto', 'il-lucchetto-di-nessuno', completata('il-lucchetto-di-nessuno')),
   asks: [
     { textKey: 'dlg.vera.ask-walls', next: 'walls' },
     { textKey: 'dlg.vera.ask-nets', next: 'nets' },
@@ -37,7 +33,6 @@ const elio = conversation({
   waves: ['hello'],
   where: [{ node: 'where' }],
   hint: [{ node: 'hint' }],
-  favour: favourTalk('elio', 'cassetto', 'il-cassetto-sbagliato', completata('il-cassetto-sbagliato')),
   asks: [
     { textKey: 'dlg.elio.ask-drawers', next: 'drawers' },
     { textKey: 'dlg.elio.ask-culprit', next: 'culprit' },
