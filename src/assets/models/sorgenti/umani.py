@@ -2574,15 +2574,24 @@ def zaino(F, camicia):
     cy = dietro + 0.062
     kd_camicia = albero_punti(camicia.v)
 
+    # pesi presi dalla schiena su una griglia rada di altezze e lati: lo zaino la segue curvandosi,
+    # e sacco e tasca nello stesso punto si muovono insieme senza aprirsi (la profondità non conta)
+    quote, lati_ = np.linspace(zc - 0.165, zc + 0.085, 6), (-0.085, 0.0, 0.085)
+
+    def colpo(x, zz):
+        q = albero.ray_cast(Vector((x, 1, zz)), Vector((0, -1, 0)), 2)[0]
+        return np.array(q if q is not None else albero.find_nearest(Vector((x, dietro, zz)))[0])
+
+    schiena = [np.array([colpo(x, zz) for zz in quote]) for x in lati_]
+    griglia = [np.hstack([c, trasferisci(kd_camicia, camicia.w, c, 4)]) for c in schiena]
+
     def aggiungi(m, mat, perno=None):
-        # ogni punto prende i pesi della schiena che ha sotto: lo zaino si curva con lei invece di staccarsi
-        sotto = []
-        for p in (m.v if perno is None else np.tile((0.0, cy, perno), (len(m.v), 1))):  # perno: si muove tutto d'un pezzo
-            x, zz = float(np.clip(p[0], -0.085, 0.085)), float(np.clip(p[2], zc - 0.165, zc + 0.085))
-            q = albero.ray_cast(Vector((x, 1, zz)), Vector((0, -1, 0)), 2)[0]
-            sotto.append(np.array(q if q is not None else albero.find_nearest(Vector((x, dietro, zz)))[0]))
-        m.dove_pesa = np.array(sotto)
-        m.w = trasferisci(kd_camicia, camicia.w, m.dove_pesa, 4)
+        # perno: il cavo avvolto si muove tutto insieme a quel punto della tasca, così resta tondo
+        punti_ = m.v if perno is None else np.tile((0.0, cy, perno), (len(m.v), 1))
+        a, b, c = (np.stack([np.interp(punti_[:, 2], quote, col) for col in g.T], axis=1) for g in griglia)
+        t = np.clip(punti_[:, 0] / 0.085, -1, 1)[:, None]
+        tutto = b + np.where(t < 0, (a - b) * -t, (c - b) * t)
+        m.dove_pesa, m.w = tutto[:, :3], tutto[:, 3:]
         F.metti("backpack", m, mat, "varie")
 
     # sacco pieno, tasca gonfia e una fascia chiara: da dietro è la prima cosa che si vede
@@ -3551,6 +3560,11 @@ def vesti(F):
         g = rifinisci(F, "trousers", p, "trousers", [(lambda v: v[:, 2].mean() > F.z["anca"], 0.008, 0.002)],
                       spessore=0.008)
         striscia(F, g, "trousers", "rovescio_jeans", in_fondo(g, 0.075), 0.003)  # risvolti chiari
+        # sotto la vita la maglietta non serve: chinandosi bucava i calzoni; quel poco che resta si muove con loro
+        cam.taglia(lambda v: vita - 0.035 - v[:, 2])
+        dentro(cam, g, vita - 0.04, 0.008)
+        sotto_ = cam.v[:, 2] < vita + 0.005
+        cam.w[sotto_] = trasferisci(albero_punti(g.v), g.w, cam.v[sotto_])
         petto = toppa_su(F, cam, [(-0.118, vita - 0.02), (0.118, vita - 0.02), (0.088, z["petto"] + 0.062),
                                   (-0.088, z["petto"] + 0.062)], 7, 7, lambda u, v: 0.012 + 0.008 * (1 - v), "overalls", "trousers")
         tasca = toppa_su(F, petto, [(-0.052, z["petto"] - 0.058), (0.052, z["petto"] - 0.058), (0.052, z["petto"] + 0.022),
@@ -3684,13 +3698,15 @@ def vesti(F):
             for z0, z1 in ((z["petto"] - 0.018, z["petto"] + 0.060), (orlo + 0.035, orlo + 0.150)):
                 toppa_su(F, g, [(a, z0), (b, z0), (b, z1), (a, z1)], 4, 3, 0.022, "jacket", "jacket", spessore=0.016)
                 toppa_su(F, g, [(a - 0.005, z1 - 0.012), (b + 0.005, z1 - 0.012), (b + 0.005, z1 + 0.022),
-                                (a - 0.005, z1 + 0.022)], 4, 1, 0.034, "jacket", "hatband", spessore=0.009)
+                                (a - 0.005, z1 + 0.022)], 4, 1, 0.034, "jacket", "jacket", spessore=0.009)
         cern = []
         for zz in np.linspace(orlo + 0.012, z["petto"] + 0.045, 7):
             q, _ = raggio_davanti(al, 0.0, zz)
             if q is not None:
                 cern.append(np.array(q) + (0, -0.004, 0))
         pezzo(F, tubo_lungo(cern, 0.0065, lati=4), "jacket", "metal", pesi_da=g)
+        striscia(F, g, "jacket", "hatband", [lambda v: v[:, 2] - (z["petto"] - 0.036), lambda v: z["petto"] - 0.068 - v[:, 2],
+                                             lambda v: np.abs(v[:, 0]) - (xs - 0.020)], 0.003)
         mani(F, T(500), lunga)
         scarpe(F, "stivale")
         cuffie(F)
@@ -4173,11 +4189,10 @@ def dipingi_tessuto(F, mat, P, N):
             punti(np.abs(zz - (z["anca"] - 0.175)), theta * 0.15, 0.8)
     elif mat == "jacket":
         ang = np.arctan2(zz - F.z_braccio, y)
-        if abito == "rocco":  # gilet blu notte con una fascia chiara larga attorno al busto
+        if abito == "rocco":  # gilet blu notte (la fascia chiara è ritagliata dal capo)
             base = np.array(lineare(tinta_di(F, "jacket")[0])[:3])
             blu = np.array(lineare("#263B68")[:3]) / base
-            fascia = bande(zz, z["petto"] - 0.052, 0.036) > 0.22
-            col = col * np.where(fascia[:, None], 1.0, blu[None, :])
+            col = col * blu[None, :]
         saia = np.sin((x * np.sign(x) + zz) * 900)
         col *= (1 + 0.010 * saia + 0.030 * rumore(P, 240, 52))[:, None]
         h = h + 0.00010 * saia
