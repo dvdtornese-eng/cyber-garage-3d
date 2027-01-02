@@ -111,6 +111,23 @@ function seedBasket(solid: Batch): void {
     solid.box(0.07, 0.05, 0.07, '#f4b92c', x + dx, 0.04, z + dz, dx * 5);
 }
 
+/** Il totem con la mappa: un buco scuro nello schermo e il tassello caduto ai suoi piedi. */
+function brokenMap(solid: Batch, glow: Batch): void {
+  const [x, z] = layout.secrets.totem;
+  // Lo schermo guarda chi arriva, girato un poco verso il viale (come i totem, `furniture-screens.ts`).
+  const turn = 0.3;
+  const front = (side: number, out: number): [number, number] => [
+    x + Math.cos(turn) * side + Math.sin(turn) * out,
+    z - Math.sin(turn) * side + Math.cos(turn) * out,
+  ];
+  const [hx, hz] = front(0.12, 0.153);
+  solid.box(0.17, 0.17, 0.006, NIGHT, hx, 1.08, hz, turn);
+  const [px, pz] = front(0.3, 0.5);
+  solid.box(0.18, 0.02, 0.18, NIGHT, px, 0.02, pz, 0.8);
+  glow.box(0.14, 0.004, 0.14, '#2f7d5a', px, 0.033, pz, 0.8);
+  glow.box(0.14, 0.004, 0.028, '#d9cfb0', px, 0.036, pz, 0.8);
+}
+
 /** Indizi delle scoperte: segnalibro sul quaderno, frecce attorno al globo, fotocamera sotto il drone. */
 function clues(solid: Batch, glow: Batch): void {
   solid.box(0.03, 0.006, 0.12, ORANGE, 5.9, 0.527, 10.44, 0.32);
@@ -209,6 +226,7 @@ export function buildSecrets(
 ): (time: number) => void {
   radio(solid, glow);
   leaningAntenna(solid, glow);
+  brokenMap(solid, glow);
   clues(solid, glow);
   seedBasket(solid);
   return signals(world, viewer);

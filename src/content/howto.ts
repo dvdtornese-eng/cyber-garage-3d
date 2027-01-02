@@ -216,4 +216,9 @@ export const HOWTO: Readonly<Record<Id, HowTo>> = {
     keys: [['trascina'], ['←', '→', 'A', 'D']],
     news: [2, 3, 4, 5, 6],
   },
+  'il-totem-scombinato': {
+    steps: ['watch', 'click'],
+    keys: [['clic'], ['←', '↑', '→', '↓']],
+    news: [2, 3, 4, 5, 6],
+  },
 };

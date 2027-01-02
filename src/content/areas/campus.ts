@@ -76,6 +76,8 @@ export const layout = {
     /** L'albero più largo del boschetto, e il cesto rimasto al suo piede. */
     bigTree: [21, -10] as Point,
     seedBasket: [19.9, -10.5] as Point,
+    /** Il primo totem del viale, quello con la mappa: lo schermo guarda chi arriva. */
+    totem: [-5, 12] as Point,
   },
   /** Rastrelliere con le biciclette: centro, per tre posti lungo X. */
   bikes: [
@@ -198,6 +200,17 @@ export default {
       secret: true,
       requires: [{ kind: 'minigame-done', minigameId: 'radio-tuner' }],
       actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'caccia-al-segnale' }],
+    },
+    {
+      // Il totem con la mappa: manca un tassello, e il resto è in disordine.
+      id: 'totem-map',
+      labelKey: 'station.totem-map',
+      position: at(layout.secrets.totem),
+      radius: 1.4,
+      labelHeight: 2.4,
+      availability: 'ready',
+      secret: true,
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'il-totem-scombinato' }],
     },
     {
       // La fontana: il gioco si apre solo dopo che i getti hanno fatto la loro domanda.
