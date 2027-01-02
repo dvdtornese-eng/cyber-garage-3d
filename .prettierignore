@@ -3,4 +3,3 @@ node_modules
 package-lock.json
 .claude/skills
 dist-portable
-src/voce/babble/
