@@ -8,6 +8,7 @@ const slip = (id: string, bin: 't10' | 't11' | 't12') => ({
   nameKey: `breakturns.item.${id}`,
   bin,
   look: 'card' as const,
+  picture: 'person',
   color: '#f3e7c9',
   whyKey: 'breakturns.why',
 });
@@ -22,9 +23,9 @@ const setup: Pick<SortState, 'items' | 'bins'> = {
     slip('amal', 't11'),
   ],
   bins: [
-    { id: 't10', nameKey: 'breakturns.bin.t10' },
-    { id: 't11', nameKey: 'breakturns.bin.t11' },
-    { id: 't12', nameKey: 'breakturns.bin.t12' },
+    { id: 't10', picture: 'ten', nameKey: 'breakturns.bin.t10' },
+    { id: 't11', picture: 'eleven', nameKey: 'breakturns.bin.t11' },
+    { id: 't12', picture: 'twelve', nameKey: 'breakturns.bin.t12' },
   ],
 };
 

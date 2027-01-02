@@ -13,6 +13,7 @@ export default {
     items: [
       {
         id: 'forum',
+        picture: 'forum',
         bin: 'gestore',
         look: 'card',
         color: '#f3e7c9',
@@ -21,6 +22,7 @@ export default {
       },
       {
         id: 'negozio',
+        picture: 'shop',
         bin: 'gestore',
         look: 'card',
         color: '#f3e7c9',
@@ -29,6 +31,7 @@ export default {
       },
       {
         id: 'codici',
+        picture: 'codes',
         bin: 'sicuro',
         look: 'card',
         color: '#cfe3d4',
@@ -37,6 +40,7 @@ export default {
       },
       {
         id: 'frase',
+        picture: 'phrase',
         bin: 'sicuro',
         look: 'card',
         color: '#cfe3d4',
@@ -45,6 +49,7 @@ export default {
       },
       {
         id: 'uguale',
+        picture: 'same',
         bin: 'cambiare',
         look: 'card',
         color: '#f0c9b8',
@@ -53,6 +58,7 @@ export default {
       },
       {
         id: 'trapelata',
+        picture: 'leak',
         bin: 'cambiare',
         look: 'card',
         color: '#f0c9b8',
@@ -63,14 +69,17 @@ export default {
     bins: [
       {
         id: 'gestore',
+        picture: 'vault',
         nameKey: 'chiavi-e-segreti.keyring.bin.gestore',
       },
       {
         id: 'sicuro',
+        picture: 'shield',
         nameKey: 'chiavi-e-segreti.keyring.bin.sicuro',
       },
       {
         id: 'cambiare',
+        picture: 'renew',
         nameKey: 'chiavi-e-segreti.keyring.bin.cambiare',
       },
     ],

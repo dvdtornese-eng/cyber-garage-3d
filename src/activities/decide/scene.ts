@@ -1,15 +1,25 @@
 // La scena di «Decidi»: la cosa di cui si parla, sul tappetino, e lo schermo con le letture.
 
 import * as THREE from 'three';
+import type { SimAction } from '../../contracts';
 import { createKit, softDisc, type Detail } from '../../explorer/kit';
 import { createLabel } from '../label';
 import { createWall } from '../workshop';
+import { createEvidence, hasEvidence, type Card } from './evidence';
 import { createForgottenBag, createHook, createLampModels, type Prop } from './props';
+
+/** Ciò che serve ai banchi con una cosa vera davanti: i cartellini e com'è andata la scelta. */
+export interface Facts {
+  cards: readonly Card[];
+  right: boolean | null;
+}
 
 export interface DecideScene {
   group: THREE.Group;
   /** `screen`: una riga per lettura. `mood`: come si vede la scena. */
-  set(mood: string, screen: readonly string[], seen: readonly string[]): void;
+  set(mood: string, screen: readonly string[], seen: readonly string[], facts: Facts): void;
+  /** Una lettura toccata nella scena. */
+  pick?(ray: THREE.Raycaster): SimAction | null;
   update(delta: number): void;
   focus(): { center: THREE.Vector3; radius: number; direction: THREE.Vector3 };
 }
@@ -32,6 +42,10 @@ const REACTION = 1.1;
 
 /** `calm`: con «riduci movimento» si passa subito alla posa finale. */
 export function createDecideScene(detail: Detail, look: string, calm: boolean): DecideScene {
+  if (hasEvidence(look)) {
+    const { show, ...evidence } = createEvidence(detail, look, calm);
+    return { ...evidence, set: (mood, _screen, _seen, facts) => show({ mood, ...facts }) };
+  }
   const high = detail === 'high';
   const group = new THREE.Group();
   const wall = createWall(detail);
