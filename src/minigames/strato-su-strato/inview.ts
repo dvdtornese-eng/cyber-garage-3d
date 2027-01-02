@@ -21,7 +21,7 @@ export interface Shift {
 const MARGIN = 6;
 const LEAST = 0.4;
 /** Le scritte che coprono la scena: la barra del livello, i conti e i tasti del gioco. */
-const WORDS = '.mg-bar, .mg-aside, .mg-pad, .mg-corner, .ly-count, .tf-score';
+const WORDS = '.mg-bar, .mg-aside, .mg-pad, .mg-corner, .ly-count, .tf-score, .ul-hud > *';
 
 /** I punti del mondo come li vede la camera: x e y da -1 a 1. */
 export function onScreen(camera: THREE.PerspectiveCamera, world: readonly THREE.Vector3[]): THREE.Vector3[] {
@@ -137,5 +137,9 @@ export function keepInView(
     }
     applyShift(camera, shift, height);
   };
-  return () => watch.disconnect();
+  return () => {
+    watch.disconnect();
+    // La scena può restare per la prossima partita: torna com'era.
+    scene.onBeforeRender = before;
+  };
 }

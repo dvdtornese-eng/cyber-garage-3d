@@ -25,16 +25,24 @@ test('una linea sola: si tocca il cerchio dov’è disegnato e il robot parte di
   const canvas = page.locator('canvas').first();
   await expect(canvas).toHaveAttribute('data-open', /,/);
 
-  // Due mosse: la partenza e il primo tratto. Ogni volta si tocca il cerchio aperto più basso,
-  // lontano dalla targhetta del livello.
+  // I cerchi aperti stanno tutti liberi: sopra non c’è la targhetta del livello né un tasto.
+  const covered = () =>
+    canvas.evaluate((node) => {
+      const box = node.getBoundingClientRect();
+      return (node.dataset.open ?? '').split(' ').filter((pair) => {
+        const [u, v] = pair.split(',').map(Number);
+        const top = document.elementFromPoint(box.left + u! * box.width, box.top + v! * box.height);
+        return !pair || top?.closest('button, .mg-bar, .ul-hud p') !== null;
+      }).length;
+    });
+
+  // Due mosse: la partenza e il primo tratto, toccando ogni volta il primo cerchio aperto.
   const count = page.locator('.ul-hud p');
   for (const done of [0, 1]) {
+    await expect.poll(covered).toBe(0);
     const box = (await canvas.boundingBox())!;
     const before = (await canvas.getAttribute('data-open'))!;
-    const [u, v] = before
-      .split(' ')
-      .map((pair) => pair.split(',').map(Number))
-      .sort((a, b) => b[1]! - a[1]!)[0]!;
+    const [u, v] = before.split(' ')[0]!.split(',').map(Number);
     await page.mouse.click(box.x + u! * box.width, box.y + v! * box.height);
     await expect(canvas).not.toHaveAttribute('data-open', before);
     await expect(count).toContainText(String(done));
