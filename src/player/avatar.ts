@@ -60,6 +60,8 @@ export interface Avatar {
     sitting?: boolean,
     stance?: Readonly<Stance>,
   ): void;
+  /** Secondi per alzarsi da seduti, se il modello ha il movimento; 0: si alza subito. */
+  readonly riseSeconds: number;
   /** Un gesto chiesto con `player:act`; `rest` finisce quello che dura. */
   act(request: PlayerActRequest): void;
   rest(): void;
@@ -107,7 +109,9 @@ function blob(): Mesh {
 }
 
 /** Persona stilizzata costruita in codice, fronte verso +Z, alta circa 1,7 m: una sola maglia con sei ossa. */
-function build(look: AvatarAppearance): Pick<Avatar, 'body' | 'animate' | 'act' | 'rest' | 'look' | 'hold'> {
+function build(
+  look: AvatarAppearance,
+): Pick<Avatar, 'body' | 'animate' | 'act' | 'rest' | 'look' | 'hold' | 'riseSeconds'> {
   const { colors } = look;
   const { skin, hair, shirt, trousers, shoes } = colors;
   const dark = '#1d2436';
@@ -241,6 +245,7 @@ function build(look: AvatarAppearance): Pick<Avatar, 'body' | 'animate' | 'act' 
     // La figura di riserva non ha gesti: chi aspetta la mano la riceve subito.
     act: (request) => request.contact?.(),
     rest: () => {},
+    riseSeconds: 0,
     hold: () => {},
     look: () => {},
     animate(delta, blend, speed, still, _sitting, stance) {
@@ -323,7 +328,10 @@ async function load(look: AvatarAppearance, models: ModelScope, footfall?: OnSte
     land: single('jump-land'),
     down: single('crouch-down'),
     rise: single('crouch-up'),
+    sitDown: single('sit-down'),
+    standUp: single('stand-up'),
   };
+  let seated = false;
   let passage: { name: keyof typeof passages; time: number } | null = null;
   const before = { crouch: 0, takeoff: 0, dip: 0 };
   const start = (name: keyof typeof passages) => {
@@ -394,24 +402,33 @@ async function load(look: AvatarAppearance, models: ModelScope, footfall?: OnSte
     body: root,
     act: (request) => gestures.act(request),
     rest: () => gestures.rest(),
+    riseSeconds: passages.standUp?.getClip().duration ?? 0,
     hold: (item) => hold.set(item),
     look: (at) => (watched = at),
     animate(delta, blend, speed, _still, sitting, stance) {
       posed.restore();
       bend.restore();
+      if (!!sitting !== seated) {
+        seated = !!sitting;
+        start(seated ? 'sitDown' : 'standUp');
+      }
       const toward = sitting && sit ? delta : -delta;
       seat = Math.min(1, Math.max(0, seat + toward / SIT_FADE));
-      if (backpack) backpack.visible = seat < 0.5;
       const low = stance?.crouch ?? 0;
       const up = air ? (stance?.air ?? 0) : 0;
-      const once = passing(delta, blend, stance) * (1 - seat);
+      // Sedersi e alzarsi coprono tutto il resto; gli altri passaggi si fanno solo in piedi.
+      const passed = passing(delta, blend, stance);
+      const settling = passage?.name === 'sitDown' || passage?.name === 'standUp' ? passed : 0;
+      const once = settling ? passed : passed * (1 - seat);
+      // Da seduti lo zaino sparisce: sedendosi, solo quando la schiena arriva giù.
+      if (backpack) backpack.visible = seat < 0.5 || (passage?.name === 'sitDown' && passage.time < 0.6);
       // Camminare e saltare finiscono il gesto.
       if (blend > 0.5 || up > 0.3) gestures.rest();
       const gesture = gestures.before(delta, 1 - seat);
-      const upright = (1 - seat) * (1 - up) * (1 - once);
+      const upright = settling ? (1 - seat) * (1 - settling) : (1 - seat) * (1 - up) * (1 - once);
       const tall = upright * (crouch && sneak ? 1 - low : 1);
-      sit?.setEffectiveWeight(seat);
-      air?.setEffectiveWeight(up * (1 - once));
+      sit?.setEffectiveWeight(seat * (1 - settling));
+      air?.setEffectiveWeight(up * (1 - once) * (1 - settling));
       crouch?.setEffectiveWeight(upright * low * (1 - blend));
       sneak?.setEffectiveWeight(upright * low * blend).setEffectiveTimeScale(gaitScale(speed, slow));
       idle?.setEffectiveWeight(tall * (1 - blend) * (1 - gesture));
