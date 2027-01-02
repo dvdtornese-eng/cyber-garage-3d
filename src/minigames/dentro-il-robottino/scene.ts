@@ -107,6 +107,12 @@ export function createScene(context: ShellContext, game: Game, trayLabel: string
         c.stroke();
       }
       c.filter = 'none';
+      // Sotto il tavolo è buio: il pannello sfuma.
+      const dark = c.createLinearGradient(0, 135, 0, 225);
+      dark.addColorStop(0, 'rgba(18,14,12,0)');
+      dark.addColorStop(1, 'rgb(18,14,12)');
+      c.fillStyle = dark;
+      c.fillRect(0, 135, 512, 185);
       const lamp = c.createRadialGradient(150, 40, 10, 150, 80, 300);
       lamp.addColorStop(0, 'rgba(255,190,110,0.4)');
       lamp.addColorStop(1, 'rgba(255,190,110,0)');

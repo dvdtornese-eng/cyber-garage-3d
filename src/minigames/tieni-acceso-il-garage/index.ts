@@ -34,6 +34,9 @@ const TALL = 288;
 const DOOR = { w: 122, h: 108 };
 const TOKEN = { w: 68, h: 70 };
 const LEVER = 96;
+/** Aria fra le mosse e il giro, e sotto gli sportelli bassi. */
+const GAP = 18;
+const LIFT = 14;
 /** Dove stanno gli sportelli sul giro, in gradi, in senso orario. */
 const ANGLES: Readonly<Record<number, readonly number[]>> = {
   3: [-90, 30, 150],
@@ -283,6 +286,8 @@ const create: ShellFactory = (context) => {
     if (good) {
       line = `${t('won')} ${t('count', { n, max, left: rules.turns * game.perTurn - game.used })}`;
       if (game.revived >= 3) line += ` ${t('badge')}`;
+      // Un livello sì e uno no, una cosa vera in una riga.
+      if (context.level % 2 === 0) line += ` ${t(`fact.${context.level / 2}`)}`;
       context.tone(880, 0.25);
     } else {
       const reason = why(game);
@@ -331,7 +336,7 @@ const create: ShellFactory = (context) => {
         );
 
     // Il giro sta fra le mosse e la leva.
-    const start = (2 * TOKEN.w + 8) * u;
+    const start = (2 * TOKEN.w + GAP) * u;
     const region = width - start - LEVER * u;
     const angles = ANGLES[rules.services]!.map((a) => (a * Math.PI) / 180);
     const xs = angles.map(Math.cos);
@@ -339,9 +344,9 @@ const create: ShellFactory = (context) => {
     const [lowX, highX] = [Math.min(...xs), Math.max(...xs)];
     const [lowY, highY] = [Math.min(...ys), Math.max(...ys)];
     const rx = Math.min(250 * u, (region - (DOOR.w + 2) * u) / (highX - lowX));
-    const ry = Math.min(170 * u, (height - DOOR.h * u - 8) / (highY - lowY));
+    const ry = Math.min(170 * u, (height - (DOOR.h + LIFT) * u - 8) / (highY - lowY));
     const cx = start + region / 2 - ((lowX + highX) / 2) * rx;
-    const cy = height / 2 - ((lowY + highY) / 2) * ry;
+    const cy = height / 2 - ((lowY + highY) / 2) * ry - (LIFT / 2) * u;
     const boxes = doors.map(({ node }, i) =>
       ended
         ? put(node, (width / rules.services) * (i + 0.5), (DOOR.h / 2) * u + 6, DOOR.w * u, DOOR.h * u)

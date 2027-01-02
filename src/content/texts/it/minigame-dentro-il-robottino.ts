@@ -72,6 +72,9 @@ export default {
   'mg-bot.a.ruota': 'la ruota',
   'mg-bot.left.coperchio': 'È rimasta una vite. Tiene il coperchio.',
   'mg-bot.left.telaio': 'È rimasta una vite. Tiene il telaio.',
+  'mg-bot.fact.0': 'Una batteria gonfia si cambia: dentro si è formato del gas.',
+  'mg-bot.fact.1': 'Un motore senza un filo non gira: prima di tutto si guardano i fili.',
+  'mg-bot.fact.2': 'Basta un dente rotto per far andare tutto a scatti.',
   'mg-bot.won.clean': 'Zero viti in più. Rocco vuole sapere come fai.',
   'mg-bot.won': 'Il robottino riparte. Gesti a vuoto: {n}.',
 } as const;
