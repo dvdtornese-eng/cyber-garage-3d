@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mergeStill } from '../shell/merge';
 import { createStage, painted, scatter } from '../shell/stage';
 import type { ShellContext } from '../shell/types';
-import { across, HALF, ISLAND, type Spot, type View, type World } from './logic';
+import { across, HALF, ISLAND, toward, type Spot, type View, type World } from './logic';
 
 /** Quanto sta lontana la telecamera, e quanti metri di mondo devono stare nella parte libera dello schermo. */
 const FAR = 34;
@@ -298,7 +298,8 @@ export function createBridgeScene(context: ShellContext, world: World) {
       crown(island, [Math.cos(a) * 0.265, -0.05, Math.sin(a) * 0.265], 0.045, 7, index * 9 + i * 3);
     }
 
-    // I lati da cui si passa restano liberi.
+    // I lati da cui si passa restano liberi, e all'inizio niente copre il robottino.
+    const [front, , side] = toward(world.start);
     const ways: Spot[] = [];
     const [out, back] = [world.bridges[index], world.bridges[index - 1]];
     if (out) ways.push(across(out.view));
@@ -308,7 +309,8 @@ export function createBridgeScene(context: ShellContext, world: World) {
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * Math.PI * 2;
       const near = Math.max(...ways.map((way) => way[0] * Math.cos(a) + way[2] * Math.sin(a)));
-      if (-near > room) [room, best] = [-near, a];
+      const free = Math.min(-near, 0.7) - (front * Math.cos(a) + side * Math.sin(a)) * 0.25;
+      if (free > room) [room, best] = [free, a];
     }
     const corner = new THREE.Group();
     corner.position.set(Math.cos(best) * 0.185, 0, Math.sin(best) * 0.185);
