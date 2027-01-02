@@ -1,4 +1,5 @@
 import type {
+  AchievementDefinition,
   ActivityDefinition,
   AreaDefinition,
   CourseDefinition,
@@ -41,6 +42,10 @@ const found = {
     eager: true,
     import: 'default',
   }) as Files<MinigameDefinition>,
+  achievements: import.meta.glob('./achievements/*.ts', {
+    eager: true,
+    import: 'default',
+  }) as Files<AchievementDefinition>,
   simulations: import.meta.glob('../simulation/*/index.ts', {
     eager: true,
     import: 'default',
@@ -103,6 +108,7 @@ export function buildContent(open: boolean): GameContent {
     favours: byId(files.favours),
     discoveries: byId(files.discoveries),
     minigames: byId(files.minigames),
+    achievements: byId(files.achievements),
     simulations: byId(files.simulations),
     npcs: byId(files.npcs),
     dialogues: byId(files.dialogues),

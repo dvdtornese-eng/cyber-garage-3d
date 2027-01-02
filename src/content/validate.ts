@@ -293,6 +293,12 @@ export function validateContent(content: GameContent): string[] {
     }
   }
 
+  for (const achievement of content.achievements.values()) {
+    const where = `achievements/${achievement.id}`;
+    if (!achievement.when.length) problem(where, 'non dice quando si vince');
+    checkConditions(where, achievement.when);
+  }
+
   for (const model of content.models.values()) {
     const where = `models/${model.id}`;
     const limit = MODEL_LIMITS[model.kind];
