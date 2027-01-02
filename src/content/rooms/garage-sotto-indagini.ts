@@ -37,6 +37,22 @@ export default {
   size: [9, 7],
   doors: [{ to: 'nodo', side: 'east', at: 0, width: 2.2 }],
   colliders: [LIGHT_TABLE, BOARD, COPY_BENCH, PAPER_DESK, DRAWERS].map(box),
-  interactables: [],
+  interactables: [
+    {
+      // I cassetti delle foto: il favore di Elio, che compare quando lo chiede.
+      id: 'card-drawers',
+      labelKey: 'station.card-drawers',
+      position: [-1.4, 0, 2.55],
+      radius: 2,
+      availability: 'ready',
+      requires: [
+        { kind: 'favour-offered', favourId: 'il-cassetto-sbagliato' },
+        { kind: 'not', condition: { kind: 'activity-completed', activityId: 'il-cassetto-sbagliato' } },
+      ],
+      actions: [
+        { labelKey: 'station.card-drawers.open', kind: 'activity', activityId: 'il-cassetto-sbagliato' },
+      ],
+    },
+  ],
   npcIds: [],
 } satisfies RoomDefinition;
