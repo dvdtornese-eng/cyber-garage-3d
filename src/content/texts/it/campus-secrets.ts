@@ -9,6 +9,13 @@ export default {
   'disc-drain.clue':
     'Una fessura di metallo attraversa la piazza. Chi la segue fino in fondo trova compagnia.',
   'disc-drain.story': 'Arrivi in fondo e BYTE è già lì che saltella: «Scommetto che io non la tocco mai».',
+  'station.fallen-chain': 'Una bici con la catena giù',
+  'station.leaning-bike': 'La bici di Teo',
+  'action.chain': 'Rimetti la catena',
+  'disc-chain.title': 'La catena caduta',
+  'disc-chain.clue': 'Vicino all’arrivo una bici si appoggia a un lampione. Guardale la catena.',
+  'disc-chain.story':
+    'La catena torna sui denti e le dita restano nere. Teo arriva di corsa: «È la mia! Pedalo io, tu dimmi le marce».',
   'station.delivery-rover': 'Il giro di oggi non torna',
   'disc-route.title': 'Il giro del robot',
   'disc-route.clue': 'Il robot delle consegne si ferma se gli vai vicino. Guardagli il coperchio.',

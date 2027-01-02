@@ -3,6 +3,7 @@
 
 import {
   BoxGeometry,
+  CatmullRomCurve3,
   Color,
   CylinderGeometry,
   Group,
@@ -12,6 +13,8 @@ import {
   TorusGeometry,
   Vector2,
   type Vector3,
+  TubeGeometry,
+  Vector3,
 } from 'three';
 import { layout } from '../../content/areas/campus';
 import { C, type Batch } from './kit';
@@ -216,6 +219,66 @@ export function droppedPrint(world: Group): Group {
   print.add(paper, view);
   world.add(print);
   return print;
+}
+
+/** La catena della bici al lampione: penzola fino a terra finché qualcuno non la rimette. */
+export function bikeChain(world: Group): (mended: boolean) => void {
+  const [x, z] = layout.secrets.bike;
+  // Gli stessi giri della bici (furniture-life.ts): ruotata verso il viale e inclinata sul palo.
+  const bike = new Group();
+  bike.position.set(x, 0.01, z);
+  bike.rotation.y = -0.42;
+  const leaning = new Group();
+  leaning.rotation.z = 0.16;
+  bike.add(leaning);
+  const steel = new MeshBasicMaterial({ color: '#8d959e' });
+  const tube = (points: readonly (readonly [number, number])[], closed: boolean) =>
+    new Mesh(
+      new TubeGeometry(
+        new CatmullRomCurve3(
+          points.map(([y, dz]) => new Vector3(0.06, y, dz)),
+          closed,
+          'catmullrom',
+          0.1,
+        ),
+        40,
+        0.007,
+        4,
+        closed,
+      ),
+      steel,
+    );
+  const on = tube(
+    [
+      [0.395, -0.07],
+      [0.38, -0.53],
+      [0.3, -0.53],
+      [0.205, -0.07],
+      [0.3, 0.025],
+    ],
+    true,
+  );
+  const off = tube(
+    [
+      [0.38, -0.53],
+      [0.3, -0.36],
+      [0.03, -0.24],
+      [0.015, 0.04],
+      [0.02, 0.17],
+      [0.17, 0.06],
+      [0.22, -0.07],
+      [0.04, -0.14],
+      [0.18, -0.42],
+      [0.3, -0.53],
+    ],
+    false,
+  );
+  leaning.add(on, off);
+  world.add(bike);
+  return (mended) => {
+    on.visible = mended;
+    off.visible = !mended;
+  };
 }
 
 export function buildSecrets(
