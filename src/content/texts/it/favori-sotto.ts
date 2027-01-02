@@ -39,6 +39,8 @@ export default {
   'favour.lucchetto.step.avanzate.done': 'Chiusa bene. Si sente dal rumore.',
   'favour.lucchetto.learned': 'un accesso che non serve più si toglie, anche se nessuno se ne accorge.',
 
+  'il-cassetto-sbagliato.lamp.modulo-1': 'Foto',
+  'il-lucchetto-di-nessuno.lamp.modulo-1': 'Chiavi',
   'favour.cassetto.title': 'Il cassetto sbagliato',
   'favour.cassetto.summary':
     'Una foto riposta senza data: leggi i tre indizi e scegli quando è stata scattata. Uno dei tre mente.',

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { GameContext } from '../../src/contracts';
 import { depth, ringsOf } from '../../src/minigames/anelli-in-volo/logic';
+import { OPEN_ALL_CONTENT } from '../../src/content/unlock';
 
 type Handle = { cyberGarage: GameContext };
 
@@ -42,11 +43,14 @@ test('anelli in volo: si apre dopo il drone montato, e indicando gli anelli col 
       (window as unknown as Handle).cyberGarage.open({ kind: 'play', minigameId: 'anelli-in-volo' }),
     );
 
-  // Prima del drone montato il gioco è chiuso.
-  await open();
-  await expect(page.getByRole('button', { name: 'Comincia' })).toHaveCount(0);
-  await page.keyboard.press('Escape');
-  await expect(page.locator('.mg')).toHaveCount(0);
+  // Prima del drone montato il gioco è chiuso. Vale solo con lo sblocco spento (OPEN_ALL_CONTENT in
+  // src/content/unlock.ts): con lo sblocco acceso il gioco è aperto e questa parte non dice nulla.
+  if (!OPEN_ALL_CONTENT) {
+    await open();
+    await expect(page.getByRole('button', { name: 'Comincia' })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.mg')).toHaveCount(0);
+  }
   await page.evaluate(async () => {
     const game = (window as unknown as Handle).cyberGarage;
     game.save.update((draft) => {

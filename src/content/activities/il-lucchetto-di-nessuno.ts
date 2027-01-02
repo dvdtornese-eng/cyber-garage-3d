@@ -16,6 +16,7 @@ export default {
     items: [
       {
         id: 'chiave-ottone',
+        picture: 'key:#d9a63a',
         bin: 'lucchetto-ottone',
         look: 'card',
         color: '#f3e7c9',
@@ -24,6 +25,7 @@ export default {
       },
       {
         id: 'chiave-acciaio',
+        picture: 'key:#c4cdd6',
         bin: 'lucchetto-acciaio',
         look: 'card',
         color: '#f3e7c9',
@@ -32,6 +34,7 @@ export default {
       },
       {
         id: 'chiave-nera',
+        picture: 'key',
         bin: 'lucchetto-nero',
         look: 'card',
         color: '#f3e7c9',
@@ -40,6 +43,7 @@ export default {
       },
       {
         id: 'chiave-vecchia',
+        picture: 'lost',
         bin: 'da-buttare',
         look: 'card',
         color: '#f0c9b8',
@@ -48,6 +52,7 @@ export default {
       },
       {
         id: 'chiave-doppia',
+        picture: 'twins',
         bin: 'da-buttare',
         look: 'card',
         color: '#f0c9b8',
@@ -56,6 +61,7 @@ export default {
       },
       {
         id: 'chiave-rotta',
+        picture: 'broken',
         bin: 'da-buttare',
         look: 'card',
         color: '#f0c9b8',
@@ -64,10 +70,10 @@ export default {
       },
     ],
     bins: [
-      { id: 'lucchetto-ottone', nameKey: 'favour.lucchetto.bin.ottone' },
-      { id: 'lucchetto-acciaio', nameKey: 'favour.lucchetto.bin.acciaio' },
-      { id: 'lucchetto-nero', nameKey: 'favour.lucchetto.bin.nero' },
-      { id: 'da-buttare', nameKey: 'favour.lucchetto.bin.buttare' },
+      { id: 'lucchetto-ottone', picture: 'padlock:#d9a63a', nameKey: 'favour.lucchetto.bin.ottone' },
+      { id: 'lucchetto-acciaio', picture: 'padlock:#c4cdd6', nameKey: 'favour.lucchetto.bin.acciaio' },
+      { id: 'lucchetto-nero', picture: 'padlock:#4a4a4a', nameKey: 'favour.lucchetto.bin.nero' },
+      { id: 'da-buttare', picture: 'bin', nameKey: 'favour.lucchetto.bin.buttare' },
     ],
   },
   modules: [

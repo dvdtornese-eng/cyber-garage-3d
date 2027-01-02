@@ -829,6 +829,23 @@ def lastre_di_vetro(nome, quadri):
     return ob
 
 
+def cuoci_parte(ob, accese, uscita, campioni):
+    """Solo un pezzo, con la luce nei vertici alla scala della stanza già cotta (`scala.txt` nella cartella d'uscita)."""
+    massimo = float((uscita / "scala.txt").read_text()) / math.pi
+    senza_metallo(ob)
+    bpy.context.scene.cycles.samples = campioni * 4
+    valori = cuoci_vertici(ob)
+    print("## luce della parte", [round(float(v), 2) for v in np.percentile(valori.max(1), (10, 50, 90, 99))], "su", round(massimo, 2))
+    ob.data.attributes.new("_LUCE", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", curva(valori, massimo).ravel())
+    spoglia(ob, "Color", "_SURFACE", "_LUCE")
+    spoglia(accese, "Color")
+    for parte in (ob, accese):
+        parte.data.color_attributes.active_color_name = "Color"
+        parte.data.color_attributes.render_color_index = parte.data.color_attributes.active_color_index
+    attiva(ob, accese)
+    esporta(uscita / "porta.glb")
+
+
 def cuoci_stanza(grande, minuti, larghi, accese, uscita, lato, campioni, mobili=(), vetri={}, parti=()):
     """Dalla scena illuminata a stanza.glb, luce.png e luce.json. `mobili`: pezzi solo colorati che il gioco muove.
     `parti`: pezzi fermi con la luce nei vertici, in una mesh a sé (`vertici-<nome>-colori`) che si può non disegnare.
