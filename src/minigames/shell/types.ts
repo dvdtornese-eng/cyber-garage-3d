@@ -12,6 +12,8 @@ export interface ShellContext extends MinigameContext {
   tone(hz: number, seconds: number): void;
   /** Fruscio continuo, 0..1 (0 = spento). Si spegne da solo a fine livello. */
   noise(amount: number): void;
+  /** Il volume scelto per la musica, 0..1: serve a chi suona un brano suo. */
+  musicVolume(): number;
   /** Per le scene 3D: la tela del gioco (per i raggi del mouse), la qualità e i riflessi. */
   canvas: HTMLCanvasElement;
   quality: QualityProfile;

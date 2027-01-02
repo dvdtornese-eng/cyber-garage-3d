@@ -9,7 +9,7 @@ import { bedLevel, bedsFor, type Bed } from './ambience';
 import { AMBIENCE_LOOPS } from './ambience-loops';
 import { HEADPHONES_DISCOVERY, HEADPHONES_RATE, renderHeadphones } from './headphones';
 import { LOOPS } from './loops';
-import { channelVolume, cueVariants, musicFor, pickVariant } from './logic';
+import { channelVolume, cueVariants, musicFor, OWN_MUSIC, pickVariant } from './logic';
 
 export interface AudioEnvironment {
   window: Pick<Window, 'addEventListener' | 'removeEventListener'>;
@@ -65,6 +65,8 @@ export function createAudioSystem(
   let music: Track | null = null;
   let room: { areaId: Id; roomId: Id } | null = null;
   let talking = false;
+  /** Il gioco aperto suona un brano suo. */
+  let ownMusic = false;
   /** Il brano delle cuffie, finché suona: il resto si fa da parte. */
   let headphones: AudioBufferSourceNode | null = null;
   /** Fondi in riproduzione, e i loro suoni già decodificati. */
@@ -260,8 +262,8 @@ export function createAudioSystem(
     if (!context) return;
     const busy = experience === 'activity' || experience === 'explore';
     const factors = {
-      music: (talking ? DUCK.music : 1) * beside() * (headphones ? 0 : 1),
-      ambience: (talking || busy ? DUCK.ambience : 1) * (headphones ? 0.3 : 1),
+      music: (talking ? DUCK.music : 1) * beside() * (headphones || ownMusic ? 0 : 1),
+      ambience: (talking || busy ? DUCK.ambience : 1) * (headphones || ownMusic ? 0.3 : 1),
     };
     for (const [name, node] of ducks)
       node.gain.setTargetAtTime(
@@ -375,12 +377,14 @@ export function createAudioSystem(
     game.events.on('experience:opened', ({ target }) => {
       takeOff();
       experience = target.kind;
+      ownMusic = target.kind === 'play' && OWN_MUSIC.has(target.minigameId);
       syncMusic();
       applyDucking();
     }),
     game.events.on('experience:closed', () => {
       experience = null;
       talking = false;
+      ownMusic = false;
       syncMusic();
       // Un gioco appena vinto può aver acceso qualcosa nel posto in cui si è.
       syncAmbience();

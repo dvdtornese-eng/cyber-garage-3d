@@ -361,6 +361,10 @@ export function createShell(host: HTMLElement, options: ShellOptions) {
       sound: (cue) => game.events.emit('sound', { cue }),
       tone: tones.play,
       noise: tones.noise,
+      musicVolume: () => {
+        const { muted, volumes } = game.save.state.settings;
+        return muted ? 0 : volumes.music;
+      },
       canvas: game.canvas,
       quality: game.quality,
       environment: (name) => game.environment(name),
