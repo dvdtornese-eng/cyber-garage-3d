@@ -1,5 +1,6 @@
 import {
   SUBJECTS,
+  type AchievementDefinition,
   type ActivityDefinition,
   type AreaDefinition,
   type CourseDefinition,
@@ -172,6 +173,16 @@ const minigame: MinigameDefinition = {
   requires: [{ kind: 'discovered', discoveryId: 'under-the-table' }],
 };
 
+const achievement: AchievementDefinition = {
+  id: 'first-light',
+  titleKey: 'lamp.title',
+  howKey: 'lamp.goal',
+  when: [
+    { kind: 'activity-completed', activityId: 'light-the-lamp' },
+    { kind: 'count', of: 'minigame', atLeast: 1 },
+  ],
+};
+
 const model: ModelDefinition = {
   id: 'person',
   url: 'person.glb',
@@ -282,6 +293,7 @@ export const example: GameContent = {
   favours: map(favour),
   discoveries: map(discovery),
   minigames: map(minigame),
+  achievements: map(achievement),
   simulations: map(simulation as unknown as Simulation),
   npcs: map(npc),
   dialogues: map(dialogue),

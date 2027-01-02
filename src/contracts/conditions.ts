@@ -18,8 +18,8 @@ export type Condition =
   | { kind: 'visited'; place: string }
   /** Almeno `levels` livelli vinti (1 se non si dice). */
   | { kind: 'minigame-done'; minigameId: Id; levels?: number }
-  /** `subject` vale solo per i casi. */
-  | { kind: 'count'; of: 'case' | 'favour' | 'discovery'; atLeast: number; subject?: Subject }
+  /** `subject` vale solo per i casi. Un minigioco conta dal primo livello vinto. */
+  | { kind: 'count'; of: 'case' | 'favour' | 'discovery' | 'minigame'; atLeast: number; subject?: Subject }
   | { kind: 'not'; condition: Condition }
   /** Ne basta una. */
   | { kind: 'any'; conditions: readonly Condition[] };
@@ -67,6 +67,10 @@ function count(
 ): number {
   if (of === 'discovery') return Object.keys(save.discoveries).length;
   let total = 0;
+  if (of === 'minigame') {
+    for (const id in save.minigames) if (save.minigames[id]!.reached > 0) total++;
+    return total;
+  }
   if (of === 'favour') {
     for (const favour of favours.values()) if (isDone(favour.target, save)) total++;
     return total;
