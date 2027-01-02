@@ -49,7 +49,7 @@ test('i conti non tornano: col dito si toccano le due prove e il filo le lega', 
   const [a, b] = await pair(page);
   await cards.nth(a).tap();
   await cards.nth(b).tap();
-  await expect(page.locator('.cn-threads line')).toHaveCount(1);
+  await expect(page.locator('.cn-threads .cn-wool')).toHaveCount(1);
   await expect(page.locator('.mg-line-result')).toContainText('non poteva essere');
   await page.screenshot({ path: info.outputPath('conti.png') });
   expect(problems).toEqual([]);
@@ -63,6 +63,6 @@ test('i conti non tornano: si risolve con la sola tastiera', async ({ page }) =>
     await cards.nth(at).focus();
     await page.keyboard.press('Enter');
   }
-  await expect(page.locator('.cn-threads line')).toHaveCount(1);
+  await expect(page.locator('.cn-threads .cn-wool')).toHaveCount(1);
   await expect(page.locator('.mg-result')).toBeVisible();
 });

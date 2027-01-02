@@ -1,4 +1,4 @@
-// La lavagna di sughero: le prove di carta appuntate, i fili arancioni, le persone e la piantina dei minuti.
+// La bacheca: le prove di carta appuntate, il filo di lana, e il foglio con le persone e la piantina.
 
 import { key, make } from '../shell/dom';
 import type { ShellContext } from '../shell/types';
@@ -19,9 +19,7 @@ export function createBoard(
   const root = make('div', 'cn');
   const side = make('div', 'cn-side');
   const people = make('div', 'cn-people');
-  const chips = game.people.map((_, who) =>
-    key(name(who), `who-${who}`, () => onPerson(who), 'cg-btn cn-chip'),
-  );
+  const chips = game.people.map((_, who) => key(name(who), `who-${who}`, () => onPerson(who), 'cn-chip'));
   chips.forEach((chip) => chip.setAttribute('aria-pressed', 'false'));
   people.append(...chips);
   side.append(make('p', 'cn-case', t(`mg-conti.case.${game.story}`)), people);
@@ -54,10 +52,11 @@ export function createBoard(
     return parts;
   }
 
+  const tilt = (i: number) => ((i * 37) % 5) - 2;
   const cards = proofs.map((proof, i) => {
     const card = key('', `proof-${i}`, () => {}, `cn-card cn-${proof.source}`);
     card.dataset.at = String(i);
-    card.style.setProperty('--tilt', `${((i * 37) % 5) - 2}deg`);
+    card.style.setProperty('--tilt', `${tilt(i)}deg`);
     card.append(...face(proof));
     return card;
   });
@@ -70,25 +69,57 @@ export function createBoard(
   root.append(side, board);
   host.append(root);
 
-  /** La puntina di una carta, in percentuale della lavagna. */
-  const pin = (i: number) =>
-    [`${(((i % columns) + 0.5) / columns) * 100}%`, `${Math.floor(i / columns) * 50 + 5}%`] as const;
+  let tied: readonly Pair[] = [];
+  /** La puntina di una carta storta, in pixel della bacheca, e quanto è grande il suo carattere. */
+  function pin(i: number) {
+    const card = cards[i]!;
+    const size = parseFloat(getComputedStyle(card).fontSize);
+    const arm = card.offsetHeight / 2 - card.clientTop - size * 0.55;
+    const angle = (tilt(i) * Math.PI) / 180;
+    return {
+      x: card.offsetLeft + card.offsetWidth / 2 + Math.sin(angle) * arm,
+      y: card.offsetTop + card.offsetHeight / 2 - Math.cos(angle) * arm,
+      size,
+      sag: card.offsetHeight * 0.2,
+    };
+  }
+
+  /** Il filo si tende fra le puntine, e la puntina torna sopra il filo. */
+  function draw(): void {
+    const wool: SVGElement[] = [];
+    const knots: HTMLElement[] = [];
+    for (const [a, b] of tied) {
+      const one = pin(a);
+      const two = pin(b);
+      const d = `M${one.x} ${one.y}Q${(one.x + two.x) / 2} ${Math.max(one.y, two.y) + one.sag} ${two.x} ${two.y}`;
+      for (const kind of ['cn-wool', 'cn-fibre']) {
+        const path = document.createElementNS(NS, 'path');
+        path.setAttribute('class', kind);
+        path.setAttribute('d', d);
+        wool.push(path);
+      }
+      for (const { x, y, size } of [one, two]) {
+        const knot = make('span', 'cn-knot');
+        knot.style.cssText = `left:${x - size * 0.4}px;top:${y - size * 0.4}px;font-size:${size}px`;
+        knots.push(knot);
+      }
+    }
+    threads.replaceChildren(...wool);
+    board.querySelectorAll('.cn-knot').forEach((knot) => knot.remove());
+    board.append(...knots);
+  }
+  const resized = new ResizeObserver(draw);
+  resized.observe(board);
 
   return {
     cards,
     chips,
     columns,
     threads(pairs: readonly Pair[]): void {
-      threads.replaceChildren(
-        ...pairs.map(([a, b]) => {
-          const line = document.createElementNS(NS, 'line');
-          const [x1, y1] = pin(a);
-          const [x2, y2] = pin(b);
-          for (const [k, v] of Object.entries({ x1, y1, x2, y2 })) line.setAttribute(k, v);
-          return line;
-        }),
-      );
+      tied = pairs;
+      draw();
     },
+    dispose: () => resized.disconnect(),
     origin(at: number | null): void {
       if (!level.walk) return;
       const here = at === null ? null : proofs[at]!.place;

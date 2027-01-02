@@ -33,13 +33,13 @@ test('senza farti vedere: seguendo la strada buona si esce con il rapporto, con 
   await expect(count).toHaveAttribute('data-moves', '1');
   await page.keyboard.press('KeyZ');
 
-  for (let turn = 0; turn < 20 && !(await page.getByText('Rapporto per Ada').isVisible()); turn++) {
+  for (let turn = 0; turn < 20 && !(await page.getByText('Rapporto per Vera').isVisible()); turn++) {
     const before = await count.getAttribute('data-moves');
     await page.keyboard.press((await count.getAttribute('data-next'))!);
     await expect(count).not.toHaveAttribute('data-moves', before!);
   }
   await expect(page.getByText('Password sul foglietto: cambiata.')).toBeVisible();
-  await expect(page.getByText('Ada firma il rapporto', { exact: false })).toBeVisible();
+  await expect(page.getByText('Vera firma', { exact: false })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('.mg')).toHaveCount(0);
   expect(problems).toEqual([]);

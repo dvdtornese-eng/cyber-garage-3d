@@ -254,6 +254,7 @@ const create: ShellFactory = (context) => {
     update() {},
     dispose() {
       release();
+      board.dispose();
       host.removeEventListener('pointerdown', onPointerDown);
       host.removeEventListener('pointermove', onPointerMove);
       host.removeEventListener('pointerup', onPointerUp);

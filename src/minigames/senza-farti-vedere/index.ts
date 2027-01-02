@@ -79,7 +79,6 @@ const create: ShellFactory = (context) => {
     bait.disabled = over || !targets().length;
     // «Più lento»: dopo essere stati visti, si segna la mossa buona.
     view.suggest(context.calm && caughtTimes && !over ? next : -1);
-    view.cursor(-1);
   }
 
   function keyTo(node: number): string {
@@ -89,7 +88,7 @@ const create: ShellFactory = (context) => {
     return found?.[0] ?? 'Space';
   }
 
-  const now = () => hint(t(net.rounds.length ? 'how.senza-farti-vedere.now' : 'mg-unseen.first'));
+  const now = () => hint(t(`how.senza-farti-vedere.${net.rounds.length ? 'now' : 'goal'}`));
 
   function restart(): void {
     history = [];
@@ -204,28 +203,22 @@ const create: ShellFactory = (context) => {
   }
 
   const projected = new THREE.Vector3();
-  /** La casetta sotto il dito o il puntatore; -1 se si è altrove. */
+  /** La casetta sotto il dito o il puntatore (fino a mezzo passo circa); -1 se si è altrove. */
   function under(event: PointerEvent): number {
     const box = canvas.getBoundingClientRect();
     let best = -1;
-    let shortest = Infinity;
-    let reach = 0;
+    let shortest = Math.max(32, host.clientWidth / 16);
     net.cells.forEach((_, node) => {
       view.nodeAt(node, projected).project(view.camera);
       const x = box.left + ((projected.x + 1) / 2) * box.width;
       const y = box.top + ((1 - projected.y) / 2) * box.height;
       const d = Math.hypot(x - event.clientX, y - 8 - event.clientY);
-      if (d < shortest) {
+      if (d <= shortest) {
         shortest = d;
         best = node;
       }
-      if (node === 0) {
-        view.nodeAt(node, projected).x += 0.38;
-        projected.project(view.camera);
-        reach = Math.abs(box.left + ((projected.x + 1) / 2) * box.width - x) * 0.6;
-      }
     });
-    return shortest <= Math.max(30, reach) ? best : -1;
+    return best;
   }
 
   const onDown = (event: PointerEvent) => {
@@ -234,11 +227,6 @@ const create: ShellFactory = (context) => {
     host.focus();
     const node = under(event);
     if (node >= 0) act(node);
-  };
-  const onMove = (event: PointerEvent) => {
-    if (event.pointerType === 'touch' || over || rest > 0) return;
-    const node = under(event);
-    view.cursor(node >= 0 && (node === state.at || net.links[state.at]!.includes(node)) ? node : -1);
   };
   const onKeyDown = (event: KeyboardEvent) => {
     if (over) return;
@@ -251,7 +239,7 @@ const create: ShellFactory = (context) => {
       const to = net.links[state.at]!.find(
         (n) => net.cells[n]![0] === col + arrow[0] && net.cells[n]![1] === row + arrow[1],
       );
-      if (to === undefined) hint(t('mg-unseen.no-way'));
+      if (to === undefined) hint(t('mg-unseen.far'));
       else act(to);
     } else if (event.key === ' ' || event.key === 'Enter') {
       // Su un pulsante Spazio e Invio fanno ciò che fa il pulsante.
@@ -272,7 +260,6 @@ const create: ShellFactory = (context) => {
     }
   };
   host.addEventListener('pointerdown', onDown);
-  host.addEventListener('pointermove', onMove);
   host.addEventListener('keydown', onKeyDown);
 
   // L'inquadratura: dentro il riquadro del gioco, lasciando ai lati il posto per i pulsanti.
@@ -307,7 +294,7 @@ const create: ShellFactory = (context) => {
 
   const spotAt = new THREE.Vector3();
   return {
-    view: { scene: view.scene, camera: view.camera },
+    view: { scene: view.scene, camera: view.camera, contact: 0.05 },
     spot(gesture) {
       trial();
       return gesture === 'click' && !over && rest <= 0 && next >= 0 ? view.nodeAt(next, spotAt) : null;
@@ -325,7 +312,6 @@ const create: ShellFactory = (context) => {
     },
     dispose() {
       host.removeEventListener('pointerdown', onDown);
-      host.removeEventListener('pointermove', onMove);
       host.removeEventListener('keydown', onKeyDown);
       watch.disconnect();
       view.dispose();

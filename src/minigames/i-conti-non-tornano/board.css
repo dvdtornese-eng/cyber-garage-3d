@@ -1,31 +1,57 @@
-/* I conti non tornano: sughero, carta, puntine e filo arancione. */
+/* I conti non tornano: la bacheca di un'indagine. Trame disegnate qui, nessuna immagine. */
 .cn {
+  --speck: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.4' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25 0 0 0 0 .13 0 0 0 0 .04 0 0 0 3 -1.3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
   position: absolute;
   z-index: 0;
   inset: 0;
   display: flex;
-  gap: 0.5rem;
+  gap: 0.6rem;
   padding: 0.4rem;
+  border: 9px solid transparent;
+  border-radius: 6px;
+  background:
+    radial-gradient(130% 100% at 30% 0, #ffe6b455, #0000 55%, #2a120455) padding-box,
+    var(--speck) padding-box,
+    var(--grain) padding-box,
+    linear-gradient(#bd8d57, #bd8d57) padding-box,
+    repeating-linear-gradient(93deg, #0000 0 7px, #28120540 7px 9px, #0000 9px 17px) border-box,
+    linear-gradient(160deg, #a8733f, #5c3a1f 50%, #8d5c31) border-box;
+  box-shadow: inset 0 3px 9px #280f00aa;
+  color: #2a2117;
   font-family: var(--font-ui);
 }
-/* La storia è lunga: l'esito si allarga, e copre meno lavagna. */
-.mg-surface:has(> .cn) ~ .mg-result {
-  max-width: min(46rem, 96%);
-}
+/* Il foglio degli appunti, fermato col nastro. */
 .cn-side {
+  position: relative;
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 0.25rem;
   width: clamp(9.6rem, 23%, 14rem);
   overflow: auto;
+  padding: 0.6rem 0.4rem 0.15rem;
+  background: var(--grain), repeating-linear-gradient(#0000 0 17px, #466e8c22 17px 18px), #f3ecd9;
+  box-shadow:
+    0 1.5px 0 #b9ab8a,
+    2px 4px 4px #1e0c0066,
+    5px 10px 16px #1e0c0044;
   font-size: 0.85rem;
+}
+.cn-side::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 35%;
+  width: 30%;
+  height: 0.6rem;
+  background: #d9c98faa;
 }
 .cn-side p {
   margin: 0;
 }
 .cn-case {
   font-weight: 700;
+  text-decoration: underline 2px #b5450f;
 }
 .cn-people,
 .cn-map {
@@ -33,18 +59,37 @@
   grid-template-columns: 1fr 1fr;
   gap: 0.3rem;
 }
-.mg .cn-people .cn-chip {
+.mg .cn-chip {
   min-width: 0;
   min-height: 44px;
   padding: 0.2rem;
+  border: 0;
+  border-radius: 3px;
+  background: #fffaf0;
+  box-shadow:
+    0 2px 0 #b7a882,
+    0 4px 5px #28140055;
+  color: inherit;
+  font: 700 1em var(--font-ui);
+  cursor: pointer;
+}
+.mg .cn-chip[aria-pressed='true'] {
+  background: #ffd27a;
+  outline: 2px solid #b5450f;
+  outline-offset: 0;
+  translate: 0 1px;
+}
+.mg .cn-chip:focus-visible {
+  outline: 3px solid #2a2117;
 }
 .cn-room {
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 0.1rem;
-  border: 1px solid rgb(182 255 58 / 0.4);
-  border-radius: 5px;
+  border: 1.5px solid #6b5a40;
+  border-radius: 2px 5px;
+  background: #fff9;
   font-size: 0.72rem;
   line-height: 1.2;
   white-space: nowrap;
@@ -53,8 +98,8 @@
   font-size: 0.85rem;
 }
 .cn-here {
-  background: var(--on-display);
-  color: var(--display);
+  border-color: #b5450f;
+  background: #ffc56b;
 }
 
 .cn-board {
@@ -64,21 +109,15 @@
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(0, 1fr));
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.5rem;
   container-type: size;
   min-width: 0;
-  padding: 0.4rem;
-  border: 6px solid #6d4a2b;
-  border-radius: 8px;
-  background:
-    radial-gradient(circle at 30% 40%, #8a5a2a55 0 1.5px, transparent 2px) 0 0 / 11px 13px,
-    radial-gradient(circle at 70% 60%, #f0d2a055 0 1px, transparent 2px) 0 0 / 7px 9px,
-    linear-gradient(135deg, #bd8a54, #a9763f);
-  box-shadow: inset 0 3px 10px rgb(0 0 0 / 0.45);
+  padding: 0.2rem;
 }
 
+/* La carta: spessore, ombra stretta dove tocca e larga più in là. */
 .mg .cn-card,
-.cn-zoom {
+.mg .cn-zoom {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -91,8 +130,12 @@
   padding: 0.6em 0.3em 0.3em;
   border: 0;
   border-radius: 2px;
-  background: #f6f1e4;
-  box-shadow: 0 3px 6px rgb(40 20 5 / 0.5);
+  background:
+    var(--pattern, var(--grain)), linear-gradient(165deg, #fff7, #0000 45%, #6b4a1c26), var(--paper, #f6f1e4);
+  box-shadow:
+    0 1.5px 0 #ab9c7a,
+    1px 3px 2px #1e0c0070,
+    5px 9px 11px #1e0c0050;
   color: #221c14;
   font-family: var(--font-ui);
   font-size: clamp(11.5px, min(2.25cqw, 4.7cqh), 19px);
@@ -105,17 +148,22 @@
   rotate: var(--tilt);
   touch-action: none;
 }
-/* La puntina. */
-.mg .cn-card::before {
+/* La puntina, con la sua ombra. */
+.mg .cn-card::before,
+.cn-knot {
   content: '';
   position: absolute;
   top: 0.15em;
-  left: calc(50% - 0.35em);
-  width: 0.7em;
-  height: 0.7em;
+  left: calc(50% - 0.4em);
+  width: 0.8em;
+  height: 0.8em;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ff9a8a, #b5201a 70%);
-  box-shadow: 0 2px 2px rgb(0 0 0 / 0.4);
+  background: radial-gradient(circle at 35% 30%, #ffc4b4, #d8322a 40%, #6e0f0b);
+  box-shadow: 0.2em 0.35em 0.2em #1e0a0066;
+}
+.cn-knot {
+  z-index: 2;
+  pointer-events: none;
 }
 .cn-kind {
   font-size: 0.85em;
@@ -142,19 +190,18 @@
 }
 
 /* Sei carte diverse. Il lettore della porta: striscia termica con la banda magnetica. */
-.mg .cn-badge,
-.cn-zoom.cn-badge {
-  background: linear-gradient(90deg, #2b2b30 0 0.45em, #e7e9ec 0.45em);
+.mg .cn .cn-badge {
+  --pattern: linear-gradient(90deg, #2b2b30 0 0.45em, #0000 0.45em);
+  --paper: #e4e7ea;
   padding-left: 0.7em;
 }
 /* La foto: bordo bianco, la stanza in ombra, l'ora stampata nell'angolo. */
-.mg .cn-photo,
-.cn-zoom.cn-photo {
-  border: 0.3em solid #fff;
-  background:
-    radial-gradient(ellipse at 22% 95%, #17222c 0 22%, transparent 23%),
-    radial-gradient(circle at 22% 62%, #17222c 0 9%, transparent 10%),
-    linear-gradient(#8fa4ad 0 55%, #7b6a58 55%);
+.mg .cn .cn-photo {
+  --pattern:
+    radial-gradient(ellipse at 22% 95%, #17222c 0 22%, #0000 23%),
+    radial-gradient(circle at 22% 62%, #17222c 0 9%, #0000 10%);
+  --paper: linear-gradient(#7c929b 0 55%, #6d5c4b 55%);
+  border: 0.3em solid #fdfbf6;
   color: #fff;
   text-shadow: 0 1px 3px #000;
 }
@@ -166,60 +213,45 @@
   text-shadow: none;
 }
 /* Lo scontrino: carta sottile, bordo strappato. */
-.mg .cn-receipt,
-.cn-zoom.cn-receipt {
-  background: #fbf7ee;
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% 96%,
-    90% 100%,
-    80% 96%,
-    70% 100%,
-    60% 96%,
-    50% 100%,
-    40% 96%,
-    30% 100%,
-    20% 96%,
-    10% 100%,
-    0 96%
-  );
+.mg .cn .cn-receipt {
+  background:
+    conic-gradient(from -45deg at bottom, #0000, #fbf7ee 1deg 89deg, #0000 90deg) bottom / 12px 6px repeat-x,
+    linear-gradient(#fbf7ee, #f1ead9) top / 100% calc(100% - 6px) no-repeat;
+  box-shadow: none;
+  filter: drop-shadow(0 1px 0 #ab9c7a) drop-shadow(3px 5px 4px #1e0c0070);
   font-family: var(--font-readout);
 }
 /* La ricevuta di stampa: filetto azzurro in testa. */
-.mg .cn-print,
-.cn-zoom.cn-print {
+.mg .cn .cn-print {
+  --paper: #fff;
   border-top: 0.55em solid #3e7fb5;
-  background: #fff;
 }
 /* Il biglietto scritto a mano. */
-.mg .cn-card.cn-note,
-.cn-zoom.cn-note {
-  background: linear-gradient(160deg, #ffe97a, #f4d54e);
+.mg .cn .cn-note {
+  --paper: #f8de62;
   font-style: italic;
   font-weight: 500;
 }
 /* Il registro della rete: modulo a righe verdi. */
-.mg .cn-net,
-.cn-zoom.cn-net {
-  background: repeating-linear-gradient(#eef6ea 0 1.1em, #cfe6c9 1.1em 2.2em);
+.mg .cn .cn-net {
+  --pattern: repeating-linear-gradient(#0000 0 1.1em, #8fc08655 1.1em 2.2em);
+  --paper: #eef6ea;
 }
 
 .mg .cn-card[aria-pressed='true'] {
   z-index: 1;
-  outline: 4px solid #fff;
-  outline-offset: 1px;
-  scale: 1.04;
+  outline: 3px solid #fff;
+  scale: 1.05;
 }
 .mg .cn-card.cn-tied {
-  outline: 3px solid #ff7a00;
+  outline: 2px solid #e8650f;
 }
 .mg .cn-card:focus-visible {
   outline: 4px solid #b8ff3a;
   outline-offset: 2px;
 }
 .mg .cn-card.cn-dim {
-  filter: brightness(0.5) saturate(0.4);
+  filter: brightness(0.6) saturate(0.4);
 }
 .mg .cn-card.cn-drag {
   z-index: 3;
@@ -228,7 +260,7 @@
 .mg .cn-card[data-stamp]::after {
   content: attr(data-stamp);
   position: absolute;
-  top: 1.1em;
+  bottom: -0.5em;
   padding: 0 0.3em;
   border: 2px solid #b5201a;
   border-radius: 4px;
@@ -239,6 +271,7 @@
   font-weight: 700;
   rotate: -6deg;
 }
+/* Il filo di lana: il capo, la peluria e la sua ombra sulle carte. */
 .cn-threads {
   position: absolute;
   z-index: 2;
@@ -246,13 +279,19 @@
   width: 100%;
   height: 100%;
   overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  filter: drop-shadow(1px 5px 2px #1e0a0080);
   pointer-events: none;
 }
-.cn-threads line {
-  stroke: #ff7a00;
-  stroke-width: 3;
-  stroke-linecap: round;
-  filter: drop-shadow(0 3px 1px rgb(0 0 0 / 0.45));
+.cn-wool {
+  stroke: #d4540a;
+  stroke-width: 4.5;
+}
+.cn-fibre {
+  stroke: #ffb77a;
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
 }
 .mg .cn-zoom {
   position: absolute;
@@ -265,7 +304,7 @@
   pointer-events: none;
   translate: -50% -50%;
 }
-.cn-zoom[hidden] {
+.mg .cn-zoom[hidden] {
   display: none;
 }
 .mg:not(.mg-still) .cn-card {
@@ -273,19 +312,37 @@
     scale 0.12s,
     filter 0.2s;
 }
+/* L'esito è il verbale: un foglio, largo perché copra meno bacheca. */
+.mg-surface:has(> .cn) ~ .mg-result {
+  max-width: min(46rem, 96%);
+  border: 0;
+  background: var(--grain), #f6f1e4;
+  box-shadow:
+    0 2px 0 #ab9c7a,
+    0 10px 26px #000a;
+  color: #221c14;
+  font-family: var(--font-ui);
+}
+.mg .mg-surface:has(> .cn) ~ .mg-result button:focus-visible {
+  outline-color: #221c14;
+}
 
-/* Telefono di traverso: persone e piantina in due colonne, carte più fitte (il tipo lo dice la carta). */
+/* Telefono di traverso: foglio più stretto, carte più fitte (il tipo lo dice la carta). */
 @media (max-height: 560px) {
   .cn {
-    gap: 0.3rem;
-    padding: 0.2rem;
+    gap: 0.35rem;
+    padding: 0.15rem;
+    border-width: 4px;
   }
   .cn-side {
     gap: 2px;
-    width: 11.6rem;
+    width: 11.4rem;
+    padding: 0.1rem 0.25rem;
     font-size: 0.7rem;
-    line-height: 1.15;
+    line-height: 1;
   }
+  .cn-side::before,
+  .cn-from,
   .cn-case {
     display: none;
   }
@@ -297,15 +354,16 @@
     flex-direction: row;
     justify-content: space-between;
     padding: 0 0.15rem;
+    border-width: 1px;
     font-size: 0.66rem;
+    line-height: 1.05;
   }
   .cn-room b {
     font-size: 0.7rem;
   }
   .cn-board {
-    gap: 0.25rem;
-    padding: 0.2rem;
-    border-width: 3px;
+    gap: 0.3rem;
+    padding: 0.1rem;
   }
   .mg .cn-card {
     gap: 0;
@@ -319,7 +377,7 @@
   /* Sulla carta piccola basta il segno, nell'angolo. */
   .mg .cn-card[data-stamp]::after {
     content: '?';
-    top: -0.3em;
+    bottom: -0.2em;
     right: -0.2em;
     min-width: 0.7em;
     font-size: 1em;
