@@ -8,7 +8,8 @@ import {
   type NpcDefinition,
   roomAt,
 } from '../../src/contracts';
-import { content } from '../../src/content';
+// Le prove degli sblocchi usano le regole vere, anche con lo sblocco acceso.
+import { lockedContent as content } from '../../src/content';
 import campus from '../../src/content/areas/campus';
 const garage = content.areas.get('garage')!;
 import campusNpcs from '../../src/content/npcs/campus';

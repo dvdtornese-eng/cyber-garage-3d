@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { perform, startSession } from '../../src/activities/logic/session';
 import { standingBy } from '../../src/app/places';
-import { content } from '../../src/content';
+// Le prove degli sblocchi usano le regole vere, anche con lo sblocco acceso.
+import { lockedContent as content } from '../../src/content';
 import { validateContent } from '../../src/content/validate';
 import {
   activitiesAt,

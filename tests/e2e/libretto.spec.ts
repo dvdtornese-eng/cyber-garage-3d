@@ -18,8 +18,8 @@ test('«Portami lì» porta davanti al banco, e una copia della partita si ripre
       return { arrived, at: game.locate({ kind: 'player' }) };
     }, activityId);
 
-  // Dalla piazza; il braccio robotico è ancora dietro una porta chiusa.
-  expect((await goTo('robot-arm')).arrived).toBe(false);
+  // Dalla piazza: con lo sblocco acceso il braccio robotico si raggiunge subito.
+  expect((await goTo('robot-arm')).arrived).toBe(true);
   const board = await goTo('led-circuit');
   expect(board.arrived).toBe(true);
   await page.evaluate(() =>

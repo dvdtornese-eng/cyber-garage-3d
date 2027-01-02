@@ -18,7 +18,8 @@ import {
   type ModelScope,
   type Vec3,
 } from '../../src/contracts';
-import { content } from '../../src/content';
+// Le prove degli sblocchi usano le regole vere, anche con lo sblocco acceso.
+import { lockedContent as content } from '../../src/content';
 import campus from '../../src/content/areas/campus';
 import system from '../../src/npc';
 import { MEET_DISTANCE } from '../../src/npc/logic/social';
