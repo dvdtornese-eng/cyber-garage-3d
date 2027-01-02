@@ -41,6 +41,14 @@ export default {
   ],
   interactables: [
     {
+      id: 'town',
+      labelKey: 'station.town',
+      position: STATIONS.town,
+      radius: 0.9,
+      availability: 'ready',
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'sole-e-vento' }],
+    },
+    {
       id: 'flywheel',
       labelKey: 'station.flywheel',
       position: STATIONS.flywheel,
