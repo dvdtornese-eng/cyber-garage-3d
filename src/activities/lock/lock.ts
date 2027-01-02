@@ -32,7 +32,7 @@ export const createLock: ExperienceFactory = async ({ game, targetId: activityId
     const { state, highlights } = last;
     if (!scene) {
       const detail = game.quality.level === 'low' ? 'low' : 'high';
-      scene = createLockScene(detail, state, t);
+      scene = createLockScene(detail, state, t, game.reducedMotion);
       bench.stage.scene.add(scene.group);
       const { center, radius, direction } = scene.focus();
       bench.stage.frame(center, radius, direction);
@@ -105,7 +105,8 @@ export const createLock: ExperienceFactory = async ({ game, targetId: activityId
         const type = step?.actionTypes.at(-1);
         return type ? make('p', 'cg-activity-touch', t(`bench.lock.self.${type}`)) : null;
       },
-      react(_action, outcome) {
+      react(action, outcome) {
+        if (action.type === 'try') scene?.attempt();
         const key = outcome.completed ? undefined : outcome.feedbackKey;
         return {
           feedback: key ? [t(key)] : [],
@@ -130,7 +131,6 @@ export const createLock: ExperienceFactory = async ({ game, targetId: activityId
     dispose() {
       guide.dispose();
       bench.dispose();
-      scene?.dispose();
     },
   };
 };

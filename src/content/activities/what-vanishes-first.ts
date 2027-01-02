@@ -13,6 +13,7 @@ export default {
     items: [
       {
         id: 'programmi',
+        picture: 'program',
         bin: 'subito',
         look: 'card',
         color: '#f0c9b8',
@@ -21,6 +22,7 @@ export default {
       },
       {
         id: 'rete',
+        picture: 'links',
         bin: 'subito',
         look: 'card',
         color: '#f0c9b8',
@@ -29,6 +31,7 @@ export default {
       },
       {
         id: 'file',
+        picture: 'file',
         bin: 'dopo',
         look: 'card',
         color: '#f3e7c9',
@@ -37,6 +40,7 @@ export default {
       },
       {
         id: 'foto',
+        picture: 'photo',
         bin: 'dopo',
         look: 'card',
         color: '#f3e7c9',
@@ -45,6 +49,7 @@ export default {
       },
       {
         id: 'archivio',
+        picture: 'archive',
         bin: 'calma',
         look: 'card',
         color: '#cfe3d4',
@@ -53,6 +58,7 @@ export default {
       },
       {
         id: 'stampa',
+        picture: 'sheet',
         bin: 'calma',
         look: 'card',
         color: '#cfe3d4',
@@ -63,14 +69,17 @@ export default {
     bins: [
       {
         id: 'subito',
+        picture: 'bolt',
         nameKey: 'niente-sparisce.what-vanishes-first.bin.subito',
       },
       {
         id: 'dopo',
+        picture: 'hourglass',
         nameKey: 'niente-sparisce.what-vanishes-first.bin.dopo',
       },
       {
         id: 'calma',
+        picture: 'mug',
         nameKey: 'niente-sparisce.what-vanishes-first.bin.calma',
       },
     ],
