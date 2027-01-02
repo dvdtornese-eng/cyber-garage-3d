@@ -130,7 +130,7 @@ const { data, report } = await page.evaluate(
         context.putImageData(tile, column * SIZE, row * SIZE);
       });
     }
-    return { data: sheet.toDataURL('image/webp', 0.72), report };
+    return { data: sheet.toDataURL('image/webp', 0.62), report };
   },
   { layers, SIZE },
 );
