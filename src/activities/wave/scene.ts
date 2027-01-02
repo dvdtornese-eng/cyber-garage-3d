@@ -8,9 +8,10 @@ import { notchX, ORIGIN_X, SQUARE, wavelength, type Notch, type WavePick } from 
 import { ANTENNA, BOX, createMonitor, createRail, createReceiver, createTransmitter, DECK } from './props';
 import { createScreen, SPEED } from './screen';
 
-/** Fin dove arrivano i cerchi attorno all'antenna. */
-const REACH = 3.4;
-const RINGS = 5;
+/** Le due scatole, più grandi di prima: si vedono dal banco. */
+const BENCH_SCALE = 1.35;
+/** I punti della l'onda che viaggia nell'aria dall'antenna al ricevitore. */
+const WAVE_POINTS = 120;
 /** Ogni quanti secondi si ridisegna lo schermo. */
 const REDRAW = 1 / 30;
 
@@ -49,29 +50,28 @@ export function createWaveScene(
     power: text('bench.wave.plate.power'),
   });
   transmitter.group.position.set(ORIGIN_X, DECK, 0);
+  transmitter.group.scale.setScalar(BENCH_SCALE);
   const receiver = createReceiver(detail, {
     name: text('bench.wave.receiver'),
     tune: text('bench.wave.plate.tune'),
   });
   receiver.group.position.set(notchX(initial.distance as Notch), DECK, 0);
+  receiver.group.scale.setScalar(BENCH_SCALE);
 
-  // I cerchi che partono dall'antenna.
-  const circle = new THREE.TorusGeometry(1, 0.007, 6, detail === 'high' ? 96 : 48).rotateX(Math.PI / 2);
-  const rings = Array.from({ length: RINGS }, () => {
-    const ring = new THREE.Mesh(
-      circle,
-      new THREE.MeshBasicMaterial({
-        color: 0xffc45a,
-        transparent: true,
-        depthWrite: false,
-        toneMapped: false,
-      }),
-    );
-    ring.position.set(ORIGIN_X, DECK + BOX.height + ANTENNA, -0.34);
-    ring.raycast = () => {};
-    group.add(ring);
-    return ring;
+  // L'onda che viaggia dall'antenna al ricevitore: punti di luce su una sinusoide, senza creare niente a ogni quadro.
+  const waveBuffer = new Float32Array(WAVE_POINTS * 3);
+  const waveGeometry = new THREE.BufferGeometry();
+  waveGeometry.setAttribute('position', new THREE.BufferAttribute(waveBuffer, 3));
+  const waveMaterial = new THREE.PointsMaterial({
+    color: 0xffc45a,
+    size: 0.12,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
   });
+  const wave = new THREE.Points(waveGeometry, waveMaterial);
+  wave.raycast = () => {};
+  wave.frustumCulled = false;
 
   // Il segno di ciò che la dimostrazione indica.
   const mark = new THREE.Mesh(
@@ -80,7 +80,7 @@ export function createWaveScene(
   );
   mark.raycast = () => {};
   mark.visible = false;
-  group.add(wall, monitor, rail.group, transmitter.group, receiver.group, mark);
+  group.add(wall, monitor, rail.group, transmitter.group, receiver.group, mark, wave);
   const targets = [transmitter.group, receiver.group, ...rail.notches];
 
   let state = initial;
@@ -93,25 +93,34 @@ export function createWaveScene(
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(DECK + BOX.height / 2));
   const point = new THREE.Vector3();
 
+  /** L'onda: dalla punta dell'antenna alla punta del ricevitore, che scorre con il tempo. */
   function waves(): void {
     const spacing = wavelength(state.freq) * SQUARE;
-    const count = Math.min(RINGS, Math.ceil(REACH / spacing));
-    const travelled = still ? spacing * 0.6 : time * SPEED * SQUARE;
-    rings.forEach((ring, i) => {
-      const radius = (travelled + i * spacing) % (count * spacing);
-      ring.visible = state.on && i < count && radius > 0.05 && radius < REACH;
-      ring.scale.set(radius, 1 + radius, radius);
-      ring.material.opacity = (0.35 + state.amp * 0.2) * Math.max(0, 1 - radius / REACH);
-    });
+    const k = (2 * Math.PI) / spacing;
+    const x0 = ORIGIN_X;
+    const x1 = receiver.group.position.x;
+    const y0 = DECK + (BOX.height + ANTENNA) * BENCH_SCALE;
+    const height = (0.1 + state.amp * 0.08) * BENCH_SCALE;
+    const phase = still ? 0 : k * time * SPEED * SQUARE;
+    for (let i = 0; i < WAVE_POINTS; i++) {
+      const u = i / (WAVE_POINTS - 1);
+      const x = x0 + (x1 - x0) * u;
+      waveBuffer[i * 3] = x;
+      waveBuffer[i * 3 + 1] = y0 + height * Math.sin(Math.PI * u) * Math.sin(k * (x - x0) - phase);
+      waveBuffer[i * 3 + 2] = 0;
+    }
+    waveGeometry.attributes.position!.needsUpdate = true;
+    waveMaterial.opacity = 0.75 + state.amp * 0.08;
+    wave.visible = state.on;
   }
 
   function placeMark(): void {
     const { x } = receiver.group.position;
-    const top = DECK + BOX.height + 0.03;
-    if (marked === 'power') mark.position.set(ORIGIN_X + 0.16, top, 0.33);
-    else if (marked === 'freq') mark.position.set(ORIGIN_X - 0.23, top, 0);
-    else if (marked === 'amp') mark.position.set(ORIGIN_X + 0.23, top, 0);
-    else if (marked === 'tune') mark.position.set(x, top, 0.17);
+    const top = DECK + (BOX.height + 0.03) * BENCH_SCALE;
+    if (marked === 'power') mark.position.set(ORIGIN_X + 0.16 * BENCH_SCALE, top, 0.33 * BENCH_SCALE);
+    else if (marked === 'freq') mark.position.set(ORIGIN_X - 0.23 * BENCH_SCALE, top, 0);
+    else if (marked === 'amp') mark.position.set(ORIGIN_X + 0.23 * BENCH_SCALE, top, 0);
+    else if (marked === 'tune') mark.position.set(x, top, 0.17 * BENCH_SCALE);
   }
 
   return {
