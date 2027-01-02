@@ -10,7 +10,7 @@ import type { ShellContext } from './shell/types';
 const GLASS = '#2b3350';
 
 /** Mette la stanza in `scene`. Restituisce come liberare ciò che `disposeTree` non raggiunge. */
-export function addBreakRoom(scene: THREE.Scene, models: ShellContext['models']): () => void {
+export function addBreakRoom(scene: THREE.Object3D, models: ShellContext['models']): () => void {
   let gone = false;
   let sheet: THREE.Texture | undefined;
   // La stanza arriva dalla memoria del gioco; le forme si copiano perché la vista dall'alto ne mostra solo una parte.
