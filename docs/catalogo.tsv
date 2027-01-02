@@ -60,6 +60,7 @@ la-foto-giusta	gioco	La foto giusta	Piazza
 l-ombra-giusta	gioco	L’ombra giusta	Idee
 il-giro-del-tavolo	scoperta	Il giro del tavolo	Idee
 anelli-in-volo	gioco	Anelli in volo	Droni
+i-conti-non-tornano	gioco	I conti non tornano	Idee
 l-anello-acceso	scoperta	L’anello acceso	Droni
 la-spinta-giusta	gioco	La spinta giusta	Energia
 sole-e-vento	gioco	Sole e vento	Energia
@@ -78,3 +79,6 @@ what-vanishes-first	guidata	In che ordine	Indagini
 photo-clues	guidata	Che cosa dice una foto	Indagini
 missing-sign	prova	Il cartello scomparso	Indagini
 niente-sparisce	corso	Niente sparisce	Indagini
+un-guasto-solo	gioco	Un guasto solo	Elettronica
+la-combinazione	gioco	La combinazione	Reti
+senza-farti-vedere	gioco	Senza farti vedere	Reti

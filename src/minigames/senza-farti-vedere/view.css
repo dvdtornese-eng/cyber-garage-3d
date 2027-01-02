@@ -1,0 +1,42 @@
+/* La rete è nella scena: sopra restano i pulsanti a destra, il conto in basso e il rapporto alla fine. */
+.mg-surface:has(.un-count) {
+  justify-content: flex-end;
+}
+.un-count,
+.un-report {
+  margin: 0;
+  padding: 0.35rem 0.8rem;
+  border-radius: 8px;
+  background: #0c1006;
+  color: #b8ff3a;
+  font-family: var(--font-mono);
+}
+.un-count {
+  align-self: center;
+}
+.un-keys {
+  position: absolute;
+  top: 50%;
+  right: 0.6rem;
+  display: grid;
+  gap: 0.6rem;
+  width: 6.5rem;
+  translate: 0 -50%;
+}
+.un-keys .cg-btn {
+  min-height: 44px;
+}
+.un-report {
+  position: absolute;
+  top: 0.4rem;
+  left: 50%;
+  width: max-content;
+  translate: -50%;
+  background: #f3ecda;
+  color: #2b241c;
+  font: 600 0.9rem var(--font-ui);
+  list-style: none;
+}
+.mg-surface [hidden] {
+  display: none;
+}

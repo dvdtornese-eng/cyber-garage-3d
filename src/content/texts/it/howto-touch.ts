@@ -14,7 +14,11 @@ export default {
   'how.la-moneta.2.touch': 'Tocca una fessura in alto: la moneta cade.',
   'how.spegni-le-spie.1.touch': 'Tocca un tasto: cambia lui e i suoi vicini.',
   'how.non-farlo-dondolare.1.touch': 'Trascina il carrello piano verso la cassa.',
+  'how.un-guasto-solo.2.touch': 'Tocca il cavo che hanno in comune.',
+  'how.un-guasto-solo.3.touch': 'Tocca il ricambio, poi il pezzo.',
   'how.table-football.1.touch': 'Trascina il dito: le tue stecche si muovono.',
   'how.table-football.2.touch': 'Quando la palla è ai tuoi piedi, tocca.',
   'how.table-football.now.touch': 'Trascina le stecche, tocca per calciare.',
+  'how.senza-farti-vedere.1.touch': 'Tocca un nodo vicino.',
+  'how.i-conti-non-tornano.3.touch': 'Tocca una prova, poi l’altra.',
 };
