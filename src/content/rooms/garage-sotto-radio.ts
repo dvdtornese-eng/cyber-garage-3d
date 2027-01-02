@@ -39,6 +39,23 @@ export default {
     ...[RADIO_WALL, SCOPE_BENCH, KEY_BOOTH, ANTENNAS].map(box),
     { kind: 'circle' as const, center: [DISH.x, DISH.z] as const, radius: DISH.radius },
   ],
-  interactables: [],
+  interactables: [
+    {
+      id: 'radio-scope',
+      labelKey: 'station.radio-scope',
+      position: [0.6, 0, 2.2],
+      radius: 1.6,
+      availability: 'ready',
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'l-eco' }],
+    },
+    {
+      id: 'key-booth',
+      labelKey: 'station.key-booth',
+      position: [-3.5, 0, -1.55],
+      radius: 1.6,
+      availability: 'ready',
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'punto-e-linea' }],
+    },
+  ],
   npcIds: [],
 } satisfies RoomDefinition;

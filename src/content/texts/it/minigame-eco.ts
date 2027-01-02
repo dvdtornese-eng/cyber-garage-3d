@@ -45,4 +45,5 @@ export default {
   'mg-eco.lost.post': 'Avevi letto {said}, {was}: il paletto mandava l’eco piccola.',
   'mg-eco.lost.near': 'Era lì davanti: il ritorno arrivava insieme alla partenza.',
   'mg-eco.lost.blind': 'Lì non avevi suonato: prima il suono, poi le ruote.',
+  'station.radio-scope': 'Il carrello dell’eco',
 };

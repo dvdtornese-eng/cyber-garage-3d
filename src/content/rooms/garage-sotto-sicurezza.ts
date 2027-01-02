@@ -70,6 +70,7 @@ export default {
       actions: [
         { labelKey: 'station.turnstile.night', kind: 'activity', activityId: 'night-login' },
         { labelKey: 'station.turnstile.holiday', kind: 'activity', activityId: 'vera-holiday' },
+        { labelKey: 'action.play', kind: 'play', minigameId: 'chi-passa' },
       ],
     },
   ],

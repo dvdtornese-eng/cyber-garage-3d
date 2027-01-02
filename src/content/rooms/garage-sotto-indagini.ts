@@ -67,7 +67,10 @@ export default {
       position: [3.2, 0, -2.2],
       radius: 2,
       availability: 'ready',
-      actions: [{ labelKey: 'station.paper-desk.open', kind: 'activity', activityId: 'what-vanishes-first' }],
+      actions: [
+        { labelKey: 'station.paper-desk.open', kind: 'activity', activityId: 'what-vanishes-first' },
+        { labelKey: 'action.play', kind: 'play', minigameId: 'il-foglio-strappato' },
+      ],
     },
     {
       id: 'light-table',
@@ -75,7 +78,10 @@ export default {
       position: [-0.6, 0, 1.25],
       radius: 2,
       availability: 'ready',
-      actions: [{ labelKey: 'station.light-table.open', kind: 'activity', activityId: 'photo-clues' }],
+      actions: [
+        { labelKey: 'station.light-table.open', kind: 'activity', activityId: 'photo-clues' },
+        { labelKey: 'action.play', kind: 'play', minigameId: 'la-linea-del-tempo' },
+      ],
     },
     {
       id: 'evidence-board',

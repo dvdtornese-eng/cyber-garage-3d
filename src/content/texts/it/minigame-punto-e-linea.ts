@@ -45,4 +45,5 @@ export default {
   'mg-morse.reply': 'Da lontano un’altra lampada risponde.',
   'mg-morse.won.letters': 'Hai battuto {words}. Qualcuno ti ha sentito.',
   'mg-morse.won.words': 'Hai scritto {words}. Qualcuno ti ha sentito.',
+  'station.key-booth': 'Il tasto del telegrafo',
 };
