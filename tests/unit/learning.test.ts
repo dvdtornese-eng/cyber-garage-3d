@@ -212,7 +212,9 @@ describe('«Portami lì»', () => {
   const activities = [...content.activities.keys()];
   it.each(activities)('a stanze aperte si arriva davanti a %s', (activityId) => {
     const place = standingBy({ kind: 'activity', activityId }, content, () => true);
-    expect(place?.area.id).toBe('garage');
+    expect(place, 'dentro una stanza aperta').not.toBeNull();
+    // Le stanze del piano sotto stanno nell'area garage-sotto, sempre raggiunta dal Garage.
+    expect(place?.area.id).toMatch(/^garage/);
   });
 
   it('non si entra in una stanza ancora chiusa', () => {
