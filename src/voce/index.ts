@@ -2,7 +2,7 @@
 // Niente rete: si usano solo voci locali. Se non ce ne sono, restano i fumetti.
 import type { Id, TextKey } from '../contracts/common';
 import type { GameContext, GameSystem, SystemFactory } from '../contracts/runtime';
-import { audibleVolume, pickItalianVoice, profileFor } from './profiles';
+import { audibleVolume, chooseVoice, italianVoices } from './profiles';
 
 /** Ciò che serve del browser: nelle prove se ne passa uno finto. */
 export interface VoiceEnvironment {
@@ -14,10 +14,10 @@ export interface VoiceEnvironment {
 }
 
 export function createVoiceSystem(game: GameContext, env: VoiceEnvironment): GameSystem {
-  let voice = pickItalianVoice(env.synth.getVoices());
+  let pool = italianVoices(env.synth.getVoices());
   // Le voci del browser arrivano dopo.
   env.synth.addEventListener('voiceschanged', () => {
-    voice = pickItalianVoice(env.synth.getVoices());
+    pool = italianVoices(env.synth.getVoices());
   });
 
   /** Durante un dialogo le chiacchiere degli altri non interrompono. */
@@ -30,13 +30,14 @@ export function createVoiceSystem(game: GameContext, env: VoiceEnvironment): Gam
   };
 
   const say = (npcId: Id, textKey: TextKey, volume: number) => {
-    if (!voice || !enabled() || env.document.hidden || !env.activated()) return;
+    const chosen = chooseVoice(npcId, pool);
+    if (!chosen || !enabled() || env.document.hidden || !env.activated()) return;
+    const { voice, tone } = chosen;
     const utterance = env.createUtterance(game.text(textKey));
-    const { pitch, rate } = profileFor(npcId);
     utterance.voice = voice;
     utterance.lang = voice.lang;
-    utterance.pitch = pitch;
-    utterance.rate = rate;
+    utterance.pitch = tone.pitch;
+    utterance.rate = tone.rate;
     utterance.volume = volume;
     env.synth.cancel();
     env.synth.speak(utterance);

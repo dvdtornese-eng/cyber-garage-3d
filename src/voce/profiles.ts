@@ -9,6 +9,28 @@ export interface VoiceProfile {
 
 export const NEUTRAL: VoiceProfile = { pitch: 1, rate: 1 };
 
+/**
+ * La voce che ogni persona preferisce, fra quelle italiane del computer (nomi come li dà il sistema).
+ * Si sceglie la prima che c'è; se nessuna, resta la voce di base con il tono di `PROFILES`.
+ */
+export const VOICE_CHOICES: Readonly<Record<string, readonly string[]>> = {
+  // Campus
+  pixel: ['Federica'],
+  nives: ['Grandma'],
+  tullio: ['Grandpa'],
+  miro: ['Reed'],
+  amal: ['Sandy'],
+  // Garage
+  byte: ['Eddy'],
+  ada: ['Shelley'],
+  rocco: ['Rocko'],
+  'amal-studio': ['Sandy'],
+  'miro-rete': ['Reed'],
+  lina: ['Flo'],
+  teo: ['Luca'],
+  'tullio-droni': ['Grandpa'],
+};
+
 export const PROFILES: Readonly<Record<string, VoiceProfile>> = {
   // Campus
   pixel: { pitch: 1.25, rate: 1.08 },
@@ -30,14 +52,38 @@ export const PROFILES: Readonly<Record<string, VoiceProfile>> = {
 export const profileFor = (npcId: string): VoiceProfile =>
   Object.hasOwn(PROFILES, npcId) ? PROFILES[npcId]! : NEUTRAL;
 
+type VoiceLike = { name: string; lang: string; localService: boolean; default?: boolean };
+
 /** Solo voci italiane che stanno sul computer: mai quelle che chiedono la rete. */
-export function pickItalianVoice<V extends { lang: string; localService: boolean; default?: boolean }>(
-  voices: readonly V[],
-): V | null {
+export function italianVoices<V extends VoiceLike>(voices: readonly V[]): V[] {
   const local = voices.filter((voice) => voice.localService === true && /^it/i.test(voice.lang));
   const italy = local.filter((voice) => /^it[-_]it$/i.test(voice.lang));
-  const pool = italy.length > 0 ? italy : local;
+  return italy.length > 0 ? italy : local;
+}
+
+/** La voce di base: quella predefinita del computer, o la prima. */
+export function pickItalianVoice<V extends VoiceLike>(voices: readonly V[]): V | null {
+  const pool = italianVoices(voices);
   return pool.find((voice) => voice.default) ?? pool[0] ?? null;
+}
+
+/** Il nome di una voce senza la variante: «Eddy (Italiano)» dà «Eddy». */
+const shortName = (name: string): string => name.split(/[\s(]/)[0]!.toLowerCase();
+
+/**
+ * La voce e il tono di una persona. Con la sua voce preferita il tono è quello naturale;
+ * senza, si ripiega sulla voce di base con il tono di `PROFILES`.
+ */
+export function chooseVoice<V extends VoiceLike>(
+  npcId: string,
+  pool: readonly V[],
+): { voice: V; tone: VoiceProfile } | null {
+  for (const name of VOICE_CHOICES[npcId] ?? []) {
+    const own = pool.find((voice) => shortName(voice.name) === name.toLowerCase());
+    if (own) return { voice: own, tone: NEUTRAL };
+  }
+  const base = pool.find((voice) => voice.default) ?? pool[0];
+  return base ? { voice: base, tone: profileFor(npcId) } : null;
 }
 
 /** Copia di BUBBLE_RANGE (src/ui/place.ts): oltre, chi parla non si sente. */

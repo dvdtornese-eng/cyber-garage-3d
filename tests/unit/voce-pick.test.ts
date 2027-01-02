@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newSave, type GameContext, type GameEvents, type Vec3 } from '../../src/contracts';
 import { content } from '../../src/content';
 import { createVoiceSystem } from '../../src/voce';
-import { pickItalianVoice } from '../../src/voce/profiles';
+import { chooseVoice, NEUTRAL, pickItalianVoice, PROFILES, VOICE_CHOICES } from '../../src/voce/profiles';
 
 const voice = (lang: string, localService: boolean, name = lang) =>
   ({ lang, localService, name, default: false }) as SpeechSynthesisVoice;
@@ -13,6 +13,45 @@ describe('scelta della voce', () => {
     expect(pickItalianVoice([])).toBeNull();
     expect(pickItalianVoice([voice('it-CH', true), voice('it-IT', true)])?.lang).toBe('it-IT');
     expect(pickItalianVoice([voice('it_IT', true)])?.lang).toBe('it_IT');
+  });
+});
+
+describe('voce di ogni persona', () => {
+  const pool = [
+    'Alice',
+    'Federica',
+    'Grandma',
+    'Grandpa',
+    'Reed',
+    'Sandy',
+    'Eddy',
+    'Shelley',
+    'Rocko',
+    'Flo',
+    'Luca',
+  ].map((name) => voice('it-IT', true, name));
+  // Le persone diverse, senza gli alias che condividono la voce di chi già c'è.
+  const people = ['pixel', 'nives', 'tullio', 'miro', 'amal', 'byte', 'ada', 'rocco', 'lina', 'teo'];
+
+  it('ogni persona ha la sua voce, e con la sua voce il tono è quello naturale', () => {
+    const names = people.map((id) => chooseVoice(id, pool)!.voice.name);
+    expect(new Set(names).size).toBe(people.length);
+    expect(chooseVoice('pixel', pool)).toEqual({ voice: pool[1], tone: NEUTRAL });
+  });
+
+  it('senza la sua voce ripiega sulla voce di base, con il suo tono', () => {
+    const base = [voice('it-IT', true, 'Alice')];
+    expect(chooseVoice('byte', base)).toEqual({ voice: base[0], tone: PROFILES.byte });
+    expect(chooseVoice('byte', [])).toBeNull();
+  });
+
+  it('il nome con la variante tra parentesi conta come il nome', () => {
+    const named = [voice('it-IT', true, 'Eddy (Italiano)')];
+    expect(chooseVoice('byte', named)?.voice.name).toBe('Eddy (Italiano)');
+  });
+
+  it('tutte le persone con un tono hanno una scelta di voce', () => {
+    expect(Object.keys(VOICE_CHOICES).sort()).toEqual(Object.keys(PROFILES).sort());
   });
 });
 
