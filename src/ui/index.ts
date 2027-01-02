@@ -266,6 +266,8 @@ function createHud(game: GameContext) {
   game.events.on('overview:changed', ({ open }) => {
     above = open;
     overviewOpen = open;
+    // Sul telefono, dall'alto, il cartellino già acceso si spegne subito.
+    if (touch && open) prompt.hidden = true;
     overviewBar.hidden = roomLayer.hidden = !open;
     keys.hidden = open;
     mapButton.hidden = open || !area;
