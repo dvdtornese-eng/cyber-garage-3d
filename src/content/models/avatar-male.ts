@@ -29,6 +29,7 @@ export default {
     'crouch-walk',
     'crouch-down',
     'crouch-up',
+    'surprised',
     'sit-down',
     'stand-up',
     'turn-left',

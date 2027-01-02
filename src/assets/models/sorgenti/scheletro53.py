@@ -169,20 +169,21 @@ MOVIMENTI = {
     "crouch-idle": "crouch-idle", "crouch-walk": "crouch-walk",
     "crouch-down": None, "crouch-up": None,  # passaggi fra idle e crouch-idle, calcolati qui
     "sit-down": "sitting-enter", "stand-up": "sitting-exit", "turn-left": "turn-left-90", "turn-right": "turn-right-90",
+    "surprised": "confused",  # quando qualcosa non torna
 }
 # Passaggi: da quale posa partono e a quale arrivano, così si incatenano senza scatti. Il corpo resta sul posto:
 # nelle girate la rotazione la dà il gioco.
 ESTREMI = {"sit-down": ("idle", "sit"), "stand-up": ("sit", "idle"), "turn-left": ("idle", "idle"), "turn-right": ("idle", "idle")}
 SEDUTI = {"sit", "sit-talk", "sit-work"}
 BACINO_INDIETRO, BACINO_ALTO = 0.30, 0.55  # posti a sedere: stessi per tutti
-FERMI = {"idle", "talk", "work", "interact", "wave", "cheer", "drink"}
+FERMI = {"idle", "talk", "work", "interact", "wave", "cheer", "drink", "surprised"}
 PASSO_FERMO = -0.06  # quanto il piede sinistro resta avanti al destro, in metri
 GINOCCHIO_FERMO = 14  # gradi di piega da fermi: le gambe di partenza stanno in mezzo affondo
 PUNTE = 7  # gradi verso fuori dei piedi da fermi
 PIANO = 0.9  # altezza dei banchi delle stanze
 MANI_AVANTI = 0.43  # da chi lavora (che sta a 0,38 m dal bordo) ai polsi
 TAGLIO = {"wave": (0.12, 0.72), "jump-start": (0.0, 0.18), "jump-land": (0.0, 0.62)}  # parte utile della clip
-DURATA = {"jump-start": 0.28, "jump-land": 0.50, "sit-down": 1.2, "stand-up": 1.0, "turn-left": 0.8, "turn-right": 0.8}  # secondi
+DURATA = {"jump-start": 0.28, "jump-land": 0.50, "surprised": 2.0, "sit-down": 1.2, "stand-up": 1.0, "turn-left": 0.8, "turn-right": 0.8}  # secondi
 PASSO = {"walk": 1.4, "run": 4.3, "crouch-walk": 0.7}  # metri al secondo a timeScale 1
 APPOGGIO = {"walk": 0.6, "run": 0.36, "crouch-walk": 0.65}  # parte del ciclo con il piede a terra
 # sguardo: (quando nella clip, gradi di lato, gradi in su); parte e torna al centro, a scatti brevi
