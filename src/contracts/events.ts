@@ -50,6 +50,12 @@ export interface GameEvents {
   'player:act': PlayerActRequest;
   /** Fine del gesto che dura. Anche muoversi lo finisce. */
   'player:rest': Record<string, never>;
+  /**
+   * Mette in mano al giocatore un oggetto di chi lo emette (un Object3D di three, tenuto dritto con la faccia +z
+   * in avanti); null la svuota. Lasciando
+   * l'area la mano si svuota da sola.
+   */
+  'player:hold': { item: object | null };
   /** Sposta il giocatore in un punto della stessa area: lo usa `game.goTo`. */
   'player:place': Pose;
   /** Il giocatore è stato portato davanti a ciò che ha chiesto: resta quello il bersaglio finché non si allontana. */

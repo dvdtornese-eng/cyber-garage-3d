@@ -234,6 +234,7 @@ const createPlayer: SystemFactory = (game) => {
     else request.contact?.();
   });
   game.events.on('player:rest', () => avatar?.rest());
+  game.events.on('player:hold', ({ item }) => avatar?.hold(item as Object3D | null));
   // Ogni «Usa» si vede: se nessuno chiede un gesto suo, la mano va avanti; a chi si incontra si fa un cenno.
   let greet = false;
   game.events.on('interaction:chosen', ({ target }) => {
