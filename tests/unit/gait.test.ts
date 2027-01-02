@@ -48,6 +48,8 @@ function slide(root: Object3D, clip: AnimationClip, speed: number, scale: number
   return slid / travelled;
 }
 
+const PASSAGES = ['sit-down', 'stand-up'];
+
 describe('il passo', () => {
   it('misura la velocità di un appoggio noto', () => {
     const root = new Group();
@@ -155,6 +157,62 @@ describe('il passo', () => {
     }
   });
 
+  it('se il modello ha «sedersi» e «alzarsi», si vedono per tutta la loro durata', async () => {
+    const { scene, animations } = await loadModel('avatar-male');
+    let backpack = scene.getObjectByName('backpack');
+    if (!backpack) scene.add((backpack = Object.assign(new Object3D(), { name: 'backpack' })));
+    // Movimenti finti ma riconoscibili: sedersi è fatto con lo stare in piedi, alzarsi con lo stare seduti.
+    const as = (name: string, from: string, seconds: number) => {
+      const clip = animations.find((candidate) => candidate.name === from)!.clone();
+      Object.assign(clip, { name, duration: seconds });
+      return clip;
+    };
+    vi.stubGlobal('document', {
+      createElement: () => ({
+        getContext: () => ({
+          createRadialGradient: () => ({ addColorStop: () => {} }),
+          fillRect: () => {},
+        }),
+      }),
+    });
+    const colors = { skin: '#c98', hair: '#321', shirt: '#f70', trousers: '#222', shoes: '#111' };
+    const game = {
+      content: { models: new Map([['avatar-male', {}]]) },
+      quality: { shadows: false },
+      save: { state: { avatar: { body: 'male', hair: 'short', colors } } },
+    } as unknown as GameContext;
+    const models = {
+      load: async () => ({
+        root: scene,
+        // Quelli veri del modello, se ci sono, lasciano il posto a quelli finti.
+        animations: [
+          ...animations.filter((clip) => !PASSAGES.includes(clip.name)),
+          as('sit-down', 'idle', 1.2),
+          as('stand-up', 'sit', 1),
+        ],
+        placeholder: false,
+      }),
+    } as unknown as ModelScope;
+    const avatar = await createAvatar(game, models);
+    vi.unstubAllGlobals();
+
+    const hips = (scene.getObjectByName('pelvis') ?? scene.getObjectByName('hips'))!;
+    const after = (seconds: number, sitting: boolean) => {
+      for (let t = 0; t < seconds - 1e-6; t += 0.025) avatar.animate(0.025, 0, 0, false, sitting);
+      scene.updateMatrixWorld(true);
+      return hips.getWorldPosition(new Vector3()).y;
+    };
+    const up = after(0.5, false);
+    expect(avatar.riseSeconds).toBeCloseTo(1);
+    // Finché dura «sedersi» comanda lui (qui è lo stare in piedi), poi si è seduti.
+    expect(after(0.6, true)).toBeCloseTo(up, 1);
+    const down = after(1.2, true);
+    expect(down).toBeLessThan(up - 0.2);
+    expect(after(0.5, false)).toBeCloseTo(down, 1);
+    expect(after(1, false)).toBeCloseTo(up, 1);
+    avatar.dispose();
+  });
+
   it('sedersi è una dissolvenza, non uno scatto', async () => {
     const { scene, animations } = await loadModel('avatar-male');
     let backpack = scene.getObjectByName('backpack');
@@ -174,7 +232,12 @@ describe('il passo', () => {
       save: { state: { avatar: { body: 'male', hair: 'short', colors } } },
     } as unknown as GameContext;
     const models = {
-      load: async () => ({ root: scene, animations, placeholder: false }),
+      // Senza i movimenti per sedersi e alzarsi: si vede la dissolvenza di chi non li ha.
+      load: async () => ({
+        root: scene,
+        animations: animations.filter((clip) => !PASSAGES.includes(clip.name)),
+        placeholder: false,
+      }),
     } as unknown as ModelScope;
     const avatar = await createAvatar(game, models);
     vi.unstubAllGlobals();
@@ -195,6 +258,45 @@ describe('il passo', () => {
     expect(backpack.visible).toBe(false);
     after(0.4, false);
     expect(backpack.visible).toBe(true);
+  });
+
+  it('coi movimenti veri ci si siede per gradi, si resta seduti e si torna in piedi', async () => {
+    for (const body of ['male', 'female']) {
+      const { scene, animations } = await loadModel(`avatar-${body}`);
+      expect(animations.map((clip) => clip.name)).toEqual(expect.arrayContaining(PASSAGES));
+      vi.stubGlobal('document', {
+        createElement: () => ({
+          getContext: () => ({
+            createRadialGradient: () => ({ addColorStop: () => {} }),
+            fillRect: () => {},
+          }),
+        }),
+      });
+      const colors = { skin: '#c98', hair: '#321', shirt: '#f70', trousers: '#222', shoes: '#111' };
+      const avatar = await createAvatar(
+        {
+          content: { models: new Map([[`avatar-${body}`, {}]]) },
+          quality: { shadows: false },
+          save: { state: { avatar: { body, hair: 'short', colors } } },
+        } as unknown as GameContext,
+        { load: async () => ({ root: scene, animations, placeholder: false }) } as unknown as ModelScope,
+      );
+      vi.unstubAllGlobals();
+
+      const hips = (scene.getObjectByName('pelvis') ?? scene.getObjectByName('hips'))!;
+      const after = (seconds: number, sitting: boolean) => {
+        for (let t = 0; t < seconds - 1e-6; t += 0.025) avatar.animate(0.025, 0, 0, false, sitting);
+        scene.updateMatrixWorld(true);
+        return hips.getWorldPosition(new Vector3()).y;
+      };
+      const up = after(0.5, false);
+      const halfway = after(0.5, true);
+      const seated = after(1.5, true);
+      expect(seated).toBeLessThan(up - 0.2);
+      expect(halfway).toBeLessThan(up - 0.01);
+      expect(halfway).toBeGreaterThan(seated + 0.05);
+      expect(after(avatar.riseSeconds + 0.5, false)).toBeCloseTo(up, 1);
+    }
   });
 
   it('atterrando e accovacciandosi usa i movimenti del modello', async () => {

@@ -27,8 +27,10 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createBend } from '../animation/bend';
+import { createBlink } from '../animation/blink';
 import { createFeet } from '../animation/feet';
 import { gaitFloors, gaitLead, gaitScale, gaitSpeed, gaitTrack } from '../animation/gait';
+import { createGesturer } from '../animation/gesture';
 import { createKeeper } from '../animation/keeper';
 import { allowForPoses } from '../animation/pose-bounds';
 import { createUpper } from '../animation/upper';
@@ -42,6 +44,8 @@ import {
   type Vec3,
 } from '../contracts';
 import { createGestures } from './gestures';
+import { createHold } from './hold';
+import { createIdleLife } from './logic/idle';
 
 /** Un piede del giocatore ha toccato terra in `at`: lo legge subito, non lo tiene. */
 export type OnStep = (at: Vector3) => void;
@@ -59,9 +63,13 @@ export interface Avatar {
     sitting?: boolean,
     stance?: Readonly<Stance>,
   ): void;
+  /** Secondi per alzarsi da seduti, se il modello ha il movimento; 0: si alza subito. */
+  readonly riseSeconds: number;
   /** Un gesto chiesto con `player:act`; `rest` finisce quello che dura. */
   act(request: PlayerActRequest): void;
   rest(): void;
+  /** Mette in mano un oggetto, o la svuota. */
+  hold(item: Object3D | null): void;
   /** Dove guardano gli occhi quando nessun gesto ha un suo punto; null: avanti. */
   look(at: Vector3 | null): void;
   dispose(): void;
@@ -104,7 +112,9 @@ function blob(): Mesh {
 }
 
 /** Persona stilizzata costruita in codice, fronte verso +Z, alta circa 1,7 m: una sola maglia con sei ossa. */
-function build(look: AvatarAppearance): Pick<Avatar, 'body' | 'animate' | 'act' | 'rest' | 'look'> {
+function build(
+  look: AvatarAppearance,
+): Pick<Avatar, 'body' | 'animate' | 'act' | 'rest' | 'look' | 'hold' | 'riseSeconds'> {
   const { colors } = look;
   const { skin, hair, shirt, trousers, shoes } = colors;
   const dark = '#1d2436';
@@ -238,6 +248,8 @@ function build(look: AvatarAppearance): Pick<Avatar, 'body' | 'animate' | 'act' 
     // La figura di riserva non ha gesti: chi aspetta la mano la riceve subito.
     act: (request) => request.contact?.(),
     rest: () => {},
+    riseSeconds: 0,
+    hold: () => {},
     look: () => {},
     animate(delta, blend, speed, still, _sitting, stance) {
       body.scale.y = 1 - (stance?.crouch ?? 0) * 0.3;
@@ -286,6 +298,8 @@ async function load(look: AvatarAppearance, models: ModelScope, footfall?: OnSte
   });
   allowForPoses(root);
   const mixer = new AnimationMixer(root);
+  // Prima di ogni movimento: le ossa delle palpebre sono ancora al loro posto.
+  const blink = createBlink(root);
   const play = (name: string) => {
     const clip = animations.find((candidate) => candidate.name === name);
     return clip && mixer.clipAction(clip).setLoop(LoopRepeat, Infinity).play();
@@ -319,7 +333,10 @@ async function load(look: AvatarAppearance, models: ModelScope, footfall?: OnSte
     land: single('jump-land'),
     down: single('crouch-down'),
     rise: single('crouch-up'),
+    sitDown: single('sit-down'),
+    standUp: single('stand-up'),
   };
+  let seated = false;
   let passage: { name: keyof typeof passages; time: number } | null = null;
   const before = { crouch: 0, takeoff: 0, dip: 0 };
   const start = (name: keyof typeof passages) => {
@@ -366,6 +383,10 @@ async function load(look: AvatarAppearance, models: ModelScope, footfall?: OnSte
   const tracks = { walk: trackOf('walk'), run: trackOf('run'), sneak: trackOf('crouch-walk') };
   const feet = createFeet(root, gaitFloors(root, animations, ['idle', 'walk']));
   const gestures = createGestures(root, mixer, animations);
+  // Si crea adesso, col corpo ancora nella posa di partenza.
+  const fidget = createGesturer(root);
+  const idling = createIdleLife();
+  let holding = false;
   const upper = createUpper(root);
   /** Le ossa che piedi, mani e testa piegano sopra il movimento. */
   const posed = createKeeper(root, [
@@ -381,6 +402,7 @@ async function load(look: AvatarAppearance, models: ModelScope, footfall?: OnSte
   const carried = { speed: 0, heading: 0, pitch: 0, roll: 0 };
   let watched: Vector3 | null = null;
   const group = new Group();
+  const hold = createHold(group, root);
   let seat = 0;
   // Da seduti lo zaino entrerebbe nello schienale.
   const backpack = root.getObjectByName('backpack');
@@ -389,23 +411,38 @@ async function load(look: AvatarAppearance, models: ModelScope, footfall?: OnSte
     body: root,
     act: (request) => gestures.act(request),
     rest: () => gestures.rest(),
+    riseSeconds: passages.standUp?.getClip().duration ?? 0,
+    hold: (item) => {
+      holding = item !== null;
+      hold.set(item);
+    },
     look: (at) => (watched = at),
-    animate(delta, blend, speed, _still, sitting, stance) {
+    animate(delta, blend, speed, still, sitting, stance) {
+      // Si rimette a posto al contrario di come si è aggiunto.
+      fidget?.restore();
       posed.restore();
       bend.restore();
+      if (!!sitting !== seated) {
+        seated = !!sitting;
+        start(seated ? 'sitDown' : 'standUp');
+      }
       const toward = sitting && sit ? delta : -delta;
       seat = Math.min(1, Math.max(0, seat + toward / SIT_FADE));
-      if (backpack) backpack.visible = seat < 0.5;
       const low = stance?.crouch ?? 0;
       const up = air ? (stance?.air ?? 0) : 0;
-      const once = passing(delta, blend, stance) * (1 - seat);
+      // Sedersi e alzarsi coprono tutto il resto; gli altri passaggi si fanno solo in piedi.
+      const passed = passing(delta, blend, stance);
+      const settling = passage?.name === 'sitDown' || passage?.name === 'standUp' ? passed : 0;
+      const once = settling ? passed : passed * (1 - seat);
+      // Da seduti lo zaino sparisce: sedendosi, solo quando la schiena arriva giù.
+      if (backpack) backpack.visible = seat < 0.5 || (passage?.name === 'sitDown' && passage.time < 0.6);
       // Camminare e saltare finiscono il gesto.
       if (blend > 0.5 || up > 0.3) gestures.rest();
       const gesture = gestures.before(delta, 1 - seat);
-      const upright = (1 - seat) * (1 - up) * (1 - once);
+      const upright = settling ? (1 - seat) * (1 - settling) : (1 - seat) * (1 - up) * (1 - once);
       const tall = upright * (crouch && sneak ? 1 - low : 1);
-      sit?.setEffectiveWeight(seat);
-      air?.setEffectiveWeight(up * (1 - once));
+      sit?.setEffectiveWeight(seat * (1 - settling));
+      air?.setEffectiveWeight(up * (1 - once) * (1 - settling));
       crouch?.setEffectiveWeight(upright * low * (1 - blend));
       sneak?.setEffectiveWeight(upright * low * blend).setEffectiveTimeScale(gaitScale(speed, slow));
       idle?.setEffectiveWeight(tall * (1 - blend) * (1 - gesture));
@@ -432,6 +469,7 @@ async function load(look: AvatarAppearance, models: ModelScope, footfall?: OnSte
         if (sneak) align(sneak.setEffectiveTimeScale(0), walk, leads.sneak - leads.walk);
       }
       mixer.update(delta);
+      blink?.apply(delta);
       if (stance) {
         const folded = crouch && sneak ? 0 : low;
         const tuck = air ? 0 : stance.air;
@@ -444,6 +482,7 @@ async function load(look: AvatarAppearance, models: ModelScope, footfall?: OnSte
       posed.save();
       const grounded = seat === 0 && (stance?.air ?? 0) < 0.3;
       feet?.update(delta, blend > 0.05 && speed > 0.15, grounded, footfall);
+      hold.after(delta, 1 - seat);
       gestures.after();
       if (delta > 0) {
         const turn = Math.atan2(
@@ -460,9 +499,22 @@ async function load(look: AvatarAppearance, models: ModelScope, footfall?: OnSte
       carried.speed = speed;
       carried.heading = group.rotation.y;
       upper?.update(delta, gestures.eyes ?? watched, carried.pitch + gestures.lean, carried.roll);
+      // Fermo, in piedi e con le mani libere. Col movimento ridotto resta composto.
+      const calm =
+        !still &&
+        blend < 0.05 &&
+        speed < 0.1 &&
+        seat === 0 &&
+        !passage &&
+        gesture === 0 &&
+        !holding &&
+        low < 0.05 &&
+        up < 0.05;
+      fidget?.apply(delta, idling.next(delta, calm));
     },
     dispose() {
       gestures.rest();
+      hold.set(null);
       mixer.stopAllAction();
       mixer.uncacheRoot(root);
     },

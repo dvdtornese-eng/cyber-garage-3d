@@ -4,7 +4,7 @@ import type { Navigator, Waypoint } from '../../navigation';
 /** Passo di un personaggio, in metri al secondo. */
 export const WALK_SPEED = 1.2;
 /** Secondi per alzarsi: chi era seduto si rimette in piedi prima di partire, senza scivolare sul posto. */
-export const RISE = 0.6;
+export const RISE = 1;
 
 export interface Walker {
   x: number;
