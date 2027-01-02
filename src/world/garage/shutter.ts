@@ -1,6 +1,8 @@
 // Saracinesca di un varco chiuso: doghe d'acciaio, fascia di sicurezza e un lucchetto acceso sulle due facce.
+// La parete di pannelli, per una stanza che non c'è ancora, è fatta delle stesse doghe: niente lucchetto né scritte.
 
 import {
+  BoxGeometry,
   CanvasTexture,
   ExtrudeGeometry,
   Group,
@@ -102,6 +104,32 @@ export function createShutter() {
       plate.rotation.y = strip.rotation.y = side > 0 ? 0 : Math.PI;
       group.add(plate, strip);
     }
+    group.position.set(collider.center[0], 0, collider.center[1]);
+    if (d > w) group.rotation.y = Math.PI / 2;
+    return group;
+  };
+}
+
+/** Pannelli lisci da stipite a stipite, con una fuga scura al centro e uno zoccolo: una parete che poi si apre. */
+export function createPanel() {
+  const skin = new MeshStandardMaterial({ color: '#8a8f99', roughness: 0.7, metalness: 0.15 });
+  const seam = new MeshStandardMaterial({ color: '#2b303c', roughness: 0.6, metalness: 0.4 });
+
+  return (collider: Collider): Group => {
+    const [w, d] = collider.kind === 'box' ? collider.size : [1, 1];
+    const width = Math.max(w, d);
+    const group = new Group();
+    const add = (sizeX: number, height: number, depth: number, x: number, y: number, material = skin) => {
+      const mesh = new Mesh(new BoxGeometry(sizeX, height, depth), material);
+      mesh.position.set(x, y, 0);
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    };
+    for (const side of [-1, 1])
+      add(width / 2 - 0.01, DOOR_HEIGHT, THICK, (side * width) / 4, DOOR_HEIGHT / 2);
+    add(0.02, DOOR_HEIGHT, THICK * 0.5, 0, DOOR_HEIGHT / 2, seam);
+    add(width, 0.18, THICK + 0.02, 0, 0.09, seam);
+    add(width, 0.025, THICK + 0.01, 0, 1.325, seam);
     group.position.set(collider.center[0], 0, collider.center[1]);
     if (d > w) group.rotation.y = Math.PI / 2;
     return group;
