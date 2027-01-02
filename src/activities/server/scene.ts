@@ -298,8 +298,8 @@ export function createServerScene(
       return (node?.userData.pick as ServerPick | undefined) ?? null;
     },
     focus: () => ({
-      center: new THREE.Vector3(0.05, 0.4, 0.2),
-      radius: 2.4,
+      center: new THREE.Vector3(0.05, 0.6, 0.2),
+      radius: 2.0,
       direction: new THREE.Vector3(0, 0.82, 1),
     }),
   };

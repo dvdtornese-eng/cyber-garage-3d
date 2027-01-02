@@ -146,6 +146,8 @@ export function createMeterScene(
     const at = state.plugged.includes(item.id) ? 1 : 0;
     return { id: item.id, x, group: plug, shadow, cable, appliance, at, goal: at };
   });
+  // Il cavo di una spina già inserita va disegnato subito: prima si muove solo quando la spina si sposta.
+  for (const plug of plugs) placePlug(plug);
 
   const columns = {
     lamp: buildColumn(0xffb52e, COLUMN_HEIGHT, detail),
@@ -302,8 +304,8 @@ export function createMeterScene(
       return (node?.userData.pick as Touch | undefined) ?? null;
     },
     focus: () => ({
-      center: new THREE.Vector3(0.05, 0.95, -0.5),
-      radius: 3.4,
+      center: new THREE.Vector3(0.05, 1.2, -0.5),
+      radius: 2.5,
       direction: new THREE.Vector3(0, 0.5, 1),
     }),
   };
