@@ -1,9 +1,11 @@
 // Una linea sola: il robot delle consegne deve fare tutte le strade una volta sola. Clic sul prossimo
 // incrocio; da tastiera frecce, Invio e Backspace.
 
+import { Vector3 } from 'three';
 import './line.css';
 import { key as button, make } from '../shell/dom';
 import type { ShellContext, ShellFactory } from '../shell/types';
+import { keepInView, onScreen } from '../strato-su-strato/inview';
 import { choices, go, puzzle, restart, startLine, undo } from './logic';
 import { createLineView, type Marks } from './view';
 
@@ -11,6 +13,13 @@ import { createLineView, type Marks } from './view';
 const REST = 1.4;
 /** Quanto vicino al suo incrocio deve cadere il clic, in frazioni dell'altezza. */
 const NEAR = 0.09;
+/** Fin dove arriva il cerchio di un incrocio, in metri. */
+const CORNERS = [
+  [-0.9, 0],
+  [0.9, 0],
+  [0, -0.9],
+  [0, 0.9],
+] as const;
 
 /** Giri finiti al primo colpo, in questa visita. */
 let firstTries = 0;
@@ -25,6 +34,13 @@ const create: ShellFactory = (context: ShellContext) => {
     context.reducedMotion,
   );
   const marks: Marks = { open: [], aim: -1, hints: [] };
+  // Nessun cerchio finisce sotto la targhetta del livello o sotto i tasti.
+  const corners = map.junctions.flatMap(([x, z]) =>
+    CORNERS.map(([dx, dz]) => new Vector3(x + dx, 0.2, z + dz)),
+  );
+  const unkeep = keepInView(view.scene, view.camera, context.canvas, host, (camera) =>
+    onScreen(camera, corners),
+  );
 
   const count = make('p');
   const back = button(t('mg-line.undo'), 'line-undo', () => step(() => undo(map, state)));
@@ -36,11 +52,13 @@ const create: ShellFactory = (context: ShellContext) => {
   let rest = 0;
   let finished = false;
   let over = false;
+  let told: string | undefined = '';
 
   /** Dopo ogni mossa: che cosa si può fare e che cosa si vede. */
   function refresh(): void {
     marks.open = finished ? [] : choices(map, state);
     if (!marks.open.includes(marks.aim)) marks.aim = -1;
+    told = '';
     // I primi due livelli consigliano da dove partire; poi si sceglie, e dopo tre giri bloccati tornano le luci.
     const lit = !state.path.length && (level <= 1 || calm || state.stuck >= 3);
     marks.hints = lit ? map.odd : [];
@@ -103,7 +121,8 @@ const create: ShellFactory = (context: ShellContext) => {
     if (event.button !== 0 || (event.target instanceof Element && event.target.closest('button'))) return;
     event.preventDefault();
     host.focus();
-    const box = host.getBoundingClientRect();
+    // La camera disegna su tutta la tela, non solo nel riquadro dei tasti.
+    const box = context.canvas.getBoundingClientRect();
     const x = (event.clientX - box.left) / box.width;
     const y = (event.clientY - box.top) / box.height;
     let best = -1;
@@ -141,6 +160,11 @@ const create: ShellFactory = (context: ShellContext) => {
     view,
     update(delta: number) {
       view.draw(state, marks, delta);
+      if (context.canvas.dataset.shift !== told) {
+        told = context.canvas.dataset.shift;
+        // Dove sono sulla tela gli incroci aperti, per le prove nel browser.
+        context.canvas.dataset.open = marks.open.map((i) => view.onScreen(i).join()).join(' ');
+      }
       if (!finished || over || view.riding) return;
       rest += delta;
       if (rest < REST) return;
@@ -152,6 +176,7 @@ const create: ShellFactory = (context: ShellContext) => {
     dispose() {
       host.removeEventListener('pointerdown', click);
       host.removeEventListener('keydown', key);
+      unkeep();
       view.dispose();
     },
   };

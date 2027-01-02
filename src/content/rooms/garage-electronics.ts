@@ -58,6 +58,7 @@ export default {
       actions: [
         { labelKey: 'action.explore-board', kind: 'explore', objectId: 'electronics-board' },
         { labelKey: 'action.build-circuit', kind: 'activity', activityId: 'led-circuit' },
+        { labelKey: 'action.play-fault', kind: 'play', minigameId: 'un-guasto-solo' },
       ],
     },
     {

@@ -5,6 +5,7 @@ import type { ShellFactory } from '../shell/types';
 import { key } from '../shell/dom';
 import { CALM_BEAT, createRound, judge, LEVELS, SIGNALS } from './logic';
 import { createByteScene } from './scene';
+import '../anelli-in-volo/sides.css';
 import { createVisor } from './view';
 
 const NOTES = [392, 494, 587, 330];
@@ -24,6 +25,7 @@ const create: ShellFactory = (context) => {
 
   const stage = createByteScene(context);
   const at = new Vector3();
+  host.classList.add('mg-sides');
   /** I tasti invisibili seguono i pulsanti della scena, anche se la finestra cambia. */
   function layout(): void {
     const area = canvas.getBoundingClientRect();

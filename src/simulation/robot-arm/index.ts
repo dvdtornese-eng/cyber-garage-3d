@@ -222,6 +222,7 @@ function apply(state: ArmState, action: SimAction): SimResult<ArmState> {
 }
 
 const GOALS: Record<string, (state: ArmState) => boolean> = {
+  cleared: (s) => s.cleared,
   ready: (s) => s.cleared && s.slow,
   over: (s) => at(s, 'sopra') && s.piece === 'tray',
   holding: (s) => s.piece === 'held',

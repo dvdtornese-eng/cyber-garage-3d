@@ -4,7 +4,14 @@
 import '../studio/board.css';
 import './safety.css';
 import * as THREE from 'three';
-import type { ExperienceInstance, GameContext, Id, SimAction, TextKey } from '../../contracts';
+import {
+  demoActions,
+  type ExperienceInstance,
+  type GameContext,
+  type Id,
+  type SimAction,
+  type TextKey,
+} from '../../contracts';
 import { createWorkspace } from '../../explorer/workspace';
 import {
   LINKS,
@@ -21,6 +28,7 @@ import {
 import { button, group, make } from '../logic/dom';
 import { createGuide, type Guide } from '../logic/guide';
 import { createStage } from '../../explorer/stage';
+import { touchKey } from '../../explorer/touch';
 import { createNetScene, type Layout } from './scene';
 
 export function actionTargets(action: SimAction): string[] {
@@ -79,6 +87,9 @@ export function createSafety(body: HTMLElement, game: GameContext, activityId: I
     stage.frame(...FRAMES[next]);
   }
 
+  /** Telefono di traverso: la scena è troppo stretta perché i nomi del viaggio seguano gli apparecchi. */
+  const low = window.matchMedia('(pointer: coarse) and (max-height: 560px)').matches;
+
   // Le etichette seguono i loro apparecchi.
   const projected = new THREE.Vector3();
   function placeTags(): void {
@@ -100,6 +111,15 @@ export function createSafety(body: HTMLElement, game: GameContext, activityId: I
       const left = THREE.MathUtils.clamp(x, w / 2, Math.max(w / 2, area.width - w / 2));
       const over = hinge ? h : h / 2;
       let top = THREE.MathUtils.clamp(y, over, Math.max(over, area.height - (hinge ? 0 : over)));
+      if (low && layout === 'line') {
+        // Due file fisse, le tappe sopra e i tratti sotto, ognuno fra le sue due tappe: non si coprono mai.
+        const [kind, name] = spot.id.split('-') as ['node' | 'link', string];
+        const slot = kind === 'node' ? NODES.indexOf(name as never) + 0.5 : LINKS.indexOf(name as never) + 1;
+        const row = area.height - (kind === 'node' ? 74 : 24);
+        tag.style.left = `${(slot * area.width) / NODES.length}px`;
+        tag.style.top = `${row}px`;
+        continue;
+      }
       if (!hinge) {
         // Se due targhette si toccano, la seconda va al posto libero più vicino sopra o sotto.
         const hits = (at: number) =>
@@ -181,7 +201,7 @@ export function createSafety(body: HTMLElement, game: GameContext, activityId: I
         make(
           'p',
           open ? 'net-open' : 'net-closed',
-          game.text('net.lens.sees', {
+          game.text(touchKey(game, 'net.lens.sees'), {
             link: t(`net.link.${link}`),
             what: t(open ? 'net.message' : 'net.scrambled'),
           }),
@@ -195,7 +215,12 @@ export function createSafety(body: HTMLElement, game: GameContext, activityId: I
     const box = make('div', 'net-router');
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', t('net.node.router'));
-    for (const setting of Object.keys(ROUTER) as Setting[]) {
+    // Nel passo si vede solo la voce chiesta; a banco libero ci sono tutte.
+    const step = guide.step();
+    const asked = step
+      ? demoActions(step.demo).map((action) => action.setting as Setting)
+      : (Object.keys(ROUTER) as Setting[]);
+    for (const setting of asked) {
       const row = group(
         'net-setting',
         make('span', '', t(`net.router.${setting}`)),

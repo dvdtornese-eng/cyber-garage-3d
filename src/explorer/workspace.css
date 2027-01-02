@@ -41,3 +41,28 @@
   background: #b8ff3a;
   box-shadow: 0 0 8px #b8ff3a;
 }
+
+/* Telefono di traverso: la colonna dei comandi è più stretta e scorre, la scena resta grande. */
+@media (pointer: coarse) and (max-height: 560px) {
+  .workspace-side {
+    width: min(20rem, 42%);
+    max-height: calc(100% - 0.5rem);
+    margin: 0.25rem;
+    padding: 0.4rem;
+    overscroll-behavior: contain;
+  }
+  .workspace-toolbar {
+    bottom: 0.3rem;
+  }
+}
+@media (pointer: coarse) {
+  .workspace {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .workspace .cg-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

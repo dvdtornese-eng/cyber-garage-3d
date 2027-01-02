@@ -1,0 +1,66 @@
+/* La strada libera: sopra la scena restano gli scambi da toccare, i conti e «Via». */
+.sl {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sl > * {
+  pointer-events: auto;
+}
+.sl-switch {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .sl-switch:hover:not(:disabled) {
+    border-color: rgb(250 159 11 / 0.8);
+  }
+}
+.mg .sl-switch:focus-visible {
+  outline: 3px solid #b8ff3a;
+  outline-offset: -1px;
+}
+.sl-switch:disabled {
+  pointer-events: none;
+}
+.sl-count {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  margin: 0;
+  padding: 0.25rem 0.8rem;
+  border-radius: 8px;
+  background: #0c1006;
+  color: #b8ff3a;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+  translate: -50%;
+}
+.sl-go {
+  position: absolute;
+  right: 0.6rem;
+  bottom: 2px;
+  min-width: 6rem;
+  min-height: 44px;
+}
+.sl [hidden] {
+  display: none;
+}
+@media (max-height: 560px) {
+  .sl-count {
+    bottom: 0;
+    padding: 0.05rem 0.6rem;
+    font-size: 0.75rem;
+  }
+  .sl-go {
+    right: auto;
+    left: 2px;
+    min-width: 4.5rem;
+    padding-inline: 0.6rem;
+  }
+}
