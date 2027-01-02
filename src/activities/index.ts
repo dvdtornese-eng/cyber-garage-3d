@@ -2,6 +2,7 @@
 
 import * as THREE from 'three';
 import type { ExperienceFactory, ObjectBuilder } from '../contracts';
+import { createSpot } from '../explorer/briefing';
 import { createStage } from '../explorer/stage';
 import { createViewer, type Viewer } from '../explorer/viewer';
 import { createWorkspace } from '../explorer/workspace';
@@ -69,6 +70,22 @@ const factory: ExperienceFactory = async ({ game, targetId, target, models, pane
   stage.scene.add(benchRoot);
 
   let view: ActivityScene['view'] | null = null;
+  // Sulla scheda il cerchio che pulsa segna la parte da toccare.
+  const spot = createSpot(space.surface);
+  space.surface.classList.toggle('mg-still', game.reducedMotion);
+  let touch: string | null = null;
+  const touchAt = new THREE.Vector3();
+  const touchPixel: [number, number] = [0, 0];
+  function placeSpot(): void {
+    if (view !== 'board' || !board || !touch || !board.partCenter(touch, touchAt)) return spot.at(null);
+    stage.camera.updateMatrixWorld();
+    touchAt.project(stage.camera);
+    const canvas = game.canvas.getBoundingClientRect();
+    const area = space.surface.getBoundingClientRect();
+    touchPixel[0] = canvas.left + ((touchAt.x + 1) / 2) * canvas.width - area.left;
+    touchPixel[1] = canvas.top + ((1 - touchAt.y) / 2) * canvas.height - area.top;
+    spot.at(touchPixel);
+  }
   function frame(): void {
     if (view === 'board' && board) {
       const sphere = board.bounds(false);
@@ -81,7 +98,8 @@ const factory: ExperienceFactory = async ({ game, targetId, target, models, pane
     bench.setState(scene.state, simulateState(scene.state).brightness, scene.highlights, scene);
     if (board) {
       const part = object!.parts.find((item) => scene.highlights.includes(item.id))?.id;
-      board.select(part ?? scene.state.selectedPart ?? null);
+      touch = scene.demo ? null : (part ?? null);
+      board.select((scene.demo ? part : null) ?? scene.state.selectedPart ?? null);
     }
     if (next === view) return;
     view = next;
@@ -136,10 +154,12 @@ const factory: ExperienceFactory = async ({ game, targetId, target, models, pane
       stage.update(delta);
       bench.update(delta);
       board?.update(delta);
+      placeSpot();
     },
     dispose() {
       listeners.abort();
       controls?.dispose();
+      spot.dispose();
       bench.dispose();
       board?.dispose();
       stage.dispose();

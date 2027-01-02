@@ -19,6 +19,12 @@ const FAR = SEEN / (2 * Math.tan((PORTRAIT_FOV * Math.PI) / 360));
 /** Di quanto la camera può stare di lato rispetto al viso: prima il tre quarti, poi il resto. */
 const TURNS = [0.45, -0.45, 0.75, -0.75, 0.15, -0.15, 1.1, -1.1, 1.45, -1.45];
 const DISTANCES = [FAR, 1.25, 0.95, 0.75];
+/** Quanto di ciò che si inquadra può stare davanti a chi parla. */
+const CLUTTER = 0.05;
+/** In quante caselle per lato si divide la parte libera dello schermo. */
+const CELLS = 12;
+/** Più vicini di così al viso è chi parla, o ciò che tiene in mano. */
+const AROUND = 0.22;
 
 export interface Framing {
   position: [number, number, number];
@@ -78,22 +84,64 @@ export function frameSpeaker(
 }
 
 /**
- * La prima posizione da cui il viso si vede: dentro le pareti e con niente in mezzo.
- * `clear` dice se dal punto proposto si arriva al viso.
+ * Quanta parte libera dello schermo (0..1) è coperta da ciò che sta davanti a chi parla.
+ * `points`: superfici vicine, tre numeri l'uno.
+ */
+export function clutter(
+  points: ArrayLike<number>,
+  { position, target, fov }: Framing,
+  head: Vec3,
+  { width, height }: Screen,
+): number {
+  const [px, py, pz] = position;
+  let [fx, fy, fz] = [target[0] - px, target[1] - py, target[2] - pz];
+  const long = Math.hypot(fx, fy, fz);
+  [fx, fy, fz] = [fx / long, fy / long, fz / long];
+  const flat = Math.hypot(fx, fz);
+  // Destra e alto della camera.
+  const [rx, rz] = [-fz / flat, fx / flat];
+  const [ux, uy, uz] = [-rz * fy, rz * fx - rx * fz, rx * fy];
+  const front = Math.hypot(head[0] - px, head[1] - py, head[2] - pz) - AROUND;
+  const half = Math.tan((fov * Math.PI) / 360);
+  const right = 1 - 2 * Math.min(0.5, PANEL / width);
+  const covered = new Set<number>();
+  for (let i = 0; i + 2 < points.length; i += 3) {
+    const [x, y, z] = [points[i]! - px, points[i + 1]! - py, points[i + 2]! - pz];
+    const depth = x * fx + y * fy + z * fz;
+    if (depth < 0.1 || depth > front) continue;
+    const across = (x * rx + z * rz) / (depth * half * (width / height));
+    const up = (x * ux + y * uy + z * uz) / (depth * half);
+    if (across < -1 || across >= right || up < -1 || up >= 1) continue;
+    const column = Math.floor(((across + 1) / (right + 1)) * CELLS);
+    covered.add(column + CELLS * Math.floor(((up + 1) / 2) * CELLS));
+  }
+  return covered.size / (CELLS * CELLS);
+}
+
+/**
+ * La prima posizione da cui il viso si vede: dentro le pareti, con niente in mezzo e niente di grosso davanti.
+ * `clear` dice se dal punto proposto si arriva al viso; `crowded` quanto è coperta l'inquadratura.
  */
 export function chooseShot(
   head: Vec3,
   heading: number,
   screen: Screen,
   clear: (position: Vec3, eyes: Vec3) => boolean,
+  crowded: (framing: Framing) => number = () => 0,
 ): Shot {
   const trial = blankFraming();
   const eyes: Vec3 = [head[0], head[1] + EYES, head[2]];
+  let best: Shot | null = null;
+  let least = Infinity;
   for (const distance of DISTANCES)
     for (const turn of TURNS) {
       const shot = { turn, distance };
-      if (clear(frameSpeaker(trial, head, heading, shot, screen).position, eyes)) return shot;
+      frameSpeaker(trial, head, heading, shot, screen);
+      if (!clear(trial.position, eyes)) continue;
+      const covered = crowded(trial);
+      if (covered <= CLUTTER) return shot;
+      if (covered < least) [best, least] = [shot, covered];
     }
   // Chiuso da ogni parte: si resta di tre quarti, vicini.
-  return { turn: TURNS[0]!, distance: DISTANCES.at(-1)! };
+  return best ?? { turn: TURNS[0]!, distance: DISTANCES.at(-1)! };
 }

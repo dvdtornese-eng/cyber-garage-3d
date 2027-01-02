@@ -29,7 +29,7 @@ describe('Chi ha bussato?', () => {
       true,
     );
     expect(judge(rules, packet({ tech: true, listed: true }), open)).toEqual({ enters: false, rule: 0 });
-    expect(judge(rules, packet({ invited: false }), open).enters).toBe(false);
+    expect(judge(LEVELS[4]!.rules, packet({ invited: false }), open).enters).toBe(false);
     expect(judge(rules, packet({ badge: 'CAZA' }), open)).toEqual({ enters: false, rule: -1 });
     expect(reason(rules, packet({ badge: 'CAZA' }), open)).toBe('fake');
     expect(reason(rules, packet({ port: 23 }), open)).toBe('port');
@@ -60,12 +60,28 @@ describe('Chi ha bussato?', () => {
   });
 
   it('al terzo errore è finita, e il consiglio guarda lo sbaglio più frequente', () => {
-    const game = createGame(0, 3);
+    const game = createGame(2, 3);
     decide(game, null);
     decide(game, null);
     expect(isOver(game)).toBe(false);
     decide(game, null);
     expect(isOver(game)).toBe(true);
     expect(worst(game)).toBe('late');
+  });
+
+  it('al primo livello non si perde: niente tempo, e la scatola sbagliata resta alla porta', () => {
+    expect(LEVELS.slice(0, 2).map((level) => level.seconds)).toEqual([0, 0]);
+    const game = createGame(0, 3);
+    const box = current(game);
+    const enters = judge(LEVELS[0]!.rules, box!, openPorts(game)).enters;
+    for (let i = 0; i < 5; i++) expect(decide(game, !enters).right).toBe(false);
+    expect([isOver(game), game.errors, current(game)]).toEqual([false, 0, box]);
+    expect(decide(game, enters).right).toBe(true);
+    // Una scatola ripresa non conta nella fila di quelle giuste.
+    expect([game.index, game.best]).toEqual([1, 0]);
+  });
+
+  it('l’ultimo livello ha tre regole', () => {
+    expect(LEVELS[5]!.rules).toHaveLength(3);
   });
 });

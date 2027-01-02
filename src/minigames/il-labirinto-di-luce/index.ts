@@ -1,9 +1,9 @@
 // Il labirinto di luce: clic su uno specchio per girarlo di un quarto. Con la tastiera: frecce e Spazio.
 // Non si perde.
 
+import type { ShellContext, ShellFactory } from '../shell/types';
 import './maze.css';
 import { make } from '../shell/dom';
-import type { ShellContext, ShellFactory } from '../shell/types';
 import { clean, nextMirror, startRun, turn } from './logic';
 import { createMazeView } from './view';
 
@@ -27,23 +27,24 @@ const create: ShellFactory = (context: ShellContext) => {
   );
   const show = { cursor: 0, calm };
 
-  const bounces = make('p');
-  const turns = make('p');
-  const hud = make('div', 'lm-hud');
-  hud.append(bounces, turns);
-  host.append(hud);
   context.hint(t('mg-maze.help'));
 
-  function words(): void {
-    bounces.textContent = t('mg-maze.bounces', { n: run.beam.hit.length });
-    turns.textContent = t('mg-maze.turns', { n: run.turns.reduce((sum, n) => sum + n, 0) });
+  // La scritta sul nodo d'arrivo: resta finché il raggio non lo tocca.
+  const goal = make('p', 'lm-goal', t('mg-maze.goal'));
+  host.append(goal);
+  function label(): void {
+    goal.hidden = run.done;
+    const [x, y] = view.goal();
+    const box = canvas.getBoundingClientRect();
+    const frame = host.getBoundingClientRect();
+    goal.style.left = `${box.left - frame.left + x * box.width}px`;
+    goal.style.top = `${box.top - frame.top + y * box.height}px`;
   }
 
   function flip(at: number): void {
     if (!turn(run, at)) return;
     show.cursor = at;
     context.tone(run.done ? 880 : 300 + run.beam.hit.length * 60, run.done ? 0.35 : 0.09);
-    words();
     if (run.done) return context.hint(t('mg-maze.won', { n: run.beam.hit.length }));
     const end = run.beam.end;
     const blocked = end !== null && run.puzzle.walls.some(([r, c]) => r === end[0] && c === end[1]);
@@ -86,7 +87,6 @@ const create: ShellFactory = (context: ShellContext) => {
   host.addEventListener('pointerdown', down);
   host.addEventListener('pointermove', hover);
   host.addEventListener('keydown', keyDown);
-  words();
   view.draw(run, show, 0);
 
   let rest = 0;
@@ -96,6 +96,7 @@ const create: ShellFactory = (context: ShellContext) => {
     view,
     update(delta: number) {
       view.draw(run, show, delta);
+      label();
       if (over || !run.done) return;
       rest += delta;
       if (rest < REST) return;
@@ -108,6 +109,7 @@ const create: ShellFactory = (context: ShellContext) => {
     },
     after(delta: number) {
       view.draw(run, show, delta);
+      label();
     },
     dispose() {
       host.removeEventListener('pointerdown', down);

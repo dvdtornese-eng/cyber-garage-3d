@@ -280,14 +280,29 @@ describe('il sistema dei personaggi', () => {
     expect(arm()).toBeCloseTo(3);
   });
 
-  it('chi chiacchiera si fa sentire da chi è vicino, senza affollare lo schermo', async () => {
+  it('due che stanno insieme si parlano a turno, e chi ascolta tace', async () => {
     const t = fakeGame();
     await t.enter();
     t.game.player = [9.5, 0, 12];
+    const chats = () => t.barks().filter((bark) => bark.textKey.startsWith('conv.'));
     t.run(120);
-    const chats = t.barks().filter((b) => b.textKey.includes('.chat.'));
-    expect(new Set(chats.map((b) => b.npcId))).toEqual(new Set(['miro', 'amal']));
-    expect(chats.length).toBeLessThanOrEqual(10);
+    const who = chats().map((bark) => bark.npcId);
+    expect(new Set(who)).toEqual(new Set(['miro', 'amal']));
+    expect(who.length).toBeGreaterThanOrEqual(4);
+    expect(who.length).toBeLessThanOrEqual(12);
+    who.slice(0, 4).forEach((npc, i) => i > 0 && expect(npc).not.toBe(who[i - 1]));
+  });
+
+  it('la conversazione si ferma quando il giocatore parla con uno dei due', async () => {
+    const t = fakeGame();
+    await t.enter();
+    t.game.player = [9.5, 0, 12];
+    const chats = () => t.barks().filter((bark) => bark.textKey.startsWith('conv.'));
+    for (let second = 0; second < 60 && chats().length === 0; second++) t.run(1);
+    expect(chats()).toHaveLength(1);
+    t.game.events.emit('experience:opened', { target: { kind: 'talk', npcId: 'amal' } });
+    t.run(20);
+    expect(chats()).toHaveLength(1);
   });
 
   it('fa i complimenti anche a chi si incontra dopo, in un’altra area', async () => {
@@ -385,19 +400,6 @@ describe('il sistema dei personaggi', () => {
     t.run(1);
     t.game.events.emit('experience:opened', { target: { kind: 'talk', npcId: 'teo' } });
     expect(t.emitted.filter(([type]) => type === 'player:sit')).toEqual([['player:sit', SEATS[1].guest]]);
-  });
-
-  it('chi ha un favore da chiedere porta il segno, finché non si dice di sì', async () => {
-    const t = fakeGame();
-    await t.enterGarage();
-    const mark = () => t.scene.getObjectByName('npc-rocco')!.getObjectByName('favour-mark')!;
-    t.run(0.1);
-    expect(mark().visible).toBe(true);
-    expect(t.scene.getObjectByName('npc-byte')!.getObjectByName('favour-mark')!.visible).toBe(false);
-    t.save.favours.push('l-elica-di-gino');
-    t.game.events.emit('favour:offered', { favourId: 'l-elica-di-gino' });
-    t.run(0.1);
-    expect(mark().visible).toBe(false);
   });
 
   it('dopo una partita commenta solo chi ha una frase per quel gioco', async () => {

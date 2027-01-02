@@ -17,6 +17,7 @@ test('il braccio robotico: area libera, giunti, urto, presa e programma', async 
   await page.evaluate(() =>
     (window as unknown as Handle).cyberGarage.open({ kind: 'activity', activityId: 'robot-arm' }),
   );
+  await page.getByRole('button', { name: 'Comincia' }).click();
 
   const key = (id: string) => page.locator(`.robot [data-key="${id}"]`);
   const scene = page.getByRole('application', { name: 'Banco del braccio' });

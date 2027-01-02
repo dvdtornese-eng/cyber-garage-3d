@@ -16,6 +16,15 @@ export const GESTURES = [
   'scan',
   'count',
   'paint',
+  // Vizi di chi sta fermo: uno per persona.
+  'glasses',
+  'ponder',
+  'scarf',
+  'adjust',
+  'wipe',
+  'hips',
+  'measure',
+  'moustache',
 ] as const;
 export type GestureName = (typeof GESTURES)[number];
 
@@ -26,6 +35,9 @@ export interface Arm {
   inward: number;
   wrist: number;
   grip: number;
+  /** Gomito in fuori; l'avambraccio rientra di `tuck`. */
+  out: number;
+  tuck: number;
 }
 
 export interface GesturePose {
@@ -40,7 +52,7 @@ export interface GesturePose {
   antenna: number;
 }
 
-const arm = (): Arm => ({ lift: 0, bend: 0, inward: 0, wrist: 0, grip: 0 });
+const arm = (): Arm => ({ lift: 0, bend: 0, inward: 0, wrist: 0, grip: 0, out: 0, tuck: 0 });
 
 export const restingPose = (): GesturePose => ({
   left: arm(),
@@ -217,12 +229,97 @@ const SCORES: Record<GestureName, (t: number, p: GesturePose) => void> = {
     p.tilt = 0.24 * judge;
     p.antenna = 0.2 * wave(t, 12) * judge;
   },
+  // Due dita alla montatura, e un'occhiata sopra.
+  glasses(t, p) {
+    const up = during(t, 3.6, 0.1, 2.7, 0.7);
+    lower(p);
+    p.right.lift = 1.7 * up;
+    p.right.bend = 1.1 * up;
+    p.right.inward = 0.6 * up;
+    p.right.grip = 0.4 * up;
+    p.nod = 0.1 * up;
+  },
+  // La mano al mento, la testa di lato.
+  ponder(t, p) {
+    const up = during(t, 3.6, 0.1, 2.9, 0.7);
+    p.left.inward = 0.5 * up;
+    p.left.bend = 0.9 * up;
+    p.right.lift = 1.3 * up;
+    p.right.bend = 1.5 * up;
+    p.right.inward = up;
+    p.right.grip = 0.5 * up;
+    p.tilt = 0.22 * up;
+    p.nod = -0.08 * up;
+  },
+  // Le due mani al collo, a sistemare la sciarpa.
+  scarf(t, p) {
+    const up = during(t, 3.6, 0.1, 2.8, 0.7);
+    const tug = Math.max(0, wave(t, 5)) * during(t, 3.6, 1, 2.4, 0.3);
+    p.left.lift = p.right.lift = up - 0.08 * tug;
+    p.left.bend = p.right.bend = 1.9 * up;
+    p.left.inward = p.right.inward = 0.6 * up;
+    p.left.grip = p.right.grip = 0.7 * up;
+    p.nod = 0.14 * up;
+  },
+  // Una mano alla testa, a calcarsi il berretto.
+  adjust(t, p) {
+    const up = during(t, 3.6, 0.1, 2.6, 0.7);
+    lower(p);
+    p.right.lift = 1.7 * up;
+    p.right.bend = 1.3 * up;
+    p.right.inward = 0.6 * up;
+    p.right.out = 0.6 * up;
+    p.right.grip = 0.6 * up;
+    p.tilt = -0.14 * up;
+  },
+  // Si pulisce le mani sul grembiule.
+  wipe(t, p) {
+    const up = during(t, 3.6, 0.1, 3, 0.6);
+    p.left.lift = p.right.lift = 0.15 * up;
+    p.left.bend = (0.75 + 0.2 * wave(t, 8)) * up;
+    p.right.bend = (0.75 - 0.2 * wave(t, 8)) * up;
+    p.left.inward = p.right.inward = 0.5 * up;
+    p.nod = 0.18 * up;
+    p.lean = 0.05 * up;
+  },
+  // Mani sui fianchi, gomiti larghi.
+  hips(t, p) {
+    const on = during(t, 3.6, 0.1, 3, 0.6);
+    p.left.out = p.right.out = 0.75 * on;
+    p.left.tuck = p.right.tuck = 1.5 * on;
+    p.left.lift = p.right.lift = -0.25 * on;
+    p.left.bend = p.right.bend = 0.5 * on;
+    p.left.grip = p.right.grip = 0.4 * on;
+    p.look = 0.3 * wave(t, 1.6) * on;
+    p.lean = -0.06 * on;
+  },
+  // Le mani davanti, larghe quanto il pezzo, poi più strette.
+  measure(t, p) {
+    const up = during(t, 3.6, 0.1, 3, 0.6);
+    const narrow = during(t, 3.6, 1.5, 2.6, 0.5);
+    p.left.lift = p.right.lift = 0.5 * up;
+    p.left.bend = p.right.bend = 1.05 * up;
+    p.left.inward = p.right.inward = (-0.25 + 0.55 * narrow) * up;
+    p.nod = 0.2 * up;
+  },
+  // Si liscia i baffi col pollice e l'indice.
+  moustache(t, p) {
+    const up = during(t, 3.6, 0.1, 2.9, 0.7);
+    const stroke = during(t, 3.6, 0.9, 2.5, 0.3);
+    lower(p);
+    p.right.lift = 1.5 * up;
+    p.right.bend = 1.2 * up;
+    p.right.inward = (1 + 0.08 * wave(t, 7) * stroke) * up;
+    p.right.out = 0.2 * up;
+    p.right.grip = 0.6 * up;
+    p.nod = 0.08 * up;
+  },
 };
 
 /** La posa del gesto dopo `t` secondi, scritta dentro `pose`. */
 export function poseAt(name: GestureName, t: number, pose: GesturePose): GesturePose {
   for (const side of [pose.left, pose.right])
-    side.lift = side.bend = side.inward = side.wrist = side.grip = 0;
+    side.lift = side.bend = side.inward = side.wrist = side.grip = side.out = side.tuck = 0;
   pose.nod = pose.look = pose.tilt = pose.lean = pose.antenna = 0;
   SCORES[name](t, pose);
   return pose;
@@ -301,8 +398,10 @@ export function createGesturer(root: Object3D, prop?: Object3D): Gesturer | null
 
   const moveSide = (bones: Side, values: Arm, amount: number) => {
     rotate(bones.upper, axis.x, -values.lift * amount);
+    rotate(bones.upper, axis.z, -bones.sign * values.out * amount);
     rotate(bones.upper, axis.y, bones.sign * values.inward * amount * 0.5);
     rotate(bones.fore, axis.x, -values.bend * amount);
+    rotate(bones.fore, axis.z, bones.sign * values.tuck * amount);
     rotate(bones.fore, axis.y, bones.sign * values.inward * amount * 0.5);
     rotate(bones.hand, axis.z, bones.sign * values.wrist * amount);
     rotate(bones.fingers, axis.x, values.grip * amount * 0.6);

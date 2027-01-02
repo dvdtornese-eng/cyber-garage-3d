@@ -156,6 +156,12 @@ export function createKnockScene(context: Pick<ShellContext, 'environment' | 'mo
       ink.fillText(second, 128, 128);
       face.needsUpdate = true;
     },
+    /** Il centro della scatola, scritto in `into`. */
+    boxAt(into: THREE.Vector3): THREE.Vector3 {
+      box.getWorldPosition(into);
+      into.y += 0.17;
+      return into;
+    },
     /** Da 0 (lontano a sinistra) a 1 (davanti alla porta). */
     arrive(amount: number): void {
       box.position.x = -FAR + (WAIT + FAR) * amount;

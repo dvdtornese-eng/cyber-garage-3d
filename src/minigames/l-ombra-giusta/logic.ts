@@ -167,3 +167,36 @@ export const wrap = (degrees: number): number => 180 - ((((180 - degrees) % 360)
 /** L'asse da girare per primo: quello più lontano dalla posa pensata. */
 export const worstAxis = ({ target, axes }: Level, pose: Pose): 'yaw' | 'tilt' =>
   axes === 2 && Math.abs(pose.tilt - target.tilt) > Math.abs(wrap(pose.yaw - target.yaw)) ? 'tilt' : 'yaw';
+
+/**
+ * Dove scivola l'oggetto a livello vinto, perché l'ombra riempia la sagoma: la posa pensata, o la gemella
+ * più vicina di un oggetto simmetrico, cercata a passi sempre più corti.
+ */
+export function settle({ target, slack, axes }: Level, pose: Pose, off: (pose: Pose) => number): Pose {
+  const close = slack * 3;
+  if (Math.abs(wrap(pose.yaw - target.yaw)) <= close && Math.abs(pose.tilt - target.tilt) <= close)
+    return { ...target };
+  let best = { ...pose };
+  let least = off(best);
+  for (const step of [8, 4, 2, 1]) {
+    let moved = true;
+    while (moved && least > 0) {
+      moved = false;
+      for (const [yaw, tilt] of [
+        [step, 0],
+        [-step, 0],
+        [0, step],
+        [0, -step],
+      ] as const) {
+        if (tilt && axes === 1) continue;
+        const next = { yaw: wrap(best.yaw + yaw), tilt: best.tilt + tilt };
+        const value = off(next);
+        if (value >= least) continue;
+        best = next;
+        least = value;
+        moved = true;
+      }
+    }
+  }
+  return best;
+}

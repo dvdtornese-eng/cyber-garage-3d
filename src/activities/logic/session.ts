@@ -199,6 +199,30 @@ export function solve(
   return advance(activity, session, at, mode, state);
 }
 
+/** Azioni che si fanno toccando una cosa precisa: indicarla non svela la risposta di una scelta. */
+const POINTED: ReadonlySet<string> = new Set(
+  (
+    'select-part place-breadboard place-led place-resistor connect-wire set-power clear speed hop inspect ' +
+    'seal touch unmount check radio battery motors field slice view clean load start cool take cut follow'
+  ).split(' '),
+);
+
+/** La cosa da indicare nel passo aperto: la prima azione della dimostrazione che ha ancora qualcosa da fare. */
+export function nextTouch(simulation: Simulation, state: Json, step: ActivityStep): SimAction | null {
+  const now = JSON.stringify(state);
+  const action = demoActions(step.demo).find(
+    (one) => POINTED.has(one.type) && JSON.stringify(simulation.apply(state, one).state) !== now,
+  );
+  return action ?? null;
+}
+
+/** «Ricomincia da capo»: si torna al primo passo, ciò che è completato resta completato. */
+export function restart(activity: ActivityDefinition, simulation: Simulation, session: Session): Session {
+  const checkpoint = stateBefore(activity, simulation, 0);
+  const current = target(positions(activity)[0]);
+  return { state: checkpoint, progress: { ...session.progress, current, checkpoint } };
+}
+
 /** Il passo da aprire scegliendo un modulo, oppure null se è ancora chiuso. */
 export function moduleEntry(
   activity: ActivityDefinition,
