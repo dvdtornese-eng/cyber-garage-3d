@@ -18,10 +18,14 @@ export interface SaveState {
   /** Quando si è trovata ogni scoperta, in millisecondi. */
   discoveries: Record<Id, number>;
   minigames: Record<Id, MinigameProgress>;
+  /** Quando si è vinto ogni traguardo, in millisecondi. */
+  achievements: Record<Id, number>;
   /** Favori accettati, anche già fatti. */
   favours: Id[];
   /** Corso scelto nel Libretto: vedi `followedCourse`. */
   course: Id | null;
+  /** L'accoglienza è finita, oppure si è scelto di saltarla. */
+  welcomed: boolean;
   /** Aree e stanze già visitate: '<area>' oppure '<area>/<stanza>'. */
   visited: string[];
   /** Ultima posizione sicura; null finché non si entra nel campus. */
@@ -65,7 +69,24 @@ export interface Settings {
   signs: boolean;
   /** 0..1 per canale. */
   volumes: Record<AudioChannel, number>;
+  /** Solo i tasti cambiati, come `KeyboardEvent.code`. Gli altri restano quelli di partenza. */
+  keys: Partial<Record<Command, string>>;
 }
+
+/** I comandi del mondo a cui si può dare un altro tasto. */
+export const COMMANDS = [
+  'up',
+  'down',
+  'left',
+  'right',
+  'run',
+  'jump',
+  'crouch',
+  'interact',
+  'overview',
+  'journal',
+] as const;
+export type Command = (typeof COMMANDS)[number];
 
 export const newSave = (): SaveState => ({
   version: SAVE_VERSION,
@@ -80,14 +101,17 @@ export const newSave = (): SaveState => ({
     calm: false,
     voice: true,
     signs: true,
-    volumes: { music: 0.5, effects: 0.8, ambience: 0.5 },
+    volumes: { music: 0.5, effects: 0.8, ambience: 0.5, voices: 0.9 },
+    keys: {},
   },
   activities: {},
   exploredObjects: [],
   discoveries: {},
   minigames: {},
+  achievements: {},
   favours: [],
   course: null,
+  welcomed: false,
   visited: [],
   location: null,
   world: { flags: {}, npcs: {} },
