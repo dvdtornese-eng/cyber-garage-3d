@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { Color, Mesh, Scene } from 'three';
+import type { Camera, Color, Mesh, Scene } from 'three';
 
 interface Handle {
   cyberGarage: {
@@ -10,6 +10,7 @@ interface Handle {
     content: { areas: Map<string, object> };
     enter(area: object, at: { position: [number, number, number]; heading: number }): Promise<void>;
     renderer: { domElement: HTMLCanvasElement };
+    camera: Camera;
     area: { instance: { scene: Scene & { background: Color } } };
   };
 }
@@ -57,6 +58,9 @@ test('il garage si apre senza errori e sta nel tetto di disegno', async ({ page 
   });
   await page.keyboard.press('m');
   await expect(page.locator('.cg-overview')).toBeVisible();
+  // A metà volo la camera vede insieme i dettagli di vicino e le altre stanze: si misura da ferma.
+  const height = () => page.evaluate(() => (window as unknown as Handle).cyberGarage.camera.position.y);
+  await expect.poll(height, { timeout: 180_000 }).toBeGreaterThan(30);
   await expect.poll(async () => (await stats()).calls).toBeGreaterThan(calls);
   await expect.poll(async () => (await stats()).triangles, { timeout: 180_000 }).toBeLessThanOrEqual(285_000);
   expect((await stats()).calls).toBeLessThanOrEqual(200);

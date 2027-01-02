@@ -6,6 +6,7 @@ import {
   REST,
   resume,
   rigAt,
+  steadiness,
   STEP,
   step,
   swing,
@@ -77,5 +78,13 @@ describe('Non farlo dondolare', () => {
       for (let i = 0; i < REST / STEP; i++) step(rig, rules, held);
       expect(rig.x).toBeGreaterThan(place);
     }
+  });
+
+  it('il colore del cavo: verde quando si può posare, rosso quando si urterebbe', () => {
+    const [first, , gated] = LEVELS;
+    expect(steadiness(first!, first!.still - 1)).toBe('still');
+    expect(steadiness(first!, GATE_LIMIT + 5)).toBe('near');
+    expect(steadiness(gated!, GATE_LIMIT - 1)).toBe('near');
+    expect(steadiness(gated!, GATE_LIMIT + 1)).toBe('far');
   });
 });

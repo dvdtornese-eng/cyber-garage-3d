@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createAttempts,
+  descent,
   LEVELS,
   padAt,
   step,
@@ -66,5 +67,13 @@ describe('Atterra sul punto', () => {
     const flight = takeoff(level);
     for (let i = 0; i < 60 * 7; i++) step(flight, level, attempt, true);
     expect(flight.fuel).toBeLessThanOrEqual(0);
+  });
+
+  it('la luce è verde piano, arancione quasi al limite, rossa quando si romperebbe', () => {
+    const level = LEVELS[0]!;
+    expect(descent(level, 3)).toBe('soft');
+    expect(descent(level, -level.maxDown * 0.5)).toBe('soft');
+    expect(descent(level, -level.maxDown)).toBe('near');
+    expect(descent(level, -level.maxDown - 0.1)).toBe('hard');
   });
 });

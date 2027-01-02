@@ -15,6 +15,7 @@ test('sicurezza e reti: viaggio, tratti in chiaro, router, password e truffa', a
   await page.evaluate(() =>
     (window as unknown as Handle).cyberGarage.open({ kind: 'activity', activityId: 'network-safety' }),
   );
+  await page.getByRole('button', { name: 'Comincia' }).click();
 
   const key = (id: string) => page.locator(`.net [data-key="${id}"]`);
   const done = (text: string) => expect(page.getByText(text)).toBeVisible();

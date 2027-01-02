@@ -16,6 +16,7 @@ test('la stampa 3D: strati, scelte, stampa e due difetti da correggere', async (
   await page.evaluate(() =>
     (window as unknown as Handle).cyberGarage.open({ kind: 'activity', activityId: 'print-3d' }),
   );
+  await page.getByRole('button', { name: 'Comincia' }).click();
 
   const key = (id: string) => page.locator(`.bench [data-key="${id}"]`);
   const done = (text: string) => expect(page.getByText(text).first()).toBeVisible();

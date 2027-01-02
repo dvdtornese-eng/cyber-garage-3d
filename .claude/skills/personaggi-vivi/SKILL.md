@@ -37,6 +37,7 @@ Non usare Mixamo, ActorCore, Rokoko o raccolte «non commerciali»: i loro file 
 - Seduto: bacino sul sedile, piedi a terra, mani appoggiate. Le mani nel vuoto o dentro le cosce bocciano il personaggio.
 - Gesti sul busto sopra a una base (camminare, stare seduti), con maschera delle ossa.
 - Con movimento ridotto restano le pose, senza oscillazioni.
+- **Nessuno attraversa nessuno**: persone, mascotte e giocatore si vedono, rallentano, si spostano di lato. Chi è fermo in un passaggio si fa da parte.
 
 ## Sguardo, palpebre, respiro
 

@@ -24,15 +24,17 @@ export interface Level {
   cart: number;
   /** Si vede il percorso dell'ultimo lancio. */
   trail: boolean;
+  /** Quanta strada mostrano i puntini della mira: 1 fino al cestino. */
+  aim: number;
 }
 
 export const LEVELS: readonly Level[] = [
-  { distance: 2, radius: 0.17, wind: 0, cart: 0, trail: true },
-  { distance: 2.8, radius: 0.17, wind: 0, cart: 0, trail: true },
-  { distance: 2.8, radius: 0.17, wind: 0.8, cart: 0, trail: false },
-  { distance: 3.4, radius: 0.15, wind: 0, cart: 0.35, trail: false },
-  { distance: 3.2, radius: 0.15, wind: 1.2, cart: 0, trail: false },
-  { distance: 3.8, radius: 0.14, wind: 1.2, cart: 0.35, trail: false },
+  { distance: 2, radius: 0.17, wind: 0, cart: 0, trail: true, aim: 1 },
+  { distance: 2.8, radius: 0.17, wind: 0, cart: 0, trail: true, aim: 0.7 },
+  { distance: 2.8, radius: 0.17, wind: 0.8, cart: 0, trail: true, aim: 0.7 },
+  { distance: 3.4, radius: 0.15, wind: 0, cart: 0.35, trail: false, aim: 0.5 },
+  { distance: 3.2, radius: 0.15, wind: 1.2, cart: 0, trail: false, aim: 0.5 },
+  { distance: 3.8, radius: 0.14, wind: 1.2, cart: 0.35, trail: false, aim: 0.4 },
 ];
 
 export interface Flight {
@@ -99,6 +101,47 @@ export function launch(game: Game, angle: number, force: number): boolean {
   return true;
 }
 
+/** Un pezzo del volo, senza cestino: quanto scende e quanto lo spinge l'aria. */
+function glide(flight: Pick<Flight, 'x' | 'y' | 'vx' | 'vy'>, wind: number): void {
+  flight.vx -= wind * STEP;
+  flight.vy -= GRAVITY * STEP;
+  flight.x += flight.vx * STEP;
+  flight.y += flight.vy * STEP;
+}
+
+/** La pallina immaginaria della mira: una sola, perché si ricalcola mentre si tira. */
+const ghost = { x: 0, y: 0, vx: 0, vy: 0 };
+
+/**
+ * La strada che farebbe il lancio, per la mira: `visit` riceve un punto ogni `every` secondi finché la pallina
+ * non scende al bordo del cestino. Con `part` minore di 1 si mostra solo il primo tratto.
+ */
+export function trace(
+  level: Level,
+  angle: number,
+  force: number,
+  every: number,
+  part: number,
+  visit: (x: number, y: number) => void,
+): void {
+  const radians = (angle * Math.PI) / 180;
+  const speed = speedOf(force);
+  const fly = () => {
+    ghost.x = 0;
+    ghost.y = THROW_HEIGHT;
+    ghost.vx = Math.cos(radians) * speed;
+    ghost.vy = Math.sin(radians) * speed;
+  };
+  let steps = 0;
+  for (fly(); ghost.y > RIM || ghost.vy > 0; steps++) glide(ghost, level.wind);
+  fly();
+  const gap = Math.max(1, Math.round(every / STEP));
+  for (let i = 1; i <= steps * part; i++) {
+    glide(ghost, level.wind);
+    if (i % gap === 0) visit(ghost.x, ghost.y);
+  }
+}
+
 /** Il rimbalzo su un punto del bordo. */
 function rim(flight: Flight, at: number): void {
   const dx = flight.x - at;
@@ -119,10 +162,7 @@ function step(game: Game, flight: Flight, basket: number): void {
   const { radius, wind } = game.level;
   const before = flight.x;
   const height = flight.y;
-  flight.vx -= wind * STEP;
-  flight.vy -= GRAVITY * STEP;
-  flight.x += flight.vx * STEP;
-  flight.y += flight.vy * STEP;
+  glide(flight, wind);
   flight.time += STEP;
   if (flight.miss === null && height >= RIM && flight.y < RIM) flight.miss = flight.x - basket;
   rim(flight, basket - radius);

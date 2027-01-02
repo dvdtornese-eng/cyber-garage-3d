@@ -98,6 +98,12 @@ export function createLaptopScene(
   return {
     scene,
     camera,
+    /** Dove sta nella scena un punto dello schermo, dato in parti della larghezza e dell'altezza. */
+    point(u: number, v: number, into: THREE.Vector3): THREE.Vector3 {
+      into.set((u - 0.5) * WIDTH, (0.5 - v) * HEIGHT, 0);
+      screen.updateWorldMatrix(true, false);
+      return screen.localToWorld(into);
+    },
     /** Da chiamare quando la tela è stata ridisegnata. */
     refresh(): void {
       picture.needsUpdate = true;

@@ -187,7 +187,7 @@
   margin: auto;
   border: 2px solid var(--case);
   border-radius: 16px;
-  background: rgb(10 12 8 / 0.84);
+  background: rgb(10 12 8 / 0.94);
   box-shadow: 0 12px 40px rgb(0 0 0 / 0.55);
 }
 .mg-preview > * {
@@ -228,4 +228,57 @@
 }
 .walk .mg-line-result {
   font-size: 1rem;
+}
+
+/* «Come si fa», la prova e l'aiuto per chi è fermo. */
+.mg-side:empty {
+  display: none;
+}
+.mg-side .cg-btn {
+  font-size: 0.95rem;
+}
+.mg-hint[data-now]:not(:empty)::before {
+  content: attr(data-now) ': ';
+  color: var(--accent-hi);
+}
+.mg-help {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 0.9rem;
+  overflow: auto;
+  padding: 1rem;
+  background: rgb(10 12 8 / 0.94);
+  color: var(--on-display);
+  font-family: var(--font-readout);
+}
+.mg-stuck {
+  position: absolute;
+  z-index: 3;
+  right: 0.6rem;
+  bottom: 0.6rem;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  max-width: min(24rem, 90%);
+  padding: 0.5rem 0.9rem;
+  border: 2px solid var(--accent-main);
+  border-radius: 12px;
+  background: rgb(10 12 8 / 0.94);
+  color: #f4f6ee;
+  pointer-events: none;
+}
+.mg-stuck p {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  text-align: left;
+}
+.mg-3d .mg-card {
+  max-height: 100%;
+  overflow: auto;
 }

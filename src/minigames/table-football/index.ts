@@ -1,5 +1,7 @@
 // Calcio balilla: le stecche seguono il mouse o le frecce (anche W e S), clic o Spazio calcia.
 
+import './view.css';
+import { make } from '../shell/dom';
 import type { ShellFactory } from '../shell/types';
 import { OPPONENTS, advanceMatch, createMatch, type Happening, type Input, type Match } from './logic';
 import { createTable } from './view';
@@ -32,6 +34,17 @@ const create: ShellFactory = (context) => {
   const { signal } = listeners;
   const name = context.t(`mg.football.name.${opponent.id}`);
   let over = false;
+
+  // Il punteggio resta in vista, con il colore di ogni squadra accanto al nome.
+  const score = make('p', 'tf-score');
+  const sides = [context.t('mg.football.you'), name].map((who, i) => {
+    const points = make('b');
+    score.append(make('i', i ? 'tf-theirs' : 'tf-mine'), ` ${who} `, points);
+    return points;
+  });
+  const showScore = () => sides.forEach((points, i) => (points.textContent = String(match.goals[i])));
+  showScore();
+  context.host.append(score);
 
   function steer(): void {
     let up = false;
@@ -83,13 +96,14 @@ const create: ShellFactory = (context) => {
     else if (happened === 'wall') context.tone(110, 0.04);
     else if (happened === 'goal-mine' || happened === 'goal-theirs') {
       context.tone(happened === 'goal-mine' ? 520 : 260, 0.25);
+      showScore();
       context.hint(
         context.t(`mg.football.${happened}`, { mine: match.goals[0], theirs: match.goals[1], name }),
       );
     }
   }
 
-  context.hint(context.t('mg.football.versus', { name }));
+  context.hint(context.t('mg.football.versus'));
   table.sync(match, 0);
 
   return {
@@ -120,6 +134,7 @@ const create: ShellFactory = (context) => {
     },
     dispose() {
       listeners.abort();
+      score.remove();
       table.dispose();
     },
   };
