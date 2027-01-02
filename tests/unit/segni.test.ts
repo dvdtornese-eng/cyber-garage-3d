@@ -6,6 +6,7 @@ import {
   SECRET_REACH,
   askingNpc,
   kindOf,
+  heightOf,
   planSigns,
   shows,
   sizeAt,
@@ -111,14 +112,10 @@ describe('segni sullo stesso punto', () => {
       interactables: [station({ id: 'palo', position: [2, 0, 3], labelHeight: 1.1 })],
       npcIds: [],
     };
-    const height = (surface: number) =>
-      planSigns(
-        area,
-        () => false,
-        () => surface,
-      )[0]!.height;
-    expect(height(1.4)).toBeCloseTo(1.58);
-    expect(height(3.4)).toBeCloseTo(1.28);
+    // Senza superficie nota la quota è quella della scritta; con la superficie trovata, quella sale solo se è vicina.
+    expect(planSigns(area, () => false)[0]!.height).toBeCloseTo(1.28);
+    expect(heightOf(1.1, 1.4, 0)).toBeCloseTo(1.58);
+    expect(heightOf(1.1, 3.4, 0)).toBeCloseTo(1.28);
   });
 
   it('il secondo sale di un passo, gli altri restano dove sono', () => {

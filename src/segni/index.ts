@@ -7,10 +7,12 @@ import type { AreaDefinition, AreaInstance, SystemFactory } from '../contracts';
 import { createBadges, type Badges } from './badge';
 import {
   askingNpc,
+  heightOf,
   planSigns,
   shows,
   sizeAt,
   stateOf,
+  surfaceTop,
   type PlannedSign,
   type SignState,
   type SignVisibility,
@@ -70,7 +72,11 @@ interface Sign extends PlannedSign {
   state: SignState;
   painted: SignState | null;
   target: ReturnType<typeof targetOf>;
+  /** La superficie sotto la postazione è stata cercata (le persone non ne hanno bisogno). */
+  scanned: boolean;
 }
+
+type SurfaceAt = (x: number, z: number, top: number) => number;
 
 /** Quota dello schermo (da -1 a 1) oltre cui un segno scende: sopra stanno i pulsanti e il bordo. */
 const TOP = 0.84;
@@ -98,6 +104,8 @@ const createSigns: SystemFactory = (game) => {
   /** L'area in cui si è: dice che cosa si vede dalla camera (`sees`). */
   let instance: AreaInstance | null = null;
   let signs: Sign[] = [];
+  /** Ricerca della superficie sotto le postazioni: una per fotogramma, partendo da quella più vicina al giocatore. */
+  let surfaceAt: SurfaceAt | null = null;
   let badges: Badges | null = null;
   let focused: string | null = null;
   let time = 0;
@@ -111,25 +119,29 @@ const createSigns: SystemFactory = (game) => {
     badges?.dispose();
     badges = null;
     signs = [];
+    surfaceAt = null;
   };
 
   const build = (area: AreaInstance, definition: AreaDefinition) => {
     remove();
     scene = area.scene;
     instance = area;
-    const planned = planSigns(
-      definition,
-      (id) => Boolean(game.content.npcs.get(id)?.dialogueId),
-      surfacesOf(area.scene),
-    );
+    const planned = planSigns(definition, (id) => Boolean(game.content.npcs.get(id)?.dialogueId));
     const list: Sign[] = planned.map((plan) => ({
       ...plan,
       state: 'open',
       painted: null,
       target: targetOf(plan.npcId),
+      scanned: !plan.station,
     }));
-    if (list.length) scene.add((badges = createBadges(list.length)).mesh);
+    if (list.length) {
+      // Le posizioni cambiano mentre si gira: una sfera calcolata una volta sola potrebbe tagliare tutti i segni.
+      badges = createBadges(list.length);
+      badges.mesh.frustumCulled = false;
+      scene.add(badges.mesh);
+    }
     signs = list;
+    surfaceAt = list.some((sign) => !sign.scanned) ? surfacesOf(area.scene) : null;
     timer = 0;
   };
 
@@ -139,6 +151,31 @@ const createSigns: SystemFactory = (game) => {
       if (sign.station) sign.state = stateOf(sign.station, save, game.content);
       else if (sign.npcId) sign.state = askingNpc(sign.npcId, save, game.content) ? 'open' : 'idle';
     }
+  };
+
+  /** Cerca la superficie sotto la postazione più vicina che non l'ha ancora avuta: un solo raggio per fotogramma. */
+  const scanNearest = () => {
+    if (!surfaceAt) return;
+    const player = game.locate(playerTarget);
+    const px = player?.[0] ?? 0;
+    const pz = player?.[2] ?? 0;
+    let pick: Sign | null = null;
+    let best = Infinity;
+    for (const sign of signs) {
+      if (sign.scanned) continue;
+      const d = Math.hypot(sign.base[0] - px, sign.base[1] - pz);
+      if (d < best) {
+        best = d;
+        pick = sign;
+      }
+    }
+    if (!pick) {
+      surfaceAt = null;
+      return;
+    }
+    pick.scanned = true;
+    const surface = surfaceAt(pick.base[0], pick.base[1], surfaceTop(pick.label));
+    pick.height = heightOf(pick.label, surface, pick.offset);
   };
 
   return {
@@ -158,6 +195,7 @@ const createSigns: SystemFactory = (game) => {
         timer = REFRESH;
         refreshStates();
       }
+      scanNearest();
       // Con un gioco o un dialogo aperto il mondo si vede ma non si gioca: i segni stanno zitti.
       const on = game.save.state.settings.signs !== false && game.mode === 'world' && !game.walking;
       const still = game.reducedMotion;

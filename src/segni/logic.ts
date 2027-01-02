@@ -116,34 +116,44 @@ export interface PlannedSign {
   base: [x: number, z: number];
   /** Altezza del segno sopra il punto a terra. */
   height: number;
+  /** Altezza della scritta della postazione, e sfasamento se sta sopra un'altra: servono a ricalcolare `height`. */
+  label: number;
+  offset: number;
   /** Sfasamento dell'ondeggiamento, perché non battano tutti insieme. */
   phase: number;
+}
+
+/** Quanto più in alto della scritta si cerca una superficie di appoggio (pali, scaffali): oltre non conta. */
+export const surfaceTop = (label: number): number => label + SURFACE_REACH;
+
+/**
+ * Altezza del segno sopra il punto a terra. `surface` è la superficie più alta sotto il punto, fino a `surfaceTop`:
+ * se c'è, il segno la supera sempre; un palo o un'illuminazione appesa più in alto non conta.
+ */
+export function heightOf(label: number, surface: number, offset: number): number {
+  return Math.max(label, surface <= label + SURFACE_REACH ? surface : 0) + LIFT + offset;
 }
 
 /** Tutto ciò che in un'area ha un segno: ogni postazione, e ogni persona che ha una conversazione. */
 export function planSigns(
   definition: Pick<AreaDefinition, 'interactables' | 'npcIds'>,
   hasDialogue: (npcId: Id) => boolean,
-  /**
-   * Quota della superficie più alta sotto il punto, non sopra `top` (un palo, uno scaffale): il segno la supera sempre.
-   * Si chiede solo fino a `top`, cioè fino a 0,4 m sopra la scritta: più in alto non conta.
-   */
-  topAt: (x: number, z: number, top: number) => number = () => 0,
 ): PlannedSign[] {
   const stations = definition.interactables;
   const offsets = stackOffsets(stations.map(({ position }) => [position[0], position[2]] as const));
   const list: PlannedSign[] = stations.map((item, index) => {
     const [x, , z] = item.position;
     const label = item.labelHeight ?? DEFAULT_LABEL;
-    const surface = topAt(x, z, label + SURFACE_REACH);
     return {
       key: `i:${item.id}`,
       kind: kindOf(item.actions),
       secret: item.secret === true,
       station: item,
       base: [x, z],
-      // Una lampada appesa o un condotto non contano: il segno sta sulla cosa, non sul soffitto.
-      height: Math.max(label, surface <= label + SURFACE_REACH ? surface : 0) + LIFT + offsets[index]!,
+      label,
+      offset: offsets[index]!,
+      // Senza superficie nota la quota è quella della scritta: la superficie si cerca dopo, nell'area (`index.ts`).
+      height: heightOf(label, 0, offsets[index]!),
       phase: index * 1.7,
     };
   });
@@ -155,6 +165,8 @@ export function planSigns(
       secret: false,
       npcId: id,
       base: [0, 0],
+      label: 0,
+      offset: 0,
       height: NPC_LIFT,
       phase: list.length * 1.7,
     });
