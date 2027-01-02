@@ -40,18 +40,31 @@ export default {
   colliders: [VAULT, LOCK_BENCH, NET_TABLE, DESK, PADLOCKS, CABINET].map(box),
   interactables: [
     {
-      // La parete dei lucchetti: per ora il favore di Vera. Quando entra il portachiavi l'etichetta si vede sempre.
+      // La parete dei lucchetti: sempre visibile. Il favore di Vera si offre qui (activitiesAt), il portachiavi è l'azione fissa.
       id: 'padlock-wall',
       labelKey: 'station.padlock-wall',
       position: [-1.4, 0, 2.85],
       radius: 2,
       availability: 'ready',
-      requires: [
-        { kind: 'favour-offered', favourId: 'il-lucchetto-di-nessuno' },
-        { kind: 'not', condition: { kind: 'activity-completed', activityId: 'il-lucchetto-di-nessuno' } },
-      ],
+      actions: [{ labelKey: 'station.padlock-wall.open', kind: 'activity', activityId: 'keyring' }],
+    },
+    {
+      id: 'lock-bench',
+      labelKey: 'station.lock-bench',
+      position: [-0.6, 0, -2.2],
+      radius: 2,
+      availability: 'ready',
+      actions: [{ labelKey: 'station.lock-bench.open', kind: 'activity', activityId: 'lock-strength' }],
+    },
+    {
+      id: 'turnstile',
+      labelKey: 'station.turnstile',
+      position: [2.9, 0, 1.75],
+      radius: 2,
+      availability: 'ready',
       actions: [
-        { labelKey: 'station.padlock-wall.open', kind: 'activity', activityId: 'il-lucchetto-di-nessuno' },
+        { labelKey: 'station.turnstile.night', kind: 'activity', activityId: 'night-login' },
+        { labelKey: 'station.turnstile.holiday', kind: 'activity', activityId: 'vera-holiday' },
       ],
     },
   ],

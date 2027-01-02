@@ -3,7 +3,9 @@
 export default {
   'bench.copy.scene': 'Banco della copia',
   'bench.copy.keys': 'Premi i tasti sotto il banco. Si fa anche con Tab e Invio.',
-  'bench.copy.lock': 'Originale',
+  'bench.copy.lock': 'Blocco',
+  'bench.copy.original': 'Originale',
+  'bench.copy.try-original': 'Prova a cambiarlo',
   'bench.copy.block': 'Blocca',
   'bench.copy.make': 'Copia',
   'bench.copy.copy': 'Fai la copia',

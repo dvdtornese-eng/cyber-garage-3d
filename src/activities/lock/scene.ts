@@ -88,7 +88,7 @@ export function createLockScene(
   group.add(pivot);
 
   // Il display sul piatto: nero, con le scritte lime come negli altri banchi.
-  const display = createLabel(0.95, 0.32, '#b8ff3c', '#0d0d0d');
+  const display = createLabel(1.9, 0.42, '#b8ff3c', '#0d0d0d');
   display.mesh.rotation.x = -Math.PI / 2;
   display.mesh.position.set(0, PLATE.h + 0.002, 0.42);
   group.add(display.mesh);

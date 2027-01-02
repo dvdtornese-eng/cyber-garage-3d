@@ -6,7 +6,15 @@ import type { CopyState } from '../../simulation/copy';
 import { commands, createBench, row } from '../bench';
 import { make } from '../logic/dom';
 import { createGuide, type Guide } from '../logic/guide';
-import { actionTargets, blockAction, changeAction, compareAction, copyAction, printAction } from './commands';
+import {
+  actionTargets,
+  blockAction,
+  changeAction,
+  compareAction,
+  copyAction,
+  editOriginalAction,
+  printAction,
+} from './commands';
 import { createCopyScene, type CopyScene } from './scene';
 
 const ALL_TYPES = ['block', 'copy', 'print', 'compare', 'change'];
@@ -53,6 +61,13 @@ export const createCopy: ExperienceFactory = async ({ game, targetId: activityId
       parts.push(row(t('bench.copy.check'), command(t('bench.copy.compare'), 'compare', compareAction)));
     if (wanted('change'))
       parts.push(row(t('bench.copy.edit'), command(t('bench.copy.change'), 'change', changeAction)));
+    if (wanted('edit-original'))
+      parts.push(
+        row(
+          t('bench.copy.original'),
+          command(t('bench.copy.try-original'), 'edit-original', editOriginalAction),
+        ),
+      );
     bench.show(...parts);
   }
 
@@ -71,7 +86,8 @@ export const createCopy: ExperienceFactory = async ({ game, targetId: activityId
       targets: actionTargets,
       celebrate: () => bench.stage.zoom(0.9),
       selfControls(step) {
-        const type = step?.actionTypes.at(-1);
+        // L'ultima mossa giusta del passo: la mossa sbagliata («edit-original») non è un suggerimento.
+        const type = step?.actionTypes.filter((kind) => kind !== 'edit-original').at(-1);
         return type ? make('p', 'cg-activity-touch', t(`bench.copy.self.${type}`)) : null;
       },
       react(_action, outcome) {

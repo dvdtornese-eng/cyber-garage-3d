@@ -7,6 +7,8 @@ export const copyAction: SimAction = { type: 'copy' };
 export const printAction = (on: 'original' | 'copy'): SimAction => ({ type: 'print', on });
 export const compareAction: SimAction = { type: 'compare' };
 export const changeAction: SimAction = { type: 'change' };
+/** Toccare l'originale è la mossa sbagliata che il banco spiega: la simulazione la rifiuta. */
+export const editOriginalAction: SimAction = { type: 'edit-original' };
 
 /** Ciò che si illumina mentre la dimostrazione compie un'azione. */
 export function actionTargets(action: SimAction): string[] {
@@ -19,6 +21,8 @@ export function actionTargets(action: SimAction): string[] {
       return [`print-${action.on}`];
     case 'compare':
       return ['compare'];
+    case 'edit-original':
+      return ['edit-original'];
     default:
       return ['change'];
   }
