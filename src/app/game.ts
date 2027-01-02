@@ -40,6 +40,8 @@ import {
   startingLevel,
   type QualityLevel,
 } from '../rendering/quality';
+import { isPhone } from '../rendering/device';
+import { capTextures } from '../rendering/phone-textures';
 import { createEnvironments, createPhotographer } from '../rendering/environment';
 import { createFinish, type Finish } from '../rendering/finish';
 import { seeThrough } from '../rendering/see-through';
@@ -253,6 +255,8 @@ export class Game implements GameContext {
       if (!load) throw new Error(`Manca src/world/${definition.id}/index.ts`);
       const [create] = await Promise.all([load(), loadSurfaces()]);
       instance = await create({ game: this, definition, models });
+      // Sul telefono le texture dell'area si riducono prima di andare in memoria grafica.
+      if (isPhone()) await capTextures(instance.scene);
       this.placeCamera(arrival);
       await this.renderer.compileAsync(instance.scene, this.camera);
     } catch (error) {

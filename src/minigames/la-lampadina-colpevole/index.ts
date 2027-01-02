@@ -3,6 +3,7 @@
 
 import './bulb.css';
 import { key, make } from '../shell/dom';
+import { keepInView } from '../../world/campus/stage';
 import type { ShellContext, ShellFactory } from '../shell/types';
 import { accuse, left, mistake, probe, startRun, suspects, type Run } from './logic';
 import { createBulbView } from './view';
@@ -136,7 +137,13 @@ const create: ShellFactory = (context: ShellContext) => {
 
   return {
     view,
+    spot(gesture) {
+      if (gesture === 'watch') return view.at(run.probes.at(-1) ?? show.cursor);
+      if (gesture !== 'click') return null;
+      return confirm.hidden ? view.at(middle()) : confirm;
+    },
     update(delta: number) {
+      keepInView(view.camera, context.canvas, host, view.subject, hud);
       view.draw(run, show, delta);
       if (over || show.ending === null) return;
       rest += delta;

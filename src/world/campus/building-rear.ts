@@ -14,6 +14,7 @@ import {
 } from 'three';
 import { ALU, CONCRETE, CYAN, NAVY, ORANGE, type FacadeBatches } from './facade-kit';
 import { Batch, C, merge, random } from './kit';
+import { onPhone } from './phone';
 
 /** Luce a terra ai piedi di una lampada da parete: punto sul muro, verso e misure. */
 export interface Pool {
@@ -207,13 +208,21 @@ function cooler(kit: Kit, face: Wall, u: number, y: number): void {
   const { metal } = kit.batches;
   face.box(metal, 1.1, 0.75, 0.28, '#8d96a1', u, y, 0.22);
   const fan = u - 0.18;
-  face.put(metal, new CylinderGeometry(0.29, 0.29, 0.02, 24).rotateX(Math.PI / 2), '#3d4550', fan, y, 0.365);
+  face.put(
+    metal,
+    new CylinderGeometry(0.29, 0.29, 0.02, onPhone(24, 14)).rotateX(Math.PI / 2),
+    '#3d4550',
+    fan,
+    y,
+    0.365,
+  );
   for (let i = 0; i < 5; i++) {
     const blade = new BoxGeometry(0.2, 0.1, 0.008).rotateX(0.4).translate(0.14, 0.02, 0);
     face.put(metal, blade.rotateZ((i * Math.PI * 2) / 5), '#8b949f', fan, y, 0.383);
   }
   face.put(metal, new CylinderGeometry(0.065, 0.065, 0.04, 12).rotateX(Math.PI / 2), ALU, fan, y, 0.39);
-  for (const radius of [0.17, 0.3])
+  // La griglia della ventola, fili di 12 mm, sul telefono non si fa.
+  for (const radius of onPhone([0.17, 0.3], []))
     face.put(metal, new TorusGeometry(radius, 0.012, 4, 24), ALU, fan, y, 0.4);
   for (const dy of [-0.2, -0.08, 0.04, 0.16])
     face.box(metal, 0.28, 0.035, 0.02, '#4a525c', u + 0.33, y + dy, 0.37);

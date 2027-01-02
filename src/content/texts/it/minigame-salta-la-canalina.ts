@@ -4,6 +4,7 @@ export default {
   'mg-drain.rule': 'BYTE corre da solo: premi per saltare, tieni per saltare lungo.',
   'mg-drain.place': 'La canalina che attraversa la piazza',
   'mg-drain.record': 'Metri senza inciampare: {n}',
+  'mg-drain.touch': 'Tocca per saltare. Tieni il dito per saltare lungo.',
   'mg-drain.help': 'Clic o Spazio: salta griglie aperte e pozzanghere.',
   'mg-drain.half': 'Si riparte da metà percorso.',
   'mg-drain.retry': 'Riprova: premi prima del bordo.',

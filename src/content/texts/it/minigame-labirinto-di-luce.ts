@@ -12,6 +12,7 @@ export default {
   'mg-maze.rule': 'Gira gli specchi fino al bersaglio.',
   'mg-maze.place': 'Il circuito al neon sul retro del Garage',
   'mg-maze.record': 'Senza ripensamenti',
+  'mg-maze.touch': 'Tocca uno specchio per girarlo.',
   'mg-maze.help': 'Clic su uno specchio per girarlo. La luce fa il resto.',
   'mg-maze.blocked': 'Il raggio si ferma su un ostacolo.',
   'mg-maze.wide': 'Il raggio esce, ma non dal nodo.',

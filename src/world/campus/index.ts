@@ -17,6 +17,7 @@ import { buildSky } from './sky';
 import { buildSurroundings } from './surroundings';
 import { sealBatches, setLivePiazza } from './stage';
 import { buildVegetation } from './vegetation';
+import { slimTextures } from './phone';
 
 /** La piazza fotografata una volta da davanti all'ingresso: è ciò che vetri e metalli riflettono. */
 function photograph(renderer: WebGLRenderer, scene: Scene): WebGLRenderTarget {
@@ -53,6 +54,8 @@ const createCampus: AreaFactory = async ({ game, models }) => {
   const ambient = buildAmbient(world, game.camera.position);
   buildPark(world, glow);
   sealBatches(world, solid, glass, glow);
+  // Prima della fotografia: è il primo disegno della scena.
+  slimTextures(scene);
 
   const probe = photograph(game.renderer, scene);
   for (const material of garage.reflective) {

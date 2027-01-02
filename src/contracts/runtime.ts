@@ -1,5 +1,6 @@
 import type { AnimationClip, Object3D, PerspectiveCamera, Plane, Scene, Texture, WebGLRenderer } from 'three';
 import type { Condition } from './conditions';
+import type { Floor } from './acting';
 import type { GameContent } from './content';
 import type { Id, Pose, TextKey, Vec3 } from './common';
 import type { AnchorTarget, GameEvents, ScreenAnchor } from './events';
@@ -117,6 +118,8 @@ export interface AreaInstance {
   reach?: number;
   /** Falso se da dove sta la camera un muro copre di sicuro quel punto. Assente: si vede tutto. */
   sees?(x: number, z: number): boolean;
+  /** Il pavimento in quel punto. Assente: cemento. */
+  floor?(x: number, z: number): Floor;
   /** Taglia tutto ciò che supera la sua quota: la vista dall'alto lo abbassa a CUT_HEIGHT. */
   cutaway?: Plane;
   /** Solo ciò che non sta nella scena: geometrie, materiali e texture della scena li libera il motore. */

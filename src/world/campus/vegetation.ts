@@ -28,6 +28,7 @@ import {
 import { layout } from '../../content/areas/campus';
 import { withSurfaces } from '../../rendering/surfaces';
 import { merge, paint, random, roundedRect } from './kit';
+import { onPhone } from './phone';
 
 type Rand = () => number;
 
@@ -313,8 +314,10 @@ function leafSheet(): DataTexture {
     mipmaps.push({ data: boosted, width: size, height: size });
   }
 
-  const texture = new DataTexture(base, SIZE, SIZE);
-  texture.mipmaps = mipmaps;
+  // Sul telefono si parte dalla prima riduzione: metà lato, un quarto del peso.
+  const levels = onPhone(mipmaps, mipmaps.slice(1));
+  const texture = new DataTexture(levels[0]!.data, levels[0]!.width, levels[0]!.height);
+  texture.mipmaps = levels;
   texture.generateMipmaps = false;
   texture.minFilter = LinearMipmapLinearFilter;
   texture.magFilter = LinearFilter;
@@ -547,7 +550,7 @@ function tree(spec: TreeSpec, seed: number): BufferGeometry {
   plant.branch(
     [vec(), vec(0, 0.22, 0), knee, lean],
     [radius * 1.55, radius * 1.02, radius * 0.88, radius * 0.75],
-    7,
+    onPhone(7, 5),
   );
   const limbs = 4;
   const sector = (c: Vector3) => Math.floor((Math.atan2(c.x, c.z) / (Math.PI * 2) + 0.5) * limbs) % limbs;
@@ -560,7 +563,7 @@ function tree(spec: TreeSpec, seed: number): BufferGeometry {
     const elbow = from.clone().lerp(end, 0.5);
     elbow.y += 0.12;
     elbow.x += (rand() - 0.5) * 0.2;
-    plant.branch([from, elbow, end], [radius * 0.55, radius * 0.43, radius * 0.32], 5);
+    plant.branch([from, elbow, end], [radius * 0.55, radius * 0.43, radius * 0.32], onPhone(5, 4));
     for (const clump of mine) {
       // I rametti stanno dentro la chioma: la loro ombra non si distingue.
       plant.shadow = false;
@@ -574,9 +577,11 @@ function tree(spec: TreeSpec, seed: number): BufferGeometry {
     5,
   );
 
+  // Sul telefono meno schede e più grandi: la chioma copre lo stesso.
+  const cards = onPhone(spec.cards, Math.round(spec.cards * 0.6));
   for (const clump of clumps) {
     const size = 0.42 + rand() * 0.16;
-    for (let i = 0; i < spec.cards; i++) {
+    for (let i = 0; i < cards; i++) {
       const out = randomDirection(rand);
       const at = clump.clone().addScaledVector(out, size * (0.35 + 0.75 * Math.sqrt(rand())));
       const facing = at.clone().sub(heart).normalize().multiplyScalar(0.6).add(out);
@@ -584,18 +589,25 @@ function tree(spec: TreeSpec, seed: number): BufferGeometry {
       const bright = 0.85 + rand() * 0.3;
       // Una scheda su tre basta a disegnare un'ombra screziata.
       plant.shadow = i % 3 === 0;
-      plant.card(at, facing, rand() * 6.3, spec.card * (0.8 + rand() * 0.4), spec.sprite, (p) => {
-        const q = vec((p.x - heart.x) / wide, (p.y - heart.y) / high, (p.z - heart.z) / wide);
-        // Dentro e sotto più scuro: l'ombra propria della chioma, senza calcolarla.
-        const depth = clamp((q.length() - 0.2) / 0.75);
-        const shade = bright * (0.42 + 0.58 * depth) * (0.8 + 0.25 * clamp(q.y * 0.6 + 0.5));
-        const normal = q
-          .normalize()
-          .addScaledVector(p.clone().sub(clump).normalize(), 0.55)
-          .addScaledVector(UP, 0.35)
-          .normalize();
-        return { normal, color: [spec.tint[0] * shade, spec.tint[1] * shade, spec.tint[2] * shade] };
-      });
+      plant.card(
+        at,
+        facing,
+        rand() * 6.3,
+        spec.card * onPhone(1, 1.28) * (0.8 + rand() * 0.4),
+        spec.sprite,
+        (p) => {
+          const q = vec((p.x - heart.x) / wide, (p.y - heart.y) / high, (p.z - heart.z) / wide);
+          // Dentro e sotto più scuro: l'ombra propria della chioma, senza calcolarla.
+          const depth = clamp((q.length() - 0.2) / 0.75);
+          const shade = bright * (0.42 + 0.58 * depth) * (0.8 + 0.25 * clamp(q.y * 0.6 + 0.5));
+          const normal = q
+            .normalize()
+            .addScaledVector(p.clone().sub(clump).normalize(), 0.55)
+            .addScaledVector(UP, 0.35)
+            .normalize();
+          return { normal, color: [spec.tint[0] * shade, spec.tint[1] * shade, spec.tint[2] * shade] };
+        },
+      );
     }
   }
   return plant.geometry();
@@ -607,13 +619,14 @@ function farTree(): BufferGeometry {
   const plant = new Plant();
   const heart = vec(0, 3, 0);
   plant.branch([vec(), vec(0.05, 1.5, 0), vec(0, 3, 0)], [0.24, 0.16, 0.06], 5);
-  for (let i = 0; i < 38; i++) {
-    const y = 1 - ((i + 0.5) / 38) * 1.8;
+  const cards = onPhone(38, 22);
+  for (let i = 0; i < cards; i++) {
+    const y = 1 - ((i + 0.5) / cards) * 1.8;
     const ring = Math.sqrt(1 - y * y);
     const out = vec(Math.sin(i * 2.4) * ring, y, Math.cos(i * 2.4) * ring);
     const at = heart.clone().addScaledVector(out, 1.6 * (0.55 + rand() * 0.4));
     const facing = out.clone().addScaledVector(randomDirection(rand), 0.7).normalize();
-    plant.card(at, facing, rand() * 6.3, 1.38 + rand() * 0.42, 'small', (p) => {
+    plant.card(at, facing, rand() * 6.3, onPhone(1, 1.3) * (1.38 + rand() * 0.42), 'small', (p) => {
       const normal = p.clone().sub(heart).normalize().addScaledVector(UP, 0.35).normalize();
       const shade = 0.7 + 0.35 * clamp((p.y - 1.5) / 3);
       return { normal, color: [shade, shade * 1.04, shade] };
@@ -648,11 +661,11 @@ function hedge(): BufferGeometry {
     const shade = 0.4 + 0.65 * clamp(p.y / 0.75);
     return { normal, color: [shade * 0.82, shade * 0.92, shade * 0.85] };
   };
-  for (let i = 0; i < 32; i++) {
+  for (let i = 0; i < onPhone(32, 20); i++) {
     const out = randomDirection(rand);
     out.y = Math.abs(out.y) * (i % 6 === 0 ? -0.4 : 1);
     // Le prime riempiono il cuore, così non si vede attraverso.
-    const reach = i < 9 ? 0.45 : 0.9 + rand() * 0.18;
+    const reach = i < onPhone(9, 6) ? 0.45 : 0.9 + rand() * 0.18;
     // Una ogni quattro resta bassa, fino a terra: il cespuglio poggia, non galleggia.
     const at = vec(
       round(out.x, 0.6) * 0.52 * reach,
@@ -662,7 +675,7 @@ function hedge(): BufferGeometry {
     const facing = out.clone().addScaledVector(randomDirection(rand), 0.9).normalize();
     // All'ombra ne basta una su quattro, col cuore del cespuglio.
     plant.shadow = i % 4 === 0;
-    plant.card(at, facing, rand() * 6.3, 0.4 + rand() * 0.2, 'dense', light);
+    plant.card(at, facing, rand() * 6.3, onPhone(1, 1.25) * (0.4 + rand() * 0.2), 'dense', light);
   }
   return plant.geometry();
 }
@@ -671,8 +684,9 @@ function hedge(): BufferGeometry {
 function grass(): BufferGeometry {
   const rand = random(552100);
   const plant = new Plant();
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * Math.PI * 2 + rand() * 0.5;
+  const blades = onPhone(9, 6);
+  for (let i = 0; i < blades; i++) {
+    const a = (i / blades) * Math.PI * 2 + rand() * 0.5;
     const out = vec(Math.sin(a), 0, Math.cos(a));
     const lean = i % 3 === 0 ? 0.12 : 0.32 + rand() * 0.15;
     const height = 0.75 + rand() * 0.35;
@@ -682,7 +696,7 @@ function grass(): BufferGeometry {
         .multiplyScalar(0.05 + lean * t * t)
         .setY(height * t),
     );
-    plant.strip(spine, vec(out.z, 0, -out.x).multiplyScalar(0.2), 'grass', (p) => {
+    plant.strip(spine, vec(out.z, 0, -out.x).multiplyScalar(onPhone(0.2, 0.26)), 'grass', (p) => {
       const shade = 0.65 + 0.65 * clamp(p.y / 0.9);
       return { normal: vec(p.x, 0.6, p.z).normalize(), color: [shade, shade, shade] };
     });
@@ -694,13 +708,13 @@ function grass(): BufferGeometry {
 function bloom(): BufferGeometry {
   const rand = random(777700);
   const plant = new Plant();
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < onPhone(5, 3); i++) {
     const r = i ? 0.1 + rand() * 0.12 : 0;
     const base = vec(Math.sin(i * 2.4) * r, 0, Math.cos(i * 2.4) * r);
     const height = 0.3 + rand() * 0.14;
     const turn = rand() * Math.PI;
     const top = base.clone().add(vec((rand() - 0.5) * 0.1, height, (rand() - 0.5) * 0.1));
-    const side = vec(Math.cos(turn), 0, Math.sin(turn)).multiplyScalar(height * 0.34);
+    const side = vec(Math.cos(turn), 0, Math.sin(turn)).multiplyScalar(height * onPhone(0.34, 0.45));
     plant.strip([base, top], side, i % 3 === 2 ? 'spike' : 'daisy', flatLight);
   }
   return plant.geometry();
@@ -724,24 +738,35 @@ function ironwork(world: Group): void {
   const parts: BufferGeometry[] = [];
   const flat = (geometry: BufferGeometry) => geometry.rotateX(-Math.PI / 2);
   for (const [x, z, s] of layout.trees) {
-    parts.push(paint(flat(new CircleGeometry(0.74 * s, 16)), '#3b2c20', 'bark').translate(x, 0.016, z));
+    parts.push(
+      paint(flat(new CircleGeometry(0.74 * s, onPhone(16, 12))), '#3b2c20', 'bark').translate(x, 0.016, z),
+    );
     for (const [inner, outer] of [
       [0.3, 0.35],
       [0.53, 0.57],
       [0.76, 0.86],
     ] as const)
       parts.push(
-        paint(flat(new RingGeometry(inner * s, outer * s, 16)), iron, 'concrete').translate(x, 0.032, z),
+        paint(flat(new RingGeometry(inner * s, outer * s, onPhone(16, 12))), iron, 'concrete').translate(
+          x,
+          0.032,
+          z,
+        ),
       );
-    for (let i = 0; i < 24; i++) {
-      const bar = flat(new PlaneGeometry(0.05 * s, 0.45 * s)).translate(0, 0, -0.56 * s);
-      parts.push(paint(bar.rotateY((i / 24) * Math.PI * 2), iron, 'concrete').translate(x, 0.031, z));
+    const bars = onPhone(24, 12);
+    for (let i = 0; i < bars; i++) {
+      const bar = flat(new PlaneGeometry(onPhone(0.05, 0.085) * s, 0.45 * s)).translate(0, 0, -0.56 * s);
+      parts.push(paint(bar.rotateY((i / bars) * Math.PI * 2), iron, 'concrete').translate(x, 0.031, z));
     }
   }
   for (const [x, z, w, d] of layout.planters) {
     const shape = roundedRect(w + 0.08, d + 0.08, 0.32);
-    shape.holes.push(new Path(roundedRect(w - 0.1, d - 0.1, 0.24).getPoints(4)));
-    const wall = new ExtrudeGeometry(shape, { depth: 0.62, bevelEnabled: false, curveSegments: 4 });
+    shape.holes.push(new Path(roundedRect(w - 0.1, d - 0.1, 0.24).getPoints(onPhone(4, 3))));
+    const wall = new ExtrudeGeometry(shape, {
+      depth: 0.62,
+      bevelEnabled: false,
+      curveSegments: onPhone(4, 3),
+    });
     parts.push(paint(flat(wall), rust, 'plaster').translate(x, 0.03, z));
     // Giunti fra una lamiera e l'altra, con la loro ombra.
     const plates = Math.round(w / 1.4);
@@ -906,7 +931,8 @@ export function buildVegetation(world: Group, beyond = Infinity): void {
     }
   });
 
-  instances(world, hedge(), material, hedges, 'cast');
+  // Sul telefono, se si alza la qualità, le siepi ricevono ombra ma non ne fanno.
+  instances(world, hedge(), material, hedges, onPhone('cast', 'receive'));
   instances(world, grass(), material, grasses, 'receive');
   instances(world, bloom(), foliageMaterial(sheet, true), blooms, 'receive');
 
@@ -933,7 +959,16 @@ export function buildVegetation(world: Group, beyond = Infinity): void {
   for (const [x, z, w, d] of layout.walls)
     for (let i = 0; i < d * 2; i++)
       drop(x - Math.sign(x) * (w / 2 + rand() * rand() * 0.9), z + (rand() - 0.5) * d);
-  instances(world, fallen(), material, litter, 'receive');
+  instances(
+    world,
+    fallen(),
+    material,
+    onPhone(
+      litter,
+      litter.filter((_, i) => i % 2 === 0),
+    ),
+    'receive',
+  );
 
   ironwork(world);
 }

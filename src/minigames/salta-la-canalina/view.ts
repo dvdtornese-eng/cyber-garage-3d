@@ -43,12 +43,14 @@ const EDGE = 4;
 
 /** Il carrello in carica sta a cavallo della canalina: si toglie da tutti e due i lati. */
 const CART: Spot = [6.1, 8.2, 1.15];
+/** Il copricavo a fasce gialle che dal carrello va al lampione: via con lui. */
+const CABLE: Spot = [5.8, 6.9, 1.2];
 /**
  * Ciò che sta fra l'obiettivo e la canalina: lampioni, panchine, fontana. Prima guardando da sud, poi da
  * nord; per ultima la pergola, che l'obiettivo attraversa girando attorno al capo ovest.
  */
 const IN_THE_WAY: readonly (readonly Spot[])[] = [
-  [[-5, 12, 0.9], [5, 12, 0.9], [6, 10, 1.6], [-9.3, 12.7, 0.6], [-9.3, 5.3, 0.6], CART],
+  [[-5, 12, 0.9], [5, 12, 0.9], [6, 10, 1.6], [-9.3, 12.7, 0.6], [-9.3, 5.3, 0.6], CART, CABLE],
   [
     [-5, 5, 0.9],
     [5, 5, 0.9],
@@ -60,6 +62,7 @@ const IN_THE_WAY: readonly (readonly Spot[])[] = [
     [10, 2, 4.6],
     [-9.3, 5.3, 0.6],
     CART,
+    CABLE,
   ],
   [[-14, 9, 6.6]],
 ];
@@ -74,6 +77,8 @@ export interface DrainView {
   /** Da 0 a 1: col movimento ridotto il cambio di lato passa da una dissolvenza. */
   readonly veil: number;
   draw(state: RunState, delta: number): void;
+  /** Per la prova guidata: il prossimo buco (`hole`), altrimenti BYTE. */
+  spot(state: RunState, hole: boolean): Vector3;
   dispose(): void;
 }
 
@@ -269,6 +274,7 @@ export function createDrainView(
     Z,
   );
 
+  const pointer = new Vector3();
   const byte = new Group();
   byte.position.set(alongDrain(0).x, 0.07, Z);
   byte.rotation.order = 'YXZ';
@@ -309,6 +315,11 @@ export function createDrainView(
     scene,
     camera,
     contact: 0.35,
+    spot(state, hole) {
+      const gap = hole ? run.gaps[state.next] : undefined;
+      if (!gap) return pointer.copy(byte.position).setY(byte.position.y + 0.6);
+      return pointer.set(alongDrain(gap.start + gap.width / 2).x, 0.1, Z);
+    },
     get veil() {
       return veil;
     },

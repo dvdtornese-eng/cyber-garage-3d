@@ -2,6 +2,7 @@
 
 import './radio.css';
 import { make } from '../shell/dom';
+import { keepInView } from '../../world/campus/stage';
 import type { ShellContext, ShellFactory } from '../shell/types';
 import { hidden, levels, signal, startRadio, station, tickRadio, turnDial, type RadioState } from './logic';
 import { createRadioView } from './view';
@@ -35,7 +36,9 @@ const create: ShellFactory = (context: ShellContext) => {
   const hud = make('div', 'rt-hud');
   hud.append(info, meter);
   host.append(hud);
-  context.hint(t('mg-radio.help'));
+  /** Col dito le istruzioni non parlano di tasti. */
+  const finger = matchMedia('(pointer: coarse)').matches;
+  context.hint(t(finger ? 'mg-radio.touch' : 'mg-radio.help'));
 
   let tunedBefore = false;
   let coveredBefore = false;
@@ -113,7 +116,13 @@ const create: ShellFactory = (context: ShellContext) => {
 
   return {
     view,
+    spot(gesture) {
+      if (gesture === 'drag') return view.at('knob');
+      if (gesture === 'watch') return view.at('scope');
+      return gesture === 'wait' ? bar : null;
+    },
     update(delta: number) {
+      keepInView(view.camera, context.canvas, host, view.subject, hud);
       if (state.outcome !== 'listening') return;
       const before = state.found;
       state = tickRadio(level, state, delta, calm);

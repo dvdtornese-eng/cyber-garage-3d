@@ -20,6 +20,7 @@ import {
 } from './furniture-kit';
 import { cup } from './furniture-seating';
 import { C } from './kit';
+import { onPhone } from './phone';
 
 /** Bici appoggiata al lampione di sinistra: ruote con i raggi, telaio a tubi, sella e manubrio. */
 function bicycle({ body, fine, shade }: Sinks): void {
@@ -32,12 +33,16 @@ function bicycle({ body, fine, shade }: Sinks): void {
   const R = 0.33;
   for (const z of [-0.53, 0.53]) {
     body.add(
-      lean(new TorusGeometry(R - 0.022, 0.024, 5, 24).rotateY(Math.PI / 2).translate(0, R, z)),
+      lean(
+        new TorusGeometry(R - 0.022, 0.024, onPhone(5, 4), onPhone(24, 16))
+          .rotateY(Math.PI / 2)
+          .translate(0, R, z),
+      ),
       RUBBER,
       'paint',
     );
     fine.add(
-      lean(new TorusGeometry(R - 0.052, 0.01, 3, 24).rotateY(Math.PI / 2).translate(0, R, z)),
+      lean(new TorusGeometry(R - 0.052, 0.01, 3, onPhone(24, 16)).rotateY(Math.PI / 2).translate(0, R, z)),
       ALU,
       'metal',
     );

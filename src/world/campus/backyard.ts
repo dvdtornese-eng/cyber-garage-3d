@@ -6,6 +6,7 @@ import { layout } from '../../content/areas/campus';
 import { droneParts } from './life';
 import { C, type Batch } from './kit';
 import { lightPlants } from './vegetation';
+import { onPhone } from './phone';
 
 const ASPHALT = '#4b4954';
 const LINE = '#d8d3c4';
@@ -51,7 +52,13 @@ function loading(solid: Batch, glow: Batch): void {
 export function bicycle(solid: Batch, x: number, z: number, color: string): void {
   // Di taglio rispetto alla rastrelliera: ruote lungo Z.
   for (const dz of [-0.52, 0.52])
-    solid.add(new TorusGeometry(0.31, 0.028, 4, 14).rotateY(Math.PI / 2), RUBBER, x, 0.34, z + dz);
+    solid.add(
+      new TorusGeometry(0.31, 0.028, onPhone(4, 3), onPhone(14, 10)).rotateY(Math.PI / 2),
+      RUBBER,
+      x,
+      0.34,
+      z + dz,
+    );
   const bar = (y: number, dz: number, length: number, tilt: number, c = color) =>
     solid.add(new CylinderGeometry(0.022, 0.022, length, 4).rotateX(tilt), c, x, y, z + dz);
   bar(0.62, 0.02, 0.7, Math.PI / 2);

@@ -5,6 +5,7 @@ export default {
   'mg-jets.place': 'La fontana del campus',
   'mg-jets.record': 'Getti di fila: {n}',
   'mg-jets.help': 'Clic o Spazio, quando la goccia è dentro l’anello.',
+  'mg-jets.touch': 'Tocca quando la goccia è dentro l’anello.',
   'mg-jets.count': 'Presi {hit} · ne servono {need}',
   'mg-jets.early': 'Un filo presto.',
   'mg-jets.late': 'Un filo tardi.',
