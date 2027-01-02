@@ -97,7 +97,13 @@ export function createLockScene(
   const frame = (w: number, h: number, y: number) => {
     for (const side of [-1, 1]) {
       kit.box([0.09, h + 0.18, 0.1], 0x8f959b, [side * (w / 2 + 0.045), y, FRONT + 0.02], 'brushed', 0.02);
-      kit.box([w + 0.18, 0.09, 0.1], 0x8f959b, [0, y + side * (h / 2 + 0.045), FRONT + 0.02], 'brushed', 0.02);
+      kit.box(
+        [w + 0.18, 0.09, 0.1],
+        0x8f959b,
+        [0, y + side * (h / 2 + 0.045), FRONT + 0.02],
+        'brushed',
+        0.02,
+      );
     }
   };
   frame(WINDOW.width, WINDOW.height, WINDOW.y);
