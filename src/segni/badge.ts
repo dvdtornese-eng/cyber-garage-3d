@@ -10,6 +10,7 @@ import {
   PlaneGeometry,
   SRGBColorSpace,
 } from 'three';
+import { isPhone } from '../rendering/device';
 import type { SignKind, SignState } from './logic';
 
 const KINDS: readonly SignKind[] = ['play', 'activity', 'discover', 'talk', 'go'];
@@ -174,11 +175,14 @@ function mark(pen: CanvasRenderingContext2D, look: Look): void {
 }
 
 function atlas(): CanvasTexture {
+  // Sul telefono la metà: le spille restano leggibili a pochi pixel e l'atlante pesa un quarto.
+  const scale = isPhone() ? 0.5 : 1;
   const canvas = document.createElement('canvas');
-  canvas.width = CELL.w * KINDS.length;
-  canvas.height = CELL.h * LOOKS.length;
+  canvas.width = CELL.w * KINDS.length * scale;
+  canvas.height = CELL.h * LOOKS.length * scale;
   const pen = canvas.getContext('2d');
   if (pen) {
+    pen.scale(scale, scale);
     pen.lineJoin = pen.lineCap = 'round';
     LOOKS.forEach((look, row) =>
       KINDS.forEach((kind, column) => {
