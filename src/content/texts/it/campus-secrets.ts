@@ -29,6 +29,11 @@ export default {
   'disc-notebook.clue': 'PIXEL ha dimenticato qualcosa vicino a una tazza, dove si arriva in piazza.',
   'disc-notebook.story':
     'Pagine piene di schizzi: un drone, una presa, tre nuvolette. In fondo: «Disegnare è il modo più veloce di spiegarsi». L’ultimo disegno è a metà: «L’altra metà la sto ancora pensando. Con calma. Da marzo.»',
+  'station.nives-pot': 'Un vaso lasciato qui',
+  'disc-pot.title': 'Il vaso in prestito',
+  'disc-pot.clue': 'Nives gira fra le piante vicino al globo. Un vaso, però, è rimasto indietro.',
+  'disc-pot.story':
+    'Un biglietto sul bordo: «Tienimelo solo un minuto. L’acqua fra le due tacche, mi raccomando. Nives».',
   'disc-drone.title': 'Il drone in ronda',
   'disc-drone.clue': 'C’è un segno per terra, vicino al globo. Aspetta chi vola, e fai quello che dice.',
   'disc-drone.story': 'Giù la testa: il drone passa e scatta. Nella foto la piazza c’è tutta, tu no.',

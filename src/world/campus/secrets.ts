@@ -4,6 +4,7 @@
 import {
   BoxGeometry,
   CatmullRomCurve3,
+  BufferGeometry,
   Color,
   CylinderGeometry,
   Group,
@@ -12,12 +13,12 @@ import {
   MeshBasicMaterial,
   TorusGeometry,
   Vector2,
-  type Vector3,
   TubeGeometry,
   Vector3,
 } from 'three';
 import { layout } from '../../content/areas/campus';
 import { C, type Batch } from './kit';
+import { createPlant, LEAVES, POT, potGeometry, sensorProngs, soilGeometry } from './pot';
 
 const ORANGE = '#f2811d';
 const NIGHT = '#15181d';
@@ -129,6 +130,45 @@ function brokenMap(solid: Batch, glow: Batch): void {
   solid.box(0.18, 0.02, 0.18, NIGHT, px, 0.02, pz, 0.8);
   glow.box(0.14, 0.004, 0.14, '#2f7d5a', px, 0.033, pz, 0.8);
   glow.box(0.14, 0.004, 0.028, '#d9cfb0', px, 0.036, pz, 0.8);
+}
+
+/** La stessa faccia vista da dietro: le foglie si guardano anche da sotto. */
+function back(geometry: BufferGeometry): BufferGeometry {
+  const copy = geometry.clone();
+  const index = copy.index!;
+  for (let i = 0; i < index.count; i += 3) {
+    const a = index.getX(i + 1);
+    index.setX(i + 1, index.getX(i + 2));
+    index.setX(i + 2, a);
+  }
+  const normal = copy.getAttribute('normal');
+  for (let i = 0; i < normal.count; i++) normal.setXYZ(i, -normal.getX(i), -normal.getY(i), -normal.getZ(i));
+  return copy;
+}
+
+/** Il vaso che Nives ha lasciato «un minuto» su un banchetto, col sensore e il biglietto. */
+function lentPot(solid: Batch, glow: Batch): void {
+  const [x, z] = layout.secrets.pot;
+  const top = layout.secrets.potTable;
+  solid.box(0.8, 0.05, 0.52, C.wood, x, top - 0.025, z);
+  for (const dx of [-0.34, 0.34])
+    for (const dz of [-0.2, 0.2])
+      solid.box(0.05, top - 0.05, 0.05, C.woodDark, x + dx, (top - 0.05) / 2, z + dz);
+  solid.add(potGeometry(16), '#b4603a', x, top, z);
+  solid.add(soilGeometry(), C.soil, x, top, z);
+  // Appassita quel tanto che basta per farsi guardare.
+  LEAVES.forEach((spec, i) => {
+    const { geometry, shape } = createPlant([spec]);
+    shape(0.25);
+    const color = spec.flower ? '#f1efe4' : i % 2 ? '#3f7d38' : '#4f9140';
+    solid.add(back(geometry), color, x, top, z);
+    solid.add(geometry, color, x, top, z);
+  });
+  for (const prong of sensorProngs(0.09, 0.1)) solid.add(prong, METAL, x, top, z);
+  solid.box(0.045, 0.06, 0.008, '#1f6b4a', x + 0.09, top + POT.soil + 0.085, z + 0.1);
+  glow.box(0.014, 0.014, 0.01, ORANGE, x + 0.09, top + POT.soil + 0.1, z + 0.106);
+  // Il biglietto appeso al bordo.
+  solid.box(0.09, 0.06, 0.004, '#f1e6c4', x - 0.07, top + POT.height - 0.06, z + 0.208, -0.3);
 }
 
 /** Indizi delle scoperte: segnalibro sul quaderno, frecce attorno al globo, fotocamera sotto il drone. */
@@ -292,5 +332,6 @@ export function buildSecrets(
   brokenMap(solid, glow);
   clues(solid, glow);
   seedBasket(solid);
+  lentPot(solid, glow);
   return signals(world, viewer);
 }
