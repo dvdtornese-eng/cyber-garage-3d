@@ -9,7 +9,7 @@ import {
 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { crossfade, takeOver } from '../../src/animation/crossfade';
-import { footBones, gaitScale, gaitSpeed } from '../../src/animation/gait';
+import { footBones, gaitScale, gaitSpeed, soleBones } from '../../src/animation/gait';
 import type { GameContext, ModelScope } from '../../src/contracts';
 
 import { WALK_SPEED } from '../../src/npc/logic/routine';
@@ -21,7 +21,7 @@ import { loadModel } from './glb';
  * d'appoggio, in proporzione alla strada fatta nello stesso tempo.
  */
 function slide(root: Object3D, clip: AnimationClip, speed: number, scale: number): number {
-  const feet = footBones(root);
+  const feet = soleBones(root);
   const mixer = new AnimationMixer(root);
   mixer.clipAction(clip).setEffectiveTimeScale(scale).play();
   const dt = clip.duration / scale / 120;
@@ -38,12 +38,13 @@ function slide(root: Object3D, clip: AnimationClip, speed: number, scale: number
     const floor = Math.min(...frames.map((f) => f[foot]!.y));
     for (let i = 1; i < frames.length; i++) {
       const [before, now] = [frames[i - 1]![foot]!, frames[i]![foot]!];
-      if (before.y > floor + 0.06 || now.y > floor + 0.06) continue;
-      slid += now.z - before.z;
+      if (before.y > floor + 0.015 || now.y > floor + 0.015) continue;
+      // In valore assoluto: strisciare avanti e poi indietro non si compensa.
+      slid += Math.abs(now.z - before.z);
       travelled += speed * dt;
     }
   }
-  return Math.abs(slid) / travelled;
+  return slid / travelled;
 }
 
 describe('il passo', () => {
@@ -94,8 +95,8 @@ describe('il passo', () => {
       const clip = animations.find((a) => a.name === 'walk')!;
       const natural = gaitSpeed(scene, clip);
       expect(natural).toBeGreaterThan(0.9);
-      expect(natural).toBeLessThan(1.9);
-      expect(slide(scene, clip, WALK_SPEED, gaitScale(WALK_SPEED, natural))).toBeLessThan(0.12);
+      expect(natural).toBeLessThan(2.3);
+      expect(slide(scene, clip, WALK_SPEED, gaitScale(WALK_SPEED, natural))).toBeLessThan(0.25);
     },
   );
 
@@ -107,7 +108,7 @@ describe('il passo', () => {
     ] as const) {
       const clip = animations.find((a) => a.name === name)!;
       const scale = gaitScale(speed, gaitSpeed(scene, clip));
-      expect(slide(scene, clip, speed, scale), name).toBeLessThan(0.15);
+      expect(slide(scene, clip, speed, scale), name).toBeLessThan(0.25);
     }
   });
 

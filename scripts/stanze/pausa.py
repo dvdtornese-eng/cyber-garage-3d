@@ -515,6 +515,9 @@ def su_muro(lato, superficie, tinta, u, y, larga, alta, spessa, d=0.0, smusso=0.
     box(superficie, tinta, x, z, h, sx, sz, alta, smusso)
 
 
+vetri = []
+
+
 def guscio():
     k.lastra([(-X, 0, Z), (X, 0, Z), (X, 0, -Z), (-X, 0, -Z)], "#a08266", "wood", peso=1.4)
     k.lastra([(-X, ALTO, -Z), (X, ALTO, -Z), (X, ALTO, Z), (-X, ALTO, Z)], "#565760", "plaster", peso=0.3)
@@ -541,15 +544,22 @@ def guscio():
                 if sopra > 1.25:  # filetto di luce sopra i mattoni
                     su_muro(lato, "paint", ACCIAIO_SCURO, (a + b) / 2, 1.27, b - a, 0.06, 0.035)
                     su_muro(lato, "glow", "ciano", (a + b) / 2, 1.308, b - a - 0.02, 0.018, 0.02, 0.028, 0)
-    # Telai delle finestre, con davanzale in legno.
+    # Telai delle finestre, con il vano, il davanzale in legno e il vetro a parte.
     for lato, aperture in (("sud", vani["sud"]), ("est", vani["est"])):
+        t = LATI[lato]
+
+        def pezzo(u, y, d, misure, tinta, tipo="metal", lato=lato, t=t, **come):
+            larga, alta, spessa = misure
+            if min(misure) < 0.03:
+                come["r"] = 0
+            k.scatola(t(u, y, d), (larga, alta, spessa) if lato in ("nord", "sud") else (spessa, alta, larga), _tinta(tinta), tipo, **come)
+
         for a, b, sotto, sopra in aperture:
-            for u in (a, b):
-                su_muro(lato, "metal", ACCIAIO_SCURO, u, (sotto + sopra) / 2, 0.08, sopra - sotto + 0.08, 0.09)
-            for u in (a + (b - a) / 3, a + (b - a) * 2 / 3):
-                su_muro(lato, "metal", ACCIAIO_SCURO, u, (sotto + sopra) / 2, 0.04, sopra - sotto, 0.05)
-            su_muro(lato, "metal", ACCIAIO_SCURO, (a + b) / 2, sopra, b - a, 0.08, 0.09)
-            su_muro(lato, "wood", "legno_chiaro", (a + b) / 2, sotto - 0.02, b - a + 0.16, 0.05, 0.2)
+            u, w = (a + b) / 2, b - a
+            sguancio(k, t, u, w, sotto, sopra, MURO)
+            serramento(pezzo, u, w, sotto, sopra, 4, ACCIAIO_SCURO, (T["legno_chiaro"], "wood"))
+            a, b, giu, su = a + 0.04, b - 0.04, sotto + 0.08, sopra - 0.06
+            vetri.append([t(a, giu, -0.255), t(b, giu, -0.255), t(b, su, -0.255), t(a, su, -0.255)])
     # Stipiti, architrave e soglia del varco.
     for z in (PORTA_Z - PORTA / 2 - 0.03, PORTA_Z + PORTA / 2 + 0.03):
         box("metal", ACCIAIO_SCURO, -X - 0.1, z, PORTA_ALTA / 2, 0.4, 0.14, PORTA_ALTA, 0.01)
@@ -801,7 +811,7 @@ for ob, tieni in ((grande, ("Color", "_SURFACE")), (minuti, ("Color", "_SURFACE"
 for n in [n for n in grande.data.materials[0].node_tree.nodes if n.type == "TEX_IMAGE"]:
     grande.data.materials[0].node_tree.nodes.remove(n)
 grande.data.uv_layers.active = grande.data.uv_layers["UVMap"]
-attiva(grande, minuti, accese)
+attiva(grande, minuti, accese, lastre_di_vetro("vetro", vetri))
 esporta(USCITA / "stanza.glb")
 (USCITA / "luce.json").write_text(json.dumps({"scala": round(massimo * math.pi * ESPOSIZIONE, 3)}))
 print("## fatto")
