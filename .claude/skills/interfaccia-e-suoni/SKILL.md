@@ -20,6 +20,15 @@ description: Regole per etichette, fumetti, dialoghi, pannelli, musica ed effett
 - Frasi brevi, tono gentile, niente gergo. Un errore si spiega: «Questa configurazione non funziona ancora: osserva cosa succede.»
 - Mai «missioni», mai marchi.
 
+- Giochi e attività si spiegano tutti allo stesso modo: obiettivo, al massimo tre passi, tasti. Le misure sono nella skill `nuovo-contenuto`.
+
+## Dialoghi
+
+- Battute di una o due frasi corte, una alla volta. Chi parla si sente e si vede: voce accendibile e spegnibile, bocca o gesto, nome.
+- Da tre a cinque risposte, grandi, con un verbo davanti: «Chiedi», «Aiuta», «Gioca», «Saluta». Si scelgono con il mouse, con i numeri o con le frecce.
+- C'è sempre «Dove vado adesso?» e sempre un'uscita. Nessuna risposta è sbagliata.
+- Anche quando due persone parlano fra loro, le battute si sentono e si leggono sopra di loro.
+
 ## Suoni
 
 - Solo creazioni originali o CC0. Autore e licenza nel campo `credit`.

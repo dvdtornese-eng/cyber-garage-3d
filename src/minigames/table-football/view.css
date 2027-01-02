@@ -1,0 +1,31 @@
+/* Il tavolo è nella scena: sopra resta solo il punteggio, in basso, con il colore di ogni squadra. */
+.mg-surface:has(.tf-score) {
+  justify-content: flex-end;
+}
+.tf-score {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.35rem 0.9rem;
+  border-radius: 8px;
+  background: rgb(12 16 6 / 0.9);
+  color: #f2efe6;
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+.tf-score b {
+  color: #b8ff3a;
+  font-family: var(--font-mono);
+}
+.tf-score i {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  background: #22b4b8;
+}
+.tf-score .tf-theirs {
+  margin-left: 0.9rem;
+  background: #c2412d;
+}

@@ -10,6 +10,8 @@ import { CUP, MOUTH, createScene, laneX, rowY } from './view';
 /** Secondi per scendere di una riga, e pausa prima del risultato. */
 const STEP = 0.3;
 const BREATH = 0.9;
+/** Nei primi livelli i puntini mostrano in anticipo la strada della moneta. */
+const SHOWN_LEVELS = 3;
 const ORDINALS = ['prima', 'seconda', 'terza', 'quarta', 'quinta', 'sesta'];
 
 const leansOf = (game: Game) => game.grid.map((row) => [...row] as number[]);
@@ -25,6 +27,7 @@ const create: ShellFactory = (context) => {
   let fall: (Drop & { time: number; row: number }) | null = null;
   let breath = 0;
   let over = false;
+  const shown = context.calm || context.level < SHOWN_LEVELS;
 
   const busy = () => over || fall !== null || breath > 0;
   const say = (name: string, values: Record<string, string | number> = {}) =>
@@ -138,8 +141,8 @@ const create: ShellFactory = (context) => {
   }
 
   let last: Drop | null = null;
-  say('start');
-  scene.sync(game, leans, slot, context.calm, 0);
+  say(shown ? 'start' : 'start-blind');
+  scene.sync(game, leans, slot, shown, 0);
 
   return {
     view: scene.view,
@@ -169,7 +172,7 @@ const create: ShellFactory = (context) => {
         breath -= delta;
         if (breath <= 0) finish(last!);
       }
-      scene.sync(game, leans, fall || breath > 0 ? -1 : slot, context.calm, delta);
+      scene.sync(game, leans, fall || breath > 0 ? -1 : slot, shown, delta);
     },
     dispose() {
       listeners.abort();
