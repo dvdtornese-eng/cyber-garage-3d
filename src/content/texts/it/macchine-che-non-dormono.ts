@@ -1,0 +1,208 @@
+export default {
+  'course.macchine-che-non-dormono.promise':
+    'che cosa fa un server, come si tiene al fresco e come si salvano i suoi dati',
+  'course.macchine-che-non-dormono.title': 'Macchine che non dormono',
+  'macchine-che-non-dormono.server-backup.bin.casa': 'Copia qui',
+  'macchine-che-non-dormono.server-backup.bin.fuori': 'Copia altrove',
+  'macchine-che-non-dormono.server-backup.bin.no': 'Non è copia',
+  'macchine-che-non-dormono.server-backup.casa.done': 'Due copie vicine: bene, ma non basta.',
+  'macchine-che-non-dormono.server-backup.casa.hint': 'Un oggetto a parte, nella stessa stanza.',
+  'macchine-che-non-dormono.server-backup.casa.task': 'Trova le copie che stanno qui, ma separate.',
+  'macchine-che-non-dormono.server-backup.casa.why':
+    'Una seconda copia su un altro supporto salva dai guasti del disco.',
+  'macchine-che-non-dormono.server-backup.did': 'distinto le copie vere da quelle finte.',
+  'macchine-che-non-dormono.server-backup.fuori.done': 'Ora una copia è al sicuro da ciò che succede qui.',
+  'macchine-che-non-dormono.server-backup.fuori.hint': 'Dove non arriverebbe un allagamento del Garage?',
+  'macchine-che-non-dormono.server-backup.fuori.task': 'Trova le copie che stanno lontano.',
+  'macchine-che-non-dormono.server-backup.fuori.why': 'Almeno una copia va tenuta altrove.',
+  'macchine-che-non-dormono.server-backup.how.goal': 'Scopri quali copie salvano le foto.',
+  'macchine-che-non-dormono.server-backup.how.step.1': 'Scegli un biglietto.',
+  'macchine-che-non-dormono.server-backup.how.step.2': 'Scegli il suo cassetto.',
+  'macchine-che-non-dormono.server-backup.item.amica.name': 'Disco da un’amica',
+  'macchine-che-non-dormono.server-backup.item.amica.why':
+    'Sta in un’altra casa: se qui succede qualcosa, resta salva.',
+  'macchine-che-non-dormono.server-backup.item.cartella.name': 'Stesso disco',
+  'macchine-che-non-dormono.server-backup.item.cartella.why':
+    'Una cartella doppia sullo stesso disco si perde insieme al disco.',
+  'macchine-che-non-dormono.server-backup.item.chiavetta.name': 'Chiavetta qui',
+  'macchine-che-non-dormono.server-backup.item.chiavetta.why':
+    'È una copia, però sta qui: un guasto della stanza la prende insieme all’originale.',
+  'macchine-che-non-dormono.server-backup.item.disco.name': 'Disco a fianco',
+  'macchine-che-non-dormono.server-backup.item.disco.why':
+    'È una copia separata, ma sta nella stessa stanza del computer.',
+  'macchine-che-non-dormono.server-backup.item.rete.name': 'Backup in rete',
+  'macchine-che-non-dormono.server-backup.item.rete.why':
+    'Un servizio di backup conserva la copia lontano da qui.',
+  'macchine-che-non-dormono.server-backup.item.specchio.name': 'Dischi a specchio',
+  'macchine-che-non-dormono.server-backup.item.specchio.why':
+    'Lo specchio tiene acceso il server se un disco si rompe, ma copia subito anche cancellazioni ed errori.',
+  'macchine-che-non-dormono.server-backup.learned.1':
+    'la regola 3-2-1: tre copie, due supporti, una altrove.',
+  'macchine-che-non-dormono.server-backup.learned.2':
+    'che due dischi a specchio non sono una copia di riserva.',
+  'macchine-che-non-dormono.server-backup.learned.3':
+    'che una copia va provata: conta solo se si riesce a riaverla.',
+  'macchine-che-non-dormono.server-backup.module.title': 'Tre copie, due posti',
+  'macchine-che-non-dormono.server-backup.no.done': 'Le foto hanno tre copie vere.',
+  'macchine-che-non-dormono.server-backup.no.hint': 'Chiediti: se cancello per sbaglio, mi resta?',
+  'macchine-che-non-dormono.server-backup.no.task': 'Metti da parte ciò che sembra una copia e non lo è.',
+  'macchine-che-non-dormono.server-backup.no.why': 'Tre copie in tutto, due supporti diversi, una altrove.',
+  'macchine-che-non-dormono.server-backup.objective': 'Avere tre copie, su due supporti, una altrove.',
+  'macchine-che-non-dormono.server-backup.summary': 'Quali copie salvano davvero le foto del Garage?',
+  'macchine-che-non-dormono.server-backup.title': 'Tre copie, due posti',
+  'macchine-che-non-dormono.server-cooling.choice.coperta.name': 'Copro le prese d’aria',
+  'macchine-che-non-dormono.server-cooling.choice.coperta.result':
+    'Senza aria le macchine scaldano di più. Le prese restano libere.',
+  'macchine-che-non-dormono.server-cooling.choice.pannello.name': 'Chiudo il buco con un pannello',
+  'macchine-che-non-dormono.server-cooling.choice.pannello.result':
+    'L’aria calda resta dietro e davanti torna fresca.',
+  'macchine-che-non-dormono.server-cooling.choice.porta.name': 'Apro la porta al caldo di fuori',
+  'macchine-che-non-dormono.server-cooling.choice.porta.result':
+    'Entra aria calda e l’armadio scalda ancora: l’aria calda di dietro continua a rientrare.',
+  'macchine-che-non-dormono.server-cooling.choice.ventola.name':
+    'Giro un ventilatore dietro verso il davanti',
+  'macchine-che-non-dormono.server-cooling.choice.ventola.result':
+    'Spinge il calore proprio dove le macchine respirano. Meglio tenere separati caldo e freddo.',
+  'macchine-che-non-dormono.server-cooling.davanti.done': 'Davanti fa troppo caldo.',
+  'macchine-che-non-dormono.server-cooling.davanti.hint': 'È la parte da cui le macchine respirano.',
+  'macchine-che-non-dormono.server-cooling.davanti.task': 'Misura l’aria davanti all’armadio.',
+  'macchine-che-non-dormono.server-cooling.davanti.why':
+    'I server prendono l’aria davanti: lì deve essere fresca.',
+  'macchine-che-non-dormono.server-cooling.decidi.done': 'La temperatura scende. La Nonna ringrazia.',
+  'macchine-che-non-dormono.server-cooling.decidi.hint': 'Da dove torna il calore?',
+  'macchine-che-non-dormono.server-cooling.decidi.task': 'Rimetti a posto il percorso dell’aria.',
+  'macchine-che-non-dormono.server-cooling.decidi.why':
+    'Fredda davanti, calda dietro, e in mezzo niente buchi.',
+  'macchine-che-non-dormono.server-cooling.did': 'riportato aria fresca davanti alle macchine.',
+  'macchine-che-non-dormono.server-cooling.dietro.done': 'Dietro esce il calore.',
+  'macchine-che-non-dormono.server-cooling.dietro.hint': 'Da lì escono le ventole.',
+  'macchine-che-non-dormono.server-cooling.dietro.task': 'Misura l’aria dietro l’armadio.',
+  'macchine-che-non-dormono.server-cooling.dietro.why':
+    'Dietro è normale che sia caldo: è il calore che esce.',
+  'macchine-che-non-dormono.server-cooling.how.goal': 'Rinfresca l’armadio.',
+  'macchine-che-non-dormono.server-cooling.how.step.1': 'Leggi le tre voci.',
+  'macchine-che-non-dormono.server-cooling.how.step.2': 'Scegli il rimedio.',
+  'macchine-che-non-dormono.server-cooling.learned.1':
+    'che i server prendono aria fresca davanti e la buttano calda dietro.',
+  'macchine-che-non-dormono.server-cooling.learned.2': 'che i corridoi caldi e freddi si tengono separati.',
+  'macchine-che-non-dormono.server-cooling.learned.3':
+    'che un pannello su uno spazio vuoto aiuta a raffreddare.',
+  'macchine-che-non-dormono.server-cooling.module.title': 'Caldo e freddo',
+  'macchine-che-non-dormono.server-cooling.objective': 'Far tornare l’aria fredda davanti alle macchine.',
+  'macchine-che-non-dormono.server-cooling.reading.davanti.name': 'Aria davanti',
+  'macchine-che-non-dormono.server-cooling.reading.davanti.value': 'Davanti: 34 gradi, troppo caldo.',
+  'macchine-che-non-dormono.server-cooling.reading.dietro.name': 'Aria dietro',
+  'macchine-che-non-dormono.server-cooling.reading.dietro.value': 'Dietro: 40 gradi, esce calda.',
+  'macchine-che-non-dormono.server-cooling.reading.vuoto.name': 'Sportello vuoto',
+  'macchine-che-non-dormono.server-cooling.reading.vuoto.value': 'Un buco: l’aria calda torna avanti.',
+  'macchine-che-non-dormono.server-cooling.summary': 'Un armadio scotta: trova perché.',
+  'macchine-che-non-dormono.server-cooling.title': 'Caldo e freddo',
+  'macchine-che-non-dormono.server-cooling.vuoto.done': 'Trovato il passaggio.',
+  'macchine-che-non-dormono.server-cooling.vuoto.hint': 'Manca un pannello.',
+  'macchine-che-non-dormono.server-cooling.vuoto.task': 'Guarda lo spazio vuoto a metà armadio.',
+  'macchine-che-non-dormono.server-cooling.vuoto.why':
+    'L’aria calda che gira indietro rientra nelle macchine.',
+  'macchine-che-non-dormono.server-night.choice.riavvia.name': 'Riavvio finché riparte',
+  'macchine-che-non-dormono.server-night.choice.riavvia.result':
+    'Ogni riavvio affatica un disco già malato e le pagine restano ferme. Meglio cambiarlo.',
+  'macchine-che-non-dormono.server-night.choice.ripristina.name': 'Disco nuovo e copia di ieri',
+  'macchine-che-non-dormono.server-night.choice.ripristina.result':
+    'Le pagine tornano. Manca solo ciò che è cambiato dopo ieri sera.',
+  'macchine-che-non-dormono.server-night.choice.sovrascrivi.name': 'Scrivo la copia sul disco rotto',
+  'macchine-che-non-dormono.server-night.choice.sovrascrivi.result':
+    'Il disco non regge la scrittura e la copia resta a metà. Serve un disco sano.',
+  'macchine-che-non-dormono.server-night.choice.unica.name': 'Cancello la copia per fare spazio',
+  'macchine-che-non-dormono.server-night.choice.unica.result':
+    'Resteresti senza strada di ritorno. La copia si tiene finché tutto funziona.',
+  'macchine-che-non-dormono.server-night.copia.done': 'La copia c’è ed è buona.',
+  'macchine-che-non-dormono.server-night.copia.hint': 'È quella tenuta su un altro disco.',
+  'macchine-che-non-dormono.server-night.copia.task': 'Cerca l’ultima copia.',
+  'macchine-che-non-dormono.server-night.copia.why': 'Una copia provata è la strada per tornare come prima.',
+  'macchine-che-non-dormono.server-night.decidi.done': 'Il Garage è di nuovo in rete. Irene può bersi il tè.',
+  'macchine-che-non-dormono.server-night.decidi.hint': 'Quale pezzo è rotto, e che cosa hai di buono?',
+  'macchine-che-non-dormono.server-night.decidi.task': 'Rimetti in piedi il sito.',
+  'macchine-che-non-dormono.server-night.decidi.why':
+    'Si cambia il pezzo rotto e si riparte dalla copia provata.',
+  'macchine-che-non-dormono.server-night.did': 'rimesso in piedi il sito dopo un guasto.',
+  'macchine-che-non-dormono.server-night.disco.done': 'Il guasto è il disco.',
+  'macchine-che-non-dormono.server-night.disco.hint': 'Leggi il messaggio del disco.',
+  'macchine-che-non-dormono.server-night.disco.task': 'Controlla il disco delle pagine.',
+  'macchine-che-non-dormono.server-night.disco.why': 'Un disco che dà errori va sostituito, non forzato.',
+  'macchine-che-non-dormono.server-night.how.goal': 'Rimetti in piedi il sito.',
+  'macchine-che-non-dormono.server-night.how.step.1': 'Leggi le tre voci.',
+  'macchine-che-non-dormono.server-night.how.step.2': 'Scegli che cosa fare.',
+  'macchine-che-non-dormono.server-night.learned.1': 'a cercare il guasto prima di toccare.',
+  'macchine-che-non-dormono.server-night.learned.2': 'a ripartire da una copia provata su un disco sano.',
+  'macchine-che-non-dormono.server-night.learned.3': 'che più spesso fai le copie, meno perdi.',
+  'macchine-che-non-dormono.server-night.module.title': 'La notte del guasto',
+  'macchine-che-non-dormono.server-night.objective': 'Riavere le pagine senza perdere niente.',
+  'macchine-che-non-dormono.server-night.reading.copia.name': 'Copia',
+  'macchine-che-non-dormono.server-night.reading.copia.value': 'Copia di ieri sera: provata, buona.',
+  'macchine-che-non-dormono.server-night.reading.disco.name': 'Disco',
+  'macchine-che-non-dormono.server-night.reading.disco.value': 'Disco: errori, non si legge.',
+  'macchine-che-non-dormono.server-night.reading.stato.name': 'Server',
+  'macchine-che-non-dormono.server-night.reading.stato.value': 'Server acceso, le pagine non partono.',
+  'macchine-che-non-dormono.server-night.stato.done': 'Il server è acceso.',
+  'macchine-che-non-dormono.server-night.stato.hint': 'La lucina dice se è acceso.',
+  'macchine-che-non-dormono.server-night.stato.task': 'Guarda lo stato del server.',
+  'macchine-che-non-dormono.server-night.stato.why': 'Prima si guarda che cosa funziona ancora.',
+  'macchine-che-non-dormono.server-night.summary': 'Il sito del Garage non risponde. Rimettilo in piedi.',
+  'macchine-che-non-dormono.server-night.title': 'La notte del guasto',
+  'macchine-che-non-dormono.server-requests.accendi.done': 'È acceso. Ora aspetta.',
+  'macchine-che-non-dormono.server-requests.accendi.hint': 'C’è un solo pulsante sul frontale.',
+  'macchine-che-non-dormono.server-requests.accendi.task': 'Accendi il server.',
+  'macchine-che-non-dormono.server-requests.accendi.why':
+    'Un server è un computer che resta acceso e aspetta richieste.',
+  'macchine-che-non-dormono.server-requests.bench.power.off': 'Server: spento',
+  'macchine-che-non-dormono.server-requests.bench.power.on': 'Server: acceso',
+  'macchine-che-non-dormono.server-requests.bench.scena': 'Banco del server',
+  'macchine-che-non-dormono.server-requests.bench.server.no-service':
+    'Il server ha sentito, ma nessuno dei servizi accesi sa dare questo.',
+  'macchine-che-non-dormono.server-requests.bench.server.off': 'Il server è spento: accendilo prima.',
+  'macchine-che-non-dormono.server-requests.bench.server.served': 'Richiesta, poi risposta.',
+  'macchine-che-non-dormono.server-requests.bench.server.silent':
+    'La richiesta parte e non torna niente: il server è spento.',
+  'macchine-che-non-dormono.server-requests.bench.service.pages': 'Servizio pagine',
+  'macchine-che-non-dormono.server-requests.bench.service.time': 'Servizio ora',
+  'macchine-che-non-dormono.server-requests.bench.tasti':
+    'Premi i tasti sotto il banco. Si fa anche con Tab e Invio.',
+  'macchine-che-non-dormono.server-requests.did': 'fatto rispondere un server a chi chiedeva.',
+  'macchine-che-non-dormono.server-requests.how.goal': 'Fai rispondere il server a tutti.',
+  'macchine-che-non-dormono.server-requests.how.step.1': 'Accendi il server.',
+  'macchine-che-non-dormono.server-requests.how.step.2': 'Avvia i servizi.',
+  'macchine-che-non-dormono.server-requests.how.step.3': 'Tocca chi chiede.',
+  'macchine-che-non-dormono.server-requests.learned.1':
+    'che un server è un computer che aspetta richieste e risponde.',
+  'macchine-che-non-dormono.server-requests.learned.2': 'che chi chiede si chiama client.',
+  'macchine-che-non-dormono.server-requests.learned.3':
+    'che servono la macchina accesa e il servizio giusto avviato.',
+  'macchine-che-non-dormono.server-requests.module.title': 'Che cosa fa un server',
+  'macchine-che-non-dormono.server-requests.objective': 'Far arrivare a ogni apparecchio ciò che chiede.',
+  'macchine-che-non-dormono.server-requests.ora.done': 'L’orologio ha la sua risposta.',
+  'macchine-che-non-dormono.server-requests.ora.hint':
+    'Prova a chiedere: se non risponde, guarda gli interruttori.',
+  'macchine-che-non-dormono.server-requests.ora.task': 'Fai avere l’ora esatta all’orologio.',
+  'macchine-che-non-dormono.server-requests.ora.why': 'Ogni richiesta ha il suo servizio: pagine, file, ora.',
+  'macchine-che-non-dormono.server-requests.pagine.done': 'Il servizio delle pagine è pronto.',
+  'macchine-che-non-dormono.server-requests.pagine.hint': 'Guarda gli interruttori sullo schermo del server.',
+  'macchine-che-non-dormono.server-requests.pagine.task': 'Avvia il servizio delle pagine.',
+  'macchine-che-non-dormono.server-requests.pagine.why':
+    'Acceso non basta: serve il programma che sa rispondere.',
+  'macchine-che-non-dormono.server-requests.rispondi.done': 'Due apparecchi, la stessa pagina.',
+  'macchine-che-non-dormono.server-requests.rispondi.hint': 'Tocca il computer, poi il telefono.',
+  'macchine-che-non-dormono.server-requests.rispondi.task': 'Fai partire le due richieste della pagina.',
+  'macchine-che-non-dormono.server-requests.rispondi.why':
+    'Chi chiede si chiama client. Un server solo ne serve tanti.',
+  'macchine-che-non-dormono.server-requests.spento.done': 'Nessuna risposta. Ora sai perché resta acceso.',
+  'macchine-che-non-dormono.server-requests.spento.hint': 'Prima il pulsante, poi il telefono.',
+  'macchine-che-non-dormono.server-requests.spento.task':
+    'Spegni il server e fai chiedere di nuovo la pagina.',
+  'macchine-che-non-dormono.server-requests.spento.why':
+    'Se il server è spento nessuno risponde: per questo non dorme.',
+  'macchine-che-non-dormono.server-requests.summary': 'Accendi un piccolo server e rispondi a chi chiede.',
+  'macchine-che-non-dormono.server-requests.title': 'Che cosa fa un server',
+  'server-backup.lamp.modulo-1': 'Copie',
+  'server-cooling.lamp.modulo-1': 'Fresco',
+  'server-night.lamp.modulo-1': 'Guasto',
+  'server-requests.lamp.modulo-1': 'Server',
+};

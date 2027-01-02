@@ -183,9 +183,15 @@ export function validateContent(content: GameContent): string[] {
     for (const flow of object.flows ?? []) flow.partIds.forEach((id) => needRef(where, parents, 'parte', id));
   }
 
-  const stations = new Set(
-    [...content.areas.values()].flatMap((area) => area.interactables.map((item) => item.id)),
-  );
+  // Le postazioni di tutte le stanze, anche di quelle non ancora pronte: i loro dati ci sono già.
+  const rooms = import.meta.glob<{ interactables: readonly { id: string }[] }>('./rooms/*.ts', {
+    eager: true,
+    import: 'default',
+  });
+  const stations = new Set([
+    ...[...content.areas.values()].flatMap((area) => area.interactables.map((item) => item.id)),
+    ...Object.values(rooms).flatMap((room) => room.interactables.map((item) => item.id)),
+  ]);
   const offered = new Set<string>();
   for (const dialogue of content.dialogues.values())
     for (const effect of dialogue.nodes.flatMap((node) => node.effects ?? [])) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { perform, startSession } from '../../src/activities/logic/session';
-import { standingBy } from '../../src/app/places';
+import { spotOf, standingBy } from '../../src/app/places';
 // Le prove degli sblocchi usano le regole vere, anche con lo sblocco acceso.
 import { lockedContent as content } from '../../src/content';
 import { validateContent } from '../../src/content/validate';
@@ -209,7 +209,10 @@ describe('situazioni di partenza', () => {
 });
 
 describe('«Portami lì»', () => {
-  const activities = [...content.activities.keys()];
+  // Solo le attività con la postazione in una stanza pronta: le altre stanze non esistono nel gioco finché il modello non è pronto (`ready-rooms.ts`).
+  const activities = [...content.activities.keys()].filter(
+    (activityId) => spotOf({ kind: 'activity', activityId }, content) !== null,
+  );
   it.each(activities)('a stanze aperte si arriva davanti a %s', (activityId) => {
     const place = standingBy({ kind: 'activity', activityId }, content, () => true);
     expect(place, 'dentro una stanza aperta').not.toBeNull();
