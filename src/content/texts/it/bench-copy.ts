@@ -1,0 +1,26 @@
+// Il banco «Copia»: i tasti, le scritte sulla scena e ciò che la guida dice a ogni passo.
+// I messaggi di ritorno («copy.why.*») stanno in favour-benches.ts, insieme a quelli del banco della serratura.
+export default {
+  'bench.copy.scene': 'Banco della copia',
+  'bench.copy.keys': 'Premi i tasti sotto il banco. Si fa anche con Tab e Invio.',
+  'bench.copy.lock': 'Originale',
+  'bench.copy.block': 'Blocca',
+  'bench.copy.make': 'Copia',
+  'bench.copy.copy': 'Fai la copia',
+  'bench.copy.print': 'Impronta',
+  'bench.copy.print.original': 'Dell’originale',
+  'bench.copy.print.copy': 'Della copia',
+  'bench.copy.check': 'Confronto',
+  'bench.copy.compare': 'Confronta',
+  'bench.copy.edit': 'Prova sulla copia',
+  'bench.copy.change': 'Cambia una cifra',
+  'bench.copy.status.blocked': 'Originale bloccato',
+  'bench.copy.status.free': 'Originale libero',
+  'bench.copy.compared.same': 'Impronte uguali',
+  'bench.copy.compared.different': 'Impronte diverse',
+  'bench.copy.self.block': 'Accendi il blocco prima di copiare: anche solo aprire l’originale può cambiarlo.',
+  'bench.copy.self.copy': 'Fai la copia: l’originale resta com’è.',
+  'bench.copy.self.print': 'Prendi l’impronta di un foglio: due fogli uguali hanno la stessa impronta.',
+  'bench.copy.self.compare': 'Confronta le due impronte.',
+  'bench.copy.self.change': 'Cambia una cifra della copia e guarda che l’impronta cambia.',
+};
