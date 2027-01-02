@@ -53,5 +53,5 @@ aggiungere la riga qui, provarla.
   (`controller.cpp`: `contact_update`, `ik_two_bone`, `ik_look_at`; `spring.h`). Si riscrive in TypeScript in `src/animation`, citandolo
   in testa al file. I suoi dati di movimento no: hanno un'altra licenza.
 - Movimenti CC0: [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) `d639e78`, `static/assets/human/animations/`.
-- Voci: [Kokoro-82M](https://github.com/hexgrad/kokoro), pesi e codice Apache-2.0. Si usa solo per creare i file audio: nel gioco
-  arrivano gli mp3, mai il modello.
+- Voci in lingua inventata: [Babble Engine](https://github.com/wrongfloor-dev/babble-engine) `4a1458d`, versione 1.5.1, MIT. Un file JavaScript solo,
+  senza dipendenze né richieste in rete: crea la voce nel browser e dà i tempi della bocca. La licenza va accanto al file copiato.
