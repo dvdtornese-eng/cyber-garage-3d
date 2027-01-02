@@ -42,6 +42,7 @@ import {
   type Vec3,
 } from '../contracts';
 import { createGestures } from './gestures';
+import { createHold } from './hold';
 
 /** Un piede del giocatore ha toccato terra in `at`: lo legge subito, non lo tiene. */
 export type OnStep = (at: Vector3) => void;
@@ -62,6 +63,8 @@ export interface Avatar {
   /** Un gesto chiesto con `player:act`; `rest` finisce quello che dura. */
   act(request: PlayerActRequest): void;
   rest(): void;
+  /** Mette in mano un oggetto, o la svuota. */
+  hold(item: Object3D | null): void;
   /** Dove guardano gli occhi quando nessun gesto ha un suo punto; null: avanti. */
   look(at: Vector3 | null): void;
   dispose(): void;
@@ -104,7 +107,7 @@ function blob(): Mesh {
 }
 
 /** Persona stilizzata costruita in codice, fronte verso +Z, alta circa 1,7 m: una sola maglia con sei ossa. */
-function build(look: AvatarAppearance): Pick<Avatar, 'body' | 'animate' | 'act' | 'rest' | 'look'> {
+function build(look: AvatarAppearance): Pick<Avatar, 'body' | 'animate' | 'act' | 'rest' | 'look' | 'hold'> {
   const { colors } = look;
   const { skin, hair, shirt, trousers, shoes } = colors;
   const dark = '#1d2436';
@@ -238,6 +241,7 @@ function build(look: AvatarAppearance): Pick<Avatar, 'body' | 'animate' | 'act' 
     // La figura di riserva non ha gesti: chi aspetta la mano la riceve subito.
     act: (request) => request.contact?.(),
     rest: () => {},
+    hold: () => {},
     look: () => {},
     animate(delta, blend, speed, still, _sitting, stance) {
       body.scale.y = 1 - (stance?.crouch ?? 0) * 0.3;
@@ -381,6 +385,7 @@ async function load(look: AvatarAppearance, models: ModelScope, footfall?: OnSte
   const carried = { speed: 0, heading: 0, pitch: 0, roll: 0 };
   let watched: Vector3 | null = null;
   const group = new Group();
+  const hold = createHold(group, root);
   let seat = 0;
   // Da seduti lo zaino entrerebbe nello schienale.
   const backpack = root.getObjectByName('backpack');
@@ -389,6 +394,7 @@ async function load(look: AvatarAppearance, models: ModelScope, footfall?: OnSte
     body: root,
     act: (request) => gestures.act(request),
     rest: () => gestures.rest(),
+    hold: (item) => hold.set(item),
     look: (at) => (watched = at),
     animate(delta, blend, speed, _still, sitting, stance) {
       posed.restore();
@@ -444,6 +450,7 @@ async function load(look: AvatarAppearance, models: ModelScope, footfall?: OnSte
       posed.save();
       const grounded = seat === 0 && (stance?.air ?? 0) < 0.3;
       feet?.update(delta, blend > 0.05 && speed > 0.15, grounded, footfall);
+      hold.after(delta, 1 - seat);
       gestures.after();
       if (delta > 0) {
         const turn = Math.atan2(
@@ -463,6 +470,7 @@ async function load(look: AvatarAppearance, models: ModelScope, footfall?: OnSte
     },
     dispose() {
       gestures.rest();
+      hold.set(null);
       mixer.stopAllAction();
       mixer.uncacheRoot(root);
     },
