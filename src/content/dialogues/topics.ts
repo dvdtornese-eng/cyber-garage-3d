@@ -68,7 +68,8 @@ export function conversation(person: Person): DialogueDefinition {
     ...(when ? { when } : {}),
   });
   const { play, favour, project, go = {} } = person;
-  // Prima ciò che fa giocare o fare un favore, poi le domande di sempre, poi il resto e il saluto.
+  // Prima ciò che fa giocare o fare un favore, poi le domande di sempre e il saluto: al massimo sette risposte.
+  // Le domande solo di questa persona stanno sotto «Che cosa si fa qui?».
   const questions: DialogueChoice[] = [
     ...(play ? [ask('dlg.common.play', 'play', play.when)] : []),
     ...(favour?.ask ?? []),
@@ -77,11 +78,12 @@ export function conversation(person: Person): DialogueDefinition {
     ...person.where.map((variant) => ask('dlg.common.where', variant.node, variant.when)),
     ...person.hint.map((variant) => ask('dlg.common.hint', variant.node, variant.when)),
     ask('dlg.common.who', 'who'),
-    ...(person.asks ?? []),
     bye,
   ];
   const answers: DialogueNode[] = [
-    ...['who', 'here', ...[...person.where, ...person.hint].map(({ node }) => node)].map((id) => say(id)),
+    say('who'),
+    say('here', 'talk', { choices: [...(person.asks ?? [])] }),
+    ...[...person.where, ...person.hint].map(({ node }) => say(node)),
     ...(person.nodes ?? []),
     ...(favour?.nodes ?? []),
     ...(project?.nodes ?? []),

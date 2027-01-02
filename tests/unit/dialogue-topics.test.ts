@@ -22,11 +22,25 @@ const done = (...ids: string[]): SaveState => {
     };
   return save;
 };
+/** Tutto fatto: ogni attività con tutti i suoi moduli, ogni oggetto guardato, ogni favore, scoperta e gioco. */
+const everything = (): SaveState => {
+  const save = done(...content.activities.keys());
+  for (const [id, activity] of content.activities)
+    save.activities[id]!.completedModules = activity.modules.map((module) => module.id);
+  save.exploredObjects = [...content.objects.keys()];
+  save.favours = [...content.favours.keys()];
+  save.discoveries = Object.fromEntries([...content.discoveries.keys()].map((id) => [id, 1]));
+  save.minigames = Object.fromEntries(
+    [...content.minigames.keys()].map((id) => [id, { reached: 99, best: [], plays: 1 }]),
+  );
+  return save;
+};
 const order = ['led-circuit', 'robot-arm', 'network-safety', 'print-3d', 'drone-build'];
 const studio = ['second-brain', 'concept-map', 'vibe-coding'];
 const saves = [
   ...order.map((_, i) => done(...order.slice(0, i))),
   ...studio.map((_, i) => done(...order, ...studio.slice(0, i + 1))),
+  everything(),
 ];
 
 describe('le domande dei dialoghi', () => {
@@ -41,10 +55,17 @@ describe('le domande dei dialoghi', () => {
             `${dialogue.id} ${key}`,
           ).toHaveLength(1);
         expect(shown.at(-1)?.next).toBeNull();
-        // Le risposte si scelgono con i tasti da 1 a 9.
-        expect(shown.length, dialogue.id).toBeLessThanOrEqual(9);
       }
     }
+  });
+
+  it('mai più di sette risposte insieme, per nessuna persona, in nessun punto del dialogo', () => {
+    for (const dialogue of dialogues)
+      for (const node of dialogue.nodes)
+        for (const save of saves) {
+          const shown = (node.choices ?? []).filter((choice) => meetsAll(choice.when, save, content));
+          expect(shown.length, `${dialogue.id}/${node.id}`).toBeLessThanOrEqual(7);
+        }
   });
 
   it('da ogni risposta si torna alle domande o si saluta, e «Giochiamo» porta a un gioco', () => {
