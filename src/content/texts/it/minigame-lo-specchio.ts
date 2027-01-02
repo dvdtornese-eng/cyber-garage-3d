@@ -16,6 +16,7 @@ export default {
   'mg.specchio.drawing': 'Disegno già fatto: {list}.',
   'mg.specchio.drawing-item': 'riga {row} colonna {column} {what}',
   'mg.specchio.covered': 'Il disegno è coperto.',
+  'mg.specchio.turn-now': 'Gira il disegno di mezzo giro intorno al perno rosso.',
   'mg.specchio.wrong': 'Le calamite che tremano non tornano con il riflesso.',
   'mg.specchio.won': 'Disegno completo. Secondi: {n}.',
   'mg.specchio.lost': 'Tempo finito. Caselle ancora da sistemare: {n}.',

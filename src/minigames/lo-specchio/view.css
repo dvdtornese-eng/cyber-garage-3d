@@ -37,16 +37,17 @@
 }
 .sp-count {
   position: absolute;
-  bottom: 2px;
-  left: 50%;
+  top: 10px;
+  left: 14px;
   margin: 0;
   padding: 0.25rem 0.8rem;
   border-radius: 8px;
   background: #0c1006;
   color: #b8ff3a;
   font-family: var(--font-mono);
-  white-space: nowrap;
-  translate: -50%;
+  /* Su due righe: così non arriva sulle caselle. */
+  max-width: 9rem;
+  white-space: pre-line;
 }
 .sp-drawing {
   position: absolute;
@@ -55,15 +56,11 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-/* Finestre basse: il conto va di lato e la lavagna prende tutta l'altezza. */
+/* Finestre basse: il conto si stringe di lato e la lavagna prende tutta l'altezza. */
 @media (max-height: 560px) {
   .sp-count {
-    right: 2px;
-    left: auto;
     max-width: 7.5rem;
     padding: 0.2rem 0.5rem;
     font-size: 0.8rem;
-    white-space: pre-line;
-    translate: none;
   }
 }
