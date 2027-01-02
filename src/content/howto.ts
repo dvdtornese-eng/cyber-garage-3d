@@ -90,6 +90,21 @@ export const HOWTO: Readonly<Record<Id, HowTo>> = {
     keys: [['clic'], ['←', '↑', '→', '↓'], ['Spazio'], ['Invio']],
     news: [2, 3, 4, 6],
   },
+  'lo-specchio': {
+    steps: ['watch', 'click'],
+    keys: [['clic'], ['←', '↑', '→', '↓'], ['Spazio', 'Invio']],
+    news: [2, 3, 4, 5, 6],
+  },
+  'quattro-famiglie': {
+    steps: ['click', 'click', 'watch'],
+    keys: [['clic'], ['←', '↑', '→', '↓'], ['Spazio', 'Invio']],
+    news: [1, 2, 3, 4, 5, 6],
+  },
+  'lo-scambio': {
+    steps: ['watch', 'click', 'click'],
+    keys: [['clic'], ['←', '↑', '→', '↓'], ['Spazio'], ['Invio']],
+    news: [2, 3, 4, 5, 6],
+  },
   'led-circuit': { steps: ['click', 'drag', 'click'], keys: [['clic'], ['trascina'], ['Tab', 'Invio']] },
   'robot-arm': { steps: ['drag', 'click', 'click'], keys: [['clic'], ['trascina'], ['Tab', 'Invio']] },
   'network-safety': { steps: ['click', 'click', 'click'], keys: [['clic'], ['trascina'], ['Tab', 'Invio']] },

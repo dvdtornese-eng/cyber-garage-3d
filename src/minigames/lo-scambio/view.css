@@ -1,0 +1,155 @@
+/* Lo scambio: sopra la scena restano gli scambi da toccare e, in basso, la fila dei pacchi con «Avvia». */
+.sc {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sc > * {
+  pointer-events: auto;
+}
+.sc-switch {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .sc-switch:hover:not([aria-disabled='true']) {
+    border-color: rgb(250 159 11 / 0.85);
+  }
+}
+.mg .sc-switch[aria-pressed='true'] {
+  outline: none;
+}
+.mg .sc-switch:focus-visible {
+  outline: 3px solid #b8ff3a;
+  outline-offset: 0;
+}
+.sc-switch[aria-disabled='true'] {
+  cursor: default;
+}
+.sc-strip {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100% - 4px);
+  padding: 0.25rem 0.35rem 0.25rem 0.7rem;
+  border-radius: 10px;
+  background: #0c1006;
+  color: #b8ff3a;
+  font-family: var(--font-mono);
+  translate: -50%;
+}
+/* A partita finita restano l'esito e la linea. */
+.sc[data-state='over'] .sc-strip {
+  visibility: hidden;
+}
+.sc-queue {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sc-chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.2rem 0.3rem;
+  border: 2px solid #4a5040;
+  border-radius: 8px;
+  background: #1a1f14;
+  color: #f4f6ee;
+}
+.sc-chip.sc-ok {
+  border-color: #8fdc14;
+}
+.sc-chip.sc-no {
+  border-color: #ff5a4e;
+  background: #4a1410;
+}
+.sc-chip.sc-ok::after,
+.sc-chip.sc-no::after {
+  content: '✓';
+  position: absolute;
+  top: -0.65rem;
+  right: -0.25rem;
+  color: #b8ff3a;
+  font-weight: 700;
+  text-shadow: 0 0 3px #000;
+}
+.sc-chip.sc-no::after {
+  content: '✗';
+  color: #ff8a80;
+}
+.sc-shape {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.sc-shape-0 {
+  border-radius: 50%;
+  background: #fa9f0b;
+}
+.sc-shape-1 {
+  background: #38c6e8;
+  clip-path: polygon(50% 0, 100% 95%, 0 95%);
+}
+.sc-shape-2 {
+  background: #8fdc14;
+}
+.sc-shape-3 {
+  background: #f7f8f2;
+  clip-path: polygon(50% 0, 63% 34%, 100% 36%, 71% 59%, 81% 96%, 50% 75%, 19% 96%, 29% 59%, 0 36%, 37% 34%);
+}
+/* Il nome della forma è per i lettori di schermo. */
+.sc-words {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.sc-note {
+  margin: 0;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.sc-note:empty {
+  display: none;
+}
+.sc-go {
+  min-width: 6rem;
+  min-height: 44px;
+}
+.sc-go:disabled {
+  opacity: 0.45;
+}
+@media (max-height: 560px) {
+  .sc-strip {
+    bottom: 0;
+    gap: 0.45rem;
+    padding-block: 0.1rem;
+    font-size: 0.85rem;
+  }
+  .sc-chip {
+    padding: 0.15rem 0.25rem;
+  }
+}
+@media (max-width: 760px) {
+  .sc-title {
+    display: none;
+  }
+  .sc-note {
+    white-space: normal;
+  }
+}

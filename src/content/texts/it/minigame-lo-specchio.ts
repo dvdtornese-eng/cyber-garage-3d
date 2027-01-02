@@ -1,0 +1,25 @@
+// Lo specchio: mezzo disegno di calamite sulla lavagna delle idee.
+
+export default {
+  'mg.specchio.title': 'Lo specchio',
+  'mg.specchio.rule': 'Completa il disegno come lo farebbe uno specchio.',
+  'mg.specchio.place': 'Idee',
+  'mg.specchio.record': 'Il tuo record, in secondi: {n}',
+  'mg.specchio.left': 'Da mettere: {n}',
+  'mg.specchio.extra': 'Di troppo: {n}',
+  'mg.specchio.time': 'Secondi: {n}',
+  'mg.specchio.peek': 'Sbircia',
+  'mg.specchio.cell': 'Riga {row}, colonna {column}: {what}.',
+  'mg.specchio.color.0': 'vuota',
+  'mg.specchio.color.1': 'calamita gialla',
+  'mg.specchio.color.2': 'calamita azzurra',
+  'mg.specchio.drawing': 'Disegno già fatto: {list}.',
+  'mg.specchio.drawing-item': 'riga {row} colonna {column} {what}',
+  'mg.specchio.covered': 'Il disegno è coperto.',
+  'mg.specchio.wrong': 'Le calamite che tremano non tornano con il riflesso.',
+  'mg.specchio.won': 'Disegno completo. Secondi: {n}.',
+  'mg.specchio.lost': 'Tempo finito. Caselle ancora da sistemare: {n}.',
+  'mg.specchio.fact.0': 'Lo specchio tiene le distanze: vicino resta vicino, lontano resta lontano.',
+  'mg.specchio.fact.1': 'Un disegno con due metà uguali si dice simmetrico.',
+  'mg.specchio.fact.2': 'Mezzo giro scambia insieme destra con sinistra e alto con basso.',
+} as const;

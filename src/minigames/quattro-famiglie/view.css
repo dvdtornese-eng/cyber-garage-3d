@@ -1,0 +1,54 @@
+/* Quattro famiglie: sopra la scena restano i biglietti da toccare e i conti. */
+.qf {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.qf > * {
+  pointer-events: auto;
+}
+.qf-card {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+.qf-card:disabled {
+  cursor: default;
+}
+@media (hover: hover) {
+  .qf-card:hover:not(:disabled) {
+    border-color: rgb(250 159 11 / 0.9);
+  }
+}
+/* Il biglietto scelto si alza sulla scena: qui non serve un'altra cornice. */
+.mg .qf-card[aria-pressed='true'] {
+  outline: none;
+}
+.mg .qf-card:focus-visible {
+  outline: 3px solid #b8ff3a;
+  outline-offset: 3px;
+}
+.qf-count {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  margin: 0;
+  padding: 0.25rem 0.8rem;
+  border-radius: 8px;
+  background: #0c1006;
+  color: #b8ff3a;
+  font-family: var(--font-readout);
+  white-space: nowrap;
+  translate: -50%;
+}
+@media (max-height: 560px) {
+  .qf-count {
+    bottom: 0;
+    padding: 0.05rem 0.6rem;
+    font-size: 0.75rem;
+  }
+}

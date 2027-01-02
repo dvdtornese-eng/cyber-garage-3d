@@ -1,0 +1,32 @@
+// Lo scambio: il nastro trasportatore del reparto Robotica.
+
+export default {
+  'mg.scambio.title': 'Lo scambio',
+  'mg.scambio.rule':
+    'Prepara gli scambi prima di partire: dopo ogni pacco cambiano lato. Ogni pacco va nella cassa col suo simbolo.',
+  'mg.scambio.place': 'Robotica',
+  'mg.scambio.record': 'Il tuo record, avvii usati: {n}',
+  'mg.scambio.start': 'Avvia',
+  'mg.scambio.queue': 'Fila dei pacchi, dal primo che parte',
+  'mg.scambio.queue-short': 'Fila',
+  'mg.scambio.tries': 'Avvii rimasti: {n}',
+  'mg.scambio.fixed-note': 'Il rosso non scatta',
+  'mg.scambio.switch': 'Scambio {n}: manda {way}. Cambialo.',
+  'mg.scambio.switch-fixed': 'Scambio {n}, rosso, non scatta: manda {way}. Cambialo.',
+  'mg.scambio.way.0': 'verso il fondo',
+  'mg.scambio.way.1': 'verso di te',
+  'mg.scambio.goal.0': 'il tondo arancione',
+  'mg.scambio.goal.1': 'il triangolo azzurro',
+  'mg.scambio.goal.2': 'il quadrato lime',
+  'mg.scambio.goal.3': 'la stella bianca',
+  'mg.scambio.ok': 'arrivato',
+  'mg.scambio.no': 'cassa sbagliata',
+  'mg.scambio.running': 'Il nastro va: guarda gli scambi scattare.',
+  'mg.scambio.wrong': 'Il pacco {n} ha sbagliato cassa. Cambia uno scambio e riavvia.',
+  'mg.scambio.won-first': 'Tutti a posto al primo avvio.',
+  'mg.scambio.won': 'Tutti a posto. Avvii usati: {n}.',
+  'mg.scambio.lost': 'Il pacco {n} cercava {goal}. Dopo ogni pacco lo scambio cambia lato: contalo.',
+  'mg.scambio.fact.0': 'Nei magazzini gli scambi dei nastri leggono il codice di ogni pacco.',
+  'mg.scambio.fact.1': 'Una memoria che cambia stato a ogni passaggio sa contare fino a due.',
+  'mg.scambio.fact.2': 'Con tanti scambi che scattano in fila si può costruire un contatore.',
+} as const;
