@@ -20,8 +20,6 @@ export interface Rect {
 
 /** Dove sta il pannello nella stanza: sopra il banco, accanto all'oscilloscopio. */
 const AT = [1.1, 1.72, -3.2] as const;
-/** Metà larghezza e metà altezza del pannello. */
-export const HALF = { x: 1.16, y: 0.56 };
 const COLORS = ['#c8372d', '#2f6fd0', '#e2a51c', '#2f9a55'];
 
 type Place = readonly [number, number, number];
@@ -301,9 +299,15 @@ export function createFaultScene(
     scene.add(node);
   }
 
+  // Con quattro apparecchi (primo livello) il pannello è più piccolo e tutto sta vicino: si vede più grande.
+  const few = puzzle.kinds.length === 4;
+  const half = few ? { x: 0.86, y: 0.43 } : { x: 1.16, y: 0.56 };
+  const supplyX = few ? -0.65 : -0.98;
+  const boxX = supplyX + 0.36;
+
   // Il pannello, con le sue quattro viti.
   const board = stage.mesh(
-    new RoundedBoxGeometry(HALF.x * 2, HALF.y * 2, 0.05, 3, 0.018),
+    new RoundedBoxGeometry(half.x * 2, half.y * 2, 0.05, 3, 0.018),
     new THREE.MeshStandardMaterial({ map: keep(planks()), roughness: 0.6 }),
     [0, 0, -0.025],
   );
@@ -314,7 +318,7 @@ export function createFaultScene(
   const glasses: THREE.BufferGeometry[] = [];
   for (const x of [-1, 1])
     for (const y of [-1, 1])
-      metals.push(rod(0.018, 0.012, '#d5d8da', [x * (HALF.x - 0.045), y * (HALF.y - 0.045), 0.006], FRONT));
+      metals.push(rod(0.018, 0.012, '#d5d8da', [x * (half.x - 0.045), y * (half.y - 0.045), 0.006], FRONT));
 
   // Dove sta ogni pezzo.
   const items = puzzle.kinds.length;
@@ -323,13 +327,13 @@ export function createFaultScene(
   const head = first(puzzle);
   const gap = puzzle.boxes === 4 ? 0.255 : 0.33;
   // I rettangoli sono le aree da toccare: larghe almeno un dito anche sul telefono.
-  const rects: Rect[] = [{ x: -0.98, y: -0.04, w: 0.27, h: 0.36 }];
+  const rects: Rect[] = [{ x: supplyX, y: -0.04, w: 0.27, h: 0.36 }];
   for (let i = 0; i < puzzle.boxes; i++)
-    rects.push({ x: -0.62, y: ((puzzle.boxes - 1) / 2 - i) * gap, w: 0.28, h: gap - 0.005 });
+    rects.push({ x: boxX, y: ((puzzle.boxes - 1) / 2 - i) * gap, w: 0.28, h: gap - 0.005 });
   for (let i = 0; i < items; i++) {
     const slot = puzzle.slots[i]!;
     rects.push({
-      x: 0.23 + ((slot % cols) - (cols - 1) / 2) * 0.37,
+      x: (few ? 0.19 : 0.23) + ((slot % cols) - (cols - 1) / 2) * (few ? 0.35 : 0.37),
       y: ((rows - 1) / 2 - Math.floor(slot / cols)) * 0.34,
       w: 0.33,
       h: 0.31,
@@ -338,7 +342,7 @@ export function createFaultScene(
   const levers: (Rect | null)[] = rects.map((r, piece) =>
     puzzle.off.includes(piece) ? { x: r.x + 0.13, y: r.y - 0.08, w: 0.2, h: 0.2 } : null,
   );
-  const tray: Rect = { x: 0.99, y: -0.3, w: 0.23, h: 0.4 };
+  const tray: Rect = { x: few ? 0.69 : 0.99, y: few ? -0.14 : -0.3, w: 0.23, h: 0.4 };
   const reach: Rect = { ...tray, x: tray.x - 0.02, w: 0.3 };
 
   // L'alimentatore.
@@ -501,7 +505,7 @@ export function createFaultScene(
     const r = rects[to]!;
     from.forEach((source, n) => {
       if (to < head) {
-        const x = -0.82 + to * 0.008;
+        const x = boxX - 0.2 + to * 0.008;
         return cable(
           source,
           to,
@@ -517,7 +521,7 @@ export function createFaultScene(
       const s = rects[source]!;
       // Ogni scatola ha la sua corsia: i fili corrono paralleli e non si confondono.
       const lane = r.y - 0.13 - source * 0.011;
-      const x = -0.49 + source * 0.022;
+      const x = boxX + 0.13 + source * 0.022;
       const y = s.y + 0.05 - n * 0.02 - (to % 5) * 0.012;
       const end = r.x - 0.09 + n * 0.045;
       cable(
@@ -577,6 +581,7 @@ export function createFaultScene(
     rects,
     levers,
     tray: reach,
+    half,
     cables: cables as readonly { from: number; to: number; points: readonly (readonly [number, number])[] }[],
     stock: (i: number) => stock[i]!.position,
     /** Accende i cavi in entrata e in uscita di questi pezzi. */

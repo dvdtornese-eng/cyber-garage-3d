@@ -8,7 +8,7 @@ import { make } from '../shell/dom';
 import type { ShellFactory } from '../shell/types';
 import { fitToHost } from '../strato-su-strato/fit';
 import * as logic from './logic';
-import { createFaultScene, HALF, type Rect } from './scene';
+import { createFaultScene, type Rect } from './scene';
 
 const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
   ArrowLeft: [-1, 0],
@@ -39,7 +39,7 @@ const create: ShellFactory = (context) => {
   const puzzle = logic.createPuzzle(level, seed);
   const state = logic.start(puzzle);
   const scene = createFaultScene(context, puzzle, { both: t('mg-fault.both'), either: t('mg-fault.either') });
-  const { rects, levers, tray, camera } = scene;
+  const { rects, levers, tray, camera, half } = scene;
   const head = logic.first(puzzle);
 
   const count = make('p', 'gf-count');
@@ -289,7 +289,7 @@ const create: ShellFactory = (context) => {
       all.height,
     );
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const d = Math.max((HALF.y + 0.02) / tan, (HALF.x + 0.03) / (tan * wanted));
+    const d = Math.max((half.y + 0.02) / tan, (half.x + 0.03) / (tan * wanted));
     camera.position.set(0, d * 0.06, d);
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();

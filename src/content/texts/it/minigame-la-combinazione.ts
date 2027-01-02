@@ -1,11 +1,10 @@
-// La combinazione: una cassetta a rulli, per gioco, sul tavolo delle reti.
+// La combinazione: una cassetta a rulli, per gioco.
 
 export default {
   'mg.combo.title': 'La combinazione',
   'mg.combo.rule': 'Gira i rulli, tira la leva, leggi i perni. Trova la combinazione.',
   'mg.combo.place': 'Reti',
   'mg.combo.record': 'Il tuo record, tentativi: {n}',
-  'mg.combo.open': 'La cassetta con i rulli',
   'mg.combo.vera': 'Vera: «L’ho chiusa io e non ricordo niente. È mia: hai il permesso.»',
   'mg.combo.count': 'Combinazioni',
   'mg.combo.tries': 'Tentativi: {n}',

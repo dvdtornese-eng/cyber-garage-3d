@@ -33,11 +33,23 @@
 .cb-roll.cb-on {
   border-color: #b8ff3a;
 }
-.cb-lock .cb-turn {
+/* Le linguette sono nella scena, d'ottone: qui c'è l'area da toccare, larga quanto prima. */
+.cb-lock .cb-turn,
+.cb-lock .cb-turn:active:not(:disabled) {
   min-height: 0;
   padding: 0;
+  translate: none;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
 }
-.cb-lock .cb-lever {
+.cb-lock .cb-turn:focus-visible {
+  border-color: #b8ff3a;
+}
+.cb-lock .cb-lever,
+.cb-lock .cb-lever:active:not(:disabled) {
+  translate: none;
   display: flex;
   align-items: flex-end;
   justify-content: center;

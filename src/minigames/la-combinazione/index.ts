@@ -41,7 +41,7 @@ const create: ShellFactory = (context) => {
   const pins = indexes.map(() => make('div'));
   const arrow = (i: number, by: 1 | -1) => {
     const node = key(
-      by > 0 ? '▲' : '▼',
+      '',
       `combo-${by > 0 ? 'up' : 'down'}-${i}`,
       () => {
         select(i);
@@ -103,6 +103,7 @@ const create: ShellFactory = (context) => {
     if (busy()) return;
     turn(game, i, game.wheels[i]! + by);
     scene.roll(i, Math.round(scene.rollAt(i)) + by);
+    scene.nudge(i, by);
     context.tone(620, 0.02);
     show(i);
   }
@@ -245,6 +246,7 @@ const create: ShellFactory = (context) => {
       width: canvas.clientWidth,
       height: canvas.clientHeight,
       unit: u,
+      button,
       casket,
       tray: trayBox,
       pins: pinBoxes,
