@@ -76,6 +76,11 @@ export const HOWTO: Readonly<Record<Id, HowTo>> = {
     keys: [['trascina'], ['←', '→'], ['↑', '↓']],
     news: [2, 3, 4, 5, 6],
   },
+  'il-ponticello': {
+    steps: ['drag', 'click', 'watch'],
+    keys: [['trascina'], ['←', '↑', '→', '↓'], ['Invio'], ['Spazio']],
+    news: [2, 3, 4, 5, 6],
+  },
   'sole-e-vento': {
     steps: ['watch', 'click', 'click'],
     keys: [['clic'], ['1', '2', '3', '4']],
