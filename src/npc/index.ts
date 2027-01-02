@@ -30,8 +30,10 @@ import {
   roomAt,
   type Vec3,
 } from '../contracts';
-import { gaitScale, gaitSpeed } from '../animation/gait';
-import { createGesturer, type Gesturer, type Post } from '../animation/gesture';
+import { gaitScale, gaitSpeed, gaitTrack } from '../animation/gait';
+import { createCarriage, type Carriage } from '../animation/carriage';
+import { createGesturer, type GestureName, type Gesturer, type Post } from '../animation/gesture';
+import { HABIT, MANNERS } from './bearing';
 import { crossfade, takeOver } from '../animation/crossfade';
 import { allowForPoses } from '../animation/pose-bounds';
 import { figureRanges, type Range } from '../rendering/coarse';
@@ -110,6 +112,9 @@ const PIVOT = { full: 0.6, stop: 1.8, least: 0.15 };
 /** Chi ha il giocatore davanti, entro questi metri, ogni tanto lo guarda passare. */
 const GLANCE = { within: 3.5, front: 1.2, seconds: 1.4, every: 9 };
 
+/** Più piano di così (m/s), per più di questi secondi, si sta fermi. */
+const STALL = { speed: 0.1, after: 0.3 };
+
 const angle = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 /** Prima dell'inquadratura chi parla finisce il passo e si gira: entro quanto, e al massimo quando. */
 const FACING = 0.2;
@@ -160,6 +165,13 @@ interface Character {
   gaze: Gaze | null;
   /** Le mani al lavoro. */
   gesturer: Gesturer | null;
+  carriage: Carriage | null;
+  /** Il passo legato alla strada fatta, e da quanto chi «cammina» non va avanti. */
+  track: ReturnType<typeof gaitTrack>;
+  stalled: number;
+  /** Ciò che fa ogni tanto da fermo, e dove è arrivato il suo orologio. */
+  habit: GestureName | null;
+  idle: number;
   posts: readonly Post[];
   clips: readonly AnimationClip[];
   /** Quanto dura la dissolvenza in corso. */
@@ -385,6 +397,7 @@ export default ((game) => {
   function pose(c: Character): void {
     c.gaze?.restore();
     c.gesturer?.restore();
+    c.carriage?.restore();
     if (c.playing) crossfade(c.actions, c.playing, SIT_FADE, SIT_FADE);
     c.mixer.update(FADE);
   }
@@ -753,6 +766,10 @@ export default ((game) => {
 
     const turn = angle(c.root.rotation.y, heading) * Math.min(1, elapsed * TURN_SPEED);
     c.root.rotation.y += Math.max(-TURN_MOST * elapsed, Math.min(TURN_MOST * elapsed, turn));
+    const walked = Math.hypot(c.walker.x - c.root.position.x, c.walker.z - c.root.position.z);
+    // Chi è bloccato non marcia sul posto.
+    c.stalled = animation === 'walk' && walked < STALL.speed * elapsed ? c.stalled + elapsed : 0;
+    if (c.stalled > STALL.after) animation = 'idle';
     c.root.position.set(c.walker.x, 0, c.walker.z);
     const from = c.playing?.getClip().name ?? '';
     play(c, animation);
@@ -765,10 +782,22 @@ export default ((game) => {
     // Si rimette a posto al contrario di come si è aggiunto.
     c.gaze?.restore();
     c.gesturer?.restore();
+    c.carriage?.restore();
     if (to !== from) c.fade = to.startsWith('sit') || from.startsWith('sit') ? SIT_FADE : FADE;
     if (c.playing) crossfade(c.actions, c.playing, elapsed, c.fade);
+    const stride = c.actions.get('walk');
+    if (c.track && stride?.isScheduled()) {
+      const length = stride.getClip().duration;
+      stride.time = c.track(stride.time / length, walked) * length;
+    }
     c.mixer.update(elapsed);
-    c.gesturer?.apply(elapsed, game.reducedMotion ? null : (post?.gesture ?? null));
+    // Seduti si sta come la sedia comanda.
+    if (stride && !sitting)
+      c.carriage?.apply(stride.getEffectiveWeight(), stride.time / stride.getClip().duration);
+    // Il vizio: solo da fermi e liberi, ogni tanto.
+    c.idle = animation === 'idle' && !post && !talking ? c.idle + elapsed : 0;
+    const habit = c.idle % HABIT.every > HABIT.every - HABIT.seconds ? c.habit : null;
+    c.gesturer?.apply(elapsed, game.reducedMotion ? null : (post?.gesture ?? habit));
     // Chi ascolta guarda da dove sta la camera del dialogo; dopo un'attività, chi è vicino guarda il giocatore.
     let target = talking ? (game.camera?.position ?? null) : null;
     if (!talking) glance(c, distance);
@@ -858,6 +887,12 @@ export default ((game) => {
             playing: null,
             gaze: createGaze(root),
             gesturer: null,
+            carriage: null,
+            track: null,
+            stalled: 0,
+            habit: MANNERS[npc.modelId]?.habit ?? null,
+            // Non tutti insieme: ognuno comincia il conto da un punto suo.
+            idle: (characters.size * 4.7) % HABIT.every,
             posts: POSTS.filter((item) => item.npc === npc.id),
             clips: model.animations,
             fade: FADE,
@@ -885,11 +920,16 @@ export default ((game) => {
             fill,
             lit: 0,
           };
+          const manner = MANNERS[npc.modelId];
+          if (manner) walker.speed = manner.speed;
           const stride = model.animations.find((clip) => clip.name === 'walk');
-          if (stride)
-            character.actions
-              .get('walk')!
-              .setEffectiveTimeScale(gaitScale(WALK_SPEED, gaitSpeed(root, stride)));
+          if (stride) {
+            character.track = gaitTrack(root, stride);
+            // Con la traccia il passo lo porta avanti la strada; senza, va a tempo.
+            const pace = character.track ? 0 : gaitScale(walker.speed ?? WALK_SPEED, gaitSpeed(root, stride));
+            character.actions.get('walk')!.setEffectiveTimeScale(pace);
+          }
+          character.carriage = manner ? createCarriage(root, manner) : null;
           character.gesturer = createGesturer(
             root,
             character.posts.some((item) => item.gesture === 'sip') ? can(root) : undefined,

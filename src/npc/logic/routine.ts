@@ -18,6 +18,8 @@ export interface Walker {
   elapsed: number;
   /** Secondi che mancano per essere in piedi. */
   rise: number;
+  /** Passo di chi cammina, se non è quello di tutti. */
+  speed?: number;
   /** Tappe del cammino in corso, se calcolate, e la prossima da raggiungere. */
   path: readonly Waypoint[] | null;
   next: number;
@@ -95,7 +97,8 @@ export function advance(
         if (distance <= 1e-6) continue;
         walker.animation = 'walk';
         walker.heading = headingTo(dx, dz);
-        const reach = left * WALK_SPEED;
+        const speed = walker.speed ?? WALK_SPEED;
+        const reach = left * speed;
         if (reach < distance) {
           walker.x += (dx / distance) * reach;
           walker.z += (dz / distance) * reach;
@@ -103,7 +106,7 @@ export function advance(
         }
         walker.x = to.x;
         walker.z = to.z;
-        left -= distance / WALK_SPEED;
+        left -= distance / (walker.speed ?? WALK_SPEED);
       }
       walker.path = null;
     } else {
