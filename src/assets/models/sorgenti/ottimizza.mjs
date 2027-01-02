@@ -5,13 +5,14 @@ import { join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 
 const richiedi = createRequire(resolve(process.env.LIBRERIE ?? '.', 'package.json'));
-const { NodeIO, getBounds } = richiedi('@gltf-transform/core');
+const { NodeIO, VertexLayout, getBounds } = richiedi('@gltf-transform/core');
 const { ALL_EXTENSIONS } = richiedi('@gltf-transform/extensions');
 const { dedup, prune, resample, weld, quantize } = richiedi('@gltf-transform/functions');
 
 const [, , entrata, uscita] = process.argv;
 mkdirSync(uscita, { recursive: true });
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+// Un attributo per blocco: intrecciati, la scheda grafica ne riceve una copia intera per ogni tipo di numero.
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).setVertexLayout(VertexLayout.SEPARATE);
 
 // Toglie le tracce ferme sulla posa di riposo e scrive le rotazioni in interi a 16 bit (glTF di base).
 function asciugaAnimazioni(doc) {
