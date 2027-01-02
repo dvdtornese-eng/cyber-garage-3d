@@ -54,6 +54,36 @@ export function titleTexture(title: string): CanvasTexture {
   });
 }
 
+/** Targa accesa sopra l'ascensore: la scritta e una freccia in giù. */
+export function liftTexture(label: string): CanvasTexture {
+  return canvasTexture(1024, 160, (c) => {
+    c.fillStyle = '#0d0d0f';
+    c.fillRect(0, 0, 1024, 160);
+    c.strokeStyle = c.fillStyle = '#ffab2e';
+    c.lineWidth = 6;
+    c.strokeRect(12, 12, 1000, 136);
+    c.shadowColor = '#ff9100';
+    c.shadowBlur = 16;
+    c.font = '700 96px "CG Archivo Narrow", "Archivo Narrow", "Arial Narrow", Arial, sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(label, 452, 84, 780);
+    // La freccia in giù.
+    c.beginPath();
+    for (const [x, y] of [
+      [905, 38],
+      [943, 38],
+      [943, 82],
+      [970, 82],
+      [924, 128],
+      [878, 82],
+      [905, 82],
+    ] as const)
+      c.lineTo(x, y);
+    c.fill();
+  });
+}
+
 /** Forma d'onda che scorre sotto il titolo. */
 export function waveTexture(): CanvasTexture {
   const texture = canvasTexture(1024, 96, (c) => {

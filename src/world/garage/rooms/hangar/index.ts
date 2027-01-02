@@ -17,7 +17,7 @@ import { bakedRoom } from '../../baked-room';
 import type { RoomFactory } from '../../kit';
 import { createServerLights } from '../../server-lights';
 import { createHologram } from './hologram';
-import { titleTexture, waveTexture } from './screen';
+import { liftTexture, titleTexture, waveTexture } from './screen';
 
 /** Prima spia di ogni armadio: le misure sono quelle di `server` in centrale.py. */
 const RACKS = [{ x: 9.5, z: -4.9, side: -1 }].flatMap(({ x, z, side }) =>
@@ -45,6 +45,13 @@ const createHangar: RoomFactory = async (tools) => {
     new MeshBasicMaterial({ map: waveMap, transparent: true, blending: AdditiveBlending, depthWrite: false }),
   );
   wave.position.set(0.6, 1.98, -7.985);
+  // Sopra la porta dell'ascensore (centrale.py), sulla parete ovest.
+  const sign = new Mesh(
+    new PlaneGeometry(1.92, 0.3),
+    new MeshBasicMaterial({ map: liftTexture(game.text('sign.lift')) }),
+  );
+  sign.position.set(-9.93, 2.92, 5.2);
+  sign.rotation.y = Math.PI / 2;
 
   const { objects, rim, trim, glass, pieces } = await bakedRoom(
     tools,
@@ -59,7 +66,7 @@ const createHangar: RoomFactory = async (tools) => {
       contrast: 1.15,
       tint: '#fff0dc',
     },
-    [screen],
+    [screen, sign],
   );
   const hologram = createHologram(materials.halo.map!);
   hologram.object.position.set(ISLAND.x, 0.93, ISLAND.z);
@@ -81,6 +88,7 @@ const createHangar: RoomFactory = async (tools) => {
       ...objects,
       screen,
       wave,
+      sign,
       hologram.object,
       servers.mesh,
       lamps,
