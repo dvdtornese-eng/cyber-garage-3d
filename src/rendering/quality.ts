@@ -1,4 +1,5 @@
 import type { QualityProfile } from '../contracts';
+import { isPhone } from './device';
 
 export type QualityLevel = QualityProfile['level'];
 
@@ -38,7 +39,9 @@ export const profileFor = (level: QualityLevel, devicePixelRatio: number): Quali
 });
 
 /** Da dove parte la qualità automatica: alta, tranne dove la scheda grafica manca o sta dentro il processore. */
-export function startingLevel(gpu: string, cores: number): QualityLevel {
+export function startingLevel(gpu: string, cores: number, phone = isPhone()): QualityLevel {
+  // Sul telefono la memoria della scheda grafica è poca e il browser chiude la scheda: si parte dal livello basso.
+  if (phone) return 'low';
   if (/swiftshader|llvmpipe|software|basic render|intel.*\b(u?hd|gma)\b/i.test(gpu)) return 'low';
   if (
     cores <= 4 ||

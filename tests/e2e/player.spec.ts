@@ -56,6 +56,8 @@ async function start(page: Page) {
   await page.getByRole('button', { name: 'Nuova partita' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await inArea(page, 'campus');
+  // La scheda di accoglienza si chiude, così Esc e Invio vanno al gioco.
+  await page.locator('.cg-welcome button').click();
 }
 
 /** Tiene premuti i tasti finché la condizione non è vera. */

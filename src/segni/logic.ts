@@ -2,24 +2,28 @@
 
 import {
   activitiesAt,
+  followedCourse,
   isDone,
   meetsAll,
+  nextStep,
   type AreaDefinition,
   type Catalogue,
   type Id,
   type InteractableDefinition,
   type InteractionAction,
   type SaveState,
+  type TextKey,
 } from '../contracts';
 
 /** Il tipo decide la forma: si vede da lontano, senza leggere il testo. */
 export type SignKind = 'activity' | 'play' | 'discover' | 'talk' | 'go';
 
 /**
- * open: da fare (una persona che ha un favore da chiedere, o una postazione aperta); done: già fatto; soon: non
- * ancora aperto; locked: ancora chiuso; idle: una persona con cui si può solo parlare.
+ * open: da fare (una persona che ha un favore da chiedere, o una postazione aperta); busy: un'attività lasciata a
+ * metà, in uso; done: già fatto; soon: non ancora aperto; locked: ancora chiuso; idle: una persona con cui si può
+ * solo parlare.
  */
-export type SignState = 'open' | 'done' | 'soon' | 'locked' | 'idle';
+export type SignState = 'open' | 'busy' | 'done' | 'soon' | 'locked' | 'idle';
 
 /** Metri entro cui un segno compare. I giochi nascosti si trovano girando: compaiono da più vicino. */
 export const FAR_REACH = 30;
@@ -54,10 +58,78 @@ export function askingNpc(npcId: Id, save: SaveState, content: Catalogue): boole
 export function stateOf(item: InteractableDefinition, save: SaveState, content: Catalogue): SignState {
   if (item.availability === 'soon') return 'soon';
   if (!meetsAll(item.requires, save, content)) return 'locked';
+  const started = (id: Id | undefined) => id !== undefined && Boolean(save.activities[id]?.current);
+  if (item.actions.some((action) => action.kind === 'activity' && started(action.activityId))) return 'busy';
+  if (activitiesAt(item.id, save, content).some(({ id }) => started(id))) return 'busy';
   const doable = item.actions.filter((action) => action.kind !== 'talk' && action.kind !== 'travel');
   if (doable.length === 0) return 'open';
   if (activitiesAt(item.id, save, content).length > 0) return 'open';
   return doable.every((action) => isDone(action, save)) ? 'done' : 'open';
+}
+
+const VERB: Record<SignKind, TextKey> = {
+  activity: 'sign.verb.open',
+  play: 'sign.verb.play',
+  discover: 'sign.verb.discover',
+  talk: 'sign.verb.talk',
+  go: 'sign.verb.go',
+};
+
+/** La parola accanto al segno che si guarda: che cosa succede premendo E, o perché non succede ancora. */
+export function verbOf(kind: SignKind, state: SignState): TextKey {
+  if (state === 'locked') return 'sign.verb.locked';
+  if (state === 'soon') return 'sign.verb.soon';
+  if (state === 'busy') return 'sign.verb.resume';
+  if (state === 'done') return kind === 'play' ? 'sign.verb.replay' : 'sign.verb.review';
+  return VERB[kind];
+}
+
+/** L'obiettivo della scheda di accoglienza: uno solo. `title` è il testo da mettere al posto di `{title}`. */
+export interface Goal {
+  key: TextKey;
+  title?: TextKey;
+}
+
+/**
+ * Il prossimo passo del corso seguito. Senza un corso (la prima volta): in piazza si va al Garage, altrove ci si
+ * avvicina a un segno.
+ */
+export function goalOf(areaId: Id, save: SaveState, content: Catalogue): Goal {
+  const course = followedCourse(save, content);
+  const step = course && nextStep(course, save, content);
+  if (course && step) {
+    const activity = step.kind === 'activity' ? content.activities.get(step.activityId) : undefined;
+    return { key: 'welcome.goal.step', title: activity?.titleKey ?? course.titleKey };
+  }
+  return { key: areaId === 'campus' ? 'welcome.goal.enter' : 'welcome.goal.sign' };
+}
+
+/** Un riquadro sullo schermo, in pixel. */
+export interface ScreenBox {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/**
+ * Dove va la punta del segno che si guarda perché l'etichetta della postazione non lo copra: appena sopra
+ * l'etichetta; se sopra non c'è posto, alla sua sinistra. Scrive in `tip`, senza creare oggetti.
+ */
+export function tipBeside(
+  box: ScreenBox,
+  width: number,
+  height: number,
+  tip: { x: number; y: number },
+): void {
+  const above = box.top - 4;
+  if (above - height >= 8) {
+    tip.x = (box.left + box.right) / 2;
+    tip.y = above;
+  } else {
+    tip.x = box.left - width / 2 - 6;
+    tip.y = box.bottom;
+  }
 }
 
 export interface SignVisibility {

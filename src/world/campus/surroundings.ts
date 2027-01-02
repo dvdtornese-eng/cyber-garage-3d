@@ -167,6 +167,8 @@ export function buildSurroundings(world: Group): void {
   });
 
   const geometry = shell.geometry();
+  // Sul telefono il foglio dei palazzi va a metà lato.
+  atlas.texture.userData.phoneSide = 1024;
   const mesh = new Mesh(geometry, material(atlas.texture));
   // Ombra solo dal palazzo alto, il primo della lista: gli altri non arrivano sulla piazza.
   mesh.castShadow = true;

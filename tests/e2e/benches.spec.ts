@@ -16,7 +16,7 @@ async function open(page: Page, activityId: string): Promise<string[]> {
     (id) => (window as unknown as Handle).cyberGarage.open({ kind: 'activity', activityId: id }),
     activityId,
   );
-  await page.getByRole('button', { name: 'Comincia' }).click();
+  await page.getByRole('button', { name: 'Comincia', exact: true }).click();
   return problems;
 }
 
@@ -28,8 +28,9 @@ test('Smista: i LED per colore e per verso, da tastiera', async ({ page }, info)
   await key('item-a').press('Enter');
   await key('bin-green').press('Enter');
   await expect(page.getByText('Guarda il colore')).toBeVisible();
+  // Il pezzo resta in mano: basta il cassetto giusto.
+  await key('bin-red').press('Enter');
   for (const [item, bin] of Object.entries({
-    a: 'red',
     b: 'green',
     c: 'yellow',
     d: 'green',

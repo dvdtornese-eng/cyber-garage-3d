@@ -43,6 +43,8 @@ export interface BoardView {
   highlights: readonly string[];
   /** Foglietto scelto, o percorsi: restano accesi. */
   marked: readonly string[];
+  /** Nel cassetto non c'è più niente da appendere: sul telefono lascia il posto alla bacheca. */
+  spare: boolean;
 }
 
 export interface BoardIntents {
@@ -63,8 +65,12 @@ export interface BoardTexts {
 }
 
 const SVG = 'http://www.w3.org/2000/svg';
-/** Oltre questa distanza in pixel è un trascinamento, non un tocco. */
+/** Oltre questa distanza in pixel è un trascinamento, non un tocco: il dito trema di più. */
 const DRAG = 6;
+const FINGER_DRAG = 12;
+
+/** Telefono di traverso, col dito: la stessa condizione dei fogli di stile. */
+export const compact = (): boolean => window.matchMedia('(pointer: coarse) and (max-height: 560px)').matches;
 
 export function createBoard(host: HTMLElement, texts: BoardTexts, intents: BoardIntents) {
   const root = make('div', 'studio mirrored');
@@ -225,8 +231,9 @@ export function createBoard(host: HTMLElement, texts: BoardTexts, intents: Board
       const inTray = node.parentElement === tray;
       const stop = new AbortController();
       dragged = false;
+      const slop = event.pointerType === 'touch' ? FINGER_DRAG : DRAG;
       const move = (now: PointerEvent) => {
-        if (!dragged && Math.hypot(now.clientX - start.x, now.clientY - start.y) < DRAG) return;
+        if (!dragged && Math.hypot(now.clientX - start.x, now.clientY - start.y) < slop) return;
         dragged = true;
         const box = board.getBoundingClientRect();
         if (fromPin) {
@@ -261,7 +268,8 @@ export function createBoard(host: HTMLElement, texts: BoardTexts, intents: Board
           return;
         }
         if (inTray && now.type === 'pointerup' && over(now)) {
-          moved.set(id, pointIn(now));
+          // Sul telefono la bacheca è piccola e cambia altezza: il foglietto va al suo posto.
+          if (!compact()) moved.set(id, pointIn(now));
           intents.drop(id);
           // Rifiutato: torna nel cassetto e la sua posizione non serve.
           if (node.parentElement === tray) moved.delete(id);
@@ -348,6 +356,7 @@ export function createBoard(host: HTMLElement, texts: BoardTexts, intents: Board
       node.querySelector('.studio-note')?.setAttribute('aria-pressed', String(next.marked.includes(card.id)));
     }
     tray.hidden = !next.cards.some((card) => card.place === 'tray');
+    tray.classList.toggle('studio-spare', next.spare);
     label(next);
     // Il fuoco resta sul foglietto anche se ha cambiato posto.
     if (focused && document.activeElement !== active) {
@@ -363,8 +372,10 @@ export function createBoard(host: HTMLElement, texts: BoardTexts, intents: Board
   /** Che cosa c'è in bacheca, per il suo doppio in 3D. */
   const collect: Collect = (measure) => {
     const items: Item[] = [{ ...measure(board), kind: 'cork' }];
-    if (!tray.hidden) items.push({ ...measure(tray), kind: 'tray' });
+    // Ciò che non si vede (cassetto messo via sul telefono) non ha un doppio.
+    if (tray.offsetWidth > 0) items.push({ ...measure(tray), kind: 'tray' });
     for (const node of nodes.values()) {
+      if (node.offsetWidth === 0) continue;
       const state = node.classList.contains('studio-marked')
         ? 'marked'
         : node.classList.contains('studio-question')

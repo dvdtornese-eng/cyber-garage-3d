@@ -26,7 +26,7 @@ test('il filo di PIXEL: il primo disegno si finisce, anche alzando la matita', a
   await page.evaluate(() =>
     (window as unknown as Handle).cyberGarage.open({ kind: 'play', minigameId: 'il-filo-di-pixel' }),
   );
-  await page.getByRole('button', { name: 'Comincia' }).click();
+  await page.getByRole('button', { name: 'Comincia', exact: true }).click();
   const hud = page.locator('.fp-hud');
   await expect(hud).toHaveAttribute('data-clean', '0');
 

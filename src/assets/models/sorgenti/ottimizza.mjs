@@ -5,13 +5,14 @@ import { join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 
 const richiedi = createRequire(resolve(process.env.LIBRERIE ?? '.', 'package.json'));
-const { NodeIO, getBounds } = richiedi('@gltf-transform/core');
+const { NodeIO, VertexLayout, getBounds } = richiedi('@gltf-transform/core');
 const { ALL_EXTENSIONS } = richiedi('@gltf-transform/extensions');
 const { dedup, prune, resample, weld, quantize } = richiedi('@gltf-transform/functions');
 
 const [, , entrata, uscita] = process.argv;
 mkdirSync(uscita, { recursive: true });
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+// Un attributo per blocco: intrecciati, la scheda grafica ne riceve una copia intera per ogni tipo di numero.
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).setVertexLayout(VertexLayout.SEPARATE);
 
 // Toglie le tracce ferme sulla posa di riposo e scrive le rotazioni in interi a 16 bit (glTF di base).
 function asciugaAnimazioni(doc) {
@@ -75,6 +76,33 @@ function voce(durata, seme) {
     const s = sillabe.find(([da, lunga]) => t >= da && t < da + lunga);
     return s ? s[2] * Math.sin((Math.PI * (t - s[0])) / s[1]) : 0;
   };
+}
+
+// La mano rilassata diventa la posa di partenza delle dita, e nei movimenti che non le usano le tracce si tolgono:
+// senza traccia l'osso resta com'è nel file. Dimezza quasi il peso di ogni movimento in più.
+const DITA = /^(thumb|index|middle|ring|pinky)_/;
+const DITA_VIVE = new Set(['talk', 'wave', 'sit-work', 'drink', 'sit-talk']);
+function maniRilassate(doc) {
+  const animazioni = doc.getRoot().listAnimations();
+  const fermo = animazioni.find((a) => a.getName() === 'idle');
+  if (!fermo) return;
+  for (const c of fermo.listChannels()) {
+    const nodo = c.getTargetNode();
+    if (DITA.test(nodo.getName()) && c.getTargetPath() === 'rotation')
+      nodo.setRotation(c.getSampler().getOutput().getElement(0, []));
+  }
+  for (const a of animazioni) {
+    if (DITA_VIVE.has(a.getName())) continue;
+    for (const c of a.listChannels()) {
+      if (!DITA.test(c.getTargetNode().getName()) || c.getTargetPath() !== 'rotation') continue;
+      const riposo = c.getTargetNode().getRotation();
+      const out = c.getSampler().getOutput();
+      const vicina = Array.from({ length: out.getCount() }, (_, i) => out.getElement(i, [])).every(
+        (q) => Math.abs(q.reduce((t, x, k) => t + x * riposo[k], 0)) > Math.cos((8 * Math.PI) / 180),
+      );
+      if (vicina) c.dispose();
+    }
+  }
 }
 
 // Chi sta seduto e risponde resta seduto: «sit-talk» è «sit» con la bocca che parla (gli stessi dati, senza peso in più).
@@ -155,6 +183,7 @@ for (const f of readdirSync(entrata)
     weld(),
     quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeColor: 8, quantizeWeight: 8 }),
   );
+  maniRilassate(doc);
   asciugaAnimazioni(doc);
   await doc.transform(dedup(), prune({ keepLeaves: true, keepAttributes: true }));
   animaViso(doc, f);

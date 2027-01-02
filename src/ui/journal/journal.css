@@ -303,3 +303,30 @@ dialog.cg-journal::backdrop {
   margin: 0 0 0 0.4rem;
   font-weight: 700;
 }
+/* Telefono steso: linguette e «Chiudi» su una riga, comandi bassi, e la pagina prende il resto. */
+@media (pointer: coarse) and (max-height: 560px) {
+  dialog.cg-journal {
+    padding: 0.5rem 0.9rem;
+  }
+  dialog.cg-journal[open] {
+    gap: 0.4rem;
+  }
+  .cg-journal header {
+    flex-wrap: nowrap;
+    margin-bottom: -0.4rem;
+  }
+  /* Il nome resta per chi ascolta lo schermo. */
+  .cg-journal header > h2 {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  .cg-journal header > .cg-btn,
+  .cg-journal-copies .cg-btn {
+    min-height: 40px;
+    padding: 0.2rem 0.8rem;
+    font-size: 0.85rem;
+  }
+}

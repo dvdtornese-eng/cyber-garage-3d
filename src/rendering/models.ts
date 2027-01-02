@@ -12,6 +12,8 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { GameContent, ModelInstance, ModelScope } from '../contracts';
 import picturesUrl from '../assets/models/foto-comuni.bin?url';
 import { disposeTree, resourcesOf, shared } from './dispose';
+import { isPhone } from './device';
+import { capTextures } from './phone-textures';
 import { sharePictures } from './pictures';
 import { unpack } from './unpack';
 
@@ -45,7 +47,10 @@ const ahead = new Map<string, Promise<ArrayBuffer>>();
 const loadGlb: LoadGlb = async (url) => {
   const early = ahead.get(url);
   ahead.delete(url);
-  return loader.parseAsync(await unpack(await (early ?? download(url)), sharedPictures), '');
+  const gltf = await loader.parseAsync(await unpack(await (early ?? download(url)), sharedPictures), '');
+  // Sul telefono le texture grandi si riducono prima di andare in memoria grafica (`phone-textures.ts`).
+  if (isPhone()) await capTextures(gltf.scene);
+  return gltf;
 };
 
 /**

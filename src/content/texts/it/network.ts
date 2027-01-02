@@ -45,11 +45,16 @@ export default {
   'net.step.chiudi.why': 'Il messaggio si chiude nel computer e si riapre solo nel server.',
   'net.step.chiudi.done': 'Ora lungo la strada si vedono solo segni senza senso.',
 
-  'net.step.proteggi.task': 'Cambia le due cose deboli del router.',
-  'net.step.proteggi.look': 'Password di fabbrica e protezione vecchia lasciano entrare altri.',
-  'net.step.proteggi.why':
-    'Password nuova, protezione recente, aggiornamenti e una rete a parte per gli ospiti.',
-  'net.step.proteggi.done': 'La rete è al sicuro.',
+  'net.step.proteggi.task': 'Cambia la password del router.',
+  'net.step.proteggi.look': 'La password di fabbrica la conoscono in molti.',
+  'net.step.proteggi.why': 'Una password nuova e lunga non si indovina.',
+  'net.step.proteggi.done': 'Password cambiata.',
+
+  'net.step.protezione.task': 'Scegli la protezione giusta.',
+  'net.step.protezione.look': 'La protezione vecchia si supera: cerca quella recente.',
+  'net.step.protezione.why':
+    'Con la protezione recente chi passa non entra. Aiutano anche gli aggiornamenti e una rete per gli ospiti.',
+  'net.step.protezione.done': 'La rete è al sicuro.',
 
   'net.step.scegli.task': 'Scegli la password più lunga, poi il secondo controllo.',
   'net.step.scegli.look': 'Lunga e senza legami con te batte corta e complicata.',
@@ -71,7 +76,7 @@ export default {
   'net.act.hop.how': 'Tocca l’apparecchio successivo.',
   'net.act.inspect.how': 'Tocca un tratto per guardare che cosa si vede.',
   'net.act.seal.how': 'Attiva la connessione cifrata con l’interruttore.',
-  'net.act.router.how': 'Cambia le voci del router e guarda chi resta collegato.',
+  'net.act.router.how': 'Scegli qui sotto e guarda chi resta collegato.',
   'net.act.password.how': 'Tocca un esempio, poi il secondo controllo.',
   'net.act.flag.how': 'Tocca le parti sospette.',
   'net.act.reply.how': 'Scegli che cosa fare.',
@@ -87,6 +92,7 @@ export default {
   'net.scrambled': '7f#Q 9z!k x2@m Lp%4 …',
   'net.lens.empty': 'Tocca un tratto per vedere che cosa passa.',
   'net.lens.sees': '{link}: chi guarda qui vede {what}',
+  'net.lens.sees.touch': '{link}: si vede {what}',
   'net.seal.off': 'Connessione cifrata: spenta',
   'net.seal.on': 'Connessione cifrata: accesa',
 

@@ -50,7 +50,7 @@ test('i minigiochi: si trovano, si vince da tastiera, si esce senza lasciare nie
       if (text) seen.push(text);
     }).observe(document.querySelector('.mg-hint')!, { childList: true, characterData: true, subtree: true });
   });
-  await page.getByRole('button', { name: 'Comincia' }).press('Enter');
+  await page.getByRole('button', { name: 'Comincia', exact: true }).press('Enter');
   await expect(hint).toHaveText('Tocca a te.');
   await expect(page.getByRole('button', { name: 'Fammela rivedere' })).toBeVisible();
   const arrows: Record<string, string> = {
@@ -72,7 +72,7 @@ test('i minigiochi: si trovano, si vince da tastiera, si esce senza lasciare nie
 
   // I cavi: si apre, si prende e si rimette con Esc senza chiudere il gioco.
   await play('untangle');
-  await page.getByRole('button', { name: 'Comincia' }).press('Enter');
+  await page.getByRole('button', { name: 'Comincia', exact: true }).press('Enter');
   await expect(hint).toContainText('Cavi intrecciati');
   // Un gioco con una scena sua si disegna: è la sua, molto più piccola del mondo.
   const board = await drawn();
@@ -92,7 +92,7 @@ test('i minigiochi: si trovano, si vince da tastiera, si esce senza lasciare nie
 
   // L'atterraggio: un tasto solo; chiuso a metà non resta niente.
   await play('soft-landing');
-  await page.getByRole('button', { name: 'Comincia' }).press('Enter');
+  await page.getByRole('button', { name: 'Comincia', exact: true }).press('Enter');
   await page.keyboard.down('Space');
   await expect(hint).toContainText(/Il drone va avanti|piazzola/);
   await page.keyboard.up('Space');

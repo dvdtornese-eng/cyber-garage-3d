@@ -19,9 +19,9 @@ test('il peso del braccio: si trova a braccio finito, il peso dondola e si posa'
       (window as unknown as Handle).cyberGarage.open({ kind: 'play', minigameId: 'non-farlo-dondolare' }),
     );
 
-  // Prima del braccio il gioco è chiuso.
+  // Con lo sblocco acceso il gioco si apre anche prima del braccio: le regole vere le prova la prova unitaria.
   await open();
-  await expect(page.getByRole('button', { name: 'Comincia' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Comincia', exact: true })).toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(page.locator('.mg')).toHaveCount(0);
   await page.evaluate(() =>
@@ -40,7 +40,7 @@ test('il peso del braccio: si trova a braccio finito, il peso dondola e si posa'
   // «Più lento»: il peso si calma prima. Il carrello va piano verso la cassa e lo si posa.
   await open();
   await page.getByRole('checkbox', { name: 'Più lento' }).check();
-  await page.getByRole('button', { name: 'Comincia' }).click();
+  await page.getByRole('button', { name: 'Comincia', exact: true }).click();
   const count = page.locator('.sw-count');
   await expect(count).toContainText('Casse: 0 di 3');
   await page.keyboard.down('ArrowRight');

@@ -31,7 +31,9 @@ Un file nuovo si cambia senza toccare il codice se rispetta:
 
 - materiali `skin`, `hair`, `shirt`, `trousers`, `shoes` (si ricolorano);
 - capelli in nodi `hair-<id>`, ognuno con un solo materiale;
-- forme del viso `mouth-open` e `smile`: la bocca si muove dentro `talk` e `sit-talk`, il sorriso in `wave` e `cheer`
+- forme del viso, da 0 a 1: `mouth-open` (A), `bocca-stretta` (E, I), `bocca-tonda` (O, U), `bocca-m` (M, B, P), `smile`,
+  `bocca-giu`, `sopracciglia-su` e `sopracciglia-giu`; tutte a zero è il viso di sempre. Le palpebre sono le ossa `lid_l` e
+  `lid_r` (+34° chiuse, -6° sgranate); `mouth-open` si muove già dentro `talk` e `sit-talk`, il sorriso in `wave` e `cheer`
   (li scrive `ottimizza.mjs`; il nodo della maglia non deve chiamarsi come il contenitore `npc-<id>`);
 - animazioni `idle`, `walk`, `talk`, `wave`, `work`, `sit` secondo il personaggio (Ada ha anche `sit-talk`, `sit-work`, `drink`; l’avatar `run`, `jump-start`, `jump-air`,
   `jump-land`, `crouch-down`, `crouch-idle`, `crouch-walk`, `crouch-up`);

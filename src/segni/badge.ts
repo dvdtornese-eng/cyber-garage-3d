@@ -1,6 +1,6 @@
 // Il distintivo sopra le cose che si usano: una spilla con la punta in basso e un disegno che dice che cosa si fa.
-// Piena e arancione se c'è da fare, scura con il bordo lime se è fatta, chiara per chi si può solo salutare, spenta
-// se è chiusa. Tutte in un disegno solo: un atlante in canvas e un quadro per segno, rivolto alla camera.
+// Piena e arancione se c'è da fare, piena e lime se è in uso (lasciata a metà), scura con il bordo lime se è fatta,
+// chiara per chi si può solo salutare, spenta se è chiusa. Tutte in un disegno solo: un atlante in canvas e un quadro per segno, rivolto alla camera.
 
 import {
   CanvasTexture,
@@ -10,13 +10,15 @@ import {
   PlaneGeometry,
   SRGBColorSpace,
 } from 'three';
+import { isPhone } from '../rendering/device';
 import type { SignKind, SignState } from './logic';
 
 const KINDS: readonly SignKind[] = ['play', 'activity', 'discover', 'talk', 'go'];
-type Look = 'open' | 'done' | 'idle' | 'off';
-const LOOKS: readonly Look[] = ['open', 'done', 'idle', 'off'];
+type Look = 'open' | 'busy' | 'done' | 'idle' | 'off';
+const LOOKS: readonly Look[] = ['open', 'busy', 'done', 'idle', 'off'];
 const LOOK_OF: Record<SignState, Look> = {
   open: 'open',
+  busy: 'busy',
   done: 'done',
   idle: 'idle',
   soon: 'off',
@@ -27,6 +29,7 @@ const LOOK_OF: Record<SignState, Look> = {
 const CELL = { w: 128, h: 160 } as const;
 const PAINT: Record<Look, { body: string; rim: string; icon: string }> = {
   open: { body: '#ff8f0c', rim: '#fff1d6', icon: '#1a140c' },
+  busy: { body: '#9be01a', rim: '#fff1d6', icon: '#1a140c' },
   done: { body: '#17140f', rim: '#9be01a', icon: '#c9f57a' },
   idle: { body: '#17140f', rim: '#fff1d6', icon: '#fff1d6' },
   off: { body: '#2a2721', rim: '#7d7667', icon: '#a79e8b' },
@@ -132,10 +135,11 @@ const ICON: Record<SignKind, (pen: CanvasRenderingContext2D, back: string) => vo
   },
 };
 
-/** Il bollino in basso a destra: la spunta di ciò che è fatto, il lucchetto di ciò che è chiuso. */
+/** Il bollino in basso a destra: il triangolo di ciò che si riprende, la spunta di ciò che è fatto, il lucchetto di ciò che è chiuso. */
 function mark(pen: CanvasRenderingContext2D, look: Look): void {
-  if (look !== 'done' && look !== 'off') return;
-  const { rim, body } = PAINT[look];
+  if (look !== 'busy' && look !== 'done' && look !== 'off') return;
+  // Sulla spilla lime il bollino è scuro, altrimenti non staccherebbe.
+  const { rim, body } = look === 'busy' ? { rim: PAINT.done.body, body: PAINT.done.rim } : PAINT[look];
   pen.save();
   pen.translate(102, 98);
   pen.fillStyle = rim;
@@ -146,7 +150,14 @@ function mark(pen: CanvasRenderingContext2D, look: Look): void {
   pen.fill();
   pen.stroke();
   pen.fillStyle = pen.strokeStyle = body;
-  if (look === 'done') {
+  if (look === 'busy') {
+    pen.beginPath();
+    pen.moveTo(-6, -10);
+    pen.lineTo(11, 0);
+    pen.lineTo(-6, 10);
+    pen.closePath();
+    pen.fill();
+  } else if (look === 'done') {
     pen.lineWidth = 7;
     pen.beginPath();
     pen.moveTo(-9, 0);
@@ -164,11 +175,14 @@ function mark(pen: CanvasRenderingContext2D, look: Look): void {
 }
 
 function atlas(): CanvasTexture {
+  // Sul telefono la metà: le spille restano leggibili a pochi pixel e l'atlante pesa un quarto.
+  const scale = isPhone() ? 0.5 : 1;
   const canvas = document.createElement('canvas');
-  canvas.width = CELL.w * KINDS.length;
-  canvas.height = CELL.h * LOOKS.length;
+  canvas.width = CELL.w * KINDS.length * scale;
+  canvas.height = CELL.h * LOOKS.length * scale;
   const pen = canvas.getContext('2d');
   if (pen) {
+    pen.scale(scale, scale);
     pen.lineJoin = pen.lineCap = 'round';
     LOOKS.forEach((look, row) =>
       KINDS.forEach((kind, column) => {
@@ -240,7 +254,11 @@ export function createBadges(count: number): Badges {
   return {
     mesh,
     show(slot, kind, state) {
-      tiles.setXY(slot, KINDS.indexOf(kind), LOOKS.length - 1 - LOOKS.indexOf(LOOK_OF[state]));
+      const column = KINDS.indexOf(kind);
+      const row = LOOKS.length - 1 - LOOKS.indexOf(LOOK_OF[state]);
+      // Il posto di chi si guarda si ripassa a ogni fotogramma: si carica solo se cambia.
+      if (tiles.getX(slot) === column && tiles.getY(slot) === row) return;
+      tiles.setXY(slot, column, row);
       tiles.needsUpdate = true;
     },
     dispose() {

@@ -1,0 +1,26 @@
+// Il banco «Serratura»: i tasti, le scritte sulla scena e ciò che la guida dice a ogni passo.
+// I messaggi di ritorno («lock.max», «lock.min») stanno in favour-benches.ts, insieme a quelli del banco della copia.
+export default {
+  'bench.lock.scene': 'Banco della serratura',
+  'bench.lock.keys': 'Premi i tasti sotto il banco. Si fa anche con Tab e Invio.',
+  'bench.lock.wheels': 'Rotelle',
+  'bench.lock.more': 'Più rotelle',
+  'bench.lock.less': 'Meno rotelle',
+  'bench.lock.symbols': 'Simboli',
+  'bench.lock.symbols.digits': 'Cifre',
+  'bench.lock.symbols.letters': 'Lettere',
+  'bench.lock.pick': 'Combinazione',
+  'bench.lock.pick.random': 'A caso',
+  'bench.lock.pick.common': 'Parola famosa',
+  'bench.lock.brake': 'Freno',
+  'bench.lock.try': 'Prova',
+  'bench.lock.grade.0': 'Si apre in un attimo.',
+  'bench.lock.grade.1': 'Si apre in meno di un anno.',
+  'bench.lock.grade.2': 'Ci vogliono anni.',
+  'bench.lock.grade.3': 'Più di una vita.',
+  'bench.lock.self.wheel': 'Aggiungi o togli rotelle: più rotelle, più combinazioni.',
+  'bench.lock.self.symbols': 'Scegli i simboli: cifre o lettere.',
+  'bench.lock.self.pick': 'Scegli come è fatta la combinazione.',
+  'bench.lock.self.brake': 'Con il freno ogni tentativo costa un minuto.',
+  'bench.lock.self.try': 'Prova la serratura e guarda quanto ci vorrebbe.',
+};

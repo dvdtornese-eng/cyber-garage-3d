@@ -51,6 +51,17 @@ function soles(
   return samples;
 }
 
+/** A che altezza, sopra la base del corpo, sta ogni suola quando è a terra nei movimenti detti. */
+export function gaitFloors(root: Object3D, clips: readonly AnimationClip[], names: string[]): number[] {
+  const floors = [Infinity, Infinity];
+  for (const clip of clips) {
+    if (!names.includes(clip.name)) continue;
+    for (const pair of soles(root, clip) ?? [])
+      for (const foot of [0, 1]) floors[foot] = Math.min(floors[foot]!, pair[foot]!.y);
+  }
+  return floors.map((floor) => (floor === Infinity ? 0 : floor));
+}
+
 /**
  * Metri al secondo coperti dal corpo quando l'animazione va a velocità 1: quanto il piede d'appoggio
  * arretra rispetto al modello. 0 se il modello non ha piedi riconoscibili o l'animazione non li muove.

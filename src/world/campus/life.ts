@@ -23,6 +23,7 @@ import {
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { layout, roverSpot } from '../../content/areas/campus';
 import { Batch, random } from './kit';
+import { onPhone } from './phone';
 
 const SHELL = '#dfe4ea';
 const NAVY = '#1f2f4a';
@@ -46,7 +47,7 @@ export function droneParts(): { body: Mesh; lights: Mesh; rotors: Mesh } {
   const body = new Batch();
   const lights = new Batch();
   const rotors = new Batch();
-  body.add(new RoundedBoxGeometry(0.62, 0.2, 0.42, 2, 0.08), SHELL);
+  body.add(new RoundedBoxGeometry(0.62, 0.2, 0.42, onPhone(2, 1), 0.08), SHELL);
   body.add(new RoundedBoxGeometry(0.34, 0.08, 0.26, 1, 0.03), NAVY, 0, 0.13, 0);
   body.add(new RoundedBoxGeometry(0.3, 0.2, 0.26, 1, 0.025), '#8a6a4a', 0, -0.27, 0);
   for (const x of [-0.14, 0.14]) body.box(0.025, 0.2, 0.025, RUBBER, x, -0.14, 0);
@@ -60,8 +61,20 @@ export function droneParts(): { body: Mesh; lights: Mesh; rotors: Mesh } {
         z * 0.24,
       );
       body.cylinder(0.055, 0.06, 0.1, RUBBER, x * 0.46, 0.04, z * 0.4, 8);
-      body.add(new TorusGeometry(0.27, 0.014, 4, 18).rotateX(Math.PI / 2), ALU, x * 0.46, 0.09, z * 0.4);
-      rotors.add(new CircleGeometry(0.25, 14).rotateX(-Math.PI / 2), '#cfe9ff', x * 0.46, 0.095, z * 0.4);
+      body.add(
+        new TorusGeometry(0.27, 0.014, onPhone(4, 3), onPhone(18, 12)).rotateX(Math.PI / 2),
+        ALU,
+        x * 0.46,
+        0.09,
+        z * 0.4,
+      );
+      rotors.add(
+        new CircleGeometry(0.25, onPhone(14, 10)).rotateX(-Math.PI / 2),
+        '#cfe9ff',
+        x * 0.46,
+        0.095,
+        z * 0.4,
+      );
       lights.box(0.05, 0.03, 0.05, z > 0 ? '#38c6e8' : '#ff5a5a', x * 0.46, -0.03, z * 0.4);
     }
   lights.box(0.2, 0.025, 0.012, '#38c6e8', 0, 0, 0.215);
@@ -122,12 +135,18 @@ function routeScreen(): Mesh {
 export function robot(): Group {
   const body = new Batch();
   const lights = new Batch();
-  body.add(new RoundedBoxGeometry(0.72, 0.36, 0.5, 2, 0.11), SHELL, 0, 0.36, 0);
+  body.add(new RoundedBoxGeometry(0.72, 0.36, 0.5, onPhone(2, 1), 0.11), SHELL, 0, 0.36, 0);
   body.add(new RoundedBoxGeometry(0.6, 0.07, 0.44, 1, 0.03), NAVY, 0, 0.56, 0);
   body.box(0.74, 0.05, 0.46, NAVY, 0, 0.19, 0);
   for (const x of [-0.24, 0, 0.24])
     for (const z of [-0.25, 0.25])
-      body.add(new CylinderGeometry(0.095, 0.095, 0.07, 12).rotateX(Math.PI / 2), RUBBER, x, 0.095, z);
+      body.add(
+        new CylinderGeometry(0.095, 0.095, 0.07, onPhone(12, 8)).rotateX(Math.PI / 2),
+        RUBBER,
+        x,
+        0.095,
+        z,
+      );
   body.cylinder(0.008, 0.008, 0.62, ALU, -0.3, 0.9, 0.18, 5);
   lights.box(0.12, 0.07, 0.01, '#8fdc14', -0.24, 1.18, 0.18);
   for (const z of [-0.256, 0.256]) lights.box(0.46, 0.022, 0.006, '#38c6e8', 0, 0.42, z);

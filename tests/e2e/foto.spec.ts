@@ -15,11 +15,12 @@ test('la foto giusta: si cammina, da lontano dice che cosa non torna, dal punto 
   await page.goto('/apps/cyber-garage-3d/?debug');
   await page.getByRole('button', { name: 'Nuova partita' }).click();
   await expect(page.getByText('Preparo l’ambiente…')).toBeHidden();
+  await page.locator('.cg-welcome button').click();
   const open = async () => {
     await page.evaluate(() =>
       (window as unknown as Handle).cyberGarage.open({ kind: 'play', minigameId: 'la-foto-giusta' }),
     );
-    await page.getByRole('button', { name: 'Comincia' }).click();
+    await page.getByRole('button', { name: 'Comincia', exact: true }).click();
     await expect(page.locator('.walk .fg-print canvas')).toBeVisible();
   };
   await page.evaluate(() =>
@@ -75,11 +76,17 @@ test('la foto giusta: si cammina, da lontano dice che cosa non torna, dal punto 
 
   // Anche «Portami lì» verso un altro posto chiude il riquadro: la stampa è della piazza.
   await open();
-  await page.evaluate(() =>
-    (window as unknown as Handle).cyberGarage.goTo({ kind: 'activity', activityId: 'led-circuit' }),
-  );
+  // La notizia resta pochi secondi e il primo disegno del posto nuovo può durare di più: la si annota quando compare.
+  await page.evaluate(() => {
+    new MutationObserver((_, watch) => {
+      if (!document.body.textContent?.includes('Gioco chiuso: si riprende dal suo posto.')) return;
+      document.body.dataset.told = 'si';
+      watch.disconnect();
+    }).observe(document.body, { subtree: true, childList: true });
+    return (window as unknown as Handle).cyberGarage.goTo({ kind: 'activity', activityId: 'led-circuit' });
+  });
   await expect(page.locator('.walk')).toHaveCount(0);
-  await expect(page.getByText('Gioco chiuso: si riprende dal suo posto.')).toBeVisible();
+  await expect(page.locator('body')).toHaveAttribute('data-told', 'si');
   expect(problems).toEqual([]);
 });
 
@@ -118,7 +125,7 @@ test('la foto giusta: E è solo «da qui», e al livello 3 ci si accovaccia senz
       (window as unknown as Handle).cyberGarage.open({ kind: 'play', minigameId: 'la-foto-giusta' }),
     );
     await page.getByRole('button', { name: 'Livello 3 di 6' }).click();
-    await page.getByRole('button', { name: 'Comincia' }).click();
+    await page.getByRole('button', { name: 'Comincia', exact: true }).click();
     await expect(page.locator('.walk .fg-print canvas')).toBeVisible();
   };
   const said = page.locator('.mg-hint');

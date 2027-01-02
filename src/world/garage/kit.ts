@@ -27,6 +27,7 @@ import type { AreaDefinition, GameContext, ModelScope, PlacedRoom } from '../../
 import type { RoomLight } from './lights';
 import type { Facade } from './windows';
 import { surfaced, withSurfaces, type SurfaceKind } from '../../rendering/surfaces';
+import { isPhone } from '../../rendering/device';
 
 export type Triple = readonly [x: number, y: number, z: number];
 
@@ -36,10 +37,14 @@ export function canvasTexture(
   height: number,
   draw: (context: CanvasRenderingContext2D) => void,
 ): CanvasTexture {
+  // Sul telefono le tele più larghe di 512 px scendono a 512: stesso disegno, in scala.
+  const scale = isPhone() && width > 512 ? 512 / width : 1;
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  draw(canvas.getContext('2d')!);
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  const context = canvas.getContext('2d')!;
+  context.scale(scale, scale);
+  draw(context);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 4;

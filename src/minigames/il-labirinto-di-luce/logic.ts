@@ -239,3 +239,20 @@ export function nextMirror(puzzle: Puzzle, from: number, dr: number, dc: number)
   });
   return best;
 }
+
+/** Lo specchio da girare adesso, sulla soluzione più corta: il primo che il raggio tocca. -1: nessuno. */
+export function nextFlip({ puzzle, turned, beam }: Run): number {
+  const trial = [...turned];
+  let best: number[] | null = null;
+  for (let bits = 1; bits < 1 << turned.length; bits++) {
+    const flips: number[] = [];
+    turned.forEach((mirror, i) => {
+      const flip = (bits >> i) & 1;
+      if (flip) flips.push(i);
+      trial[i] = flip ? (mirror === '/' ? '\\' : '/') : mirror;
+    });
+    if ((!best || flips.length < best.length) && solved(puzzle, trial)) best = flips;
+  }
+  if (!best) return -1;
+  return beam.hit.find((i) => best.includes(i)) ?? best[0]!;
+}

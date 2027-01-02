@@ -5,6 +5,7 @@ export default {
   'mg-radio.place': 'Sul viale, accanto a Tullio',
   'mg-radio.record': 'Tre stazioni in {n} secondi',
   'mg-radio.dial': 'Manopola della radio',
+  'mg-radio.touch': 'Gira la manopola col dito, in tondo.',
   'mg-radio.help': 'Trascina in tondo, usa la rotella o le frecce. Maiusc: passi piccoli.',
   'mg-radio.signal': 'Segnale',
   'mg-radio.station': 'Stazione {n} di {total}',
