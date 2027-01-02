@@ -3,16 +3,22 @@
 
 import {
   BoxGeometry,
+  CatmullRomCurve3,
+  BufferGeometry,
   Color,
   CylinderGeometry,
   Group,
+  LatheGeometry,
   Mesh,
   MeshBasicMaterial,
   TorusGeometry,
-  type Vector3,
+  Vector2,
+  TubeGeometry,
+  Vector3,
 } from 'three';
 import { layout } from '../../content/areas/campus';
 import { C, type Batch } from './kit';
+import { createPlant, LEAVES, POT, potGeometry, sensorProngs, soilGeometry } from './pot';
 
 const ORANGE = '#f2811d';
 const NIGHT = '#15181d';
@@ -55,6 +61,114 @@ function radio(solid: Batch, glow: Batch): void {
     z - 0.22,
   );
   glow.box(0.028, 0.028, 0.028, ORANGE, x - 0.15, 0.42, z - 0.22);
+}
+
+/** L'antenna a pettine appoggiata allo schienale della panchina di Tullio. */
+function leaningAntenna(solid: Batch, glow: Batch): void {
+  const [x, z] = layout.secrets.antenna;
+  /** Il piede per terra e di quanto pende verso lo schienale. */
+  const foot = x - 0.25;
+  const lean = 0.52;
+  const length = 1.1;
+  const at = (along: number): [number, number] => [foot - Math.sin(lean) * along, Math.cos(lean) * along];
+  const [mx, my] = at(length / 2);
+  solid.add(new CylinderGeometry(0.018, 0.018, length, 6).rotateZ(lean), METAL, mx, my, z);
+  for (const [i, width] of [0.44, 0.36, 0.29, 0.22].entries()) {
+    const [px, py] = at(length - 0.06 - i * 0.14);
+    solid.add(new CylinderGeometry(0.011, 0.011, width, 5).rotateX(Math.PI / 2), METAL, px, py, z);
+    for (const side of [-1, 1]) solid.box(0.04, 0.04, 0.04, ORANGE, px, py, z + (side * width) / 2);
+  }
+  const [gx, gy] = at(0.22);
+  solid.add(new CylinderGeometry(0.035, 0.035, 0.24, 6).rotateZ(lean), NIGHT, gx, gy, z);
+  glow.box(0.03, 0.03, 0.03, '#8fdc14', gx + 0.04, gy + 0.05, z);
+}
+
+/** Il cesto di vimini rimasto al piede del grande albero, con qualche seme attorno. */
+function seedBasket(solid: Batch): void {
+  const [x, z] = layout.secrets.seedBasket;
+  // Su di fuori e giù di dentro: si vede anche guardando nel cesto.
+  const wall = [
+    [0.18, 0.01],
+    [0.25, 0.27],
+    [0.23, 0.27],
+    [0.16, 0.03],
+    [0, 0.03],
+  ].map(([r, y]) => new Vector2(r, y));
+  solid.add(new LatheGeometry(wall, 14), C.wood, x, 0, z);
+  for (const [y, r] of [
+    [0.07, 0.2],
+    [0.14, 0.22],
+    [0.21, 0.238],
+    [0.27, 0.255],
+  ] as const)
+    solid.add(new TorusGeometry(r, 0.018, 5, 20).rotateX(Math.PI / 2), '#e3b978', x, y, z);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const stave = new BoxGeometry(0.018, 0.28, 0.018).rotateZ(-0.26).translate(0.23, 0.14, 0);
+    solid.add(stave.rotateY(a), '#e3b978', x, 0, z);
+  }
+  for (const [dx, dz] of [
+    [0.38, 0.05],
+    [0.3, -0.22],
+    [-0.1, 0.36],
+  ] as const)
+    solid.box(0.07, 0.05, 0.07, '#f4b92c', x + dx, 0.04, z + dz, dx * 5);
+}
+
+/** Il totem con la mappa: un buco scuro nello schermo e il tassello caduto ai suoi piedi. */
+function brokenMap(solid: Batch, glow: Batch): void {
+  const [x, z] = layout.secrets.totem;
+  // Lo schermo guarda chi arriva, girato un poco verso il viale (come i totem, `furniture-screens.ts`).
+  const turn = 0.3;
+  const front = (side: number, out: number): [number, number] => [
+    x + Math.cos(turn) * side + Math.sin(turn) * out,
+    z - Math.sin(turn) * side + Math.cos(turn) * out,
+  ];
+  const [hx, hz] = front(0.12, 0.153);
+  solid.box(0.17, 0.17, 0.006, NIGHT, hx, 1.08, hz, turn);
+  const [px, pz] = front(0.3, 0.5);
+  solid.box(0.18, 0.02, 0.18, NIGHT, px, 0.02, pz, 0.8);
+  glow.box(0.14, 0.004, 0.14, '#2f7d5a', px, 0.033, pz, 0.8);
+  glow.box(0.14, 0.004, 0.028, '#d9cfb0', px, 0.036, pz, 0.8);
+}
+
+/** La stessa faccia vista da dietro: le foglie si guardano anche da sotto. */
+function back(geometry: BufferGeometry): BufferGeometry {
+  const copy = geometry.clone();
+  const index = copy.index!;
+  for (let i = 0; i < index.count; i += 3) {
+    const a = index.getX(i + 1);
+    index.setX(i + 1, index.getX(i + 2));
+    index.setX(i + 2, a);
+  }
+  const normal = copy.getAttribute('normal');
+  for (let i = 0; i < normal.count; i++) normal.setXYZ(i, -normal.getX(i), -normal.getY(i), -normal.getZ(i));
+  return copy;
+}
+
+/** Il vaso che Nives ha lasciato «un minuto» su un banchetto, col sensore e il biglietto. */
+function lentPot(solid: Batch, glow: Batch): void {
+  const [x, z] = layout.secrets.pot;
+  const top = layout.secrets.potTable;
+  solid.box(0.8, 0.05, 0.52, C.wood, x, top - 0.025, z);
+  for (const dx of [-0.34, 0.34])
+    for (const dz of [-0.2, 0.2])
+      solid.box(0.05, top - 0.05, 0.05, C.woodDark, x + dx, (top - 0.05) / 2, z + dz);
+  solid.add(potGeometry(16), '#b4603a', x, top, z);
+  solid.add(soilGeometry(), C.soil, x, top, z);
+  // Appassita quel tanto che basta per farsi guardare.
+  LEAVES.forEach((spec, i) => {
+    const { geometry, shape } = createPlant([spec]);
+    shape(0.25);
+    const color = spec.flower ? '#f1efe4' : i % 2 ? '#3f7d38' : '#4f9140';
+    solid.add(back(geometry), color, x, top, z);
+    solid.add(geometry, color, x, top, z);
+  });
+  for (const prong of sensorProngs(0.09, 0.1)) solid.add(prong, METAL, x, top, z);
+  solid.box(0.045, 0.06, 0.008, '#1f6b4a', x + 0.09, top + POT.soil + 0.085, z + 0.1);
+  glow.box(0.014, 0.014, 0.01, ORANGE, x + 0.09, top + POT.soil + 0.1, z + 0.106);
+  // Il biglietto appeso al bordo.
+  solid.box(0.09, 0.06, 0.004, '#f1e6c4', x - 0.07, top + POT.height - 0.06, z + 0.208, -0.3);
 }
 
 /** Indizi delle scoperte: segnalibro sul quaderno, frecce attorno al globo, fotocamera sotto il drone. */
@@ -147,6 +261,66 @@ export function droppedPrint(world: Group): Group {
   return print;
 }
 
+/** La catena della bici al lampione: penzola fino a terra finché qualcuno non la rimette. */
+export function bikeChain(world: Group): (mended: boolean) => void {
+  const [x, z] = layout.secrets.bike;
+  // Gli stessi giri della bici (furniture-life.ts): ruotata verso il viale e inclinata sul palo.
+  const bike = new Group();
+  bike.position.set(x, 0.01, z);
+  bike.rotation.y = -0.42;
+  const leaning = new Group();
+  leaning.rotation.z = 0.16;
+  bike.add(leaning);
+  const steel = new MeshBasicMaterial({ color: '#8d959e' });
+  const tube = (points: readonly (readonly [number, number])[], closed: boolean) =>
+    new Mesh(
+      new TubeGeometry(
+        new CatmullRomCurve3(
+          points.map(([y, dz]) => new Vector3(0.06, y, dz)),
+          closed,
+          'catmullrom',
+          0.1,
+        ),
+        40,
+        0.007,
+        4,
+        closed,
+      ),
+      steel,
+    );
+  const on = tube(
+    [
+      [0.395, -0.07],
+      [0.38, -0.53],
+      [0.3, -0.53],
+      [0.205, -0.07],
+      [0.3, 0.025],
+    ],
+    true,
+  );
+  const off = tube(
+    [
+      [0.38, -0.53],
+      [0.3, -0.36],
+      [0.03, -0.24],
+      [0.015, 0.04],
+      [0.02, 0.17],
+      [0.17, 0.06],
+      [0.22, -0.07],
+      [0.04, -0.14],
+      [0.18, -0.42],
+      [0.3, -0.53],
+    ],
+    false,
+  );
+  leaning.add(on, off);
+  world.add(bike);
+  return (mended) => {
+    on.visible = mended;
+    off.visible = !mended;
+  };
+}
+
 export function buildSecrets(
   world: Group,
   solid: Batch,
@@ -154,6 +328,10 @@ export function buildSecrets(
   viewer: Vector3,
 ): (time: number) => void {
   radio(solid, glow);
+  leaningAntenna(solid, glow);
+  brokenMap(solid, glow);
   clues(solid, glow);
+  seedBasket(solid);
+  lentPot(solid, glow);
   return signals(world, viewer);
 }

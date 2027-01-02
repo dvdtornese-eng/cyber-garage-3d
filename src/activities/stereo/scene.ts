@@ -23,6 +23,11 @@ import { createScreen, ON_SCREEN, SCREEN, type Screen, type ShapeId } from './sc
 const EYES: readonly StereoEye[] = ['left', 'right'];
 const KNOB = { y: 0.07, z: 0.34 };
 
+/** Il visore in scala: gli schermetti sono il doppio di prima. Il piano si sposta avanti, verso chi guarda. */
+const VISOR_SCALE = 1.6;
+const RIG_Z = -1.1;
+const SHELF_SHIFT = 0.9;
+
 export interface StereoView {
   state: StereoState;
   /** La forma indicata dalla dimostrazione, o quella scelta. */
@@ -68,7 +73,15 @@ export function createStereoScene(
   wall.position.set(0, -0.35, -3.7);
   const mat = createKit(1, detail);
   mat.box([6.2, 0.1, 6.6], 0x35342c, [0, -0.06, -0.2], 'rubber', 0.04);
-  group.add(wall, mat.build('tappetino'), buildShelf(detail), buildRail(detail), buildVisor(detail));
+  // Il piano con gli oggetti sta più vicino, e il visore (binario, telecamere, schermetti) è in scala più grande.
+  const shelf = new THREE.Group();
+  shelf.position.z = SHELF_SHIFT;
+  shelf.add(buildShelf(detail));
+  const rig = new THREE.Group();
+  rig.scale.setScalar(VISOR_SCALE);
+  rig.position.z = RIG_Z;
+  rig.add(buildRail(detail), buildVisor(detail));
+  group.add(wall, mat.build('tappetino'), shelf, rig);
 
   const targets: THREE.Object3D[] = [];
   const ids = state.objects.map((object) => object.id).filter(isShape);
@@ -89,12 +102,12 @@ export function createStereoScene(
     ring.position.set(x, SHELF + 0.03, z);
     rings.set(id, ring);
     targets.push(hit);
-    group.add(shape, hit, name, ring);
+    shelf.add(shape, hit, name, ring);
   }
 
   const cameras = EYES.map((eye) => {
     const camera = buildCamera(detail, eye === 'left' ? -1 : 1);
-    group.add(camera.group);
+    rig.add(camera.group);
     return { eye, ...camera };
   });
 
@@ -102,7 +115,7 @@ export function createStereoScene(
   knob.position.set(0, KNOB.y - 0.01, KNOB.z);
   const handle = hitBox([0.3, 0.24, 0.3]);
   knob.add(handle);
-  group.add(knob);
+  rig.add(knob);
   for (const sep of SEPS) {
     const mark = label(sep === 0 ? 0.2 : 0.4, 0.15, text(`bench.stereo.mark.${sep}`));
     mark.position.set(sliderX(sep), 0.066, 0.53);
@@ -110,7 +123,7 @@ export function createStereoScene(
     const hit = hitBox([0.4, 0.14, 0.3], { sep });
     hit.position.set(sliderX(sep), 0.08, 0.47);
     targets.push(hit);
-    group.add(mark, hit);
+    rig.add(mark, hit);
   }
 
   const screens: Array<Screen & { eye: StereoEye; closed: THREE.Mesh }> = EYES.map((eye) => {
@@ -123,7 +136,7 @@ export function createStereoScene(
     screen.group.position.set((eye === 'left' ? -1 : 1) * EYEPIECE.x, EYEPIECE.y, EYEPIECE.z);
     screen.group.rotation.x = EYEPIECE.tilt;
     targets.push(screen.group);
-    group.add(screen.group);
+    rig.add(screen.group);
     return { ...screen, eye, closed };
   });
 
@@ -203,9 +216,9 @@ export function createStereoScene(
       }
     },
     focus: () => ({
-      center: new THREE.Vector3(0, 0.35, 0.1),
-      radius: 2.6,
-      direction: new THREE.Vector3(0, 0.9, 1),
+      center: new THREE.Vector3(0, 0.8, 0.6),
+      radius: 2.2,
+      direction: new THREE.Vector3(0, 0.55, 1),
     }),
   };
 }

@@ -1,0 +1,66 @@
+/* Lo specchio: sopra la scena restano le caselle da toccare, il conto e «Sbircia». */
+.sp {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sp > button {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+}
+@media (hover: hover) {
+  .sp > button:hover {
+    border-color: rgb(250 159 11 / 0.85);
+  }
+}
+.mg .sp > button:focus-visible {
+  outline: 3px solid #b8ff3a;
+  outline-offset: -1px;
+}
+.sp > .sp-peek {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 0.4rem;
+  color: #fff3e2;
+  font: 700 1.1rem/1 var(--font-title);
+  text-shadow: 0 1px 4px #000;
+}
+.sp > [hidden] {
+  display: none;
+}
+.sp-count {
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  margin: 0;
+  padding: 0.25rem 0.8rem;
+  border-radius: 8px;
+  background: #0c1006;
+  color: #b8ff3a;
+  font-family: var(--font-mono);
+  /* Su due righe: così non arriva sulle caselle. */
+  max-width: 9rem;
+  white-space: pre-line;
+}
+.sp-drawing {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* Finestre basse: il conto si stringe di lato e la lavagna prende tutta l'altezza. */
+@media (max-height: 560px) {
+  .sp-count {
+    max-width: 7.5rem;
+    padding: 0.2rem 0.5rem;
+    font-size: 0.8rem;
+  }
+}

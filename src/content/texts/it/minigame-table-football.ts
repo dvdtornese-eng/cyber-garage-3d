@@ -7,6 +7,7 @@ export default {
   'mg.football.versus.touch':
     'Le tue stecche hanno le manopole arancioni. Trascina per muoverle, tocca per calciare.',
   'mg.football.you': 'Tu',
+  'mg.football.cheer': 'GOL!',
   'mg.football.goal-mine': 'Gol tuo! {mine} a {theirs}.',
   'mg.football.goal-theirs': 'Gol di {name}. {mine} a {theirs}.',
 

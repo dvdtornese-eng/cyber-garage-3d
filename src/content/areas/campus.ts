@@ -56,6 +56,8 @@ export const layout = {
   secrets: {
     /** Sgabello con la vecchia radio, oltre il capo della panchina di Tullio. */
     radio: [6, -5.7] as Point,
+    /** La bici appoggiata al lampione, con la catena giù. */
+    bike: [-4.66, 6.12] as Point,
     /** Dove BYTE saltella sulla canalina, dopo che la si è seguita. */
     drainByte: [-2, 8.6] as Point,
     /** Schermo del portatile lasciato acceso sulla pedana a est. */
@@ -71,6 +73,16 @@ export const layout = {
     /** Segno per terra sotto la ronda del drone. */
     droneMark: [9, -5] as Point,
     notebook: [5.9, 10.4] as Point,
+    /** L'antenna appoggiata dietro la panchina di Tullio: da lì comincia la caccia al segnale. */
+    antenna: [7.25, -9.15] as Point,
+    /** L'albero più largo del boschetto, e il cesto rimasto al suo piede. */
+    bigTree: [21, -10] as Point,
+    seedBasket: [19.9, -10.5] as Point,
+    /** Il primo totem del viale, quello con la mappa: lo schermo guarda chi arriva. */
+    totem: [-5, 12] as Point,
+    /** Il banchetto col vaso di Nives, fuori dal suo giro delle piante, e la quota del piano. */
+    pot: [-11.5, 1.5] as Point,
+    potTable: 0.52,
   },
   /** Rastrelliere con le biciclette: centro, per tre posti lungo X. */
   bikes: [
@@ -133,6 +145,9 @@ const colliders: Collider[] = [
   circle(layout.globe, 3),
   circle(layout.fountain, 3.2),
   circle(layout.secrets.radio, 0.25),
+  box(layout.secrets.pot[0], layout.secrets.pot[1], 0.8, 0.52),
+  circle([layout.secrets.antenna[0] - 0.4, layout.secrets.antenna[1]], 0.2),
+  circle(layout.secrets.seedBasket, 0.25),
   ...layout.bikes.map(([x, z]) => box(x, z, 2.5, 1.3)),
   ...layout.benches.map(([x, z]) => box(x, z, 0.8, 2.2)),
   ...layout.posts.map((p) => circle(p, 0.25)),
@@ -181,6 +196,29 @@ export default {
       actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'radio-tuner' }],
     },
     {
+      // L'antenna appoggiata alla panchina di Tullio: si cerca chi trasmette in piazza.
+      id: 'signal-antenna',
+      labelKey: 'station.signal-antenna',
+      position: at(layout.secrets.antenna),
+      radius: 1.4,
+      labelHeight: 1.2,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'minigame-done', minigameId: 'radio-tuner' }],
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'caccia-al-segnale' }],
+    },
+    {
+      // Il totem con la mappa: manca un tassello, e il resto è in disordine.
+      id: 'totem-map',
+      labelKey: 'station.totem-map',
+      position: at(layout.secrets.totem),
+      radius: 1.4,
+      labelHeight: 2.4,
+      availability: 'ready',
+      secret: true,
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'il-totem-scombinato' }],
+    },
+    {
       // La fontana: il gioco si apre solo dopo che i getti hanno fatto la loro domanda.
       id: 'fountain-jets',
       labelKey: 'station.fountain-jets',
@@ -191,6 +229,30 @@ export default {
       secret: true,
       requires: [{ kind: 'discovered', discoveryId: 'la-fontana-chiede' }],
       actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'getti-a-tempo' }],
+    },
+    {
+      // La bici appoggiata al lampione: prima le si rimette la catena, poi ci si gioca. Il gioco sta per
+      // primo: a sblocchi aperti le due postazioni ci sono insieme, e deve vincere quella che fa giocare.
+      id: 'leaning-bike',
+      labelKey: 'station.leaning-bike',
+      position: at(layout.secrets.bike),
+      radius: 1.4,
+      labelHeight: 1.3,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'discovered', discoveryId: 'la-catena-caduta' }],
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'cambia-marcia' }],
+    },
+    {
+      id: 'fallen-chain',
+      labelKey: 'station.fallen-chain',
+      position: at(layout.secrets.bike),
+      radius: 1.4,
+      labelHeight: 1.3,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'not', condition: { kind: 'discovered', discoveryId: 'la-catena-caduta' } }],
+      actions: [{ labelKey: 'action.chain', kind: 'discover', discoveryId: 'la-catena-caduta' }],
     },
     {
       // A metà canalina: BYTE aspetta lì chi l'ha seguita tutta.
@@ -255,6 +317,33 @@ export default {
       actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'il-labirinto-di-luce' }],
     },
     {
+      // Il vaso col sensore. Sta davanti all'altra voce: con tutto aperto è lei che deve rispondere.
+      id: 'nives-pot-drip',
+      labelKey: 'station.nives-pot',
+      position: at(layout.secrets.pot),
+      radius: 1.4,
+      labelHeight: 1.1,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'discovered', discoveryId: 'il-vaso-in-prestito' }],
+      actions: [
+        { labelKey: 'action.play', kind: 'play', minigameId: 'la-goccia-giusta' },
+        { labelKey: 'action.peek', kind: 'discover', discoveryId: 'il-vaso-in-prestito' },
+      ],
+    },
+    {
+      // La prima volta si legge il biglietto di Nives.
+      id: 'nives-pot',
+      labelKey: 'station.nives-pot',
+      position: at(layout.secrets.pot),
+      radius: 1.4,
+      labelHeight: 1.1,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'not', condition: { kind: 'discovered', discoveryId: 'il-vaso-in-prestito' } }],
+      actions: [{ labelKey: 'action.peek', kind: 'discover', discoveryId: 'il-vaso-in-prestito' }],
+    },
+    {
       id: 'lawn-laptop',
       labelKey: 'station.lawn-laptop',
       position: at([layout.secrets.laptop.x, layout.secrets.laptop.z]),
@@ -275,6 +364,18 @@ export default {
       secret: true,
       requires: [{ kind: 'discovered', discoveryId: 'il-drone-in-ronda' }],
       actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'la-foto-giusta' }],
+    },
+    {
+      // Il cesto sotto il grande albero: si gioca dopo essere rimasti fermi lì.
+      id: 'seed-basket',
+      labelKey: 'station.seed-basket',
+      position: at(layout.secrets.seedBasket),
+      radius: 1.5,
+      labelHeight: 0.9,
+      availability: 'ready',
+      secret: true,
+      requires: [{ kind: 'discovered', discoveryId: 'sotto-il-grande-albero' }],
+      actions: [{ labelKey: 'action.play', kind: 'play', minigameId: 'semi-nel-vento' }],
     },
     {
       id: 'pixel-notebook',

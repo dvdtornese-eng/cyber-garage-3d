@@ -28,7 +28,7 @@ const COLOR = {
   legs: '#2a2f38',
   /** Il legno che affiora dove la vernice è consumata. */
   worn: '#d2b48c',
-  ball: '#f2efe6',
+  ball: '#ffd23a',
   /** Ciò che muove il giocatore ha le manopole arancioni, come tutto ciò che si usa. */
   mine: '#ff9a2e',
   /** Il pavimento dell'area pausa (pausa.py). */
@@ -166,6 +166,9 @@ export function extremes(): THREE.Vector3[] {
       );
   return points;
 }
+
+/** La palla si disegna più grande di come urta: a misura vera si perde di vista. */
+const BALL_SEEN = 1.4;
 
 /** Dall'alto e un po' dal proprio lato: lontano quanto basta perché il tavolo stia nel riquadro. */
 export function pose(camera: THREE.PerspectiveCamera, ratio: number, touch: boolean): void {
@@ -403,7 +406,7 @@ export function createTable({ quality, environment, canvas, host, reducedMotion 
   }
 
   const ball = add(
-    new THREE.SphereGeometry(BALL_RADIUS, 24, 16),
+    new THREE.SphereGeometry(BALL_RADIUS * BALL_SEEN, 24, 16),
     new THREE.MeshStandardMaterial({ color: COLOR.ball, roughness: 0.35 }),
     0,
     0,
@@ -448,7 +451,7 @@ export function createTable({ quality, environment, canvas, host, reducedMotion 
         group.rotation.z = (rod.side === 0 ? 1 : -1) * swing * 0.9;
       }
       line();
-      ball.position.set(match.x, BALL_RADIUS, match.z);
+      ball.position.set(match.x, BALL_RADIUS * BALL_SEEN, match.z);
       if (!reducedMotion) ball.rotation.z -= (match.vx * delta) / BALL_RADIUS;
       for (let team = 0; team < 2; team++)
         for (let i = 0; i < GOALS_TO_WIN; i++) beads[team]![i]!.visible = i < match.goals[team]!;

@@ -48,6 +48,11 @@ const create: ShellFactory = (context: ShellContext) => {
     if (over) return;
     const index = pressJets(play, state);
     const verdict = index < 0 ? null : state.verdict[index];
+    // Nessuna goccia in arrivo: si risponde lo stesso.
+    if (index < 0) {
+      context.tone(110, 0.08);
+      view.nudge(state.elapsed, !context.calm && !context.reducedMotion);
+    }
     if (verdict === 'hit') context.tone(NOTES[index % 4]! * (play.jets[index]!.high ? 2 : 1), 0.3);
     if (verdict === 'early' || verdict === 'late' || verdict === 'fake') {
       context.hint(t(`mg-jets.${verdict}`));

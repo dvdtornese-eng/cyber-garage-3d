@@ -1,14 +1,14 @@
-/* Il tavolo è nella scena: sopra resta solo il punteggio, in basso, con il colore di ogni squadra. */
+/* Il tavolo è nella scena: sopra resta solo il punteggio, in alto, con il colore di ogni squadra. */
 .mg-surface:has(.tf-score) {
-  justify-content: flex-end;
+  justify-content: flex-start;
 }
 .tf-score {
   display: flex;
   align-items: center;
-  /* In un angolo: in mezzo, in basso, arrivano le manopole. */
+  /* In un angolo in alto: in basso arrivano le manopole. */
   align-self: flex-start;
   gap: 0.5rem;
-  margin: 0 0 0.4rem 0.6rem;
+  margin: 0.4rem 0 0 0.6rem;
   padding: 0.35rem 0.9rem;
   border-radius: 8px;
   background: rgb(12 16 6 / 0.9);
@@ -34,7 +34,33 @@
 /* Telefono di traverso: il punteggio va in un angolo e non copre il campo. */
 @media (pointer: coarse) and (max-height: 560px) {
   .tf-score {
-    margin: 0 0 0.3rem 0.3rem;
+    margin: 0.3rem 0 0 0.3rem;
     font-size: 1rem;
+  }
+}
+
+.tf-goal {
+  position: absolute;
+  inset: 35% 0 auto;
+  margin: 0;
+  pointer-events: none;
+  text-align: center;
+  font-family: var(--font-title);
+  font-size: 4rem;
+  font-weight: 800;
+  color: #b8ff3a;
+  text-shadow: 0 3px 0 rgb(12 16 6 / 0.9);
+  animation: tf-goal 1s ease-out forwards;
+}
+.tf-goal-theirs {
+  color: #ff8a4c;
+}
+@keyframes tf-goal {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
   }
 }

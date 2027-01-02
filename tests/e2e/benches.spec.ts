@@ -82,3 +82,10 @@ test('«Completalo per me» ripremuto mentre stampa salta alla fine senza andare
   await expect(removing).toBeHidden();
   expect(problems).toEqual([]);
 });
+
+test('Che cos’è un’onda: il banco mostra il titolo dell’attività nella sua scheda', async ({ page }) => {
+  const problems = await open(page, 'radio-wave');
+  // Il titolo sta nella barra in alto: senza, il banco non si presenta.
+  await expect(page.getByText('Che cos’è un’onda').first()).toBeVisible();
+  expect(problems).toEqual([]);
+});

@@ -1,0 +1,20 @@
+/* La linea del tempo: il tasto accanto al campanello e il risultato su più righe. */
+.lt-bell {
+  position: absolute;
+  top: 0;
+  left: 0;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.lt-bell[hidden] {
+  display: none;
+}
+.mg:has(.lt-root) .mg-line-result {
+  white-space: pre-line;
+}
+@media (max-height: 420px) {
+  .mg:has(.lt-root) .mg-result .mg-line-result {
+    font-size: 0.85rem;
+    line-height: 1.25;
+  }
+}

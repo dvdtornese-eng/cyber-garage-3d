@@ -1,0 +1,111 @@
+/* Il riquadro del gioco e il misuratore in basso a sinistra. */
+.cs {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  text-align: center;
+}
+.cs p {
+  margin: 0;
+}
+/* .cg-btn ha un suo display: senza questa riga il tasto nascosto resterebbe. */
+.cs [hidden] {
+  display: none;
+}
+.cs-meter {
+  position: fixed;
+  /* Sopra la riga dei tasti. */
+  bottom: 5rem;
+  left: 16px;
+  z-index: 4;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  padding: 0.5rem 0.7rem;
+  border: 2px solid var(--case);
+  border-radius: var(--radius-key);
+  background: rgb(10 12 8 / 0.9);
+  color: #f4f6ee;
+  font-family: var(--font-readout);
+  pointer-events: none;
+}
+.cs-meter span {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 2.4rem;
+}
+.cs-meter i {
+  width: 0.5rem;
+  height: 100%;
+  background: #3a4150;
+  /* Le tacche crescono: si contano anche senza il colore. */
+  clip-path: inset(calc(70% - var(--i) * 10%) 0 0 0);
+}
+.cs-meter i.cs-on {
+  background: #b8ff3a;
+}
+.cs-meter i:nth-child(1) {
+  --i: 0;
+}
+.cs-meter i:nth-child(2) {
+  --i: 1;
+}
+.cs-meter i:nth-child(3) {
+  --i: 2;
+}
+.cs-meter i:nth-child(4) {
+  --i: 3;
+}
+.cs-meter i:nth-child(5) {
+  --i: 4;
+}
+.cs-meter i:nth-child(6) {
+  --i: 5;
+}
+.cs-meter i:nth-child(7) {
+  --i: 6;
+}
+.cs-meter i:nth-child(8) {
+  --i: 7;
+}
+.cs-meter b {
+  min-width: 2.2em;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+.cs-meter em {
+  align-self: center;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: #3a4150;
+}
+.cs-meter em.cs-beat {
+  background: #ff5a36;
+}
+/* Finestre basse (telefono): più piccolo, per lasciare il posto alle dita. */
+@media (max-height: 420px) {
+  .cs-meter {
+    bottom: 3.6rem;
+    padding: 0.3rem 0.5rem;
+  }
+  .cs-meter span {
+    height: 1.6rem;
+  }
+  .cs-meter b {
+    font-size: 1.05rem;
+  }
+}
+/* Col dito il basso è dei comandi: il misuratore sale sotto il bordo. */
+@media (pointer: coarse) {
+  .cs-meter {
+    top: 4.5rem;
+    bottom: auto;
+  }
+}
+body:has(.cg-bigmap:not([hidden])) .cs-meter {
+  visibility: hidden;
+}

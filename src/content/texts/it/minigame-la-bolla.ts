@@ -1,0 +1,28 @@
+export default {
+  'mg-bubble.title': 'La bolla',
+  'mg-bubble.rule': 'Inclina la livella e porta la bolla nel cerchio.',
+  'mg-bubble.place': 'La livella sul banco grande, in Officina',
+  'mg-bubble.record': 'secondi: {n}',
+  'mg-bubble.time': '{s} secondi',
+  'mg-bubble.both': '{s} s · scorta: {n}',
+  'mg-bubble.first.1': 'La bolla va verso il lato che alzi. Portala nel cerchio.',
+  'mg-bubble.first.2': 'Due pareti in mezzo: girale intorno.',
+  'mg-bubble.first.3': 'Il cerchio è in una nicchia: entra dal basso.',
+  'mg-bubble.first.4': 'I buchi scuri si bevono la bolla: stanne lontano.',
+  'mg-bubble.first.5': 'Due bolle: falle toccare e diventano una.',
+  'mg-bubble.first.6': 'Uniscile, e attenzione al buco in alto.',
+  'mg-bubble.still': 'Ferma lì…',
+  'mg-bubble.joined': 'Unite! Adesso portala nel cerchio.',
+  'mg-bubble.gone': 'Bevuta. Ne entra un’altra.',
+  'mg-bubble.empty': 'Niente più bolle.',
+  'mg-bubble.done': 'In piano!',
+  'mg-bubble.retry': 'Le bolle sono finite. Inclina poco: la bolla corre meno.',
+  'mg-bubble.line.1': 'L’aria è più leggera del liquido: per questo la bolla sale sempre.',
+  'mg-bubble.line.2': 'Una livella trova il piano senza pile e senza numeri, da più di trecento anni.',
+  'mg-bubble.line.3':
+    'In un tubo d’acqua una bolla così può fermare tutto: si chiama bolla d’aria nell’impianto.',
+  'mg-bubble.line.4': 'I termosifoni hanno uno sfiato apposta: lì le bolle devono uscire.',
+  'mg-bubble.line.5': 'Due gocce o due bolle che si toccano si uniscono: così hanno meno superficie.',
+  'mg-bubble.line.6':
+    'Il telefono fa la stessa cosa senza bolla: dentro ha un sensore che sente dov’è il basso.',
+};

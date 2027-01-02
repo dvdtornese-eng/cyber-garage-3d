@@ -29,7 +29,6 @@ export const createMeter: ExperienceFactory = async ({ game, targetId, panel }) 
         state,
         {
           unit: t('bench.meter.unit'),
-          plate: (id, n) => `${name(id)}\n${t('bench.meter.plate', { n: String(n) })}`,
           watts,
           lamp: (now) => `${t('bench.meter.column.lamp', { n: String(now.hours) })}\n${wh(lampWh(now))}`,
           kettle: `${t('bench.meter.column.kettle')}\n${wh(KETTLE_WH)}`,

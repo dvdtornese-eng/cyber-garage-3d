@@ -1,0 +1,39 @@
+/* Dentro il robottino: sopra ogni cosa che si tocca c'è un'area trasparente, che si vede col fuoco. */
+.rb {
+  position: absolute;
+  inset: 0;
+}
+.rb-hit {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+.rb-hit[hidden] {
+  display: none;
+}
+.rb-screw {
+  border-radius: 50%;
+  cursor: crosshair;
+}
+.rb-screw:hover {
+  border-color: rgb(255 233 176 / 0.45);
+}
+.rb-hit:focus-visible {
+  outline: none;
+  border-color: #b8ff3a;
+  box-shadow: 0 0 10px #b8ff3a;
+}
+.rb .rb-power {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  z-index: 10001;
+}
+.rb .rb-power[hidden] {
+  display: none;
+}

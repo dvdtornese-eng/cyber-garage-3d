@@ -1,0 +1,48 @@
+// Punto e linea
+export default {
+  'mg-morse.title': 'Punto e linea',
+  'mg-morse.rule': 'Tocco breve è un punto, tocco lungo è una linea.',
+  'mg-morse.place': 'La cabina del tasto, nella stanza Radio',
+  'mg-morse.record': '{n} lettere giuste di fila',
+
+  'mg-morse.letters': 'Lettera {n} di {total}',
+  'mg-morse.words': 'Parola {n} di {total}',
+  'mg-morse.errors': 'errori {n} di {max}',
+  'mg-morse.hear': 'R · Risenti',
+  'mg-morse.count': 'R · Conta',
+  'mg-morse.done': 'Fatto',
+
+  'mg-morse.chart': 'ALFABETO MORSE',
+  'mg-morse.times1': 'punto 1 · linea 3 · fra i segni 1',
+  'mg-morse.times2': 'fra le lettere 3 · fra le parole 7',
+  'mg-morse.lamp': 'Lampada',
+  'mg-morse.you': 'Tu',
+  'mg-morse.want': 'Giusta',
+  'mg-morse.got': 'La tua',
+
+  'mg-morse.watch': 'Guarda la lampada.',
+  'mg-morse.turn': 'Tocca a te: ripeti {letter}.',
+  'mg-morse.read': 'Scrivi «{word}»: ora la {letter}, sul cartello.',
+  'mg-morse.calm.touch': 'Batti la {letter}, poi tocca «Fatto».',
+  'mg-morse.calm.mouse': 'Batti la {letter}, poi premi Invio.',
+  'mg-morse.miss.touch': 'Metti il dito sul tasto di ottone.',
+  'mg-morse.miss.mouse': 'Clicca sul tasto di ottone, oppure tieni premuto Spazio.',
+  'mg-morse.look': 'Conta sul cartello la {letter}.',
+
+  'mg-morse.right': 'Giusto, è la {letter}.',
+  'mg-morse.next': 'Giusto. Ora la {letter}.',
+  'mg-morse.word': '{word}: scritta.',
+  'mg-morse.early': 'La {n} era una linea: l’hai lasciata troppo presto.',
+  'mg-morse.long': 'La {n} era un punto: l’hai tenuta troppo a lungo.',
+  'mg-morse.split': 'Hai aspettato dentro la lettera: si è chiusa a metà.',
+  'mg-morse.split.calm': 'L’hai chiusa a metà: mancava ancora un segno.',
+  'mg-morse.extra': 'Un segno di troppo: finita la lettera, fermati.',
+  'mg-morse.nth.0': 'prima',
+  'mg-morse.nth.1': 'seconda',
+  'mg-morse.nth.2': 'terza',
+  'mg-morse.nth.3': 'quarta',
+
+  'mg-morse.reply': 'Da lontano un’altra lampada risponde.',
+  'mg-morse.won.letters': 'Hai battuto {words}. Qualcuno ti ha sentito.',
+  'mg-morse.won.words': 'Hai scritto {words}. Qualcuno ti ha sentito.',
+};

@@ -44,8 +44,21 @@ la-fontana-chiede	scoperta	La fontana chiede	Piazza
 non-farlo-dondolare	gioco	Non farlo dondolare	Robotica
 chi-ha-bussato	gioco	Chi ha bussato?	Reti
 strato-su-strato	gioco	Strato su strato	Stampa 3D
+denti-in-fila	gioco	Denti in fila	Stampa 3D
+il-ponticello	gioco	Il ponticello	Stampa 3D
+il-robottino-non-frena	gioco	Il robottino non frena	Robotica
+somma-le-onde	gioco	Somma le onde	Elettronica
+quanti-sono	gioco	Quanti sono?	Officina
+l-elica-diversa	gioco	L’elica diversa	Droni
+il-bancone	gioco	Il bancone	Area pausa
+il-flipper	gioco	Il flipper	Area pausa
+codice-a-colori	gioco	Codice a colori	Elettronica
+la-bolla	gioco	La bolla	Officina
+la-pista	gioco	La pista elettrica	Officina
 spegni-le-spie	gioco	Spegni le spie	Officina
 salta-la-canalina	gioco	Salta la canalina	Piazza
+cambia-marcia	gioco	Cambia marcia	Piazza
+la-catena-caduta	scoperta	La catena caduta	Piazza
 la-canalina	scoperta	La canalina	Piazza
 una-linea-sola	gioco	Una linea sola	Piazza
 il-filo-di-pixel	gioco	Il filo di PIXEL	Piazza
@@ -60,8 +73,10 @@ la-foto-giusta	gioco	La foto giusta	Piazza
 l-ombra-giusta	gioco	L’ombra giusta	Idee
 il-giro-del-tavolo	scoperta	Il giro del tavolo	Idee
 anelli-in-volo	gioco	Anelli in volo	Droni
+dentro-il-robottino	gioco	Dentro il robottino	Robotica
 i-conti-non-tornano	gioco	I conti non tornano	Idee
 l-anello-acceso	scoperta	L’anello acceso	Droni
+l-antenna-che-gracchia	scoperta	L’antenna che gracchia	Piazza
 la-spinta-giusta	gioco	La spinta giusta	Energia
 sole-e-vento	gioco	Sole e vento	Energia
 il-ponte-storto	gioco	Il ponte storto	Realtà virtuale
@@ -82,3 +97,40 @@ niente-sparisce	corso	Niente sparisce	Indagini
 un-guasto-solo	gioco	Un guasto solo	Elettronica
 la-combinazione	gioco	La combinazione	Reti
 senza-farti-vedere	gioco	Senza farti vedere	Reti
+tieni-acceso-il-garage	gioco	Tieni acceso il Garage	Officina
+la-strada-libera	gioco	La strada libera	Reti
+chi-passa	gioco	Chi passa?	Sicurezza
+la-linea-del-tempo	gioco	La linea del tempo	Indagini
+il-foglio-strappato	gioco	Il foglio strappato	Indagini
+l-eco	gioco	L’eco	Radio
+punto-e-linea	gioco	Punto e linea	Radio
+caccia-al-segnale	gioco	Caccia al segnale	Piazza
+semi-nel-vento	gioco	Semi nel vento	Piazza
+il-totem-scombinato	gioco	Il totem scombinato	Piazza
+la-goccia-giusta	gioco	La goccia giusta	Piazza
+sotto-il-grande-albero	scoperta	Sotto il grande albero	Piazza
+la-mappa-a-pezzi	scoperta	La mappa a pezzi	Piazza
+il-vaso-in-prestito	scoperta	Il vaso in prestito	Piazza
+energy-blackout	prova	Una sera senza rete	Energia
+energy-peak	guidata	Quando serve di più	Energia
+energy-sources	guidata	Sole, vento, batteria	Energia
+radio-channel	guidata	Scegliere il canale	Radio
+radio-far-voice	prova	La voce lontana	Radio
+radio-noise	guidata	Togliere il rumore	Radio
+server-backup	guidata	Tre copie, due posti	Sala server
+server-cooling	guidata	Caldo e freddo	Sala server
+server-night	prova	La notte del guasto	Sala server
+virtual-comfort	guidata	Perché gira la testa	Realtà virtuale
+virtual-room	prova	Una stanza per tutti	Realtà virtuale
+virtual-space	guidata	Mani finte, mani vere	Realtà virtuale
+energy-meter	guidata	Quanto consuma	Energia
+radio-wave	guidata	Che cos’è un’onda	Radio
+server-requests	guidata	Che cosa fa un server	Sala server
+virtual-eyes	guidata	Due occhi, due immagini	Realtà virtuale
+da-dove-arriva-la-corrente	corso	Da dove arriva la corrente	Energia
+macchine-che-non-dormono	corso	Macchine che non dormono	Sala server
+mondi-che-stanno-in-piedi	corso	Mondi che stanno in piedi	Realtà virtuale
+un-messaggio-nell-aria	corso	Un messaggio nell’aria	Radio
+lo-specchio	gioco	Lo specchio	Idee
+quattro-famiglie	gioco	Quattro famiglie	Idee
+lo-scambio	gioco	Lo scambio	Robotica

@@ -1,0 +1,114 @@
+/* Il quadro: le aree da toccare stanno sopra la scena, con le scritte. */
+.tg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-readout);
+  --u: 1;
+}
+.tg > * {
+  position: absolute;
+  box-sizing: border-box;
+}
+.tg button {
+  margin: 0;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: #f4f1e6;
+  font: inherit;
+  cursor: pointer;
+  touch-action: none;
+}
+.tg button:focus-visible,
+.tg .tg-door.tg-sel {
+  border-color: #b8ff3a;
+  outline: none;
+}
+.tg-coming {
+  position: absolute;
+  top: calc(50% + (var(--coin-y) - 8) * var(--u) * 1px);
+  left: calc(50% + (var(--coin-x) + 18) * var(--u) * 1px);
+  padding: 0 0.3em;
+  border: 1px solid #e0b766;
+  border-radius: 4px;
+  background: #7a1f19;
+  color: #fff4d6;
+  font-size: max(11px, calc(var(--u) * 12px));
+  font-weight: 700;
+  line-height: 1.35;
+}
+.tg-plate {
+  position: absolute;
+  right: 4%;
+  bottom: 0;
+  left: 16%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: calc(var(--u) * 25px);
+  overflow: hidden;
+  line-height: 1.05;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px #000;
+}
+.tg-plate strong {
+  font-size: max(11px, calc(var(--u) * 13px));
+}
+.tg-plate small {
+  color: #d8d2c0;
+  font-size: max(9.5px, calc(var(--u) * 10.5px));
+}
+.tg-door[data-state='1'] small,
+.tg-door[data-state='2'] small {
+  color: #ffb4a8;
+}
+.tg button.tg-move,
+.tg button.tg-lever {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  text-shadow: 0 1px 3px #000;
+}
+.tg .tg-move span {
+  padding: 0 0.3em;
+  border-radius: 4px;
+  background: rgb(20 14 8 / 0.82);
+  font-size: max(11px, calc(var(--u) * 12px));
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tg .tg-move[aria-pressed='true'] span {
+  background: #b8ff3a;
+  color: #111;
+  text-shadow: none;
+}
+.tg .tg-move[aria-pressed='true'] {
+  outline: none;
+}
+.tg .tg-lever span {
+  font-size: max(12px, calc(var(--u) * 14px));
+  font-weight: 700;
+}
+.tg-readout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #8a8f92;
+  border-radius: 8px;
+  background: var(--display);
+  color: var(--on-display);
+  font-size: max(10px, calc(var(--u) * 11.5px));
+  line-height: 1.2;
+  pointer-events: none;
+}
+.tg-readout strong {
+  font-size: max(12px, calc(var(--u) * 16px));
+}
+.tg.tg-ended > .tg-move,
+.tg.tg-ended > .tg-readout,
+.tg.tg-ended > .tg-lever {
+  display: none;
+}
