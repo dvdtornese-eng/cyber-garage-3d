@@ -259,6 +259,45 @@ describe('il passo', () => {
     expect(backpack.visible).toBe(true);
   });
 
+  it('coi movimenti veri ci si siede per gradi, si resta seduti e si torna in piedi', async () => {
+    for (const body of ['male', 'female']) {
+      const { scene, animations } = await loadModel(`avatar-${body}`);
+      expect(animations.map((clip) => clip.name)).toEqual(expect.arrayContaining(PASSAGES));
+      vi.stubGlobal('document', {
+        createElement: () => ({
+          getContext: () => ({
+            createRadialGradient: () => ({ addColorStop: () => {} }),
+            fillRect: () => {},
+          }),
+        }),
+      });
+      const colors = { skin: '#c98', hair: '#321', shirt: '#f70', trousers: '#222', shoes: '#111' };
+      const avatar = await createAvatar(
+        {
+          content: { models: new Map([[`avatar-${body}`, {}]]) },
+          quality: { shadows: false },
+          save: { state: { avatar: { body, hair: 'short', colors } } },
+        } as unknown as GameContext,
+        { load: async () => ({ root: scene, animations, placeholder: false }) } as unknown as ModelScope,
+      );
+      vi.unstubAllGlobals();
+
+      const hips = (scene.getObjectByName('pelvis') ?? scene.getObjectByName('hips'))!;
+      const after = (seconds: number, sitting: boolean) => {
+        for (let t = 0; t < seconds - 1e-6; t += 0.025) avatar.animate(0.025, 0, 0, false, sitting);
+        scene.updateMatrixWorld(true);
+        return hips.getWorldPosition(new Vector3()).y;
+      };
+      const up = after(0.5, false);
+      const halfway = after(0.5, true);
+      const seated = after(1.5, true);
+      expect(seated).toBeLessThan(up - 0.2);
+      expect(halfway).toBeLessThan(up - 0.01);
+      expect(halfway).toBeGreaterThan(seated + 0.05);
+      expect(after(avatar.riseSeconds + 0.5, false)).toBeCloseTo(up, 1);
+    }
+  });
+
   it('atterrando e accovacciandosi usa i movimenti del modello', async () => {
     const { scene, animations } = await loadModel('avatar-male');
     vi.stubGlobal('document', {
