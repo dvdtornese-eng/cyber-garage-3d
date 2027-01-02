@@ -2202,25 +2202,6 @@ def barba_piena(F):
     F.metti("mustache", m.osso("head"), "hair", "fisso")
 
 
-def capelli_ciuffo(F, nome="hair-short", seme=31):
-    """Ciuffo alto: un'onda piena che sale dalla fronte e ricade indietro, di lato."""
-    ch = Chioma(F, seme)
-    ch.calotta(0.0120, 800, tono=1.0, solchi=0.0025, giri=11)
-    m = ch.parti[-1]
-    davanti = lambda v: (v[:, 1] < F.CT[1]) & (v[:, 2] > F.CT[2] + 0.35 * F.RT[2])
-    m = infittisci(m, davanti, 0.020)  # dove si alza servono facce piccole
-    u = ch.unitarie(m.v)
-    su = gradino(u[:, 2] - attaccatura(u), 0.0, 0.26)  # l'attaccatura resta sulla pelle
-    onda = su * np.exp(-((u[:, 1] + 0.50) / 0.62) ** 2) * np.exp(-((u[:, 0] + 0.08) / 0.86) ** 6)
-    ciocche = np.sin(m.v[:, 0] * 210 + m.v[:, 1] * 45)
-    m.v += np.outer(onda * (1 + 0.055 * ciocche), (0.020, -0.026, 0.066))
-    giro_ = np.abs((m.v[:, 0] / 0.085 + m.v[:, 1] * 2.0) % 2 - 1)
-    m.uv = np.stack([0.502 + 0.246 * giro_, 0.752 + 0.246 * np.clip((m.v[:, 1] - F.CT[1]) / 0.25 + 0.5, 0, 1)], axis=1)
-    m.col = 0.98 + 0.10 * ciocche
-    ch.parti[-1] = m.osso("head")
-    return ch.fine(nome)
-
-
 def baffi(F, seme=7):
     """Baffi folti a manubrio spiovente: coprono il labbro e scendono oltre gli angoli della bocca."""
     ch = Chioma(F, seme)
@@ -3826,7 +3807,13 @@ def acconciature(F):
     elif modo == "corti":
         capelli_corti(F, seme=31)
     elif modo == "ciuffo":
-        capelli_ciuffo(F)
+        capelli_corti(F, seme=47)
+        for m, *_ in F.nodi["hair-short"]:  # un'onda sopra la fronte, di altezza diversa da ciocca a ciocca
+            u = (m.v - F.CT) / F.RT
+            onda = (gradino(u[:, 2] - attaccatura(u), 0.0, 0.3) * np.exp(-((u[:, 1] + 0.50) / 0.60) ** 2)
+                    * np.exp(-((u[:, 0] + 0.08) / 0.80) ** 4))
+            onda *= 1 + 0.30 * np.sin(m.v[:, 0] * 130 + m.v[:, 1] * 60) + 0.16 * np.sin(m.v[:, 0] * 290 - m.v[:, 1] * 95)
+            m.v += np.outer(onda, (0.007, -0.010, 0.026))
     elif modo == "rasati":
         capelli_rasati(F)
         baffi(F)
