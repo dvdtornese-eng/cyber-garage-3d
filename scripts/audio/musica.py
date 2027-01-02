@@ -70,7 +70,7 @@ def scrivi(y, uscita):
     with tempfile.NamedTemporaryFile(suffix=".wav") as wav:
         sf.write(wav.name, np.concatenate([y[-k:], y, y[:k]]), RATE, subtype="PCM_24")
         comando = ["ffmpeg", "-v", "error", "-y", "-i", wav.name, "-map_metadata", "-1"]
-        subprocess.run([*comando, "-c:a", "libmp3lame", "-b:a", "128k", uscita], check=True)
+        subprocess.run([*comando, "-c:a", "libmp3lame", "-b:a", "96k", uscita], check=True)
     print(f"{uscita.name}: {uscita.stat().st_size / 1024:.0f} KB")
 
 

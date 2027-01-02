@@ -3,7 +3,7 @@
 // modello di una stanza è finito si aggiunge il suo id. Le aree non elencate hanno tutte le loro stanze.
 
 export const READY_ROOMS: Readonly<Record<string, readonly string[]>> = {
-  'garage-sotto': ['nodo', 'sicurezza', 'indagini'],
+  'garage-sotto': ['nodo', 'sicurezza', 'indagini', 'energia'],
 };
 
 export const isReady = ({ areaId, id }: { areaId: string; id: string }): boolean =>

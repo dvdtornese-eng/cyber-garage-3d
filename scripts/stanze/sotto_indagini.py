@@ -337,7 +337,7 @@ for s in (-1, 1):
     k.scatola((TX + s * 1.05, 0.855, TZ), (0.1, 0.11, 1.0), NOCE_CHIARO, "wood", r=0.016, peso=2)
     for x in (-0.62, 0.0, 0.62):
         k.scatola((TX + x, 0.855, TZ + s * 0.602), (0.16, 0.022, 0.012), OTTONE, "metal", r=0.003)
-luci.scatola((TX, 0.871, TZ), (2.0, 0.018, 1.0), "#93adc0", r=0)
+luci.scatola((TX, 0.871, TZ), (2.0, 0.018, 1.0), "#62747f", r=0)
 steso(TX, 0.8815, TZ, 1.86, 0.86, PIANO, c=luci)
 PT = 0.8835
 for sx in (-1, 1):

@@ -1281,8 +1281,8 @@ def testa(F, triangoli):
     F.RT = np.array((np.abs(fascia[:, 0]).max(), (fascia[:, 1].max() - fascia[:, 1].min()) / 2, k.cima - cz))
 
 
-def mani(F, triangoli, manica_x):
-    """Braccia e mani scoperte."""
+def mani(F, triangoli, manica_x, intere=False):
+    """Braccia e mani scoperte. `intere`: mano e avambraccio si riducono insieme, senza giunta al polso."""
     k = F.corpo
     m = k.maglia.copia()
     m.taglia((manica_x - 0.03) - np.abs(m.v[:, 0]))
@@ -1290,6 +1290,9 @@ def mani(F, triangoli, manica_x):
     lati_ = []
     for s in (1, -1):
         parte = m.copia().taglia(-m.v[:, 0] * s)
+        if intere:
+            lati_.append(decima(parte, int(triangoli * 1.28), saldatura=0.0002))
+            continue
         mano = parte.copia().taglia(lambda v: (xp - 0.02) - np.abs(v[:, 0]))
         braccio = parte.taglia(lambda v: np.abs(v[:, 0]) - (xp - 0.02))
         lati_.append(decima(mano, triangoli, saldatura=0.0002))
@@ -2174,6 +2177,79 @@ def capelli_rasati(F, nome="hair-short", seme=31):
     m = ch.parti[-1]
     m.uv = np.array((0.600, 0.853)) + m.uv * np.array((0.04, 0.02)) - np.array((0.025, 0.017))
     m.col = 0.90 + 0.14 * rumore(m.v, 180, 3)
+    return ch.fine(nome)
+
+
+def capelli_spazzola(F, nome="hair-short", seme=61):
+    """Corti e brizzolati: sfumati ai lati, sopra a ciocche mosse, con un ciuffetto di lato."""
+    ch = Chioma(F, seme)
+
+    def linea(u):
+        fi = np.arctan2(u[..., 0], -u[..., 1])
+        nuca_ = np.clip((np.abs(fi) - 2.0) / 0.8, 0, 1) * 0.13
+        return attaccatura(u) + np.exp(-((np.abs(fi) - 1.28) / 0.22) ** 2) * 0.10 + np.sin(fi * 11) * 0.012 - nuca_
+
+    ch.linea = linea
+    ch.calotta(0.0100, 800, tono=0.92, solchi=0.0022, giri=16)
+    vortice = F.CT + np.array((0.015, F.RT[1] * 0.45, F.RT[2] * 0.95))
+    for u in ch.radici(quante(100), margine=0.04):
+        davanti = u[1] < -0.45 and u[2] > 0.3
+        if davanti:  # la fronte resta libera: ci pensa il ciuffo
+            continue
+        cima = u[2] > 0.55
+
+        def verso(p, cima=cima):
+            d = p - vortice
+            d /= np.linalg.norm(d) + 1e-9
+            return d + np.array((0.35 if cima else 0.0, -0.1 if cima else 0.0, -0.45))
+
+        punti, norm = ch.cammina(u, verso, ch.rng.uniform(0.034, 0.052), 4,
+                                 (0.007, 0.015, 0.016, 0.010) if cima else (0.006, 0.011, 0.012, 0.008),
+                                 ferma=lambda q: ch.unitarie(q)[2] < float(linea(ch.unitarie(q))) + 0.08
+                                 or (ch.unitarie(q)[1] < -0.62 and ch.unitarie(q)[2] < 0.55))
+        if len(punti) > 2:
+            ch.ciocca(punti, norm, ch.rng.uniform(0.017, 0.025), 0.003, ch.rng.choice((0.88, 0.96, 1.0, 1.12)))
+    for fi in np.linspace(-0.85, 0.80, 14):  # il ciuffetto va tutto da una parte
+        zz = float(linea(np.array((math.sin(fi), -math.cos(fi), 0.0)))) + ch.rng.uniform(0.04, 0.08)
+        q = math.sqrt(max(0, 1 - zz * zz))
+        u = np.array((math.sin(fi) * q, -math.cos(fi) * q, zz))
+        dove = np.array((0.75, 0.40, ch.rng.uniform(0.30, 0.55)))
+        punti, norm = ch.cammina(u, lambda p, dove=dove: dove, ch.rng.uniform(0.042, 0.062), 4,
+                                 (0.006, 0.018, 0.019, 0.009))
+        ch.ciocca(punti, norm, ch.rng.uniform(0.018, 0.026), 0.003, ch.rng.choice((0.95, 1.05, 1.15)),
+                  profilo=(0.3, 1.0, 0.8, 0.1))
+    return ch.fine(nome)
+
+
+def capelli_indietro(F, nome="hair-short", seme=71):
+    """Pettinati all'indietro con la riga di lato, lunghi fino alla nuca: lisci e ordinati."""
+    ch = Chioma(F, seme)
+
+    def linea(u):
+        fi = np.arctan2(u[..., 0], -u[..., 1])
+        return (attaccatura(u) + np.exp(-((np.abs(fi) - 0.62) / 0.2) ** 2) * 0.07
+                + np.exp(-((np.abs(fi) - 1.28) / 0.22) ** 2) * 0.14)
+
+    ch.linea = linea
+    ch.calotta(0.0105, 900, asse=(0.0, 0.93, 0.36), tono=0.95, solchi=0.0024, giri=18)
+    riga = 0.30
+    nuca = F.CT + np.array((0.0, F.RT[1] * 1.15, -F.RT[2] * 0.45))
+    for u in ch.radici(quante(62), margine=0.07):
+        lato = 1 if u[0] > riga else -1
+        cima = u[2] > 0.55
+
+        def verso(p, lato=lato, cima=cima):
+            if cima:
+                return np.array((lato * 0.35, 1.0, -0.15))
+            return nuca - p
+
+        punti, norm = ch.cammina(u, verso, ch.rng.uniform(0.070, 0.105), 5,
+                                 (0.006, 0.017, 0.018, 0.015, 0.009) if cima else (0.004, 0.010, 0.011, 0.012, 0.012),
+                                 ferma=lambda q: ch.unitarie(q)[2] < float(linea(ch.unitarie(q))) - 0.02)
+        if len(punti) > 2:
+            ch.ciocca(punti, norm, ch.rng.uniform(0.024, 0.034), 0.003, ch.rng.uniform(0.80, 1.15),
+                      profilo=(0.25, 1.0, 1.0, 0.75, 0.15))
+    ch.attacco(22, 1.05)
     return ch.fine(nome)
 
 
@@ -3214,6 +3290,99 @@ def sciarpa(F, cam):
             F.metti("hoodie", t, "sciarpa", "abiti")
 
 
+def occhiali_sulla_testa(F):
+    """Occhiali spinti in cima alla testa, sopra i capelli: le lenti guardano in alto."""
+    ch = Chioma(F, 1)
+    parti, ponti = [], []
+    for s in (1, -1):
+        u = np.array((s * 0.36, -0.66, 0.68))
+        c, n = ch.sul_cranio(u / np.linalg.norm(u), 0.024)
+        e1 = np.cross((0, 0, 1.0), n)
+        e1 /= np.linalg.norm(e1) + 1e-9
+        e1 *= np.sign(e1[0]) * s  # verso la tempia
+        e2 = np.cross(n, e1)
+        e2 *= np.sign(e2[2]) or 1.0
+        giro_ = [c + e1 * 0.029 * math.copysign(abs(math.cos(a)) ** 0.8, math.cos(a))
+                 + e2 * 0.020 * math.copysign(abs(math.sin(a)) ** 0.8, math.sin(a)) + n * 0.002
+                 for a in np.linspace(0, 2 * math.pi, 14, endpoint=False)]
+        lente = M(np.array([c + n * 0.004] + giro_), None, [[0, 1 + i, 1 + (i + 1) % 14] for i in range(14)])
+        if lente.normali()[0] @ n < 0:
+            lente.f = [f[::-1] for f in lente.f]
+        tempia = [c + e1 * 0.028]
+        for q, stacco in (((s * 0.86, -0.30, 0.42), 0.020), ((s * 0.98, 0.12, 0.16), 0.012), ((s * 0.88, 0.40, -0.06), 0.006)):
+            q = np.array(q)
+            tempia.append(ch.sul_cranio(q / np.linalg.norm(q), stacco)[0])
+        parti += [(tubo_lungo(giro_, 0.0042, lati=5, chiuso=True), "montatura"), (lente, "vetro"),
+                  (tubo_lungo(tempia, 0.0034, lati=4), "montatura")]
+        ponti.append(c - e1 * 0.028 + n * 0.002)
+    parti.append((tubo_lungo([ponti[0], (ponti[0] + ponti[1]) / 2 + (0, -0.004, 0.007), ponti[1]], 0.0034, lati=4),
+                  "montatura"))
+    for m, materiale in parti:
+        m.uv = None
+        F.metti("glasses", m.osso("head"), materiale, "varie")
+
+
+def lente_orologiaio(F):
+    """Lente da orologiaio alzata sulla fronte: fascia attorno alla testa e cilindro con la ghiera."""
+    zf = F.corpo.occhi["l"][0][2] + 0.060
+    al = F.albero_testa
+    giro_, fuori_ = [], []
+    for a in np.linspace(0, 2 * math.pi, 22, endpoint=False):
+        d = np.array((math.sin(a), -math.cos(a), 0.0))
+        zz = zf - 0.022 * max(0.0, -math.cos(a)) ** 1.0  # dietro scende verso la nuca
+        o = np.array((0, F.CT[1], zz))
+        colpo = al.ray_cast(Vector(o + d * 0.3), Vector(-d), 0.3)[0]
+        q = np.array(colpo) if colpo is not None else o + d * 0.085
+        stacco = 0.006 if math.cos(a) > 0.6 else 0.019
+        giro_.append(q + d * stacco), fuori_.append(d)
+    fascia = tubo_lungo(giro_, 0.0070, lati=5, schiaccia=0.35, su=fuori_, chiuso=True)
+    pezzo(F, fascia, "glasses", "belt", osso="head")
+    p, _ = raggio_davanti(al, -0.031, zf)
+    base = np.array((-0.031, p.y - 0.008, zf + 0.002))
+    asse = np.array((-0.06, -0.62, 0.78))
+    asse /= np.linalg.norm(asse)
+    c0 = base + np.array((0, -0.006, 0.008))
+
+    def lungo(t):
+        return c0 + asse * t
+
+    for da, a, r0, r1, materiale in ((0.0, 0.026, 0.0135, 0.0150, "montatura"), (0.024, 0.032, 0.0178, 0.0178, "ottone"),
+                                     (-0.005, 0.002, 0.0150, 0.0150, "ottone")):
+        pezzo(F, tubo_lungo([lungo(da), lungo((da + a) / 2), lungo(a)], [r0, (r0 + r1) / 2, r1], lati=10),
+              "glasses", materiale, osso="head")
+    e1 = np.cross(asse, (0, 0, 1.0))
+    e1 /= np.linalg.norm(e1)
+    e2 = np.cross(e1, asse)
+    disco = M(np.array([lungo(0.0348)] + [lungo(0.0332) + (e1 * math.cos(a) + e2 * math.sin(a)) * 0.0135
+                                          for a in np.linspace(0, 2 * math.pi, 10, endpoint=False)]),
+              None, [[0, 1 + i, 1 + (i + 1) % 10] for i in range(10)])
+    if disco.normali()[0] @ asse < 0:
+        disco.f = [f[::-1] for f in disco.f]
+    pezzo(F, disco, "glasses", "vetro", osso="head")
+    pezzo(F, tubo_lungo([base + (0, 0.004, -0.004), c0 + (0, 0.002, -0.003), lungo(0.008) + (0, 0, -0.013)],
+                        0.0036, lati=4), "glasses", "metal", osso="head")
+
+
+def mazzo_chiavi(F, centro, pesi):
+    """Anello grosso con le chiavi, appeso di fianco: le fa la ferramenta."""
+    x, y, z = centro
+
+    def metti_(m, materiale="metal"):
+        m.uv = None
+        m.w = pesi(m.v)
+        F.metti("apron", m, materiale, "varie")
+
+    metti_(tubo_lungo([(x + 0.026 * math.cos(a), y, z + 0.026 * math.sin(a))
+                       for a in np.linspace(0, 2 * math.pi, 12, endpoint=False)], 0.0042, lati=5, chiuso=True))
+    for i, (dx, lungo, materiale) in enumerate(((-0.022, 0.062, "metal"), (-0.002, 0.078, "ottone"), (0.018, 0.056, "metal"),
+                                                 (0.030, 0.070, "ottone"))):
+        testa_ = np.array((x + dx, y - 0.003 * (i % 2), z - 0.030))
+        metti_(ellissoide(testa_, (0.0115, 0.0040, 0.0130), 8, 4), materiale)
+        punta = testa_ + (dx * 0.5, 0, -lungo)
+        metti_(tubo_lungo([testa_, punta], [0.0046, 0.0040], lati=5), materiale)
+        metti_(scatola_tonda((0.012, 0.005, 0.014), punta + (0.007, 0, 0.012), 0.0015, 1), materiale)
+
+
 def vesti(F):
     c, z, J = F.c, F.z, F.corpo.J
     abito = c["abito"]
@@ -3667,12 +3836,14 @@ def vesti(F):
         # collo alto del gilet, aperto davanti
         collo = F.corpo.J["neck"]
         alto = []
-        for a in np.linspace(0.55, 2 * math.pi - 0.55, 11):
+        # le punte finiscono sui due davanti del gilet: dentro lo scollo, parlando, affiorerebbero dalla camicia
+        for a in np.linspace(0.95, 2 * math.pi - 0.95, 11):
             x, y = 0.088 * math.sin(a), collo[1] - 0.086 * math.cos(a) * (1.0 if math.cos(a) > 0 else 0.85)
             q = al.ray_cast(Vector((x, y, z["collo"] + 0.05)), Vector((0, 0, -1)), 0.3)[0]
             zz = q.z if q is not None else spalle + 0.02
             alto.append((x, y, min(zz, z["collo"] - 0.015) + 0.022))
-        t = tubo_lungo(alto, 0.028, lati=8, schiaccia=0.38, su=[(q[0], q[1] - collo[1], 0) for q in alto])
+        raggi = 0.028 * np.array([0.5, 0.85, *[1.0] * 7, 0.85, 0.5])
+        t = tubo_lungo(alto, raggi, lati=8, schiaccia=0.38, su=[(q[0], q[1] - collo[1], 0) for q in alto])
         pezzo(F, t, "jacket", "jacket", pesi_da=g)
         for s in (1, -1):
             a, b = sorted((s * 0.040, s * 0.146))
@@ -3692,6 +3863,195 @@ def vesti(F):
         scarpe(F, "stivale")
         cuffie(F)
         F.orlo = orlo
+    elif abito == "vera":  # grembiule lungo di cuoio spaccato sulle gambe, maniche rimboccate, chiavi e cavo
+        orlo = z["pancia"] - 0.035
+        vita = z["pancia"] + 0.040
+        F.manica = manica = xg + 0.012
+        m = capo_alto(F, 0.011, orlo, manica, scollo(F.corpo, 0.026, 0.016, 0.078, v_punta=0.030), T(1150),
+                      drappeggio=0.5, raggio_manica=(0.055, 0.049, 0.043))
+        cam = rifinisci(F, "shirt", m, "shirt", [(bordo_collo(F), 0.006, 0.001), (bordo_polso(F, 1), 0.014, 0.003),
+                                                (bordo_polso(F, -1), 0.014, 0.003)])
+        for s in (1, -1):
+            striscia(F, cam, "shirt", "rovescio_maglia", al_polso(cam, s, 0.038), 0.005)
+            angoli = [(s * 0.032, z["collo"] - 0.058), (s * 0.078, z["collo"] - 0.038), (s * 0.056, z["collo"] - 0.002),
+                      (s * 0.006, z["collo"] - 0.016)]
+            if s < 0:
+                angoli = [angoli[1], angoli[0], angoli[3], angoli[2]]
+            toppa_su(F, cam, angoli, 2, 2, 0.012, "shirt", "shirt")
+        p = pantaloni(F, 0.009, T(950), vita_z=vita, raggi=(0.090, 0.068, 0.062))
+        g_calzoni = rifinisci(F, "trousers", p, "trousers", spessore=0.008)
+        dentro(cam, g_calzoni, vita - 0.04, 0.008)
+        mani(F, T(600), manica, intere=True)
+        scarpe(F, "stivale")
+        sotto, _ = unite([cam, g_calzoni])
+
+        def pesi_alti(v):  # sopra lo spacco: dai fianchi alle cosce
+            w = F.corpo.pesi_in(v)
+            t = gradino(z["anca"] + 0.04 - v[:, 2], 0, 0.14)
+            sl = gradino(v[:, 0], -0.085, 0.085)
+            nuovo = np.zeros_like(w)
+            nuovo[:, IO["upperleg.l"]] = t * sl
+            nuovo[:, IO["upperleg.r"]] = t * (1 - sl)
+            nuovo[:, IO["hips"]] = 1 - t
+            return np.where((v[:, 2] < z["anca"] + 0.04)[:, None], nuovo, w)
+
+        taglio = z["anca"] - 0.105
+        fondo = z["ginocchio"] - 0.235
+        F.orlo_grembiule, F.taglio_grembiule = fondo, taglio
+        alto = toppa_su(F, sotto, [(-0.168, taglio - 0.012), (0.168, taglio - 0.012), (0.145, vita), (-0.145, vita)],
+                        9, 5, lambda u, v: 0.024 - 0.010 * v, "apron", "cuoio", spessore=0.005, pesi=pesi_alti)
+        avvolge = 0.85 * np.clip(np.abs(alto.v[:, 0]) - 0.11, 0, None)
+        alto.v[:, 1] = np.minimum(alto.v[:, 1] + avvolge, np.maximum(alto.v[:, 1], F.cy - 0.05))
+        alto.w = pesi_alti(alto.v)
+        # le due falde: ognuna va con la sua gamba, così camminando non si buca niente
+        gv, gw = g_calzoni.v, g_calzoni.w
+        for s in (1, -1):
+            sua = (gv[:, 0] * s > 0.004) & (gv[:, 2] < z["anca"])
+            kd, wk = albero_punti(gv[sua]), gw[sua]
+
+            def pesi_falda(v, kd=kd, wk=wk):
+                w = trasferisci(kd, wk, v, 5)
+                t = gradino(taglio + 0.02 - v[:, 2], 0, 0.09)[:, None]
+                return pesi_alti(v) * (1 - t) + w * t
+
+            a, b = (0.006, 0.158) if s > 0 else (-0.158, -0.006)
+            ca, cb = (0.006, 0.168) if s > 0 else (-0.168, -0.006)
+            falda = toppa_su(F, g_calzoni, [(a, fondo), (b, fondo), (cb, taglio + 0.012), (ca, taglio + 0.012)],
+                             4, 10, 0.017, "apron", "cuoio", spessore=0.005, pesi=pesi_falda)
+            coperti(g_calzoni, falda, fondo, lambda v, s=s: (v[:, 1] < F.cy - 0.015) & (v[:, 0] * s > 0.015)
+                    & (v[:, 0] * s < 0.150), 0.006)
+        petto = toppa_su(F, cam, [(-0.108, vita - 0.012), (0.108, vita - 0.012), (0.082, z["petto"] + 0.058),
+                                  (-0.082, z["petto"] + 0.058)], 7, 7, lambda u, v: 0.012 + 0.010 * (1 - v), "apron", "cuoio",
+                         spessore=0.005)
+        tasca = toppa_su(F, petto, [(-0.052, z["petto"] - 0.062), (0.052, z["petto"] - 0.062), (0.052, z["petto"] + 0.004),
+                                    (-0.052, z["petto"] + 0.004)], 3, 2, 0.007, "apron", "cuoio_scuro")
+        # tascone degli attrezzi a due scomparti
+        for a, b in ((-0.140, -0.012), (0.012, 0.140)):
+            toppa_su(F, alto, [(a, z["anca"] - 0.085), (b, z["anca"] - 0.085), (b, z["anca"] + 0.005), (a, z["anca"] + 0.005)],
+                     3, 2, 0.011, "apron", "cuoio_scuro", spessore=0.005, pesi=pesi_alti)
+        al = cam.bvh()
+        for s in (1, -1):  # bretelle di cuoio incrociate sulla schiena
+            a, _ = raggio_davanti(petto.bvh(), s * 0.068, z["petto"] + 0.042)
+            guida = [np.array(a)]
+            q, _ = raggio_davanti(al, s * 0.076, spalle - 0.050)
+            guida.append(np.array(q))
+            for x, y in ((0.080, F.cy - 0.025), (0.076, F.cy + 0.030), (0.070, F.cy + 0.055)):
+                guida.append(np.array(al.ray_cast(Vector((s * x, y, 2.5)), Vector((0, 0, -1)), 2)[0]))
+            for x, zz in ((0.060, spalle - 0.040), (0.046, spalle - 0.085), (-0.005, z["petto"] - 0.005),
+                          (-0.070, vita + 0.030)):
+                guida.append(np.array(al.ray_cast(Vector((s * x, 1, zz)), Vector((0, -1, 0)), 2)[0]))
+            pts, nn = su_superficie(al, guida[1:], 0.010 + 0.002 * (s > 0))
+            nastro(F, [guida[0] + (0, -0.004, 0)] + pts, [np.array((0, -1.0, 0))] + nn, 0.034, cam, "apron", "cuoio_scuro",
+                   0.22, "abiti", aderisci=(al, 0.010 + 0.002 * (s > 0)))
+            for punto in (guida[0] + (0, -0.012, -0.004),):
+                pezzo(F, ellissoide(punto, (0.0095, 0.0050, 0.0095), 8, 4), "apron", "ottone", pesi_da=cam)
+        cinta = anello_attorno(sotto.bvh(), F.cy, vita - 0.004, 0.016)
+        t = tubo_lungo(cinta, 0.019, lati=6, schiaccia=0.28, su=[(q[0], q[1] - F.cy, 0) for q in cinta], chiuso=True)
+        t.uv = None
+        t.w = F.corpo.pesi_in(t.v)
+        F.metti("apron", t, "cuoio_scuro", "abiti")
+        dietro = cinta[np.argmax(cinta[:, 1])]
+        pezzo(F, scatola_tonda((0.044, 0.012, 0.040), dietro + np.array((0, 0.008, 0)), 0.004, 1), "apron", "metal",
+              pesi_da=cam)
+        teli = alto.bvh()
+        for x in (-0.118, -0.034, 0.034, 0.118):  # rivetti agli angoli delle tasche
+            q, _ = raggio_davanti(teli, x, z["anca"] - 0.004)
+            if q is not None:
+                e = ellissoide(np.array(q) + (0, -0.016, 0), (0.0065, 0.0040, 0.0065), 6, 4)
+                e.w = pesi_alti(e.v)
+                F.metti("apron", e, "ottone", "varie")
+
+        def sul_telo(x, zz):
+            q, _ = raggio_davanti(teli, x, zz)
+            return (q.y if q is not None else F.cy - 0.12) - 0.022
+
+        # il tester di rete nella tasca, con le due spie, e un cacciavite
+        y = sul_telo(0.075, z["anca"] - 0.02)
+        for dim, dove, materiale in (((0.056, 0.026, 0.096), (0.074, y, z["anca"] + 0.022), "tester"),
+                                     ((0.036, 0.006, 0.030), (0.074, y - 0.014, z["anca"] + 0.044), "vetro"),
+                                     ((0.009, 0.006, 0.009), (0.062, y - 0.014, z["anca"] + 0.018), "spia"),
+                                     ((0.009, 0.006, 0.009), (0.084, y - 0.014, z["anca"] + 0.018), "metal")):
+            pezzo(F, scatola_tonda(dim, dove, min(dim) * 0.25, 1), "apron", materiale, osso="hips")
+        y = sul_telo(-0.075, z["anca"] - 0.02)
+        for x, alto_, materiale in ((-0.095, 0.070, "hatband"), (-0.060, 0.052, "tester")):
+            pezzo(F, tubo_lungo([(x, y, z["anca"] - 0.02), (x - 0.006, y - 0.004, z["anca"] + alto_)], [0.0105, 0.0125], lati=6),
+                  "apron", materiale, osso="hips")
+            pezzo(F, tubo_lungo([(x - 0.006, y - 0.004, z["anca"] + alto_), (x - 0.008, y - 0.005, z["anca"] + alto_ + 0.032)],
+                                [0.0042, 0.0028], lati=4), "apron", "metal", osso="hips")
+        al_s = sotto.bvh()
+
+        def di_fianco(verso, zz, stacco):
+            q = al_s.ray_cast(Vector((verso * 0.6, F.cy - 0.035, zz)), Vector((-verso, 0, 0)), 0.7)[0]
+            return np.array((q.x if q is not None else verso * 0.17, F.cy - 0.035, zz)) + (verso * stacco, 0, 0)
+
+        # a sinistra il mazzo di chiavi, a destra il cavo di rete arrotolato
+        mazzo_chiavi(F, di_fianco(1, vita - 0.052, 0.034), lambda v: F.corpo.pesi_in(v) * 0 + np.eye(len(OSSO))[IO["hips"]])
+        c0 = di_fianco(-1, vita - 0.100, 0.036)
+        for k_, r_ in enumerate((0.060, 0.052, 0.056)):
+            giro_ = [c0 + (-0.006 * k_ + 0.004 * math.sin(2 * a + k_), r_ * math.cos(a), r_ * 1.15 * math.sin(a))
+                     for a in np.linspace(0, 2 * math.pi, 12, endpoint=False)]
+            pezzo(F, tubo_lungo(giro_, 0.0065, lati=4, chiuso=True), "apron", "cavo_rete", osso="hips")
+        pezzo(F, scatola_tonda((0.018, 0.022, 0.030), c0 + (-0.012, -0.020, -0.072), 0.003, 1), "apron", "metal", osso="hips")
+        pezzo(F, scatola_tonda((0.022, 0.034, 0.028), c0 + (0, 0, 0.062), 0.006, 1), "apron", "cuoio_scuro", osso="hips")
+        occhiali_sulla_testa(F)
+    elif abito == "elio":  # alto e magro: gilet stretto a due punte, maniche rimboccate, reggimaniche e lente
+        orlo_g = z["pancia"] - 0.045
+        bottone_z = z["petto"] - 0.035
+        F.manica = manica = xg + 0.030
+        p = pantaloni(F, 0.007, T(1150), vita_z=z["pancia"] + 0.040, raggi=(0.080, 0.059, 0.050))
+        g_calzoni = rifinisci(F, "trousers", p, "trousers", spessore=0.007)
+
+        def gap(zz):
+            return np.interp(zz, [orlo_g, orlo_g + 0.055, bottone_z, spalle, spalle + 0.1], [0.030, 0.003, 0.006, 0.074, 0.082])
+
+        davanti_ap = lambda v: np.minimum(F.cy - v[:, 1], gap(v[:, 2]) - np.abs(v[:, 0]))
+        togli = lambda v: np.minimum.reduce([xs - np.where(v[:, 2] < spalle - 0.12, 0.055, 0.090) - np.abs(v[:, 0]),
+                                             v[:, 2] - (orlo_g + 0.060), spalle - 0.085 - v[:, 2],
+                                             np.maximum(v[:, 1] - F.cy, np.abs(v[:, 0]) - gap(v[:, 2]) - 0.028)])
+        m = capo_alto(F, 0.007, z["pancia"] + 0.020, manica, scollo(F.corpo, 0.022, 0.018, 0.070, v_punta=0.012), T(1250),
+                      drappeggio=0.55, raggio_manica=(0.047, 0.042, 0.037), togli=togli)
+        cam = rifinisci(F, "shirt", m, "shirt", [(bordo_polso(F, 1), 0.015, 0.003), (bordo_polso(F, -1), 0.015, 0.003),
+                                                (bordo_collo(F), 0.006, 0.001)])
+        for s in (1, -1):
+            striscia(F, cam, "shirt", "rovescio_maglia", al_polso(cam, s, 0.052), 0.006)
+            striscia(F, cam, "shirt", "belt", sul_braccio(cam, s, xs + (xg - xs) * 0.50, xs + (xg - xs) * 0.50 + 0.022))
+            angoli = [(s * 0.026, z["collo"] - 0.056), (s * 0.068, z["collo"] - 0.030), (s * 0.048, z["collo"] + 0.004),
+                      (s * 0.005, z["collo"] - 0.014)]
+            if s < 0:
+                angoli = [angoli[1], angoli[0], angoli[3], angoli[2]]
+            toppa_su(F, cam, angoli, 3, 3, 0.012, "shirt", "shirt")
+        scalfo = lambda v: np.minimum(np.abs(v[:, 0]) - (xs - 0.045), v[:, 2] - (z["petto"] - 0.03))
+        v_ = capo_alto(F, 0.014, orlo_g, xs + 0.02, scollo(F.corpo, 0.05, 0.02, 0.080), T(1050), drappeggio=0.15,
+                       apertura=davanti_ap, togli=scalfo, pieghe_amp=0.35, liscio=14)
+        giu_ = np.array(sorted({i for lato in v_.lati_di_bordo() for i in lato}))
+        giu_ = giu_[v_.v[giu_, 2] < orlo_g + 0.040]
+        v_.v[giu_, 2] = orlo_g + np.clip((np.abs(v_.v[giu_, 0]) - 0.035) * 0.6, 0, 0.028)  # due punte davanti
+        g = rifinisci(F, "vest", v_, "vest", spessore=0.008)
+        sotto_g = cam.v.copy()
+        dentro(cam, g, orlo_g, 0.007)
+        lontane = ((np.abs(sotto_g[:, 0]) > xs - 0.055) & (sotto_g[:, 2] > z["petto"] - 0.03)) | (sotto_g[:, 2] > spalle - 0.070)
+        cam.v[lontane] = sotto_g[lontane]
+        dentro(g_calzoni, g, orlo_g - 0.015, 0.012)
+        bottoni_su(F, g, "vest", "button", 0.016, np.linspace(orlo_g + 0.045, bottone_z - 0.008, 4), 0.0068)
+        for a, b, zz in ((0.052, 0.112, z["petto"] + 0.012), (-0.120, -0.048, z["pancia"] + 0.045),
+                         (0.048, 0.120, z["pancia"] + 0.045)):
+            toppa_su(F, g, [(a, zz), (b, zz), (b, zz + 0.016), (a, zz + 0.016)], 3, 1, 0.007, "vest", "cuoio_scuro",
+                     spessore=0.003)
+        al = g.bvh()
+        for x, alto_, materiale in ((0.068, 0.062, "hatband"), (0.087, 0.050, "metal")):  # matite nel taschino
+            a, _ = raggio_davanti(al, x, z["petto"] + 0.012)
+            b, _ = raggio_davanti(al, x, z["petto"] + alto_)
+            if a is not None and b is not None:
+                pezzo(F, tubo_lungo([np.array(a) + (0, -0.007, 0), np.array(b) + (0, -0.012, 0)], 0.0045, lati=6),
+                      "vest", materiale, pesi_da=g)
+        # la martingala dietro, con la fibbia: da dietro si riconosce
+        toppa_su(F, g, [(-0.095, z["pancia"] + 0.050), (0.095, z["pancia"] + 0.050), (0.095, z["pancia"] + 0.082),
+                        (-0.095, z["pancia"] + 0.082)], 6, 1, 0.007, "vest", "cuoio_scuro", dietro=True, spessore=0.004)
+        q = al.ray_cast(Vector((0.012, 1.0, z["pancia"] + 0.066)), Vector((0, -1, 0)), 2.0)[0]
+        pezzo(F, scatola_tonda((0.036, 0.010, 0.046), np.array(q) + (0, 0.012, 0), 0.003, 1), "vest", "metal", pesi_da=g)
+        mani(F, T(600), manica, intere=True)
+        scarpe(F, "scarpa")
+        lente_orologiaio(F)
 
 
 # ====================================================================== chi è chi
@@ -3779,6 +4139,28 @@ PERSONE = [
                  "chin/chin-bones-incr": 0.5, "nose/nose-scale-horiz-incr": 0.35, "neck/measure-neck-circ-incr": 0.5,
                  "mouth/mouth-angles-up": 0.25, "torso/torso-scale-horiz-incr": 0.35, "torso/torso-scale-depth-incr": 0.5,
                  "stomach/stomach-tone-decr": 0.6}),
+    dict(id="npc-vera", abito="vera", opachi=True, sesso=0.0, eta=0.85, peso=0.62, muscoli=0.72, altezza=1.69, seno=0.45,
+         tinte=dict(hatband="#8E342A", sole="#3A322B"),
+         origine=dict(caucasian=0.6, asian=0.25, african=0.15), capelli="spazzola", clip=BASE + ["work"], fuso=True, carte=True,
+         movimenti={"walk": "walk-female", "idle": "idle-subtle"}, accosta=3, palpebra=4.0, peli=True, sfuma=True, gambe=5.0,
+         iride="#55707E", rughe=1.15, rossetto=0.2,
+         colori=dict(skin="#BD8866", hair="#9A9DA1", shirt="#40606B", trousers="#3B3B40", shoes="#3A2A20"),
+         brows="#6E6A66", testa=1.06, sopracciglia=0.9, arco=0.9,
+         tratti={"eyes/*-eye-scale-incr": 0.25, "mouth/mouth-angles-up": 0.3, "head/head-square": 0.35,
+                 "cheek/*-cheek-bones-incr": 0.55, "chin/chin-width-incr": 0.2, "nose/nose-hump-incr": 0.4,
+                 "head/head-age-incr": 0.8, "eyes/*-eye-bag-incr": 0.5, "eyes/*-eye-eyefold-angle-down": 0.5,
+                 "mouth/mouth-lowerlip-volume-incr": -0.2, "mouth/mouth-upperlip-volume-incr": -0.35,
+                 "torso/measure-shoulder-dist-incr": 0.35}),
+    dict(id="npc-elio", abito="elio", sesso=1.0, eta=0.52, peso=0.18, muscoli=0.38, altezza=1.90, proporzioni=0.8,
+         tinte=dict(hatband="#8E342A", button="#C9B98E", vest="#2C4058", sole="#2E2620"),
+         origine=dict(caucasian=0.4, asian=0.35, african=0.25), capelli="indietro", clip=BASE + ["work"], fuso=True, carte=True,
+         movimenti={"walk": "walk-female", "idle": "idle-subtle"}, accosta=3, palpebra=4.0, peli=True, sfuma=True, gambe=6.5,
+         iride="#3B2415", rossetto=0.2, barba=0.3,
+         colori=dict(skin="#B67F58", hair="#211915", shirt="#C6D4DA", trousers="#4C443C", shoes="#4E3324"),
+         brows="#241A15", testa=1.04, sopracciglia=0.95, arco=0.9,
+         tratti={"eyes/*-eye-scale-incr": 0.3, "mouth/mouth-angles-up": 0.3, "head/head-oval": 0.55,
+                 "nose/nose-scale-vert-incr": 0.35, "nose/nose-hump-incr": 0.3, "chin/chin-height-incr": 0.25,
+                 "neck/measure-neck-height-incr": 0.35}),
 ]
 
 # Il volto vale per tutti: occhi aperti, sopracciglia morbide, rilievo fine.
@@ -3825,6 +4207,10 @@ def acconciature(F):
         capelli_raccolti(F)
     elif modo == "puff":
         capelli_puff(F)
+    elif modo == "spazzola":
+        capelli_spazzola(F)
+    elif modo == "indietro":
+        capelli_indietro(F)
     elif modo == "ricci-berretto":
         capelli_sotto_berretto(F)
 
@@ -4155,6 +4541,21 @@ def dipingi_tessuto(F, mat, P, N):
         cuci(solo((zz < z["anca"] - 0.02) & (zz > z["anca"] - 0.13) & (ax < 0.1), ax), 0.8)
         terra = gradino(rumore(P, 38, 16) + rumore(P, 140, 17) * 0.4, 0.45, 0.85) * gradino(z["anca"] - zz, 0, 0.15)
         scurisci(col, terra * 0.22, (0.3, 0.7, 1.0))
+    elif mat in ("cuoio", "cuoio_scuro"):  # cuoio ingrassato: grana, consumo chiaro, pieghe e impuntura
+        grana = rumore(P, 420, 71) * 0.6 + rumore(P, 160, 72) * 0.4
+        col *= (1 + 0.075 * grana + 0.10 * rumore(P, 22, 73))[:, None]
+        h = h + 0.00020 * grana
+        consumo = gradino(rumore(P, 31, 74) + 0.35 * rumore(P, 120, 75), 0.35, 0.9)
+        col *= (1 + 0.22 * consumo)[:, None]
+        if mat == "cuoio":
+            piega(bande(zz, z["anca"] - 0.03, 0.14), zz * 90 + x * 55 + spigolo * 0.7, 0.0015, 0.06)
+            piega(bande(zz, z["ginocchio"] + 0.01, 0.07), zz * 110 + x * 60 + spigolo, 0.0012, 0.05)
+            punti(np.abs(zz - F.orlo_grembiule - 0.012), x, 1.3)
+            sotto_ = zz < F.taglio_grembiule
+            for bordo_x in (0.016, 0.160):
+                punti(solo(sotto_, np.abs(ax - bordo_x)), zz, 1.3)
+            scurisci(col, gradino(F.orlo_grembiule + 0.10 - zz, 0, 0.09) * gradino(rumore(P, 40, 76), 0.1, 0.7) * 0.18,
+                     (0.5, 0.8, 1.0))
     elif mat == "vest":
         lana = rumore(P, 300, 50) * 0.6 + rumore(P, 800, 51) * 0.4
         col *= (1 + 0.085 * lana)[:, None]
@@ -4408,6 +4809,8 @@ MATERIALI = dict(
 MATERIALI.update(risvolto=("#EDE5D2", 0.9), rotolo=("#C7A873", 0.85), cavo=("#4CC3D9", 0.5),
                  sciarpa=("#EFE4CB", 0.95), sciarpa_riga=("#A5533A", 0.95),
                  rovescio_maglia=("#FFFFFF", 0.93), rovescio_jeans=("#FFFFFF", 0.95))
+MATERIALI.update(cuoio=("#74492C", 0.55), cuoio_scuro=("#47291A", 0.50), ottone=("#A8945F", 0.35),
+                 tester=("#333B47", 0.45), spia=("#8FDC14", 0.35), cavo_rete=("#3F7FB0", 0.5))
 COME_BASE = dict(skin=0.58, hair=0.66, shirt=0.86, trousers=0.9, shoes=0.55)
 DOPPI = {"coat", "jacket", "vest", "lente", "straw"}
 DA_RICOLORARE = ("skin", "hair", "shirt", "trousers", "shoes")
@@ -4962,7 +5365,127 @@ def sopracciglia_forme(F, v, muove):
     return su / quanti, giu / quanti
 
 
-def forme_viso(F, o, v, muove):
+def palpebre_chiuse(F, o, base, lid, ciglia, bulbi):
+    """«palpebre-chiuse»: la palpebra alta e le ciglia scendono sopra il bulbo fin oltre l'orlo di quella bassa.
+
+    L'apertura dell'occhio si misura in angoli, guardando verso il centro del bulbo; in fondo si controlla, da più
+    parti, che a occhi chiusi del bulbo non si veda più niente.
+    """
+    facce = [list(p.vertices) for p in o.data.polygons]
+    occhio_ = [all(bulbi[i] for i in f) for f in facce]
+    senza_ciglia = [n for n, f in enumerate(facce) if not all(ciglia[i] for i in f)]
+    albero = BVHTree.FromPolygons([Vector(q) for q in base], [facce[n] for n in senza_ciglia])
+    chiuso = base.copy()
+    for s in (1, -1):
+        c, r = F.corpo.occhi["l" if s > 0 else "r"]
+
+        def verso_di(giro, alzo):  # direzione dal centro dell'occhio: giro verso la tempia o il naso, alzo in su
+            return np.array((math.cos(alzo) * math.sin(giro), -math.cos(alzo) * math.cos(giro), math.sin(alzo)))
+
+        def colpo(giro, alzo):
+            u = verso_di(giro, alzo)
+            return albero.ray_cast(Vector(c + u * 0.08), Vector(-u), 0.08)
+
+        # l'apertura si misura in angoli, guardando ogni volta verso il centro: così comprende anche gli angoli
+        # dell'occhio, che da davanti non si vedono
+        colonne, alto, basso = np.radians(np.linspace(-85, 85, 69)), [], []
+        for giro in colonne:
+            # l'orlo di sotto non scende oltre i 43 gradi: più giù è uno spiraglio nella maglia
+            visto = [t for t in np.radians(np.linspace(-65, 65, 131))
+                     if (n := colpo(giro, t)[2]) is not None and occhio_[senza_ciglia[n]]]
+            alto.append(max(visto) if visto else np.nan)
+            basso.append(max(min(visto), -0.75) if visto else np.nan)
+        aperte = ~np.isnan(alto)
+        colonne_, alto, basso = colonne[aperte], np.array(alto)[aperte], np.array(basso)[aperte]
+        for orlo_ in (alto, basso, alto, basso):  # senza denti, o la palpebra scende a scatti
+            orlo_[1:-1] = (orlo_[:-2] + 2 * orlo_[1:-1] + orlo_[2:]) / 4
+        orlo_sotto = []  # quanto sporge l'orlo di sotto: la palpebra che scende gli passa davanti
+        for giro, t in zip(colonne_, basso):
+            q = colpo(giro, t - 0.09)[0]
+            orlo_sotto.append(float(np.linalg.norm(np.array(q) - c)) if q is not None else r * 1.1)
+        d = base - c
+        lungo_d = np.maximum(np.linalg.norm(d, axis=1), 1e-9)
+        giro = np.arctan2(d[:, 0], -d[:, 1])
+        alzo = np.arcsin(np.clip(d[:, 2] / lungo_d, -1, 1))
+        su = np.interp(giro, colonne_, alto)
+        giu = np.interp(giro, colonne_, basso)
+        orlo_sotto = np.interp(giro, colonne_, orlo_sotto)
+        # dieci gradi oltre l'orlo di sotto, per sovrapporsi anche visti dal basso; negli angoli stretti meno
+        scende = su - giu + 0.19 * np.clip((su - giu) / 0.40, 0, 1)
+        # agli angoli la discesa sfuma, fuori dall'occhio non si muove niente
+        scende *= np.clip(1 - np.maximum(colonne_[0] - giro, giro - colonne_[-1]) / 0.30, 0, 1)
+        # solo la pelle della palpebra: radice del naso e arcata, più lontane dal bulbo, stanno ferme
+        vicino = lid * np.clip((1.9 - lungo_d / r) / 0.45, 0, 1) * (d[:, 1] < 0)
+        peso = np.clip((su + 0.85 - alzo) / 0.65, 0, 1)
+        peso = peso * peso * (3 - 2 * peso) * vicino * ((alzo > (su + giu) / 2 - 0.08) | (ciglia & (alzo > giu + 0.2)))
+        # la palpebra bassa sale appena: chiude gli spiragli agli angoli
+        sale = np.clip(1 - np.abs(alzo - giu) / 0.45, 0, 1) * np.clip((su - giu) / 0.40, 0, 1) * vicino * (peso == 0) * ~ciglia
+        for i in np.nonzero(sale > 0.1)[0]:
+            chiuso[i] = c + verso_di(giro[i], alzo[i] + 0.07 * sale[i]) * max(float(lungo_d[i]), r * 1.06)
+        muovi = np.nonzero(peso * scende > 0.015)[0]
+        for i in muovi:  # giù lungo una sfera appena più larga del bulbo, sopra l'orlo di sotto
+            w = float(peso[i])
+            davanti_di = min(float(orlo_sotto[i]), 1.45 * r) + (0.0016 if ciglia[i] else 0.0006)
+            # chi scende si stende sul bulbo: tenendo la sua sporgenza l'arcata farebbe una visiera
+            disteso = max(davanti_di, r * 1.10)
+            raggio = float(lungo_d[i]) * (1 - w) + min(max(float(lungo_d[i]), disteso), disteso + 0.08 * r) * w
+            arrivo = max(alzo[i] - scende[i] * w, min(alzo[i], giu[i] - 0.22))  # mai oltre l'orlo di sotto
+            chiuso[i] = c + verso_di(giro[i], arrivo) * raggio
+        # lo spostamento si stende sui vicini: un salto fra un punto che scende e uno fermo fa una scheggia
+        vicini_ = [set() for _ in base]
+        for f in facce:
+            for k in range(len(f)):
+                vicini_[f[k]].add(f[k - 1]), vicini_[f[k - 1]].add(f[k])
+        molli = np.nonzero((vicino > 0) & ~ciglia & (peso < 0.9) & (alzo > giu + 0.05))[0]
+        for _ in range(10):
+            delta_ = chiuso - base
+            for i in molli:
+                chiuso[i] = base[i] + delta_[i] * 0.35 + np.mean(delta_[list(vicini_[i])], axis=0) * 0.65
+        muovi = np.union1d(muovi, molli)
+        # le facce tese sul bulbo non devono affondarci: i loro punti mossi escono quanto serve
+        mossi = set(muovi.tolist())
+        tese = [f for f, e in zip(facce, occhio_) if not e and any(i in mossi for i in f)]
+        pesi_ = [(a, b, 1 - a - b) for a in np.linspace(0, 1, 7) for b in np.linspace(0, 1, 7) if a + b <= 1.0001]
+        for _ in range(6):
+            fuori = {}
+            for f in tese:
+                for k in range(1, len(f) - 1):
+                    t = (f[0], f[k], f[k + 1])
+                    for bari in pesi_:
+                        q = sum(chiuso[i] * b for i, b in zip(t, bari)) - c
+                        lungo = float(np.linalg.norm(q))
+                        if q[1] < 0 and abs(q[2]) < 0.8 * r and lungo < r * 1.04:
+                            for i, b in zip(t, bari):
+                                if i in mossi and b > 0.15:
+                                    fuori[i] = max(fuori.get(i, 0.0), r * 1.045 - lungo)
+            if not fuori:
+                break
+            for i, quanto in fuori.items():
+                q = chiuso[i] - c
+                chiuso[i] = chiuso[i] + q / np.linalg.norm(q) * quanto
+        # controllo: da davanti, di lato, da sopra e da sotto del bulbo non si vede niente
+        prima_ = BVHTree.FromPolygons([Vector(q) for q in base], facce)
+        raggi = []
+        for imbardata, alzata in ((0, 0), (35, 0), (-35, 0), (0, 20), (0, -20)):
+            a, b = math.radians(imbardata), math.radians(alzata)
+            v_ = Vector((-math.sin(a) * math.cos(b), math.cos(a) * math.cos(b), -math.sin(b)))
+            raggi += [(Vector((c[0] + px, c[1] - r * 0.8, c[2] + pz)) - v_ * 0.3, v_)
+                      for px in np.linspace(-1.0, 1.0, 41) * r for pz in np.linspace(-0.9, 0.9, 37) * r]
+        for giro_di in range(4):
+            dopo = BVHTree.FromPolygons([Vector(q) for q in chiuso], facce)
+            spie = [(o_, v_) for o_, v_ in raggi if (n := dopo.ray_cast(o_, v_, 1.0)[2]) is not None and occhio_[n]]
+            if not spie or giro_di == 3:
+                break
+            for o_, v_ in spie:  # uno spiraglio all'angolo: la faccia che lì copriva resta dov'era
+                n = prima_.ray_cast(o_, v_, 1.0)[2]
+                if n is not None and not occhio_[n]:
+                    chiuso[facce[n]] = base[facce[n]]
+        print(f"  palpebre {'sx' if s > 0 else 'dx'}: punti {len(muovi)}, raggi sul bulbo a occhi chiusi {len(spie)}",
+              flush=True)
+    return chiuso - base
+
+
+def forme_viso(F, o, v, muove, lid, ciglia, bulbi):
     """Forme leggere sul viso: la bocca che parla (aperta, tonda, stretta, premuta), sorriso, broncio e sopracciglia."""
     fx, fz = F.fessura
     largo_bocca = float(fx.max())
@@ -5045,11 +5568,13 @@ def forme_viso(F, o, v, muove):
 
     base = np.array([p.co[:] for p in o.data.vertices])
     chiudi_labbra(o, base, orlo & (davanti > 0), sotto)
+    chiuse = palpebre_chiuse(F, o, base, lid, ciglia, bulbi)
     o.shape_key_add(name="Basis", from_mix=False)
     for nome, spinta, riposo in (("mouth-open", aperta, 0.0), ("smile", sorriso, 0.3),
                                  ("bocca-tonda", tonda, 0.0), ("bocca-stretta", stretta, 0.0),
                                  ("bocca-m", premuta, 0.0), ("bocca-giu", imbronciata, 0.0),
-                                 ("sopracciglia-su", su, 0.0), ("sopracciglia-giu", corrucciate, 0.0)):
+                                 ("sopracciglia-su", su, 0.0), ("sopracciglia-giu", corrucciate, 0.0),
+                                 ("palpebre-chiuse", chiuse, 0.0)):
         forma = o.shape_key_add(name=nome, from_mix=False)
         spinta[np.linalg.norm(spinta, axis=1) < 0.00025] = 0  # le code sotto il quarto di millimetro pesano e non si vedono
         forma.data.foreach_set("co", (base + spinta).astype(np.float32).ravel())
@@ -5159,7 +5684,9 @@ def unico(F, nodi, colore, normale, cartella, uscita):
         mod.object = arm
         muove = np.concatenate([np.full(len(p[1].v), getattr(p[1], "viso", False)) for p in parti])
         if muove.any():
-            forme_viso(F, o, tutto.v, muove)
+            ciglia = np.concatenate([np.full(len(p[1].v), p[2] == "lashes") for p in parti])
+            pelle = np.concatenate([np.full(len(p[1].v), p[2] == "skin") for p in parti])
+            forme_viso(F, o, tutto.v, muove, (pelle & muove) | ciglia, ciglia, bulbi)
     fatte = scheletro53.porta(arm, CARTELLA_MOVIMENTI, c["clip"], femmina=c["sesso"] < 0.5, braccia=c.get("accosta", 0), gambe=c.get("gambe", 0), scelte=c.get("movimenti"),
                               passo=None if avatar else {"walk": 1.2})  # i personaggi del gioco camminano a 1,2 m/s
     bpy.context.scene.frame_set(0)
@@ -5203,10 +5730,12 @@ def costruisci(c, kaykit_glb, uscita):
     F.manica, F.orlo, F.vita_calzoni, F.orlo_calzoni, F.vita_cintura = 0, 0, 0, 0, 0
     z = F.z
     xs, xg, xp = F.x_spalla, F.x_gomito, F.x_polso
-    F.manica = {"avatar": xg + 0.060, "nives": xg - 0.015, "amal": xs + (xg - xs) * 0.6 - 0.015, "lina": xp + 0.006, "teo": xg + 0.030}.get(abito, xp - 0.014)
+    F.manica = {"avatar": xg + 0.060, "nives": xg - 0.015, "amal": xs + (xg - xs) * 0.6 - 0.015, "lina": xp + 0.006, "teo": xg + 0.030,
+               "vera": xg + 0.012, "elio": xg + 0.030}.get(abito, xp - 0.014)
     F.orlo = {"avatar": z["anca"] - 0.005, "nives": z["anca"] + 0.04, "tullio": z["pancia"] - 0.04, "miro": z["anca"] - 0.005,
-              "amal": z["pancia"] - 0.03, "ada": z["pancia"] - 0.03, "rocco": z["anca"] + 0.015, "lina": z["anca"] - 0.100, "teo": z["anca"] - 0.005}[abito]
-    F.vita_calzoni = z["pancia"] + {"tullio": 0.045, "amal": 0.05, "ada": 0.012, "rocco": 0.03, "teo": 0.03}.get(abito, 0.02)
+              "amal": z["pancia"] - 0.03, "ada": z["pancia"] - 0.03, "rocco": z["anca"] + 0.015, "lina": z["anca"] - 0.100, "teo": z["anca"] - 0.005,
+              "vera": z["pancia"] - 0.035, "elio": z["pancia"] - 0.045}[abito]
+    F.vita_calzoni = z["pancia"] + {"tullio": 0.045, "amal": 0.05, "ada": 0.012, "rocco": 0.03, "teo": 0.03, "vera": 0.04, "elio": 0.04}.get(abito, 0.02)
     F.vita_cintura = z["pancia"] + (0.028 if abito == "tullio" else 0.022)
     F.orlo_calzoni = z["caviglia"] - 0.005
 

@@ -6,7 +6,7 @@ Le funzioni ricevono `scatola(u, y, d, misure, tinta, tipo, dove=None)`: `u` cor
 
 LARGA, ALTA = 1.6, 2.3
 TELAIO, OMBRA, OTTONE = "#2c3036", "#15171a", "#b08d4a"
-SPAZZOLATO, RIGA, GRAFFIO = "#868b92", "#6f747b", "#b9bdc2"
+SPAZZOLATO, GRAFFIO, LUCIDO = "#99a2ad", "#c9ced4", "#e0b65c"
 CALDA = "#ffd9a0"
 
 
@@ -38,15 +38,22 @@ def anta(scatola, u, s, d, dove=None):
     mezza = LARGA / 2
     x = u + s * mezza / 2
     scatola(x, ALTA / 2, d, (mezza - 0.008, ALTA - 0.012, 0.03), SPAZZOLATO, "metal", dove=dove, r=0.006)
-    for dx in (-0.27, -0.14, 0.05, 0.2, 0.31):
-        scatola(x + dx, ALTA / 2, d + 0.0155, (0.008, ALTA - 0.12, 0.002), RIGA, "metal", dove=dove, r=0)
+    # Bordo e maniglia d'ottone lucido: da lontano si deve capire che è una porta.
+    for dx in (-(mezza / 2 - 0.03), mezza / 2 - 0.03):
+        scatola(x + dx, ALTA / 2, d + 0.019, (0.045, ALTA - 0.03, 0.01), LUCIDO, "metal", dove=dove, r=0)
+    for y in (0.035, 0.24, ALTA - 0.035):
+        scatola(x, y, d + 0.019, (mezza - 0.1, 0.045, 0.01), LUCIDO, "metal", dove=dove, r=0)
+    maniglia = u + s * 0.13
+    scatola(maniglia, 1.12, d + 0.065, (0.045, 0.56, 0.035), LUCIDO, "metal", dove=dove, r=0.012)
+    for y in (0.9, 1.34):
+        scatola(maniglia, y, d + 0.035, (0.035, 0.035, 0.05), LUCIDO, "metal", dove=dove, r=0)
     # La fuga al centro.
     scatola(u + s * 0.006, ALTA / 2, d + 0.012, (0.008, ALTA - 0.02, 0.012), OMBRA, "metal", dove=dove, r=0)
     # Graffi da carrello, in basso.
-    for dx, y, lungo in ((-0.16, 0.31, 0.24), (0.08, 0.38, 0.17), (-0.02, 0.47, 0.1)):
+    for dx, y, lungo in ((-0.05, 0.36, 0.24), (0.1, 0.43, 0.17), (0.02, 0.52, 0.1)):
         scatola(x + s * dx, y, d + 0.017, (lungo, 0.006, 0.002), GRAFFIO, "metal", dove=dove, r=0)
     if s < 0:
         # Un adesivo mezzo staccato: il corpo piatto e l'angolo che si alza, con il rovescio chiaro.
-        scatola(x + 0.06, 1.36, d + 0.018, (0.15, 0.1, 0.002), "#e2a52c", "paint", dove=dove, r=0)
-        scatola(x + 0.06, 1.36, d + 0.02, (0.09, 0.018, 0.002), OMBRA, "paint", dove=dove, r=0)
-        scatola(x + 0.125, 1.405, d + 0.028, (0.045, 0.035, 0.006), "#e8e4d6", "paint", dove=dove, r=0)
+        scatola(x - 0.04, 1.66, d + 0.018, (0.15, 0.1, 0.002), "#e2a52c", "paint", dove=dove, r=0)
+        scatola(x - 0.04, 1.66, d + 0.02, (0.09, 0.018, 0.002), OMBRA, "paint", dove=dove, r=0)
+        scatola(x + 0.025, 1.705, d + 0.028, (0.045, 0.035, 0.006), "#e8e4d6", "paint", dove=dove, r=0)

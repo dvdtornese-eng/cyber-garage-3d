@@ -27,8 +27,8 @@ const REMOTE = 18;
 const OVERVIEW = 11;
 /** Chi sta su una soglia sporge nella stanza accanto, in metri. */
 const BODY = 0.6;
-/** Oltre questa distanza dal vetro i dettagli della piazza non si disegnano, in metri. */
-const CLEAR = 14;
+/** Oltre questa distanza dal vetro i dettagli della piazza non si disegnano, in metri, per qualità grafica. */
+const CLEAR = { low: 7, medium: 10, high: 14 };
 /** Oltre l'orizzonte che si vede dalle finestre, in metri. */
 const OUTSIDE = 130;
 
@@ -199,7 +199,7 @@ async function build(
           for (const { mesh, box } of room.pieces ?? [])
             mesh.visible = mesh.geometry.drawRange.count > 0 && (!narrowed || sight.through(room.id, box));
       }
-      outside?.look(game.camera, rooms, sight.through, cut, coarse);
+      outside?.look(game.camera, rooms, sight.through, cut, CLEAR[game.quality.level]);
       for (const { object, requires } of gates) object.visible = !game.meets(requires);
       for (const room of rooms) room.watch?.();
       if (game.reducedMotion) return;
@@ -229,11 +229,11 @@ async function createOutside(game: Parameters<AreaFactory>[0]['game'], places: r
       rooms: Parameters<typeof lookout>[1],
       through: Parameters<typeof lookout>[2],
       cut: boolean,
-      coarse: number,
+      clear: number,
     ) {
       const { distance, facade } = lookout(camera, rooms, through);
       group.visible = !cut && distance < Infinity;
-      outlook.details.visible = coarse * distance < CLEAR;
+      outlook.details.visible = distance < clear;
       if (group.visible) place(facade);
     },
     animate(time: number) {

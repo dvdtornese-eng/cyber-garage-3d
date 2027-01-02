@@ -7,7 +7,8 @@ Le persone (`avatar-*`, `npc-*`) hanno corpo e pesi dai dati CC0 di MakeHuman
 ```sh
 LIBRERIE=<cartella con @gltf-transform e meshoptimizer> node movimenti.mjs MOVIMENTI <clip.glb ...>
 MPFB_DATI=<mpfb2/src/mpfb/data> MOVIMENTI=<cartella> python umani.py - GREZZI avatar-female avatar-male \
-  npc-ada npc-amal npc-lina npc-miro npc-nives npc-rocco npc-teo npc-tullio
+  npc-ada npc-amal npc-elio npc-lina npc-miro npc-nives npc-rocco npc-teo \
+  npc-tullio npc-vera
 ```
 
 I movimenti usati sono elencati in `scheletro53.py`. Mascotte e strumenti nascono da questi script (Blender come modulo Python, `pip install bpy`).
@@ -32,8 +33,9 @@ Un file nuovo si cambia senza toccare il codice se rispetta:
 - materiali `skin`, `hair`, `shirt`, `trousers`, `shoes` (si ricolorano);
 - capelli in nodi `hair-<id>`, ognuno con un solo materiale;
 - forme del viso, da 0 a 1: `mouth-open` (A), `bocca-stretta` (E, I), `bocca-tonda` (O, U), `bocca-m` (M, B, P), `smile`,
-  `bocca-giu`, `sopracciglia-su` e `sopracciglia-giu`; tutte a zero è il viso di sempre. Le palpebre sono le ossa `lid_l` e
-  `lid_r` (+34° chiuse, -6° sgranate); `mouth-open` si muove già dentro `talk` e `sit-talk`, il sorriso in `wave` e `cheer`
+  `bocca-giu`, `sopracciglia-su`, `sopracciglia-giu` e `palpebre-chiuse` (a 1 il bulbo è coperto del tutto: serve al battito);
+  tutte a zero è il viso di sempre. Ci sono anche le ossa `lid_l` e `lid_r` (+34° socchiuse, -6° sgranate), che alcuni
+  movimenti usano per un loro battito; `mouth-open` si muove già dentro `talk` e `sit-talk`, il sorriso in `wave` e `cheer`
   (li scrive `ottimizza.mjs`; il nodo della maglia non deve chiamarsi come il contenitore `npc-<id>`);
 - animazioni `idle`, `walk`, `talk`, `wave`, `work`, `sit` secondo il personaggio (Ada ha anche `sit-talk`, `sit-work`, `drink`; l’avatar `run`, `jump-start`, `jump-air`,
   `jump-land`, `crouch-down`, `crouch-idle`, `crouch-walk`, `crouch-up`);

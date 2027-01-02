@@ -89,17 +89,23 @@ describe('il passo', () => {
     expect(gaitScale(1.2, 0)).toBe(1);
   });
 
-  it.each(['avatar-female', 'avatar-male', 'npc-ada', 'npc-nives', 'npc-miro', 'npc-tullio'])(
-    'i piedi di %s non scivolano camminando',
-    async (name) => {
-      const { scene, animations } = await loadModel(name);
-      const clip = animations.find((a) => a.name === 'walk')!;
-      const natural = gaitSpeed(scene, clip);
-      expect(natural).toBeGreaterThan(0.9);
-      expect(natural).toBeLessThan(2.3);
-      expect(slide(scene, clip, WALK_SPEED, gaitScale(WALK_SPEED, natural))).toBeLessThan(0.25);
-    },
-  );
+  it.each([
+    'avatar-female',
+    'avatar-male',
+    'npc-ada',
+    'npc-elio',
+    'npc-nives',
+    'npc-miro',
+    'npc-tullio',
+    'npc-vera',
+  ])('i piedi di %s non scivolano camminando', async (name) => {
+    const { scene, animations } = await loadModel(name);
+    const clip = animations.find((a) => a.name === 'walk')!;
+    const natural = gaitSpeed(scene, clip);
+    expect(natural).toBeGreaterThan(0.9);
+    expect(natural).toBeLessThan(2.3);
+    expect(slide(scene, clip, WALK_SPEED, gaitScale(WALK_SPEED, natural))).toBeLessThan(0.25);
+  });
 
   it.each(['byte', 'pixel'])('%s cammina alla velocità delle persone, senza strisciare', async (name) => {
     const { scene, animations } = await loadModel(name);

@@ -7,12 +7,14 @@ const PEOPLE = [
   'avatar-male',
   'npc-ada',
   'npc-amal',
+  'npc-elio',
   'npc-lina',
   'npc-miro',
   'npc-nives',
   'npc-rocco',
   'npc-teo',
   'npc-tullio',
+  'npc-vera',
 ];
 
 /** La persona com'è nel gioco: per i personaggi il contenitore si chiama «npc-<id>». */

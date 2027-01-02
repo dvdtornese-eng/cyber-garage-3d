@@ -49,7 +49,7 @@ VARCHI = {
     "sicurezza": "#ffab1f", "indagini": "#e6f3ff", "energia": "#ffe32e",
     "radio": "#ff5a2a", "server": "#3fa9ff", "virtuale": "#b56cff",
 }
-APERTI = ("sicurezza", "indagini")
+APERTI = ("sicurezza", "indagini", "energia")
 
 class Snello(Cantiere):
     """Lo smusso costa 32 triangoli a pezzo: solo dove il pezzo è abbastanza largo da mostrarlo."""
