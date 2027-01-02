@@ -1,3 +1,4 @@
+import type { AchievementDefinition } from './achievement';
 import type { ActivityDefinition } from './activity';
 import type { ModelDefinition } from './assets';
 import type { SoundDefinition } from './audio';
@@ -18,6 +19,7 @@ export interface GameContent {
   favours: ReadonlyMap<Id, FavourDefinition>;
   discoveries: ReadonlyMap<Id, DiscoveryDefinition>;
   minigames: ReadonlyMap<Id, MinigameDefinition>;
+  achievements: ReadonlyMap<Id, AchievementDefinition>;
   simulations: ReadonlyMap<Id, Simulation>;
   npcs: ReadonlyMap<Id, NpcDefinition>;
   dialogues: ReadonlyMap<Id, DialogueDefinition>;
