@@ -8,13 +8,15 @@ import { CELL } from '../../content/rooms/garage-robotics';
 import { addRoom } from '../shell/room';
 import { createStage, keepWidth, painted } from '../shell/stage';
 import type { ShellContext } from '../shell/types';
-import { GATE_LIMIT, type Rules } from './logic';
+import { steadiness, type Rules } from './logic';
 
 const RAIL = 2.35;
 const RIM = 0.36;
 /** Il cavo più lungo si accorcia un poco a schermo: sotto deve restare la cassa. */
 const LONGEST = 1.5;
 const CLEAR = 2.5;
+/** Verde: fermo. Arancione: quasi. Rosso: così si urta il passaggio. */
+const COLORS = { still: '#b8ff3a', near: '#ff9d1f', far: '#ff4638' } as const;
 
 const stripes = () =>
   painted(64, 256, (c) => {
@@ -56,7 +58,6 @@ export function createSwayScene(
   const steel = standard('#8b8f94', 0.35, 0.85);
   const dark = standard('#26221d', 0.4, 0.6);
   const orange = standard('#fa9f0b', 0.45, 0.25);
-  const rubber = standard('#1d1a17', 0.85);
   const plywood = standard('#c59a63', 0.65);
   const block = (
     size: readonly [number, number, number],
@@ -82,12 +83,8 @@ export function createSwayScene(
   const pendulum = new THREE.Group();
   pendulum.position.y = RAIL;
   cart.add(pendulum);
-  const cable = mesh(
-    new THREE.CylinderGeometry(0.016, 0.016, 1, 8),
-    standard('#dfe2e8', 0.4, 0.4),
-    [0, -length / 2, 0],
-    pendulum,
-  );
+  const wire = new THREE.MeshBasicMaterial({ color: COLORS.still, toneMapped: false });
+  const cable = mesh(new THREE.CylinderGeometry(0.026, 0.026, 1, 8), wire, [0, -length / 2, 0], pendulum);
   cable.scale.y = length;
   const load = new THREE.Group();
   load.position.y = -length;
@@ -120,13 +117,26 @@ export function createSwayScene(
   // La cassa: compensato, con il bordo di gomma largo quanto il margine concesso.
   const crate = new THREE.Group();
   scene.add(crate);
+  const glowing = standard('#ffb02e', 0.5);
+  glowing.emissive.set('#ffb02e');
+  glowing.emissiveIntensity = 0.85;
   const wide = rules.margin * 2 + 0.34;
   block([wide, 0.04, 0.5], plywood, [0, 0.03, 0], crate);
   for (const z of [-0.25, 0.25]) block([wide + 0.06, RIM - 0.08, 0.04], plywood, [0, 0.15, z], crate);
   for (const x of [-wide / 2, wide / 2]) {
     block([0.05, RIM - 0.04, 0.54], plywood, [x, 0.17, 0], crate);
-    block([0.08, 0.05, 0.58], rubber, [x, RIM - 0.01, 0], crate);
+    block([0.08, 0.05, 0.58], glowing, [x, RIM - 0.01, 0], crate);
   }
+  for (const z of [-0.25, 0.25]) block([wide, 0.04, 0.06], glowing, [0, RIM - 0.08, z], crate);
+  // La cassa da riempire è illuminata, con una freccia sopra.
+  const shine = new THREE.PointLight('#ffd98a', 1.4, 1.8, 2);
+  shine.position.set(0, 0.75, 0.45);
+  crate.add(shine);
+  const pointer = new THREE.Group();
+  crate.add(pointer);
+  const paintArrow = keep(new THREE.MeshBasicMaterial({ color: '#ffd23f', toneMapped: false }));
+  mesh(new THREE.ConeGeometry(0.16, 0.18, 4), paintArrow, [0, 0.58, 0.3], pointer).rotation.x = Math.PI;
+  mesh(new THREE.BoxGeometry(0.08, 0.16, 0.06), paintArrow, [0, 0.74, 0.3], pointer);
   const lamp = standard('#3a4a1c', 0.4);
   lamp.emissive.set('#b8ff3a');
   lamp.emissiveIntensity = 0;
@@ -159,7 +169,22 @@ export function createSwayScene(
       cart.position.x = x;
       pendulum.rotation.z = angle;
       for (const { bead, degrees } of arc) bead.visible = Math.abs(degrees) <= Math.max(1, swing);
-      ink.color.set(rules.gate && swing > GATE_LIMIT ? '#ff6a3d' : '#b8ff3a');
+      const color = COLORS[steadiness(rules, swing)];
+      ink.color.set(color);
+      wire.color.set(color);
+      // Sopra la cassa la freccia lascia il posto al peso.
+      pointer.visible = Math.abs(x - crate.position.x) > rules.margin + 0.15;
+    },
+    /** La freccia saltella: `time` in secondi. */
+    bob(time: number): void {
+      pointer.position.y = Math.abs(Math.sin(time * 3)) * 0.08;
+    },
+    /** Il punto della cassa, o del peso appeso, scritto in `into`. */
+    spot(what: 'crate' | 'load', into: THREE.Vector3): THREE.Vector3 {
+      if (what === 'crate') return into.set(crate.position.x, 0.3, 0.25);
+      load.getWorldPosition(into);
+      into.y -= 0.22;
+      return into;
     },
     /** La cassa da riempire: dove sta e quale pezzo è appeso. */
     next(at: number, which: number): void {
@@ -177,6 +202,7 @@ export function createSwayScene(
       cable.scale.y = depth;
       cable.position.y = -depth / 2;
       lamp.emissiveIntensity = amount;
+      pointer.visible = false;
     },
     dispose(): void {
       removeRoom();

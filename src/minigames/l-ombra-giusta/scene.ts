@@ -16,6 +16,8 @@ import { createShadow } from './shadow';
 const TABLE_TOP = 0.836;
 const TOP = 0.875;
 const AT = new THREE.Vector3(0, TOP + 0.43, 0.36);
+/** Il centro della sagoma sul telo. */
+const SILHOUETTE = new THREE.Vector3(-4.44, 1.444, -1.45);
 
 const LOOKS: Record<Look, [color: string, roughness: number, metalness: number]> = {
   steel: ['#a4abb1', 0.45, 0.8],
@@ -203,6 +205,8 @@ export function createShadowScene(
   return {
     scene,
     camera,
+    object: AT,
+    silhouette: SILHOUETTE,
     pose({ yaw, tilt }: Pose, fits: boolean): void {
       spin.rotation.set((tilt * Math.PI) / 180, (yaw * Math.PI) / 180, 0);
       dial.rotation.y = Math.PI / 2 + (yaw * Math.PI) / 180;

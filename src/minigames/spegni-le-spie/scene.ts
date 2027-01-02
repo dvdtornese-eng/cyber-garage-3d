@@ -127,6 +127,12 @@ export function createLightsScene(
     ring.visible = false;
     return ring;
   };
+  /** Su ogni tasto un bordo: si accende su quelli che cambierebbero. */
+  const changes = keys.map((key) => {
+    const ring = frame('#6fd8f2', 0.86);
+    ring.position.set(key.position.x, key.position.y, 0.019);
+    return ring;
+  });
   const here = frame('#f6efe0', 0.86);
   const help = frame('#8fdc14', 0.96);
   const move = (ring: THREE.Mesh, at: number) => {
@@ -151,6 +157,14 @@ export function createLightsScene(
     },
     suggest(at: number): void {
       move(help, at);
+    },
+    /** I bordi sui tasti che cambierebbero, un bit ciascuno; 0 li spegne. */
+    preview(bits: number): void {
+      changes.forEach((ring, at) => (ring.visible = !!(bits & (1 << at))));
+    },
+    /** Il centro del tasto, scritto in `into`. */
+    keyAt(at: number, into: THREE.Vector3): THREE.Vector3 {
+      return keys[at]!.getWorldPosition(into);
     },
     pick(ray: THREE.Raycaster): number {
       const hit = ray.intersectObjects(keys, false)[0];

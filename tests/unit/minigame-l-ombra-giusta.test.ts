@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createJudge,
   LEVELS,
+  settle,
   solid,
   TILT_MAX,
   worstAxis,
@@ -55,6 +56,23 @@ describe('L’ombra giusta', () => {
         tilt: near(level.start.tilt, level.target.tilt),
       };
       expect(judge.fits(pose), level.shape).toBe(true);
+    }
+  });
+
+  it('a livello vinto l’oggetto scivola dove l’ombra riempie la sagoma, anche da una posa gemella', () => {
+    for (const level of LEVELS) {
+      const judge = createJudge(level, false);
+      // Appena dentro il margine: si arriva esatti.
+      const edge = { yaw: level.target.yaw + level.slack * 0.8, tilt: level.target.tilt };
+      expect(judge.off(settle(level, edge, judge.off)), level.shape).toBe(0);
+      // Ogni posa buona trovata altrove nel giro non peggiora e non salta dall'altra parte.
+      for (let yaw = -175; yaw <= 180; yaw += 5) {
+        const pose = { yaw, tilt: level.target.tilt };
+        if (!judge.fits(pose)) continue;
+        const done = settle(level, pose, judge.off);
+        expect(judge.off(done), `${level.shape} ${yaw}`).toBeLessThanOrEqual(judge.off(pose));
+        expect(Math.abs(wrap(done.yaw - yaw)), `${level.shape} ${yaw}`).toBeLessThanOrEqual(level.slack * 3);
+      }
     }
   });
 
