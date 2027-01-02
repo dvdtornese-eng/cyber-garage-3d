@@ -581,6 +581,6 @@ with open(LAYOUT, 'w', encoding='utf-8') as out:
     out.write('export interface Lot {\n  slots: readonly (readonly Point[])[];\n  label: Point;\n')
     out.write('  /** Tracciato SVG, nelle misure dell’immagine, di ciò che appartiene al quartiere. */\n  shade: string;\n}\n\n')
     out.write(f'export const MAP_SIZE = {{ width: {WIDTH}, height: {HEIGHT} }};\n\n')
-    out.write('export const LOTS: Readonly<Record<Subject, Lot>> = ')
+    out.write('export const LOTS: Readonly<Partial<Record<Subject, Lot>>> = ')
     out.write(json.dumps(layout, separators=(',', ':')))
     out.write(';\n')
