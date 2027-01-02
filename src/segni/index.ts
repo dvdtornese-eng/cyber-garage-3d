@@ -21,6 +21,8 @@ import {
 /** Ogni quanti secondi si ricalcola lo stato (fatto, chiuso): non serve farlo a ogni fotogramma. */
 const REFRESH = 0.25;
 const DOWN = new Vector3(0, -1, 0);
+/** Un ingombro più largo di così (in metri, su x e su z) è una stanza o un pezzo lungo: non si legge a raggi. */
+const NEAR_SIZE = 3;
 
 interface Solid {
   mesh: Mesh;
@@ -36,7 +38,10 @@ function solidsOf(scene: Scene): Solid[] {
     const { geometry } = node;
     if (!geometry.boundingBox) geometry.computeBoundingBox();
     if (!geometry.boundingBox || geometry.boundingBox.isEmpty()) return;
-    solids.push({ mesh: node, box: new Box3().copy(geometry.boundingBox).applyMatrix4(node.matrixWorld) });
+    const box = new Box3().copy(geometry.boundingBox).applyMatrix4(node.matrixWorld);
+    // Solo gli ingombri vicini a una postazione: un pezzo lungo o una stanza intera costerebbe troppo a ogni raggio.
+    if (box.max.x - box.min.x <= NEAR_SIZE && box.max.z - box.min.z <= NEAR_SIZE)
+      solids.push({ mesh: node, box });
   });
   return solids;
 }
@@ -113,6 +118,11 @@ const createSigns: SystemFactory = (game) => {
 
   game.events.on('interaction:focus', ({ interactableId, npcId }) => {
     focused = interactableId ? `i:${interactableId}` : npcId ? `n:${npcId}` : null;
+  });
+  // Nella vista dall'alto (M) i segni sono piccoli e si confondono con le etichette: stanno spenti.
+  let overviewOpen = false;
+  game.events.on('overview:changed', ({ open }) => {
+    overviewOpen = open;
   });
 
   const remove = () => {
@@ -197,7 +207,8 @@ const createSigns: SystemFactory = (game) => {
       }
       scanNearest();
       // Con un gioco o un dialogo aperto il mondo si vede ma non si gioca: i segni stanno zitti.
-      const on = game.save.state.settings.signs !== false && game.mode === 'world' && !game.walking;
+      const on =
+        game.save.state.settings.signs !== false && game.mode === 'world' && !game.walking && !overviewOpen;
       const still = game.reducedMotion;
       const player = game.locate(playerTarget);
       const px = player?.[0] ?? 0;
