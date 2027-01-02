@@ -803,7 +803,7 @@ export default ((game) => {
     c.gesturer?.apply(elapsed, game.reducedMotion ? null : (post?.gesture ?? null));
     // Chi ascolta guarda da dove sta la camera del dialogo; dopo un'attività, chi è vicino guarda il giocatore.
     let target = talking ? (game.camera?.position ?? null) : null;
-    if (!talking) glance(c, distance);
+    if (!talking && !chatting) glance(c, distance);
     if (!talking && c.lookLeft > 0) {
       c.lookLeft = Math.max(0, c.lookLeft - elapsed);
       if (player) target = watched.set(player[0], LOOK_HEIGHT, player[2]);
