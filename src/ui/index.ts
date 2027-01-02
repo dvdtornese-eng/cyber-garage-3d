@@ -2,6 +2,7 @@
 // Menu, impostazioni e cornici dei pannelli non stanno qui.
 
 import { type AreaDefinition, type GameContext, type Id, type Pose, type SystemFactory } from '../contracts';
+import { otherFloor } from '../world/garage/floors';
 import { isKnown, lockedPlaces, placeKey, zoneAt, ZONES } from './discovery';
 import { el, icon } from './dom';
 import { createJournal } from './journal/view';
@@ -116,7 +117,11 @@ function createHud(game: GameContext) {
   const overviewBar = el('div', 'cg-overview');
   const overviewBack = el('button', 'cg-btn cg-btn-primary', t('ui.overview.back'));
   overviewBack.type = 'button';
-  overviewBar.append(el('p', '', t('ui.overview.hint')), overviewBack);
+  // L'altro piano si guarda sulla pianta: non è in memoria, e non si può vedere dall'alto.
+  const floorButton = el('button', 'cg-btn cg-floor');
+  floorButton.type = 'button';
+  floorButton.hidden = true;
+  overviewBar.append(el('p', '', t('ui.overview.hint')), floorButton, overviewBack);
   overviewBar.hidden = roomLayer.hidden = true;
 
   // Comandi del corpo, in basso a sinistra: solo mentre si cammina.
@@ -153,8 +158,8 @@ function createHud(game: GameContext) {
     badge,
     journalButton,
     mapButton,
-    bigMap,
     overviewBar,
+    bigMap,
     keys,
     toasts,
   );
@@ -185,6 +190,9 @@ function createHud(game: GameContext) {
   let mini: Plan | null = null;
   let big: Plan | null = null;
   let mapReturn: HTMLElement | null = null;
+  /** L'altro piano dell'edificio, e se la mappa grande sta mostrando quello. */
+  let other: AreaDefinition | null = null;
+  let elsewhere = false;
   let above = false;
   let roomTags: {
     element: HTMLElement;
@@ -216,6 +224,7 @@ function createHud(game: GameContext) {
   window.addEventListener('resize', forgetSizes);
 
   const closeMap = () => {
+    elsewhere = false;
     if (bigMap.hidden) return;
     bigMap.hidden = true;
     big = null;
@@ -227,7 +236,8 @@ function createHud(game: GameContext) {
 
   const openMap = (returnTo: HTMLElement | null) => {
     if (!area || game.mode !== 'world') return;
-    const title = `${t('ui.map.title')} · ${t(area.nameKey)}`;
+    const shown = elsewhere && other ? other : area;
+    const title = `${t('ui.map.title')} · ${t(shown.nameKey)}`;
     bigTitle.textContent = title;
     bigMap.setAttribute('aria-label', title);
     drawBig();
@@ -239,15 +249,31 @@ function createHud(game: GameContext) {
 
   /** Dove ci sono stanze la mappa è la stanza stessa, vista dall'alto. */
   const toggleMap = (returnTo: HTMLElement | null) => {
-    if (area?.rooms) game.events.emit('overview:toggle', {});
-    else if (bigMap.hidden) openMap(returnTo);
+    if (area?.rooms) {
+      // Sulla pianta dell'altro piano M la chiude e basta.
+      if (elsewhere) closeMap();
+      else game.events.emit('overview:toggle', {});
+    } else if (bigMap.hidden) openMap(returnTo);
     else closeMap();
   };
+  /** Passa dalla pianta dell'altro piano a questo, e ritorno. */
+  const toggleFloor = (returnTo: HTMLElement | null) => {
+    if (!other) return;
+    if (elsewhere) return closeMap();
+    elsewhere = true;
+    openMap(returnTo);
+    if (bigMap.hidden) elsewhere = false;
+  };
+  floorButton.addEventListener('click', (event) => {
+    floorButton.blur();
+    toggleFloor(event.detail === 0 ? floorButton : null);
+  });
   overviewBack.addEventListener('click', () => {
     overviewBack.blur();
     game.events.emit('overview:toggle', {});
   });
   game.events.on('overview:changed', ({ open }) => {
+    closeMap();
     above = open;
     overviewBar.hidden = roomLayer.hidden = !open;
     keys.hidden = open;
@@ -275,26 +301,27 @@ function createHud(game: GameContext) {
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
       // Con una finestra aperta, Esc è suo: qui si chiuderebbe la mappa che sta dietro.
       if (event.key === 'Escape' && document.querySelector('dialog[open]')) return;
-      if (event.key === 'Escape' && above) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        toggleMap(null);
-        return;
-      }
       if (event.key === 'Escape' && !bigMap.hidden) {
         event.preventDefault();
         event.stopImmediatePropagation();
         closeMap();
         return;
       }
+      if (event.key === 'Escape' && above) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        toggleMap(null);
+        return;
+      }
       const pressed = event.key.toLowerCase();
-      if (pressed !== 'm' && pressed !== 'l') return;
+      if (pressed !== 'm' && pressed !== 'l' && pressed !== 'p') return;
       const from = event.target;
       if (from instanceof HTMLElement && (from.isContentEditable || from.matches('input, select, textarea')))
         return;
       if (game.mode !== 'world' || !area || document.querySelector('dialog[open]')) return;
       event.preventDefault();
       if (pressed === 'l') journal.open();
+      else if (pressed === 'p') toggleFloor(null);
       else toggleMap(null);
     },
     { capture: true },
@@ -359,9 +386,19 @@ function createHud(game: GameContext) {
 
   const drawBig = () => {
     if (!area) return;
-    big = drawPlan(game, area, false);
-    big.player(player.x, player.z, player.heading);
-    bigBody.replaceChildren(big.element, drawLegend(game, area));
+    const shown = elsewhere && other ? other : area;
+    const plan = drawPlan(game, shown, false);
+    const legend = drawLegend(game, shown);
+    if (shown === area) {
+      big = plan;
+      plan.player(player.x, player.z, player.heading);
+    } else {
+      // Di sopra o di sotto il giocatore non c'è.
+      big = null;
+      plan.element.querySelector('.cg-map-me')?.remove();
+      legend.querySelector('.cg-legend-you')?.remove();
+    }
+    bigBody.replaceChildren(plan.element, legend);
   };
 
   /** Arrivare in una zona la scopre: resta nel salvataggio. */
@@ -398,6 +435,10 @@ function createHud(game: GameContext) {
     const label = t(definition.rooms ? 'ui.overview.open' : 'ui.map.open');
     mapButton.title = label;
     mapButton.setAttribute('aria-label', label);
+    const floor = otherFloor(definition.id);
+    other = (floor !== null && game.content.areas.get(floor)) || null;
+    floorButton.hidden = other === null;
+    if (other) floorButton.replaceChildren(t(other.nameKey), ' ', el('kbd', '', 'P'));
     roomTags = (definition.rooms ?? []).map((room) => ({
       element: el('span', 'cg-room-name', t(room.nameKey)),
       target: { kind: 'room', id: room.id },

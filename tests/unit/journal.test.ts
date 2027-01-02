@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { content } from '../../src/content';
+// Le prove degli sblocchi usano le regole vere, anche con lo sblocco acceso.
+import { lockedContent as content } from '../../src/content';
 import { newMinigame } from '../../src/contracts/minigame';
 import { newSave, SUBJECTS, type ActivityProgress } from '../../src/contracts';
 import { continueWith, diary, districts, favoursWon, opensAfter } from '../../src/ui/journal/model';

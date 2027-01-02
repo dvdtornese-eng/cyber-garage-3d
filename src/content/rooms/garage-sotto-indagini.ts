@@ -8,7 +8,7 @@ export const BOARD = { x: -4.4, z: 0, w: 0.2, d: 4 };
 /** Il banco delle copie, contro la parete nord. */
 export const COPY_BENCH = { x: -1.5, z: -3.05, w: 3, d: 0.8 };
 /** La scrivania della carta. */
-export const PAPER_DESK = { x: 3.2, z: -3.05, w: 1.6, d: 0.8 };
+export const PAPER_DESK = { x: 3.2, z: -2.9, w: 1.6, d: 0.8 };
 /** La parete dei cassetti, fino al soffitto. */
 export const DRAWERS = { x: -1.4, z: 3.2, w: 5.8, d: 0.6 };
 /**
@@ -18,7 +18,7 @@ export const STATIONS = {
   'light-table': [-0.6, 0, 1.25],
   'evidence-board': [-3.75, 0, 0],
   'copy-bench': [-1.5, 0, -2.2],
-  'paper-desk': [3.2, 0, -2.2],
+  'paper-desk': [3.2, 0, -2.1],
   'card-drawers': [-1.4, 0, 2.45],
 } as const;
 

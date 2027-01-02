@@ -230,6 +230,15 @@
   display: block;
   color: var(--cg-soft);
 }
+.cg-map-room-name {
+  fill: var(--accent-hi);
+  stroke: var(--slab-lo);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-size: 3px;
+  font-weight: 700;
+}
 .cg-map-me {
   fill: #fff;
   stroke: var(--cg-accent);
@@ -564,6 +573,10 @@
   color: var(--on-accent);
   flex: none;
   pointer-events: auto;
+}
+/* L'altro piano è il tasto secondario, scritto chiaro. */
+.cg-overview .cg-floor {
+  color: var(--on-slab);
 }
 .cg-overview p {
   margin: 0;

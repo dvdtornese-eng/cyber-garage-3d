@@ -19,9 +19,9 @@ test('il peso del braccio: si trova a braccio finito, il peso dondola e si posa'
       (window as unknown as Handle).cyberGarage.open({ kind: 'play', minigameId: 'non-farlo-dondolare' }),
     );
 
-  // Prima del braccio il gioco è chiuso.
+  // Con lo sblocco acceso il gioco si apre anche prima del braccio: le regole vere le prova la prova unitaria.
   await open();
-  await expect(page.getByRole('button', { name: 'Comincia' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Comincia' })).toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(page.locator('.mg')).toHaveCount(0);
   await page.evaluate(() =>

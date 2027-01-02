@@ -2,6 +2,7 @@
 
 import type { GameContext, AreaDefinition, InteractableDefinition } from '../contracts';
 import { nextStep } from '../contracts/progress';
+import { otherFloor } from '../world/garage/floors';
 import { isKnown, missing, requirementText, zoneAt, ZONES, type Zone } from './discovery';
 import { el, svg } from './dom';
 import { arrowDegrees, createProjection, footprint, nameWidth, placeNames, type Projection } from './map';
@@ -69,6 +70,8 @@ function drawZone(game: GameContext, area: AreaDefinition, view: Projection, zon
 
 /** Corpo dei nomi, nelle unità del disegno: lo stesso di .cg-map-name. */
 const NAME_SIZE = 4.2;
+/** Come .cg-map-room-name: più piccolo, le stanze sono strette. */
+const ROOM_SIZE = 3;
 
 /** Forme diverse per cose diverse: non si distinguono solo dal colore. */
 function marker(game: GameContext, station: InteractableDefinition, size: number): SVGElement {
@@ -173,7 +176,19 @@ export function drawPlan(game: GameContext, area: AreaDefinition, round: boolean
         zoneNames.push({ node: name, x, half, top: y, bottom });
         return { left: x - half, right: x + half, y };
       });
-    const spots = stations.map(({ position, labelKey }) => ({
+    // Dove ci sono stanze, i loro nomi: sulla pianta dell'altro piano non c'è altro per riconoscerle.
+    for (const room of area.rooms ?? []) {
+      const text = game.text(room.nameKey);
+      const x = (view.x(room.min[0]) + view.x(room.max[0])) / 2;
+      const y = view.y(room.min[1]) + ROOM_SIZE * 1.6;
+      const name = svg('text', { x, y, class: 'cg-map-room-name', 'text-anchor': 'middle' });
+      name.textContent = text;
+      element.append(name);
+      const half = nameWidth(text, ROOM_SIZE) / 2;
+      reserved.push({ left: x - half, right: x + half, y });
+    }
+    // Con le stanze bastano i loro nomi e quelli dei passaggi: i posti sono già nell'elenco, con il numero.
+    const spots = (area.rooms ? stations.filter(isExit) : stations).map(({ position, labelKey }) => ({
       x: view.x(position[0]),
       y: view.y(position[2]),
       text: game.text(labelKey),
@@ -294,7 +309,8 @@ function drawDiscoveries(game: GameContext, area: AreaDefinition): HTMLElement[]
     parts.push(el('h3', '', title), list);
   }
   for (const other of game.content.areas.values()) {
-    if (other.id === area.id || !other.rooms) continue;
+    // L'altro piano ha la sua pianta: non si ripete qui.
+    if (other.id === area.id || !other.rooms || otherFloor(area.id) === other.id) continue;
     const list = el('ul', 'cg-legend-zones');
     for (const room of other.rooms) {
       const known = isKnown(game.save.state, other.id, room.id);

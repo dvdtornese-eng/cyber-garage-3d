@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '../../src/content';
+import empty from '../../src/content/areas/garage-sotto';
+import { joinRooms } from '../../src/content/join-rooms';
+import { READY_ROOMS } from '../../src/content/ready-rooms';
+import { closedDoorways } from '../../src/world/garage';
+import { DOORWAYS } from '../../src/world/garage-sotto';
 import type { RoomDefinition, Vec3 } from '../../src/contracts';
 import { createNavigator } from '../../src/navigation';
 
@@ -7,7 +12,11 @@ type RoomFile = { default: RoomDefinition; STATIONS?: Readonly<Record<string, Ve
 const files = Object.values(
   import.meta.glob<RoomFile>('../../src/content/rooms/garage-sotto-*.ts', { eager: true }),
 );
-const area = content.areas.get('garage-sotto')!;
+/** La pianta intera, con tutte le stanze scritte: anche quelle che aspettano il modello. */
+const area = joinRooms(
+  empty,
+  files.map((file) => file.default),
+);
 
 describe('Piano di sotto', () => {
   const nav = createNavigator(area);
@@ -32,5 +41,12 @@ describe('Piano di sotto', () => {
   it('le postazioni hanno nomi unici', () => {
     const ids = stations.map(([id]) => id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('nel gioco ci sono solo le stanze con il modello pronto, le altre restano dietro la parete', () => {
+    const rooms = content.areas.get('garage-sotto')!.rooms!;
+    expect(rooms.map((room) => room.id).sort()).toEqual([...READY_ROOMS['garage-sotto']!].sort());
+    const closed = closedDoorways(rooms, DOORWAYS).map(({ side, at }) => `${side} ${at}`);
+    expect(closed).toEqual(['east -3.7', 'east 3.7', 'north -2.6', 'north 2.6']);
   });
 });
