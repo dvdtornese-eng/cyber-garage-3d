@@ -5,6 +5,7 @@ import {
   FAR_REACH,
   SECRET_REACH,
   askingNpc,
+  goalOf,
   kindOf,
   heightOf,
   planSigns,
@@ -209,5 +210,26 @@ describe('ogni cosa interattiva ha il suo segno', () => {
     const door = campus.find((sign) => sign.key === 'i:garage-door')!;
     expect(door.secret).toBe(false);
     expect(door.kind).toBe('go');
+  });
+});
+
+describe('obiettivo dell’accoglienza', () => {
+  it('la prima volta in piazza si va al Garage, dentro ci si avvicina a un segno', () => {
+    expect(goalOf('campus', newSave(), content)).toEqual({ key: 'welcome.goal.enter' });
+    expect(goalOf('garage', newSave(), content)).toEqual({ key: 'welcome.goal.sign' });
+  });
+
+  it('con un corso scelto è il suo prossimo passo, col titolo che esiste', () => {
+    const save = newSave();
+    save.course = 'il-braccio-obbedisce';
+    const goal = goalOf('garage', save, content);
+    expect(goal.key).toBe('welcome.goal.step');
+    expect(content.texts.get(goal.title!)).toBeTruthy();
+  });
+
+  it('i testi della scheda ci sono e non parlano di missioni', () => {
+    const keys = [...content.texts.keys()].filter((key) => key.startsWith('welcome.'));
+    expect(keys.length).toBeGreaterThan(8);
+    for (const key of keys) expect(content.texts.get(key)).not.toMatch(/mission|interag/i);
   });
 });

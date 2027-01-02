@@ -29,6 +29,7 @@ import {
   type SignVisibility,
 } from './logic';
 import './segni.css';
+import { createWelcome } from './welcome';
 
 /** Ogni quanti secondi si ricalcola lo stato (fatto, chiuso): non serve farlo a ogni fotogramma. */
 const REFRESH = 0.25;
@@ -199,6 +200,8 @@ const createSigns: SystemFactory = (game) => {
   let wording: TextKey | null = null;
   let prompt: HTMLElement | null = null;
 
+  const welcome = createWelcome(game);
+
   game.events.on('interaction:focus', ({ interactableId, npcId }) => {
     focused = interactableId ? `i:${interactableId}` : npcId ? `n:${npcId}` : null;
   });
@@ -276,6 +279,7 @@ const createSigns: SystemFactory = (game) => {
   return {
     areaEntered(area, definition) {
       build(area, definition);
+      welcome.entered(definition);
     },
     areaLeaving() {
       remove();
@@ -283,6 +287,7 @@ const createSigns: SystemFactory = (game) => {
       instance = null;
     },
     update(delta) {
+      welcome.update(overviewOpen);
       if (!badges) return;
       time += delta;
       timer -= delta;
