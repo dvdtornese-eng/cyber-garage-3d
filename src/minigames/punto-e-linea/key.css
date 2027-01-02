@@ -22,12 +22,12 @@
 .pl-hud [hidden] {
   display: none;
 }
-/* Telefono in orizzontale: la scena vuole tutta l'altezza, i comandi vanno di lato. */
+/* Telefono in orizzontale: la scena vuole tutta l'altezza, i comandi vanno in alto a destra, sul cielo. */
 @media (max-height: 450px) {
   .pl-hud {
-    inset: auto auto 0.2rem 0.2rem;
+    inset: 0.4rem 0.4rem auto auto;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: flex-end;
     gap: 0.35rem;
     font-size: 0.85rem;
   }

@@ -78,7 +78,8 @@ export function drawChart(c: Draw, t: Text, lit: string): void {
       c.strokeRect(x, y, 268, 102);
     }
     write(c, letter, x + 38, y + 54, 78);
-    marks(c, MORSE[letter]!, x + 80, y + 52, 27);
+    // 21: la O, la lettera più lunga, sta nella sua colonna.
+    marks(c, MORSE[letter]!, x + 80, y + 52, 21);
   });
   write(c, t('mg-morse.times1'), 424, 580, 42, '#5a4a33', 820);
   write(c, t('mg-morse.times2'), 424, 635, 42, '#5a4a33', 820);
