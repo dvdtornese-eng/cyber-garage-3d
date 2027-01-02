@@ -10,6 +10,7 @@ import {
   type Group,
 } from 'three';
 import { canvasTexture, random } from './kit';
+import { onPhone } from './phone';
 
 /** Quanto è lontana la quinta di alberi, e quante volte la tela si ripete lungo il giro. */
 const RADIUS = 62;
@@ -66,13 +67,13 @@ export function horizon(world: Group): void {
   map.wrapS = RepeatWrapping;
   map.repeat.x = REPEAT;
   const trees = new Mesh(
-    new CylinderGeometry(RADIUS, RADIUS, HEIGHT, 72, 1, true),
+    new CylinderGeometry(RADIUS, RADIUS, HEIGHT, onPhone(72, 48), 1, true),
     new MeshBasicMaterial({ map, alphaTest: 0.5, side: DoubleSide }),
   );
   trees.position.y = HEIGHT / 2 - 0.1;
 
   const road = new Mesh(
-    new RingGeometry(RADIUS - 6.5, RADIUS - 1, 72).rotateX(-Math.PI / 2),
+    new RingGeometry(RADIUS - 6.5, RADIUS - 1, onPhone(72, 48)).rotateX(-Math.PI / 2),
     new MeshBasicMaterial({ color: '#35323f' }),
   );
   road.position.y = 0.03;

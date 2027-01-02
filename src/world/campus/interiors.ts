@@ -4,6 +4,7 @@
 import { BoxGeometry, TorusGeometry } from 'three';
 import { C, type Batch } from './kit';
 import { backpack } from './lawns';
+import { onPhone } from './phone';
 
 const BOARD = '#2f241c';
 const METAL = '#3b4652';
@@ -39,8 +40,14 @@ function toolbox(solid: Batch, x: number, y: number, z: number): number {
 function spool(solid: Batch, x: number, y: number, z: number, seed: number): number {
   const color = WIRE[seed % WIRE.length]!;
   for (const dz of [-0.055, 0.055])
-    solid.add(new TorusGeometry(0.1, 0.018, 4, 14), DARK, x + 0.12, y + 0.118, z + dz);
-  solid.add(new TorusGeometry(0.06, 0.03, 6, 14), color, x + 0.12, y + 0.118, z);
+    solid.add(
+      new TorusGeometry(0.1, 0.018, onPhone(4, 3), onPhone(14, 8)),
+      DARK,
+      x + 0.12,
+      y + 0.118,
+      z + dz,
+    );
+  solid.add(new TorusGeometry(0.06, 0.03, onPhone(6, 4), onPhone(14, 8)), color, x + 0.12, y + 0.118, z);
   return 0.24;
 }
 
@@ -51,7 +58,13 @@ function instrument(solid: Batch, glow: Batch, x: number, y: number, z: number):
   glow.box(0.14, 0.015, 0.004, LIME, x + 0.11, y + 0.12, z + 0.1);
   glow.box(0.08, 0.012, 0.004, LIME, x + 0.09, y + 0.09, z + 0.1);
   for (const dy of [0.06, 0.13])
-    solid.add(new TorusGeometry(0.016, 0.01, 4, 8), METAL, x + 0.245, y + dy, z + 0.095);
+    solid.add(
+      new TorusGeometry(0.016, 0.01, onPhone(4, 3), onPhone(8, 5)),
+      METAL,
+      x + 0.245,
+      y + dy,
+      z + 0.095,
+    );
   return 0.31;
 }
 

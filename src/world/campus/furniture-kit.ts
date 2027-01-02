@@ -18,8 +18,10 @@ import {
   type Material,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { isPhone } from '../../rendering/device';
 import type { SurfaceKind } from '../../rendering/surfaces';
 import { canvasTexture, merge, paint, type Batch } from './kit';
+import { onPhone } from './phone';
 
 export type Vec = readonly [x: number, y: number, z: number];
 
@@ -35,7 +37,8 @@ export const LIME = '#8fdc14';
  */
 export function rbox(w: number, h: number, d: number, r = 0.012): BufferGeometry {
   r = Math.min(r, w / 2.01, h / 2.01, d / 2.01);
-  if (r <= 0.008) return new BoxGeometry(w, h, d);
+  // Sul telefono anche gli smussi fino a 2 cm stanno in un pixel.
+  if (r <= onPhone(0.008, 0.02)) return new BoxGeometry(w, h, d);
   const half = [w / 2, h / 2, d / 2];
   const position: number[] = [];
   const normal: number[] = [];
@@ -97,10 +100,11 @@ export function rbox(w: number, h: number, d: number, r = 0.012): BufferGeometry
 
 /** Imbottiti: angoli davvero tondi. */
 export const soft = (w: number, h: number, d: number, r: number, segments = 2): BufferGeometry =>
-  new RoundedBoxGeometry(w, h, d, segments, r);
+  // Sul telefono lo smusso semplice di `rbox`: 44 triangoli invece di un centinaio.
+  isPhone() ? rbox(w, h, d, r) : new RoundedBoxGeometry(w, h, d, segments, r);
 
 export const cyl = (top: number, bottom: number, h: number, segments = 10): BufferGeometry =>
-  new CylinderGeometry(top, bottom, h, segments);
+  new CylinderGeometry(top, bottom, h, Math.min(segments, onPhone(segments, 8)));
 
 /** Nome della maglia con tutte le ombre di contatto: chi sgombra la piazza la riconosce. */
 export const CONTACT_SHADE = 'contact-shade';
@@ -113,7 +117,14 @@ export function rod(from: Vec, to: Vec, radius: number, segments = 6): BufferGeo
   const a = new Vector3(...from);
   const b = new Vector3(...to);
   const span = b.clone().sub(a);
-  const geometry = new CylinderGeometry(radius, radius, span.length(), segments, 1, true);
+  const geometry = new CylinderGeometry(
+    radius,
+    radius,
+    span.length(),
+    Math.min(segments, onPhone(segments, 4)),
+    1,
+    true,
+  );
   geometry.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), span.normalize()));
   return geometry.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
 }
@@ -132,12 +143,27 @@ export function tube(
     'catmullrom',
     tension,
   );
-  return new TubeGeometry(curve, steps, radius, sides, false);
+  return new TubeGeometry(
+    curve,
+    onPhone(steps, Math.ceil(steps * 0.6)),
+    radius,
+    Math.min(sides, onPhone(sides, 3)),
+    false,
+  );
 }
 
 /** Matrice di un oggetto posato in (x, y, z) e girato di `yaw`. */
 export const frameAt = (x: number, y: number, z: number, yaw = 0): Matrix4 =>
   new Matrix4().makeRotationY(yaw).setPosition(x, y, z);
+
+/** Sotto questa misura un pezzo non si vede su uno schermo di telefono. */
+const TINY = 0.055;
+
+function longest(geometry: BufferGeometry): number {
+  geometry.computeBoundingBox();
+  const { min, max } = geometry.boundingBox!;
+  return Math.max(max.x - min.x, max.y - min.y, max.z - min.z);
+}
 
 /**
  * Pezzi di una sola mesh, con la superficie scelta pezzo per pezzo. `use` sposta l'origine: gli oggetti
@@ -152,6 +178,8 @@ export class Parts {
   }
 
   add(geometry: BufferGeometry, color: string, kind?: SurfaceKind): void {
+    // Sul telefono la minuteria (viti, fermi, rondelle) è più piccola di un pixel: non si fa.
+    if (isPhone() && longest(geometry) < TINY) return void geometry.dispose();
     this.parts.push(paint(geometry, color, kind).applyMatrix4(this.frame));
   }
 

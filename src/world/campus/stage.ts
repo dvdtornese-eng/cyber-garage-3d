@@ -32,6 +32,7 @@ import { buildPark } from './park';
 import { buildSky } from './sky';
 import { buildSurroundings } from './surroundings';
 import { buildVegetation } from './vegetation';
+import { slimTextures } from './phone';
 
 /** La tinta delle lampade: oltre il bianco, così nella qualità alta hanno l'alone. */
 const LAMP = new Color().setScalar(1.7);
@@ -98,6 +99,7 @@ export function piazzaStage(setup: {
   buildSurroundings(world);
   buildPark(world, glow);
   sealBatches(world, solid, glass, glow);
+  slimTextures(scene);
   return { scene, fountain, release: () => disposeTree(scene) };
 }
 

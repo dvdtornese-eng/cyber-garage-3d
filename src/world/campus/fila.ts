@@ -18,6 +18,7 @@ import {
 import type { GameContext } from '../../contracts';
 import { layout } from '../../content/areas/campus';
 import { canvasTexture } from './kit';
+import { onPhone } from './phone';
 
 const [cx, cz] = layout.lounge.center;
 
@@ -55,7 +56,7 @@ export function buildBulbs(count: number, size = 1): Bulbs {
   const group = new Group();
   group.name = FILA_NAME;
   const socket = new InstancedMesh(
-    new CylinderGeometry(0.022 * size, 0.028 * size, 0.07, 8, 1, true),
+    new CylinderGeometry(0.022 * size, 0.028 * size, 0.07, onPhone(8, 6), 1, true),
     new MeshStandardMaterial({ color: '#17181a', roughness: 0.6 }),
     count,
   );
@@ -72,9 +73,13 @@ export function buildBulbs(count: number, size = 1): Bulbs {
       '#include <emissivemap_fragment>\ntotalEmissiveRadiance += max(vColor.rgb - 0.7, 0.0) * 1.6;',
     );
   };
-  const glass = new InstancedMesh(new SphereGeometry(0.038 * size, 14, 10).scale(1, 1.3, 1), shell, count);
+  const glass = new InstancedMesh(
+    new SphereGeometry(0.038 * size, onPhone(14, 8), onPhone(10, 6)).scale(1, 1.3, 1),
+    shell,
+    count,
+  );
   const filament = new InstancedMesh(
-    new TorusGeometry(0.015 * size, 0.0045 * size, 5, 10, Math.PI * 1.5),
+    new TorusGeometry(0.015 * size, 0.0045 * size, onPhone(5, 3), onPhone(10, 7), Math.PI * 1.5),
     new MeshBasicMaterial(),
     count,
   );
