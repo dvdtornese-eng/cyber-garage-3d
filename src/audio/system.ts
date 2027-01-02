@@ -5,12 +5,12 @@ import { meets } from '../contracts/conditions';
 import { AUDIO_CHANNELS, type AudioChannel } from '../contracts/audio';
 import type { GameContext, GameSystem } from '../contracts/runtime';
 import type { AreaDefinition } from '../contracts/world';
+import { createWorldSounds, TAP_SOURCE } from './world';
 import { bedLevel, bedsFor, type Bed } from './ambience';
 import { AMBIENCE_LOOPS } from './ambience-loops';
 import { HEADPHONES_DISCOVERY, HEADPHONES_RATE, renderHeadphones } from './headphones';
 import { LOOPS } from './loops';
 import { channelVolume, cueVariants, musicFor, pickVariant } from './logic';
-import { createWorldSounds, TAP_SOURCE } from './world';
 
 export interface AudioEnvironment {
   window: Pick<Window, 'addEventListener' | 'removeEventListener'>;
